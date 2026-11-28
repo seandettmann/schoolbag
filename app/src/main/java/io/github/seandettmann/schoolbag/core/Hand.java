@@ -122,23 +122,25 @@ final class Hand {
     }
 
     /**
-     * Writer.fit with a fresh writer each try, until the lines come out no wider
-     * than width (a long line can, now and then, draw its widest letters all at
-     * once); the narrowest of the tries if none do. Null if a character isn't
-     * in the kit.
+     * Writer.fit with a fresh writer each try: one line as soon as a try comes
+     * out on one line no wider than width, otherwise the first try that fits in
+     * two (a long line can, now and then, draw its widest letters all at once),
+     * or the narrowest of the tries if none do. Null if a character isn't in
+     * the kit.
      */
     static List<Line> fit(Kit k, Random rng, String text, String tier, float slope, int width) {
-        List<Line> best = null;
+        List<Line> best = null, two = null;
         int bestW = Integer.MAX_VALUE;
         for (int i = 0; i < 24; i++) {
             List<Line> rows = new Writer(k, rng.nextLong()).fit(text, tier, slope, width);
             if (rows == null) return null;
             int w = 0;
             for (Line l : rows) w = Math.max(w, l.width);
-            if (w <= width) return rows;
+            if (w <= width && rows.size() == 1) return rows; // one line whenever some draw allows it
+            if (w <= width && two == null) two = rows;
             if (w < bestW) { bestW = w; best = rows; }
         }
-        return best;
+        return two != null ? two : best;
     }
 
     /** Draws a line with its start on the baseline at x, baseline (points), at a zoom. */
@@ -280,9 +282,9 @@ final class Hand {
         /**
          * Text in one or two lines no wider than width: on one line as usual if
          * it fits, then with the letters closer (a gap of 1, a space of 4); else
-         * broken in two, after a full stop, question mark or comma where both
-         * halves fit, otherwise where the halves come out most even. Null if a
-         * character isn't in the kit.
+         * broken in two, after a full stop or question mark where both halves
+         * fit (after a comma only if they come out about even), otherwise where
+         * the halves come out most even. Null if a character isn't in the kit.
          */
         List<Line> fit(String text, String tier, float slope, int width) {
             List<Line> out = new ArrayList<>();
@@ -296,7 +298,10 @@ final class Hand {
                 if (text.charAt(i) != ' ') continue;
                 float a = estimate(text.substring(0, i), tier, 1, 4), b = estimate(text.substring(i + 1), tier, 1, 4);
                 boolean fits = a <= width && b <= width;
-                boolean stop = ".?!,".indexOf(text.charAt(i - 1)) >= 0;
+                // after a sentence; after a comma only if the halves come out about even
+                // ("WAIT," alone on a line reads oddly)
+                char before = text.charAt(i - 1);
+                boolean stop = ".?!".indexOf(before) >= 0 || (before == ',' && Math.min(a, b) >= 0.5f * Math.max(a, b));
                 cuts.add(new int[]{i, (fits ? 0 : 100000) + (stop ? 0 : 10000) + Math.round(Math.abs(a - b))});
             }
             cuts.sort((x, y) -> x[1] - y[1]);

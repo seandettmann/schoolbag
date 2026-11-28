@@ -27,6 +27,9 @@ final class Pages {
     private Pages() {}
 
     static final int Z = 4;
+    // Isaac's line is drawn at 3x, a size down from the rest (Sean, Nov 28 2026), so
+    // more of the lines fit on one line: 58 of the 101, against 23 at 4x
+    static final int LINE_Z = 3;
     static final float SLOPE = 0.03f;
     static final float TILT = (float) Math.toDegrees(Math.atan(SLOPE));
     static final int LEFT = 30, RIGHT = 20, TOP = 12;
@@ -171,28 +174,29 @@ final class Pages {
         int[] t = titleBox(p, k);
         p.sprite("wel_title", sx(k, t[0]), sy(k, t[1]), Z, 1f);
 
-        // Isaac's line under it, centred the same way: closer letters, then two lines, to stay inside the margins
+        // Isaac's line under it, at 3x, centred the same way: closer letters, then two lines, to stay inside the margins
         int[] lb = lineBox(p, k);
         int y = lb[0], avail = lb[1];
         String text = line == null ? "" : line.text.replace("{KILLER}",
                 ui.killer == null ? "" : ui.killer.toUpperCase(Locale.ROOT));
         if (ui.welcomeRows == null) {
-            List<Hand.Line> rows = Hand.fit(k, new Random(), text, Hand.SMALL, SLOPE, avail);
+            List<Hand.Line> rows = Hand.fit(k, new Random(), text, Hand.SMALL, SLOPE, avail * Z / LINE_Z);
             ui.welcomeRows = rows == null ? new ArrayList<>() : rows;
         }
         if (ui.welcomeRows.isEmpty() && !text.isEmpty()) {
             // a character the hand lettering doesn't have (a killer's name with a Q, say): the game's font
-            for (String part : h.wrap(Face.SMALL, 44, text, avail * Z)) {
-                float pw = p.width(Face.SMALL, 44, part);
-                float x = sx(k, k.leftAt(y, y + 12) + LEFT) + (avail * Z - pw) / 2f;
-                tilted(h, Face.SMALL, 44, 48, part, x, sy(k, y));
-                y += 12;
+            for (String part : h.wrap(Face.SMALL, 36, text, avail * Z)) {
+                float pw = p.width(Face.SMALL, 36, part);
+                float x = sx(k, k.leftAt(y, y + 10) + LEFT) + (avail * Z - pw) / 2f;
+                tilted(h, Face.SMALL, 36, 40, part, x, sy(k, y));
+                y += 10;
             }
         }
         for (Hand.Line r : ui.welcomeRows) {
-            int sl = k.leftAt(y, y + r.height()) + LEFT, sr = k.rightAt(y, y + r.height()) - RIGHT;
-            Hand.draw(p, r, sx(k, (sl + sr - r.width) / 2), sy(k, y - r.top), Z);
-            y += r.height() + 3;
+            int rh = (int) Math.ceil(r.height() * (float) LINE_Z / Z); // in the sheet's pixels
+            int sl = k.leftAt(y, y + rh) + LEFT, sr = k.rightAt(y, y + rh) - RIGHT;
+            Hand.draw(p, r, sx(k, sl) + ((sr - sl) * Z - r.width * LINE_Z) / 2f, sy(k, y) - r.top * LINE_Z, LINE_Z);
+            y += rh + 3;
         }
 
         // the entries, from the left margin (which follows the sheet's edge), spread down the sheet like

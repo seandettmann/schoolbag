@@ -9,7 +9,8 @@ import java.util.Map;
 /**
  * Checks every one of Isaac's lines against the hand lettering, off the device:
  * that the kit has every character, and that each line fits on the welcome
- * sheet in at most two lines, however its letters fall (many seeds each).
+ * sheet in at most two lines at its size (Pages.LINE_Z), however its letters
+ * fall (many seeds each).
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.LineCheck <art bundle> [seeds]
  */
@@ -21,6 +22,7 @@ public final class LineCheck {
         Hand.Kit k = Hand.kit(p);
         if (k == null) throw new IllegalStateException("no data/welcome.json in " + art);
         int[] lb = Pages.lineBox(p, k);
+        lb[1] = lb[1] * Pages.Z / Pages.LINE_Z; // the line's width in its own letters' pixels
         int bad = 0, two = 0;
         for (Lines.Line l : Lines.ALL) {
             String text = l.text.replace("{KILLER}", "MONSTRO");
