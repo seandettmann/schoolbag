@@ -85,9 +85,11 @@ Needs the Schoolbag mod 0.3.0 (Workshop).
 - A tarot card's name keeps its number, as the game writes it, and the
   number stays with its dash and the word after it when the name goes onto
   two lines ("X - Wheel of" / "Fortune?").
-- The active item sits right beside its charge bar, as in the game, and is
-  centred on the bar's height. Narrow items such as the Red Key no longer
-  leave a gap before the bar.
+- The active item, its charge bar and the hearts are laid out as the game
+  lays them out, all at one size (the hearts' 5x): every item stands in the
+  same place, up against its bar and near the screen's edge, instead of
+  being blown up to fill the space. The hearts move closer, leaving more
+  room for the floor's name.
 - On a challenge, the header shows its goal the way the game does: the
   goal boss's icon (Mom's heel, Mom's Heart, Satan, Isaac, ???, Mega Satan
   or Mother) first in the row, before the curses.

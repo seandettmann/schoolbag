@@ -385,11 +385,10 @@ public final class Hud {
         if (bag.exists() && bag.get("id").integer() > 0)
             item("items", bag.get("id").integer(), 10, 10, 72, 60, 3, 1f, false);
         if (hasActive) {
-            boolean bar = primary.get("maxCharge").integer() > 0;
-            activeItem(primary.get("id").integer(), bar);
-            if (bar) charge(primary, BAR_X, BAR_Y, BAR_ZOOM);
+            activeItem(primary.get("id").integer());
+            charge(primary, BAR_X, BAR_Y, BAR_ZOOM);
         }
-        float heartsX = hasActive ? 244 : 24;
+        float heartsX = hasActive ? HEARTS_X : 24;
         boolean unknown = (s.get("floor").get("curses").integer() & 8) != 0 || player.get("health").get("hidden").bool();
         boolean dead = s.get("death").get("gameOver").bool();
         List<Hearts.Heart> slots = new ArrayList<>();
@@ -407,7 +406,7 @@ public final class Hud {
             drawHeart(slots.get(i), heartsX + 360 + (i - 12) * 60, 66, 5);
         // the header's line stops short of the hearts' first row and the lives
         int row1 = Math.min(Math.min(slots.size(), 12), 6);
-        float left = hasActive ? 244 : 24;
+        float left = heartsX;
         if (row1 > 0) left = heartsX + (row1 - 1) * 60 + 75;
         int lives = player.get("lives").integer();
         if (lives > 0 && !dead) {
@@ -432,33 +431,25 @@ public final class Hud {
         if (h.overlay != null) p.sprite("h-" + h.overlay, x, y, zoom, a);
     }
 
-    // The charge bar: the game's 16 x 32 frame (ui_chargebar) at 4x, drawn from 174, 18. Only its
-    // columns 4-11 and rows 1-30 have ink, so what shows runs from x 190 to 222 and y 22 to 142.
-    static final float BAR_X = 174, BAR_Y = 18, BAR_ZOOM = 4;
-    static final int BAR_INK_LEFT = 4, BAR_INK_RIGHT = 12, BAR_INK_TOP = 1, BAR_INK_BOTTOM = 31;
-    // the main active's room: from x 40 to 2 game pixels short of the bar's ink, 120 tall
-    static final float ACTIVE_LEFT = 40, ACTIVE_H = 120;
+    // The corner as the game lays it out, all at the hearts' 5x: the item's whole 32 x 32
+    // frame, the charge bar (ui_chargebar, a 16 x 32 frame) 26 game pixels to its right and 2
+    // down, and the hearts 10 game pixels right of the bar. The bar's frame is drawn from 138, 1,
+    // so its ink runs from x 158 to 198 and y 6 to 156 (drop shadow included).
+    static final float BAR_X = 138, BAR_Y = 1, BAR_ZOOM = 5;
+    static final float ACTIVE_X = BAR_X - 26 * BAR_ZOOM, ACTIVE_Y = BAR_Y - 2 * BAR_ZOOM;
+    static final float HEARTS_X = BAR_X + 10 * BAR_ZOOM;
 
     /**
-     * The main active item, at the largest whole zoom (up to 6x) that fits,
-     * standing 2 game pixels from its charge bar's ink like the game's, and
-     * centred on the bar's height. With no bar (an item without charges) it's
-     * centred where the item and bar would be.
+     * The main active item, drawn like the game's: its whole picture frame at the bar's
+     * zoom, in the same place for every item, with or without a bar. A narrow item keeps
+     * the air its picture has on both sides, as in the game.
      */
-    private void activeItem(int id, boolean bar) {
-        float inkLeft = BAR_X + BAR_INK_LEFT * BAR_ZOOM, inkRight = BAR_X + BAR_INK_RIGHT * BAR_ZOOM;
-        float right = inkLeft - 2 * BAR_ZOOM, boxW = right - ACTIVE_LEFT; // the same size with or without a bar
-        float mid = BAR_Y + (BAR_INK_TOP + BAR_INK_BOTTOM) / 2f * BAR_ZOOM;
-        int[] b = p.pictureBounds("items", id);
-        if (b == null) { // a modded item: the "?" picture, as before
-            item("items", id, ACTIVE_LEFT, mid - ACTIVE_H / 2, boxW, ACTIVE_H, 6, 1f, true);
+    private void activeItem(int id) {
+        if (p.pictureBounds("items", id) == null) { // a modded item: the "?" picture
+            p.sprite("c_question", ACTIVE_X, ACTIVE_Y, BAR_ZOOM, 1f);
             return;
         }
-        int z = 6;
-        while (z > 1 && (b[2] * z > boxW || b[3] * z > ACTIVE_H)) z--;
-        float w = b[2] * z, h = b[3] * z;
-        float x = bar ? right - w : ACTIVE_LEFT + (inkRight - ACTIVE_LEFT - w) / 2f;
-        p.picture("items", id, x, mid - h / 2f, z, 1f, true);
+        p.picture("items", id, ACTIVE_X, ACTIVE_Y, BAR_ZOOM, 1f, false);
     }
 
     /** The game's charge bar (ui_chargebar), filled to charge / maxCharge, with its notches. */
