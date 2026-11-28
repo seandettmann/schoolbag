@@ -16,12 +16,14 @@ libraries.
       java -cp /tmp/sb Render <art folder> <state.json or -> out.png [items|map|room] [main|language|help|about]
 
   With no run (`-`), `welcome=<state> line=<n> pic=<picture> under=<entry>
-  t=<ms> shift=<x>,<y>` choose what the welcome page shows (see
-  `Render.java`). Two checks run off the device too:
+  t=<ms> shift=<x>,<y> killer=<type>.<variant>` choose what the welcome page
+  shows, and `lang=<code>` draws any page with the game's words in another
+  language (see `Render.java`). Three checks run off the device too:
   `io.github.seandettmann.schoolbag.core.LineCheck <art folder>` writes every
   one of Isaac's lines in the hand lettering many times over and fails if
-  one doesn't fit in two lines, and `...core.WelcomeCheck <art folder>` walks
-  the welcome page through an evening's states.
+  one doesn't fit in two lines, `...core.WelcomeCheck <art folder>` walks
+  the welcome page through an evening's states, and `...core.CardCheck <art
+  folder>` fits every card's name on the Map strip in every language.
 
   `../tools/mock_server.py` makes state files and serves the same data live.
 

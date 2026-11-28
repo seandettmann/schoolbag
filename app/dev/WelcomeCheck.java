@@ -90,6 +90,30 @@ public final class WelcomeCheck {
         expect("26 death lines: all 22 without a killer's name, no repeats", seen.size(), n - named);
         ui.runEnded("loss"); frame(p, ui);
         expect("then a new shuffle, still no killer's name", ui.welcomeLine.killer(), false);
+
+        // killed by something the app can name (data/killers.json): its four lines come up too
+        ui.loadDecks("");
+        Json.J monstro = Json.parse("{\"type\":20,\"variant\":0,\"subtype\":0}");
+        Set<String> all = new HashSet<>();
+        int naming = 0;
+        for (int i = 0; i < n; i++) {
+            ui.runEnded("loss", monstro); frame(p, ui);
+            all.add(ui.welcomeLine.text);
+            if (ui.welcomeLine.killer()) naming++;
+        }
+        expect("killed by Monstro: all 26 death lines, no repeats", all.size(), n);
+        expect("the 4 that name the killer among them", naming, named);
+        expect("and his name", ui.killer, "Monstro");
+        ui.runEnded("loss", Json.parse("{\"type\":45,\"variant\":10,\"subtype\":0}")); frame(p, ui);
+        expect("Mom's foot takes Mom's name", ui.killer, "Mom");
+        // killed by something without a name (a fire): its lines are passed over again
+        ui.loadDecks("");
+        Json.J fire = Json.parse("{\"type\":33,\"variant\":0,\"subtype\":0}");
+        boolean namedFire = false;
+        for (int i = 0; i < n - named; i++) { ui.runEnded("loss", fire); frame(p, ui); namedFire |= ui.welcomeLine.killer(); }
+        expect("killed by a fire: no line names it", namedFire, false);
+        ui.runEnded("win", monstro); frame(p, ui);
+        expect("a win keeps no killer", ui.killedBy.exists(), false);
         int pics = 0;
         Set<String> pictures = new HashSet<>();
         for (int i = 0; i < 40; i++) { ui.welcomeFresh = true; frame(p, ui); pictures.add(ui.picture); pics++; }

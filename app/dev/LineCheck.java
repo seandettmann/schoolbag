@@ -44,7 +44,7 @@ public final class LineCheck {
     }
 
     /** Just enough of a Painter for the kit: the bundle's region sizes and data files. */
-    static final class Sizes implements Painter {
+    static class Sizes implements Painter {
         final File art;
         final Map<String, int[]> regions = new HashMap<>();
 

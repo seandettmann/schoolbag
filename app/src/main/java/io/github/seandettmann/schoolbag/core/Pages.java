@@ -128,6 +128,7 @@ final class Pages {
         String state = state(h);
         boolean fresh = ui.welcomeFresh || ui.welcomeState == null;
         if (fresh || !state.equals(ui.welcomeState)) {
+            ui.killer = Lines.DEATH.equals(state) ? GameData.killer(h.p(), ui.killedBy) : null;
             Lines.Line l = ui.decks().deal(state, line -> !line.killer() || ui.killer != null);
             ui.welcomeLine = l;
             ui.welcomeState = state;
@@ -177,8 +178,9 @@ final class Pages {
         // Isaac's line under it, at 3x, centred the same way: closer letters, then two lines, to stay inside the margins
         int[] lb = lineBox(p, k);
         int y = lb[0], avail = lb[1];
+        String killer = ui.killer != null ? ui.killer : GameData.killer(p, ui.killedBy);
         String text = line == null ? "" : line.text.replace("{KILLER}",
-                ui.killer == null ? "" : ui.killer.toUpperCase(Locale.ROOT));
+                killer == null ? "" : killer.toUpperCase(Locale.ROOT));
         if (ui.welcomeRows == null) {
             List<Hand.Line> rows = Hand.fit(k, new Random(), text, Hand.SMALL, SLOPE, avail * Z / LINE_Z);
             ui.welcomeRows = rows == null ? new ArrayList<>() : rows;

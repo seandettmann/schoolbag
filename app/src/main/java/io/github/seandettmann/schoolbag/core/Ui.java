@@ -67,12 +67,19 @@ public final class Ui {
     boolean runEndShown = false;
 
     /** A run has ended ("win", "loss" or "saved"): the welcome page appears with a line for it. */
-    public void runEnded(String how) {
+    public void runEnded(String how) { runEnded(how, Json.J.NONE); }
+
+    /** The same, with what killed Isaac (the mod's death.killer) when the run was lost. */
+    public void runEnded(String how, Json.J killedBy) {
         runEnd = how;
         runEndShown = false;
         welcomeFresh = true;
+        this.killedBy = "loss".equals(how) && killedBy != null ? killedBy : Json.J.NONE;
+        killer = null;
     }
-    /** Who killed Isaac, as a name, when the app knows (not yet: needs the game's entities2.xml). */
+    /** What killed Isaac in the last run: the mod's death.killer (type, variant, subtype), or NONE. */
+    public Json.J killedBy = Json.J.NONE;
+    /** Its name, when the app knows one (data/killers.json); null otherwise. Worked out by the welcome page. */
     public String killer = null;
     /** The first time ever: no answer from the mod yet, and Help not opened. Kept across restarts. */
     public boolean firstDone = false;

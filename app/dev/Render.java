@@ -23,6 +23,10 @@ import java.util.Map;
  *   under=<entry>     the pencil line under main (Settings), help or about
  *   t=<ms>            the clock, for the picture's frame (167 to 333: its second frame)
  *   shift=<x>,<y>     the pixel shift, as HudView draws it (the frame is cut to the screen)
+ *   killer=<type>.<variant>[.<subtype>]   what killed Isaac (the mod's death.killer), for the
+ *                     death lines that name it
+ * And for any page:
+ *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
 public final class Render {
     public static void main(String[] a) throws Exception {
@@ -67,7 +71,13 @@ public final class Render {
             ui.pinLine(welcome, Integer.parseInt(opt.getOrDefault("line", "0")), opt.getOrDefault("pic", "run"));
         }
         if (opt.containsKey("under")) ui.lastOpened = opt.get("under");
-        Json.J words = Json.parse(new String(Files.readAllBytes(new File(art, "strings/en.json").toPath()), "UTF-8"));
+        if (opt.containsKey("killer")) {
+            String[] k = opt.get("killer").split("\\.");
+            ui.killedBy = Json.parse("{\"type\":" + k[0] + ",\"variant\":" + (k.length > 1 ? k[1] : "0")
+                    + ",\"subtype\":" + (k.length > 2 ? k[2] : "0") + "}");
+        }
+        String lang = opt.getOrDefault("lang", "en");
+        Json.J words = Json.parse(new String(Files.readAllBytes(new File(art, "strings/" + lang + ".json").toPath()), "UTF-8"));
         Map<String, String> w = new HashMap<>();
         for (Map.Entry<String, Object> e : words.map().entrySet()) w.put(e.getKey(), (String) e.getValue());
         Json.J items = Json.parse(new String(Files.readAllBytes(new File(art, "data/items.json").toPath()), "UTF-8"));

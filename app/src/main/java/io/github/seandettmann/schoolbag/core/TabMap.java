@@ -253,8 +253,8 @@ final class TabMap {
                 }
                 if ((it.get("color").integer() & 2048) != 0) note = note.isEmpty() ? "Horse pill" : note.replace(" pill", " horse pill"); // "Good horse pill"
             } else {
-                // a tarot card without its number: "The Fool", not "0 - The Fool"
-                name = w.text(it.get("name").str()).replaceFirst("^[0IVXLC]+ +- +", "");
+                // a card's name as the game writes it, a tarot card's number and all: "0 - The Fool" (Sean, Nov 28)
+                name = w.text(it.get("name").str());
             }
             float tr = STRIP_X1 - 48 - 16;
             nameLines(h, name, note, color, tr, tr - (STRIP_HALF + 12), cy, true);
@@ -349,18 +349,11 @@ final class TabMap {
      */
     private static void nameLines(Hud h, String name, String note, int color, float x, float width, float cy, boolean mirrored) {
         boolean hasNote = note != null && !note.isEmpty();
-        float size = 54, lead = 0, noteSize = 0, total = 0;
-        List<String> lines = null;
-        int n = 0;
-        for (float s : new float[] {54, 48, 40}) {
-            size = s;
-            lead = Math.round(s * 1.1f);
-            noteSize = Math.round(s * 0.8f);
-            lines = h.wrap(Face.SMALL, s, name, width);
-            n = Math.min(lines.size(), 2);
-            total = n * lead + (hasNote ? noteSize + 4 : 0);
-            if (lines.size() <= 2 && total <= 136) break;
-        }
+        Fit f = fit(h.p(), name, hasNote, width);
+        float size = f.size, lead = Math.round(size * 1.1f), noteSize = Math.round(size * 0.8f);
+        List<String> lines = f.lines;
+        int n = Math.min(lines.size(), 2);
+        float total = n * lead + (hasNote ? noteSize + 4 : 0);
         if (lines.size() > 2) lines.set(1, h.fit(Face.SMALL, size, lines.get(1) + " " + lines.get(2), width));
         float y = cy - total / 2f;
         for (int i = 0; i < n; i++) {
@@ -372,6 +365,53 @@ final class TabMap {
             String l = h.fit(Face.SMALL, noteSize, note, width);
             h.text(Face.SMALL, noteSize, noteSize + 4, l, mirrored ? x - h.p().width(Face.SMALL, noteSize, l) : x, y, Hud.INK);
         }
+    }
+
+    /** A name's size on the strip (54, stepping down to 48 or 40) and its lines at that size. */
+    static final class Fit {
+        final float size;
+        final List<String> lines;
+        Fit(float size, List<String> lines) { this.size = size; this.lines = lines; }
+    }
+
+    /**
+     * The biggest size at which a name takes at most two lines, none wider than
+     * the room it has, and, with a pill's note under it, at most 136 points; at
+     * 40 whatever comes out.
+     */
+    static Fit fit(Painter p, String name, boolean hasNote, float width) {
+        float size = 54;
+        List<String> lines = null;
+        for (float s : new float[] {54, 48, 40}) {
+            size = s;
+            float lead = Math.round(s * 1.1f), noteSize = Math.round(s * 0.8f);
+            lines = Hud.wrap(p, Face.SMALL, s, words(name, true), width);
+            // a card's number and dash with a word too long for them (VIII - Справедливость?): break after the dash
+            if (tooWide(p, s, lines, width)) lines = Hud.wrap(p, Face.SMALL, s, words(name, false), width);
+            float total = Math.min(lines.size(), 2) * lead + (hasNote ? noteSize + 4 : 0);
+            if (lines.size() <= 2 && total <= 136 && !tooWide(p, s, lines, width)) break;
+        }
+        return new Fit(size, lines);
+    }
+
+    /**
+     * A name's words for wrapping. A tarot card's number and dash stay
+     * together, so a line never ends on the number or starts with the dash;
+     * with glue they also stay on the word after them ("X - Wheel" / "of
+     * Fortune?"), the way to try first.
+     */
+    static List<String> words(String name, boolean glue) {
+        List<String> out = new java.util.ArrayList<>(java.util.Arrays.asList(name.split(" ")));
+        if (out.size() >= 3 && out.get(0).matches("[0IVXLC]+") && out.get(1).equals("-")) {
+            String number = out.remove(0) + " " + out.remove(0);
+            out.add(0, glue ? number + " " + out.remove(0) : number);
+        }
+        return out;
+    }
+
+    static boolean tooWide(Painter p, float size, List<String> lines, float width) {
+        for (String l : lines) if (p.width(Face.SMALL, size, l) > width) return true;
+        return false;
     }
 
     private static String pillName(Hud h, Json.J player, int effect) {

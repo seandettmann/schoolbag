@@ -6,7 +6,8 @@ app/src/main/assets/art.
     python3 tools/artbundle/build_bundle.py --out <bundle folder> \
         --ui <gfx/ui> --collectibles <gfx/items/collectibles> \
         --trinkets <gfx/items/trinkets> --data <folder with items.xml,
-        pocketitems.xml, info_display.xml and stringtable.sta> \
+        pocketitems.xml, info_display.xml, challenges.xml, entities2.xml
+        and stringtable.sta> \
         --sheets <folder with the mock-up sheets: atlas.png/json,
         health_sheet, map_sheet, pills_sheet, and the extra pieces> \
         --pickups <gfx/items/pick ups>
@@ -16,7 +17,9 @@ map sheets...) are made from the same extraction by the mock-up scripts, the
 scribbles sheet by cut_scribbles.py and the intro sheet by cut_intro.py;
 folding those scripts in here, so the whole bundle comes from one extraction,
 is next on the list. The welcome page's art and the hand lettering come from
-cut_welcome.py, run at the end (it can also add them to a bundle on its own).
+cut_welcome.py, and the challenge goal icons with data/challenges.json and
+data/killers.json from cut_goals.py, both run at the end (each can also add
+to a bundle on its own).
 
 What comes out:
     regions.json     every named sprite: [sheet file, x, y, w, h], including
@@ -196,6 +199,9 @@ def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import cut_welcome
     cut_welcome.add(a.ui, out)
+    # the challenge goal icons, each challenge's goal, and killers' names (needs strings/en.json)
+    import cut_goals
+    cut_goals.add(a.ui, a.data, out)
     print(len(regions), 'regions,', len(data['collectibles']), 'items,', len(data['trinkets']), 'trinkets,',
           {c: len(w) for c, w in words.items()}, 'words')
 

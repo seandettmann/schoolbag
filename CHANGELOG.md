@@ -43,8 +43,6 @@ Needs the Schoolbag mod 0.3.0 (Workshop).
   under it as the pocket item in use, instead of a box. Items you can take
   only one of get one pencil line under them all, with "Take one" under it,
   instead of a loop round them.
-- A card held on its own shows its name without the tarot number: "The
-  Fool", not "0 - The Fool".
 - Every paper scrap has some of the game's faint scribbles on it, cut from
   its own menu papers: scratches, drips off a top edge, a little doodle here
   and there. The pages, the strips under them and the tab scraps all have
@@ -64,6 +62,8 @@ Needs the Schoolbag mod 0.3.0 (Workshop).
   loading-screen intro, the waiting papers and the gear. The question about
   the mod and `--luadebug` comes after three minutes, since Isaac takes a
   minute or two to start. A run starting closes Settings, Help or About.
+  After a death, four of the lines say what killed Isaac ("MONSTRO GOT
+  ME."), in the game's own name for it, whenever it's a monster or a boss.
 - No more tapping the top screen when the game and Schoolbag start together:
   Schoolbag hands the controller back to the game as soon as it opens,
   through the system helper in the Thor's firmware. If that doesn't work,
@@ -79,8 +79,18 @@ Needs the Schoolbag mod 0.3.0 (Workshop).
   small lettering is bigger (the Map strip's names, item numbers, pickup
   lines), and the closed tabs and the stat and pickup icons are brighter. A
   long name on the Map strip, or a long pickup line, steps down a size
-  before it's cut short. With an item's full description open, its card
-  shows how to close it in place of the pickup line.
+  before it's cut short; so does a name with a word too wide for its half
+  of the strip. With an item's full description open, its card shows how
+  to close it in place of the pickup line.
+- A tarot card's name keeps its number, as the game writes it, and the
+  number stays with its dash and the word after it when the name goes onto
+  two lines ("X - Wheel of" / "Fortune?").
+- The active item sits right beside its charge bar, as in the game, and is
+  centred on the bar's height. Narrow items such as the Red Key no longer
+  leave a gap before the bar.
+- On a challenge, the header shows its goal the way the game does: the
+  goal boss's icon (Mom's heel, Mom's Heart, Satan, Isaac, ???, Mega Satan
+  or Mother) first in the row, before the curses.
 
 **Mod 0.3.3**
 - Sends the angel deal chance, so the stats column's angel row has a

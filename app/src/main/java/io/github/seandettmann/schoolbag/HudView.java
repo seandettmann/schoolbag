@@ -192,7 +192,8 @@ final class HudView extends View implements Poller.Listener {
     private void runEnded(Json.J last) {
         String ended = last.get("run").get("ended").str();
         ui.runEnded("win".equals(ended) ? "win"
-                : "loss".equals(ended) || last.get("death").get("gameOver").bool() ? "loss" : "saved");
+                : "loss".equals(ended) || last.get("death").get("gameOver").bool() ? "loss" : "saved",
+                last.get("death").get("killer"));
     }
 
     /** The app has come back into view: the welcome page appears afresh. */

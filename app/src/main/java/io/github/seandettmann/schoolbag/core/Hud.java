@@ -141,9 +141,14 @@ public final class Hud {
 
     /** Breaks text into lines no wider than maxW, at spaces. */
     List<String> wrap(Face f, float size, String s, float maxW) {
+        return wrap(p, f, size, java.util.Arrays.asList(s.split(" ")), maxW);
+    }
+
+    /** The same, for words already split (a word may hold spaces it must never be broken at). */
+    static List<String> wrap(Painter p, Face f, float size, List<String> words, float maxW) {
         List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
-        for (String word : s.split(" ")) {
+        for (String word : words) {
             String next = line.length() == 0 ? word : line + " " + word;
             if (line.length() > 0 && p.width(f, size, next) > maxW) {
                 out.add(line.toString());
@@ -380,8 +385,9 @@ public final class Hud {
         if (bag.exists() && bag.get("id").integer() > 0)
             item("items", bag.get("id").integer(), 10, 10, 72, 60, 3, 1f, false);
         if (hasActive) {
-            item("items", primary.get("id").integer(), 40, 32, 132, 120, 6, 1f, false);
-            charge(primary, 174, 18, 4);
+            boolean bar = primary.get("maxCharge").integer() > 0;
+            activeItem(primary.get("id").integer(), bar);
+            if (bar) charge(primary, BAR_X, BAR_Y, BAR_ZOOM);
         }
         float heartsX = hasActive ? 244 : 24;
         boolean unknown = (s.get("floor").get("curses").integer() & 8) != 0 || player.get("health").get("hidden").bool();
@@ -426,6 +432,35 @@ public final class Hud {
         if (h.overlay != null) p.sprite("h-" + h.overlay, x, y, zoom, a);
     }
 
+    // The charge bar: the game's 16 x 32 frame (ui_chargebar) at 4x, drawn from 174, 18. Only its
+    // columns 4-11 and rows 1-30 have ink, so what shows runs from x 190 to 222 and y 22 to 142.
+    static final float BAR_X = 174, BAR_Y = 18, BAR_ZOOM = 4;
+    static final int BAR_INK_LEFT = 4, BAR_INK_RIGHT = 12, BAR_INK_TOP = 1, BAR_INK_BOTTOM = 31;
+    // the main active's room: from x 40 to 2 game pixels short of the bar's ink, 120 tall
+    static final float ACTIVE_LEFT = 40, ACTIVE_H = 120;
+
+    /**
+     * The main active item, at the largest whole zoom (up to 6x) that fits,
+     * standing 2 game pixels from its charge bar's ink like the game's, and
+     * centred on the bar's height. With no bar (an item without charges) it's
+     * centred where the item and bar would be.
+     */
+    private void activeItem(int id, boolean bar) {
+        float inkLeft = BAR_X + BAR_INK_LEFT * BAR_ZOOM, inkRight = BAR_X + BAR_INK_RIGHT * BAR_ZOOM;
+        float right = inkLeft - 2 * BAR_ZOOM, boxW = right - ACTIVE_LEFT; // the same size with or without a bar
+        float mid = BAR_Y + (BAR_INK_TOP + BAR_INK_BOTTOM) / 2f * BAR_ZOOM;
+        int[] b = p.pictureBounds("items", id);
+        if (b == null) { // a modded item: the "?" picture, as before
+            item("items", id, ACTIVE_LEFT, mid - ACTIVE_H / 2, boxW, ACTIVE_H, 6, 1f, true);
+            return;
+        }
+        int z = 6;
+        while (z > 1 && (b[2] * z > boxW || b[3] * z > ACTIVE_H)) z--;
+        float w = b[2] * z, h = b[3] * z;
+        float x = bar ? right - w : ACTIVE_LEFT + (inkRight - ACTIVE_LEFT - w) / 2f;
+        p.picture("items", id, x, mid - h / 2f, z, 1f, true);
+    }
+
     /** The game's charge bar (ui_chargebar), filled to charge / maxCharge, with its notches. */
     void charge(Json.J active, float x, float y, float zoom) {
         int max = active.get("maxCharge").integer();
@@ -448,6 +483,9 @@ public final class Hud {
         int difficulty = run.get("difficulty").integer();
         boolean greed = difficulty >= 2;
         List<Object[]> items = new ArrayList<>();
+        // on a challenge, its goal first: the icon the game shows for it (Mom's heel, Mom's Heart, Satan...)
+        String goal = GameData.challengeGoal(p, run.get("challenge").integer());
+        if (goal != null) items.add(new Object[]{"icon", goal});
         int curses = floor.get("curses").integer();
         for (int i = 0; i < 8; i++)
             if ((curses & (1 << i)) != 0 && p.size("curse_" + (i + 1)) != null) items.add(new Object[]{"icon", "curse_" + (i + 1)});
