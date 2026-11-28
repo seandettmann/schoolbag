@@ -13,7 +13,15 @@ libraries.
   checking against the mock-ups:
 
       javac -d /tmp/sb src/main/java/io/github/seandettmann/schoolbag/core/*.java dev/*.java
-      java -cp /tmp/sb Render <art folder> <state.json or -> out.png [items|map|room] [main|language|about]
+      java -cp /tmp/sb Render <art folder> <state.json or -> out.png [items|map|room] [main|language|help|about]
+
+  With no run (`-`), `welcome=<state> line=<n> pic=<picture> under=<entry>
+  t=<ms> shift=<x>,<y>` choose what the welcome page shows (see
+  `Render.java`). Two checks run off the device too:
+  `io.github.seandettmann.schoolbag.core.LineCheck <art folder>` writes every
+  one of Isaac's lines in the hand lettering many times over and fails if
+  one doesn't fit in two lines, and `...core.WelcomeCheck <art folder>` walks
+  the welcome page through an evening's states.
 
   `../tools/mock_server.py` makes state files and serves the same data live.
 

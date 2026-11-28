@@ -34,6 +34,9 @@ public interface Painter {
     /** The drawn part of an item picture: {x, y, w, h} in its own pixels, or null. */
     int[] pictureBounds(String kind, int id);
 
+    /** A text file from the art bundle ("data/welcome.json"), or null if the bundle doesn't have it. */
+    String data(String path);
+
     void rect(float x, float y, float w, float h, int argb);
 
     /** Text with its baseline at y. */

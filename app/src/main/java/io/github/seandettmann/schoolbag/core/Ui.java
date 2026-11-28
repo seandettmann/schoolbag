@@ -10,7 +10,7 @@ import java.util.Random;
  * What the person has chosen on the bottom screen (tab, selection, settings
  * page), plus the little memory the HUD needs between reads: when the mod
  * last answered, the last stats (for the green and red differences), and the
- * waiting page's paper.
+ * welcome page's line and picture.
  */
 public final class Ui {
     /** The tab showing. Every run starts on the Map tab. */
@@ -25,8 +25,14 @@ public final class Ui {
     public int roomIndexSeen = -1;
     public int itemCountSeen = -1;
 
-    /** "none", "main", "language" or "about". */
+    /**
+     * The welcome page's page open: "none" (the page itself), "main" (Settings),
+     * "language" (Settings' banner language), "help" or "about". Only outside a
+     * run: a run starting closes it.
+     */
     public String settings = "none";
+    /** The welcome page's entry opened last ("main", "help" or "about"): the pencil line goes under it. */
+    public String lastOpened = null;
 
     public boolean hideHud = true;
     public boolean dim = true;
@@ -38,15 +44,75 @@ public final class Ui {
     public String appVersion = "";
     public String modVersion = "";
 
-    public int paper = new Random().nextInt(10);
-    private int lastPaper = -1;
-
     /** When the app opened, and when the mod last answered (System time, ms). 0 = never. */
     public long openedAt = System.currentTimeMillis();
     public long lastAnswer = 0;
     public boolean everAnswered = false;
     /** A different protocol version: "mod" or "app" is the one to update, or null. */
     public String outdated = null;
+    /** When something that isn't the Schoolbag mod last answered on its port (another mod there), or 0. */
+    public long foreignAt = 0;
+
+    // ---- the welcome page (Pages) ----
+
+    /** The welcome page is appearing: the next frame deals a new line and a new picture. */
+    public boolean welcomeFresh = true;
+    /**
+     * How the last run ended, for the welcome page's next line: "win", "loss"
+     * or "saved" (a save and quit, or the game closed mid-run); null for no news.
+     * It holds while the page shows, and gives way to "between runs" lines the
+     * next time the page appears.
+     */
+    public String runEnd = null;
+    boolean runEndShown = false;
+
+    /** A run has ended ("win", "loss" or "saved"): the welcome page appears with a line for it. */
+    public void runEnded(String how) {
+        runEnd = how;
+        runEndShown = false;
+        welcomeFresh = true;
+    }
+    /** Who killed Isaac, as a name, when the app knows (not yet: needs the game's entities2.xml). */
+    public String killer = null;
+    /** The first time ever: no answer from the mod yet, and Help not opened. Kept across restarts. */
+    public boolean firstDone = false;
+    // the state, line and picture showing, the line's letters, and the decks of lines
+    String welcomeState = null;
+    Lines.Line welcomeLine = null;
+    java.util.List<Hand.Line> welcomeRows = null;
+    String picture = null;
+    private Lines.Decks decks;
+
+    Lines.Decks decks() {
+        if (decks == null) decks = new Lines.Decks(new Random());
+        return decks;
+    }
+
+    /**
+     * For checking off the device: the welcome page shows line i (from 0) of a
+     * state's lines, with a picture. The state's own conditions still have to
+     * hold, or the page deals a line of its own.
+     */
+    public void pinLine(String state, int i, String picture) {
+        java.util.List<Lines.Line> ls = Lines.of(state);
+        welcomeState = state;
+        welcomeLine = ls.get(Math.floorMod(i, ls.size()));
+        welcomeRows = null;
+        this.picture = welcomeLine.picture != null ? welcomeLine.picture : picture;
+        welcomeFresh = false;
+    }
+
+    /** How many lines a state has (for checking them all off the device). */
+    public static int lineCount(String state) { return Lines.of(state).size(); }
+
+    /** A state's line i, as written (for checking them all off the device). */
+    public static String lineText(String state, int i) { return Lines.of(state).get(i).text; }
+
+    /** The decks of lines as text, to keep across restarts. */
+    public String saveDecks() { return decks().save(); }
+
+    /** The decks kept by saveDecks(). */
+    public void loadDecks(String s) { decks = Lines.Decks.load(s, new Random()); }
 
     // the last stats seen, and when each changed (for the differences)
     final Map<String, Double> lastStats = new HashMap<>();
@@ -57,7 +123,7 @@ public final class Ui {
     public long focusNoteUntil = 0;
     /** How the controller went back to the game after opening, for About ("" before it's tried). */
     public String controller = "";
-    /** The controller is still here (the hand-back didn't work): the intro asks for a tap. */
+    /** The controller is still here (the hand-back didn't work): the welcome page asks for a tap. */
     public boolean tapForController = false;
 
     /**
@@ -141,12 +207,5 @@ public final class Ui {
             }
         }
         return false;
-    }
-
-    /** A new paper for the waiting page, never the same twice in a row. */
-    public void newPaper() {
-        int p;
-        do { p = new Random().nextInt(10); } while (p == lastPaper);
-        lastPaper = paper = p;
     }
 }

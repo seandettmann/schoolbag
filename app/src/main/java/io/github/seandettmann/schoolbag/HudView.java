@@ -85,7 +85,7 @@ final class HudView extends View implements Poller.Listener {
     HudView(Context c) {
         super(c);
         painter = new CanvasPainter(c.getAssets());
-        // the art decoded while the waiting page shows, not on a run's first frame
+        // the art decoded while the welcome page shows, not on a run's first frame
         Thread t = new Thread(painter::preload, "schoolbag-art");
         t.setPriority(Thread.MIN_PRIORITY);
         t.setDaemon(true);
@@ -101,6 +101,15 @@ final class HudView extends View implements Poller.Listener {
 
     @Override public void onSilence() {
         post(this::silence);
+    }
+
+    @Override public void onForeign() {
+        post(() -> {
+            boolean was = ui.foreignAt > ui.lastAnswer;
+            ui.foreignAt = System.currentTimeMillis();
+            silence();
+            if (!was) invalidate(); // Isaac's line changes to say so
+        });
     }
 
     // ---- on the main thread ----
@@ -123,7 +132,7 @@ final class HudView extends View implements Poller.Listener {
 
         boolean inRun = s.get("inRun").bool();
         boolean wasInRun = state != null && state.get("inRun").bool();
-        if (!ui.everAnswered || (state != null && !wasInRun && inRun)) ui.newPaper();
+        if (wasInRun && !inRun) runEnded(state);
         long second = inRun ? s.get("run").get("timeFrames").lng() / 30 : -1;
         if (second != clockSecond) { clockSecond = second; redraw = true; }
 
@@ -134,10 +143,11 @@ final class HudView extends View implements Poller.Listener {
         String tabBefore = ui.tab;
 
         if (newRun) {
-            // every run starts on the Map tab
+            // every run starts on the Map tab, with Settings, Help or About closed
             ui.tab = "map";
             ui.detail = false;
             ui.roomDetail = false;
+            ui.settings = "none";
         } else if (inRun && wasInRun && lastMapAt >= 0 && mapAt != lastMapAt) {
             // the game's Map button (Select): the Map tab. Otherwise the tabs stay
             // where you put them (Sean, Nov 27 2026: no following the game)
@@ -150,7 +160,9 @@ final class HudView extends View implements Poller.Listener {
         if (seed != null) lastSeed = seed;
         state = s;
         lastAnswer = now;
+        if (!ui.everAnswered) ui.welcomeFresh = true; // the next time the welcome page shows, a line for it
         ui.everAnswered = true;
+        ui.firstDone = true;
         ui.lastAnswer = now;
         if (inRun) {
             awakeUntil = now + AWAKE_AFTER;
@@ -162,20 +174,37 @@ final class HudView extends View implements Poller.Listener {
     private void silence() {
         long now = System.currentTimeMillis();
         if (state != null && now - lastAnswer > GRACE) {
+            if (state.get("inRun").bool()) runEnded(state);
             state = null;
             signature = "";
             clockSecond = -1;
             lastChange = now;
             paused = false;
-            ui.newPaper();
             invalidate();
         }
     }
 
     /**
+     * A run is over, from the last state seen in it: won, lost, or left in
+     * progress (a save and quit, or the game closed). The welcome page shows
+     * again, with a line for how it ended.
+     */
+    private void runEnded(Json.J last) {
+        String ended = last.get("run").get("ended").str();
+        ui.runEnded("win".equals(ended) ? "win"
+                : "loss".equals(ended) || last.get("death").get("gameOver").bool() ? "loss" : "saved");
+    }
+
+    /** The app has come back into view: the welcome page appears afresh. */
+    void appeared() {
+        ui.welcomeFresh = true;
+        invalidate();
+    }
+
+    /**
      * Called when this screen has the controller and couldn't hand it back to
      * the game: "Tap the top screen to play" for 4 seconds in a run, and on the
-     * intro's line until the game has it again.
+     * welcome page's line until the game has it again.
      */
     void focusTaken() {
         ui.tapForController = true;
@@ -250,7 +279,7 @@ final class HudView extends View implements Poller.Listener {
         return Math.min(1f, (now - start) / (float) FADE) * DIM;
     }
 
-    // only during a run: the waiting page relies on the pixel shift and its random paper
+    // only during a run: the welcome page relies on the pixel shift and its moving picture
     private long dimStart() {
         if (!ui.dim || !live()) return Long.MAX_VALUE;
         return lastChange + (paused ? DIM_PAUSED : DIM_AFTER);

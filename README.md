@@ -44,8 +44,11 @@ The game's own HUD comes back by itself:
 - **When you die,** Isaac's ghost shows on every tab.
 - **Screen care:** the picture shifts very slightly over time and dims when
   nothing's happening, to protect the screen.
-- **Settings** (the gear, before and between runs): dimming, brightness,
-  hiding the game's HUD, and the language of the banners up top.
+- **Between runs:** a welcome page in the style of the game's title screen
+  up top, with a line from Isaac about what's going on (starting up, how the
+  last run ended, or a problem and what to do about it), and **Settings**
+  (dimming, brightness, hiding the game's HUD, and the language of the
+  banners up top), **Help** (what Schoolbag needs) and **About**.
 
 ## Installing (once released)
 
@@ -59,8 +62,8 @@ The game's own HUD comes back by itself:
    Obtainium will let you know when there's an update.
 4. **Bottom screen:** on the Thor, long-press Schoolbag's icon and set
    **Screen Launch** to the bottom screen.
-5. **Play:** start a run. The app connects by itself, and shows the game's
-   loading screen while Isaac starts up (it takes a minute or two).
+5. **Play:** start a run. The app connects by itself, and shows its
+   welcome page while Isaac starts up (it takes a minute or two).
 
 Good to know:
 
@@ -198,8 +201,14 @@ itself to the bottom one.
   with nothing happening during a run (30 seconds while the game is
   paused). **Brightness** (100, 85 or 70%) darkens the whole bottom screen.
   The first tap on a dimmed screen only wakes it.
-- **About** (in the settings) shows the version, and how fast the app is
-  drawing and reading the mod, for testing.
+- **The welcome page:** Isaac's lines are written in the game's own hand
+  lettering, letters cut from its menus and unlock papers, and never repeat
+  until each has shown. A pencil line marks the entry you opened last, and
+  a run starting closes whichever is open. **Help** lists the three things
+  Schoolbag needs: the Workshop mod, `--luadebug`, and Schoolbag as Isaac's
+  companion app in Cocoon.
+- **About** shows the version, and how fast the app is drawing and reading
+  the mod, for testing.
 
 ### Roadmap notes
 

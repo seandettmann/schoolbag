@@ -162,6 +162,10 @@ public final class DesktopPainter implements Painter {
         return b;
     }
 
+    @Override public String data(String path) {
+        try { return new String(Files.readAllBytes(new File(art, path).toPath()), "UTF-8"); } catch (Exception e) { return null; }
+    }
+
     @Override public void rect(float x, float y, float w, float h, int argb) {
         g.setColor(color(argb));
         g.fill(new java.awt.geom.Rectangle2D.Float(x, y, w, h));

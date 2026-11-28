@@ -179,6 +179,10 @@ final class CanvasPainter implements Painter {
         return r;
     }
 
+    @Override public String data(String path) {
+        try { return App.read(assets, "art/" + path); } catch (Exception e) { return null; }
+    }
+
     private int shade(int argb) {
         if (bright >= 1f) return argb;
         int a = argb >>> 24;

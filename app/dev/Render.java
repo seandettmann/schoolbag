@@ -13,31 +13,80 @@ import java.util.Map;
 
 /**
  * Renders one HUD frame to a PNG, off the device:
- *   java -cp <classes> Render <art bundle> <state.json or -> <out.png> [tab] [settings page] [speed]
+ *   java -cp <classes> Render <art bundle> <state.json or -> <out.png> [tab] [settings page] [speed] [open] [key=value...]
+ *
+ * With no run (state "-"), the welcome page; key=value pairs choose what it shows:
+ *   welcome=<state>   starting, first, no_answer, port, mod_old, app_old, controller,
+ *                     between, death, win or saved
+ *   line=<n>          that state's line n (from 0); otherwise the first
+ *   pic=<picture>     run, star, face or poop
+ *   under=<entry>     the pencil line under main (Settings), help or about
+ *   t=<ms>            the clock, for the picture's frame (167 to 333: its second frame)
+ *   shift=<x>,<y>     the pixel shift, as HudView draws it (the frame is cut to the screen)
  */
 public final class Render {
     public static void main(String[] a) throws Exception {
         File art = new File(a[0]);
         Json.J state = a[1].equals("-") ? null : Json.parse(new String(Files.readAllBytes(new File(a[1]).toPath()), "UTF-8"));
+        Map<String, String> opt = new HashMap<>();
+        java.util.List<String> pos = new java.util.ArrayList<>();
+        for (int i = 3; i < a.length; i++) {
+            int eq = a[i].indexOf('=');
+            if (eq > 0) opt.put(a[i].substring(0, eq), a[i].substring(eq + 1));
+            else pos.add(a[i]);
+        }
+        long now = Long.parseLong(opt.getOrDefault("t", "1000"));
         Ui ui = new Ui();
-        ui.paper = 0;
         ui.appVersion = "0.1.0";
-        if (a.length > 3) ui.tab = a[3];
-        if (a.length > 4 && !a[4].equals("-")) ui.settings = a[4];
-        if (a.length > 6 && a[6].equals("open")) { ui.detail = true; ui.roomDetail = true; } // the item card opened
-        if (a.length > 5 && a[5].equals("speed")) { // the About page with the longest speed lines likely
+        ui.openedAt = now;
+        ui.firstDone = true;
+        if (pos.size() > 0) ui.tab = pos.get(0);
+        if (pos.size() > 1 && !pos.get(1).equals("-")) ui.settings = pos.get(1);
+        if (pos.size() > 3 && pos.get(3).equals("open")) { ui.detail = true; ui.roomDetail = true; } // the item card opened
+        if (pos.size() > 2 && pos.get(2).equals("speed")) { // the About page with the longest speed lines likely
             ui.viewW = 1240; ui.viewH = 1080; ui.viewScale = 1; ui.framesLastMinute = 3600; ui.frameMs = 12.4f;
             ui.transport = "UDP (sent on changes)"; ui.modVersion = "0.3.0";
             ui.modPerf = "0.85 ms a state, worst 12.5, worst frame 14.2";
+            ui.controller = "Handed back in 0.4 s (first try, focusTopTask)";
         }
+        String welcome = opt.get("welcome");
+        if (welcome != null) {
+            switch (welcome) {
+                case "first": ui.firstDone = false; break;
+                case "no_answer": ui.openedAt = now - 4 * 60_000; break;
+                case "port": ui.foreignAt = now; break;
+                case "mod_old": ui.outdated = "mod"; ui.everAnswered = true; break;
+                case "app_old": ui.outdated = "app"; ui.everAnswered = true; break;
+                case "controller": ui.tapForController = true; break;
+                case "between": ui.everAnswered = true; break;
+                case "death": ui.everAnswered = true; ui.runEnd = "loss"; break;
+                case "win": ui.everAnswered = true; ui.runEnd = "win"; break;
+                case "saved": ui.everAnswered = true; ui.runEnd = "saved"; break;
+                default: break; // starting
+            }
+            ui.pinLine(welcome, Integer.parseInt(opt.getOrDefault("line", "0")), opt.getOrDefault("pic", "run"));
+        }
+        if (opt.containsKey("under")) ui.lastOpened = opt.get("under");
         Json.J words = Json.parse(new String(Files.readAllBytes(new File(art, "strings/en.json").toPath()), "UTF-8"));
         Map<String, String> w = new HashMap<>();
         for (Map.Entry<String, Object> e : words.map().entrySet()) w.put(e.getKey(), (String) e.getValue());
         Json.J items = Json.parse(new String(Files.readAllBytes(new File(art, "data/items.json").toPath()), "UTF-8"));
+        int sx = 0, sy = 0;
+        if (opt.containsKey("shift")) {
+            String[] s = opt.get("shift").split(",");
+            sx = Integer.parseInt(s[0]);
+            sy = Integer.parseInt(s[1]);
+        }
         BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
+        if (sx != 0 || sy != 0) {
+            // as HudView: the floor under everything, reaching past the edges, and the frame moved
+            g.setColor(new java.awt.Color(0x1D, 0x14, 0x10));
+            g.fillRect(0, 0, 1240, 1080);
+            g.translate(sx, sy);
+        }
         DesktopPainter p = new DesktopPainter(art, g);
-        Hud.draw(p, state, ui, new Words(w, items), 1000);
+        Hud.draw(p, state, ui, new Words(w, items), now);
         g.dispose();
         ImageIO.write(img, "png", new File(a[2]));
     }

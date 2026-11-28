@@ -33,8 +33,10 @@ final class Poller extends Thread {
     interface Listener {
         /** A reply from the Schoolbag mod, how it came, and how long an HTTP read took (-1 for UDP). */
         void onState(Json.J state, String raw, String transport, float readMs);
-        /** No answer (or one that isn't Schoolbag's). */
+        /** No answer. */
         void onSilence();
+        /** Something answered on the port that isn't the Schoolbag mod (another mod there). */
+        void onForeign();
     }
 
     static final String HOST = "127.0.0.1";
@@ -159,6 +161,9 @@ final class Poller extends Thread {
         try {
             String raw = get("/state" + (keepHud ? "?hud=keep" : ""));
             return deliver(raw, HTTP, (System.nanoTime() - t0) / 1e6f);
+        } catch (Answered e) {
+            listener.onForeign(); // something's there, but it isn't the Schoolbag mod
+            return null;
         } catch (Exception e) {
             listener.onSilence();
             return null;
@@ -168,9 +173,9 @@ final class Poller extends Thread {
     /** Hands a state on. The mod's version, or null if it wasn't Schoolbag's. */
     private String deliver(String raw, String transport, float readMs) {
         Json.J s;
-        try { s = Json.parse(raw); } catch (Exception e) { listener.onSilence(); return null; }
+        try { s = Json.parse(raw); } catch (Exception e) { listener.onForeign(); return null; }
         if (!"Schoolbag".equals(s.get("mod").get("name").str())) {
-            listener.onSilence();
+            listener.onForeign();
             return null;
         }
         listener.onState(s, raw, transport, readMs);
@@ -211,6 +216,11 @@ final class Poller extends Thread {
         return c;
     }
 
+    /** An HTTP answer that isn't a state: something other than the Schoolbag mod is on the port. */
+    static final class Answered extends Exception {
+        Answered(String why) { super(why); }
+    }
+
     /**
      * A GET whose connection is kept for the next one: reading the answer to
      * its end and closing the stream hands the connection back to be reused.
@@ -220,7 +230,9 @@ final class Poller extends Thread {
         boolean ok = false;
         try {
             int code = c.getResponseCode();
-            if (code != 200) throw new IllegalStateException("HTTP " + code);
+            // the Schoolbag mod answers 500 when its state fails: that's still no answer, not another mod
+            if (code >= 500) throw new IllegalStateException("HTTP " + code);
+            if (code != 200) throw new Answered("HTTP " + code);
             String body;
             try (InputStream in = c.getInputStream()) { body = App.read(in); }
             ok = true;

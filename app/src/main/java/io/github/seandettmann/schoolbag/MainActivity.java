@@ -50,6 +50,9 @@ public final class MainActivity extends Activity {
         view.ui.dim = prefs.getBoolean("dim", true);
         view.ui.paperBrightness = prefs.getInt("paperBrightness", 100);
         view.ui.language = prefs.getString("language", "auto");
+        // the welcome page: whether it's still the first time, and where each state's lines are dealt to
+        view.ui.firstDone = prefs.getBoolean("firstDone", false);
+        view.ui.loadDecks(prefs.getString("lineDecks", ""));
         view.words = App.words(getAssets(), view.ui.language);
         view.onChange = this::settingsChanged;
         setContentView(view);
@@ -226,6 +229,7 @@ public final class MainActivity extends Activity {
         super.onStart();
         if (view == null) return;
         view.ui.openedAt = System.currentTimeMillis();
+        view.appeared();
         poller = new Poller(view);
         poller.keepHud = !view.ui.hideHud;
         poller.words = view.words.all();
@@ -237,6 +241,12 @@ public final class MainActivity extends Activity {
         super.onStop();
         if (poller != null) poller.finish();
         poller = null;
-        if (view != null) view.poller = null;
+        if (view != null) {
+            view.poller = null;
+            prefs.edit()
+                    .putBoolean("firstDone", view.ui.firstDone)
+                    .putString("lineDecks", view.ui.saveDecks())
+                    .apply();
+        }
     }
 }

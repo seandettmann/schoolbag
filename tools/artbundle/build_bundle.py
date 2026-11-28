@@ -15,7 +15,8 @@ The mock-up sheets (papers in the game's tan palette, tab scraps, heart and
 map sheets...) are made from the same extraction by the mock-up scripts, the
 scribbles sheet by cut_scribbles.py and the intro sheet by cut_intro.py;
 folding those scripts in here, so the whole bundle comes from one extraction,
-is next on the list.
+is next on the list. The welcome page's art and the hand lettering come from
+cut_welcome.py, run at the end (it can also add them to a bundle on its own).
 
 What comes out:
     regions.json     every named sprite: [sheet file, x, y, w, h], including
@@ -27,7 +28,7 @@ What comes out:
                      cards and pill effects (as the game's string keys)
     strings/<lang>.json  the game's words the app and the mod need
 """
-import argparse, json, os, re, shutil, xml.etree.ElementTree as ET
+import argparse, json, os, re, shutil, sys, xml.etree.ElementTree as ET
 
 LANGS = {'English': 'en', 'Japanese': 'ja', 'Korean': 'ko', 'Chinese (Simple)': 'zh',
          'Russian': 'ru', 'German': 'de', 'Spanish': 'es', 'French': 'fr'}
@@ -191,6 +192,10 @@ def main():
         json.dump(w, open(os.path.join(out, 'strings', code + '.json'), 'w'), ensure_ascii=False)
 
     json.dump(regions, open(os.path.join(out, 'regions.json'), 'w'))
+    # the welcome page's art and the hand lettering (adds to regions.json)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import cut_welcome
+    cut_welcome.add(a.ui, out)
     print(len(regions), 'regions,', len(data['collectibles']), 'items,', len(data['trinkets']), 'trinkets,',
           {c: len(w) for c, w in words.items()}, 'words')
 

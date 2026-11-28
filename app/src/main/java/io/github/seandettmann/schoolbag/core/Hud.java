@@ -7,7 +7,7 @@ import java.util.Locale;
 /**
  * Draws the bottom screen from the mod's state: the header (actives, hearts,
  * and one line of floor or mode, curses and clock), the pickups scrap, the
- * stats, the three tabs and their pages, and the waiting and settings pages.
+ * stats, the three tabs and their pages; outside a run, the welcome page (Pages).
  * Positions start from the approved mock-ups (1240 x 1080 points); since the
  * Thor tests the header is one line, the tabs sit beside the hearts and the
  * pages are taller.
@@ -75,12 +75,10 @@ public final class Hud {
             p.rect(0, 0, W, H, 0xFF1D1410);
             p.tile("floor_basement", 0, 0, W, H, 3);
         }
-        if (!"none".equals(ui.settings)) { Pages.settings(this); return; }
         boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
         if (!live) {
-            // until the mod first answers, the intro; after that, the waiting page
-            if (!ui.everAnswered && ui.outdated == null) Pages.intro(this);
-            else Pages.waiting(this);
+            // no run: the welcome page, or Settings, Help or About on its sheet
+            Pages.draw(this);
             return;
         }
         Json.J player = s.get("players").at(0);
@@ -182,10 +180,15 @@ public final class Hud {
      * ones are three strokes; longer ones more, about 48 wide each.
      */
     static void pencil(Painter p, float x, float y, float w) {
+        pencil(p, x, y, w, 0);
+    }
+
+    /** The same, each stroke slope points lower for every point across (the welcome page's lines slope). */
+    static void pencil(Painter p, float x, float y, float w, float slope) {
         if (w <= 96) {
             p.rect(x, y + 1, w * 0.35f, 4, INK);
-            p.rect(x + w * 0.35f, y, w * 0.4f, 4, INK);
-            p.rect(x + w * 0.75f, y + 2, w * 0.25f, 4, INK);
+            p.rect(x + w * 0.35f, y + slope * w * 0.35f, w * 0.4f, 4, INK);
+            p.rect(x + w * 0.75f, y + 2 + slope * w * 0.75f, w * 0.25f, 4, INK);
             return;
         }
         float[] len = {1.1f, 0.85f, 1.05f, 0.9f, 1.15f, 0.95f}, dy = {1, 0, 2, 1, 0, 2};
@@ -195,7 +198,7 @@ public final class Hud {
         float sx = x;
         for (int i = 0; i < n; i++) {
             float sw = w * len[i % len.length] / sum;
-            p.rect(sx, y + dy[i % dy.length], sw, 4, INK);
+            p.rect(sx, y + dy[i % dy.length] + slope * (sx - x), sw, 4, INK);
             sx += sw;
         }
     }

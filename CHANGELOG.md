@@ -47,19 +47,27 @@ Needs the Schoolbag mod 0.3.0 (Workshop).
   Fool", not "0 - The Fool".
 - Every paper scrap has some of the game's faint scribbles on it, cut from
   its own menu papers: scratches, drips off a top edge, a little doodle here
-  and there. The pages, the strips under them, the tab scraps, the waiting
-  papers, the settings paper, and the gear and back buttons all have some.
-- A new intro while Isaac starts up: until the mod first answers, the app
-  shows the game's own loading screen, as it looks up top while Isaac
-  starts: "Loading..." and one of its four little pictures (a different one
-  each time), both wobbling, with a white gear to match for the settings.
-  After a run, the waiting page is as before. The question about the mod and
-  `--luadebug` now comes after three minutes instead of one, since Isaac
-  takes a minute or two to start.
+  and there. The pages, the strips under them and the tab scraps all have
+  some.
+- A welcome page whenever there's no run, made to look like the rest of the
+  game's title screen up top: its pale menu wall with doodles from the
+  game's own sketch sheets, and the Bestiary's sheet with SCHOOLBAG lettered
+  as on its unlock paper. Under the title, a line from Isaac, written in the
+  game's own hand lettering (letters cut from the menus and unlock papers),
+  for what's going on: Isaac starting up, between runs, after a death, a win
+  or a save and quit, the first time, or a problem with what to do about it
+  (the mod not answering, another mod on its port, the mod or the app out of
+  date, the controller). 101 lines, never the same twice until each has
+  shown. Then **Settings**, **Help** (the three things Schoolbag needs) and
+  **About**, with a pencil line under the one you opened last, and one of
+  the loading screen's little pictures, always moving. It replaces the
+  loading-screen intro, the waiting papers and the gear. The question about
+  the mod and `--luadebug` comes after three minutes, since Isaac takes a
+  minute or two to start. A run starting closes Settings, Help or About.
 - No more tapping the top screen when the game and Schoolbag start together:
   Schoolbag hands the controller back to the game as soon as it opens,
   through the system helper in the Thor's firmware. If that doesn't work,
-  it says "Tap the top screen to play", on the loading screen too.
+  it says "Tap the top screen to play", on the welcome page too.
   Settings → About says how it went.
 - The tabs stay where you put them. **Follow the game** and **Show new
   items** are gone: walking into a room, picking something up or pausing no

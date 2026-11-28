@@ -1,122 +1,278 @@
 package io.github.seandettmann.schoolbag.core;
 
-/** The pages outside a run: waiting for a run (ten papers), and settings. */
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * The pages outside a run, as a natural extension of the game's title screen
+ * up top (Sean, Nov 27-28 2026): the game's pale menu wall with doodles from
+ * its spare sketch sheets and its dark-cornered vignette, and on it the
+ * Bestiary's left sheet exactly as the game draws it. On the sheet, the
+ * welcome page: SCHOOLBAG as the game's artist lettered it, a line from Isaac
+ * for what's going on (Lines), Settings, Help and About in the game's hand
+ * lettering (Hand), and one of the loading screen's little pictures, always
+ * moving. Settings, Help and About open on the same sheet.
+ *
+ * Positions are in the sheet's own pixels (from its top-left in the bundle's
+ * wel_bg) and drawn at 4x, like the rest of the game's art. Lines follow the
+ * sheet's top edge, which drops about a pixel every 30 to the right, and keep
+ * the game's own margins on its menu sheet: 30 from the left edge, 20 from the
+ * right, the title 12 below the top edge.
+ */
 final class Pages {
     private Pages() {}
 
-    // {region, w, h, x, y, inner width, doodle, watermarks...{region, x, y}}
-    static final Object[][] PAPERS = {
-            {"np_1", 1206, 684, 17, 198, 1026, "doodle_022", new Object[][]{{"wm_isaac", 874, 72}, {"wm_stick", 84, 482}, {"wm_knife", 1094, 500}}},
-            {"np_2", 1212, 570, 14, 255, 1032, "doodle_017", new Object[][]{{"wm_bible", 84, 72}, {"wm_hanger", 1042, 426}}},
-            {"np_3", 1137, 525, 51, 277, 957, "doodle_039", new Object[][]{}},
-            {"np_4", 1164, 636, 38, 222, 984, "doodle_028", new Object[][]{{"wm_face", 998, 72}, {"wm_poop", 84, 536}}},
-            {"np_5", 1176, 699, 32, 190, 996, "doodle_033", new Object[][]{}},
-            {"np_6", 1170, 558, 35, 261, 990, "doodle_045", new Object[][]{{"wm_spider", 984, 72}, {"wm_mushroom", 84, 382}}},
-            {"np_7", 1080, 669, 80, 205, 900, "doodle_030", new Object[][]{{"wm_hanger", 84, 72}, {"wm_face", 914, 523}}},
-            {"np_8", 1098, 669, 71, 205, 918, "doodle_026", new Object[][]{{"wm_isaac", 766, 72}, {"wm_knife", 84, 485}}},
-            {"np_9", 1086, 732, 77, 174, 906, "doodle_031", new Object[][]{{"wm_poop", 802, 568}}},
-            {"np_10", 1080, 672, 80, 204, 900, "doodle_009", new Object[][]{{"wm_stick", 84, 72}, {"wm_spider", 894, 542}}}};
+    static final int Z = 4;
+    static final float SLOPE = 0.03f;
+    static final float TILT = (float) Math.toDegrees(Math.atan(SLOPE));
+    static final int LEFT = 30, RIGHT = 20, TOP = 12;
+    // the entries: their first baseline no higher than this, one every 36 pixels
+    // (closer if the last would come below LAST_ENTRY); the back entry's baseline
+    // on the other pages; the lowest the picture's bottom goes
+    static final int ENTRIES_FROM = 100, ENTRY_STEP = 36, LAST_ENTRY = 186, BACK_AT = 196, PICTURE_FLOOR = 200;
+    // the picture swaps between its two frames every 167 ms, steadily, like the
+    // title screen's Press Start drawing (5 of the game's 30 frames a second)
+    static final long PICTURE_MS = 167;
+    // after this long with no word from the mod, Isaac asks about the mod
+    static final long HINT_MS = 3 * 60_000;
+    // another mod answering on the port counts for this long
+    static final long PORT_MS = 10_000;
+    static final String[] PICTURES = {"run", "star", "face", "poop"};
+    static final String[][] ENTRIES = {{"main", "SETTINGS"}, {"help", "HELP"}, {"about", "ABOUT"}};
+    static final int WALL = 0xFFCCBEBB;
 
-    // the game's scribbles (Hud.scribbles) for the papers that came without any of
-    // their own, by PAPERS' order: a drip off the top edge and a couple of scratches,
-    // clear of the watermarks; {region, x, y, zoom} from the paper's top left
-    static final Object[][][] PAPER_SCRIBBLES = {
-            {{"sc_drip1", 380, 14, 3}, {"sc_s5", 96, 84, 3}, {"sc_s9", 1080, 290, 3}},
-            {{"sc_drip3", 820, 14, 3}, {"sc_s2", 90, 420, 3}, {"sc_s10", 1086, 84, 3}},
-            {},
-            {{"sc_drip1", 300, 14, 3}, {"sc_s12", 1070, 360, 3}, {"sc_s4", 92, 80, 3}},
-            {},
-            {{"sc_drip3", 500, 14, 3}, {"sc_s1", 1040, 420, 3}, {"sc_s6", 100, 84, 3}},
-            {{"sc_drip1", 640, 14, 3}, {"sc_s9", 92, 470, 3}, {"sc_s3", 990, 84, 3}},
-            {{"sc_drip3", 300, 14, 3}, {"sc_s5", 950, 460, 3}, {"sc_s7", 92, 92, 3}},
-            {},
-            {}};
+    // ---- shared ----
 
-    /** The gear, top right: settings. */
-    private static void gear(Hud h) {
-        Painter p = h.p();
-        Ui ui = h.ui();
-        p.save();
-        p.rotate(3, 1052 + 159 / 2f, 14 + 150 / 2f);
-        p.sprite("gear_button", 1052, 14, 3, 1f);
-        Hud.scribbles(p, GEAR_SCRIBBLES, 1052, 14);
-        p.restore();
-        ui.hit(1052, 14, 159, 150, () -> ui.settings = "main");
+    /** A sheet x in points on the screen. */
+    static float sx(Hand.Kit k, float x) { return (k.sheetX - k.margin + x) * Z; }
+    static float sy(Hand.Kit k, float y) { return (k.sheetY - k.margin + y) * Z; }
+
+    // the entries' and pages' titles, lettered once and the same every time
+    private static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "BACK", "LANGUAGE"};
+    private static Map<String, Hand.Line> words;
+    private static Hand.Kit wordsKit;
+
+    static Hand.Line word(Hand.Kit k, String text) {
+        if (wordsKit != k) {
+            wordsKit = k;
+            words = new HashMap<>();
+            Hand.Writer w = new Hand.Writer(k, 11);
+            for (String s : WORDS) words.put(s, w.line(s, Hand.BIG, SLOPE));
+        }
+        return words.get(text);
     }
 
-    // the loading screen's four pictures: one each time the app opens
-    static final String[] LOADING_PICTURES = {"loading_run", "loading_star", "loading_face", "loading_poop"};
-    // its pictures and words change frame every 3 of the game's 30 frames a second
-    // (they wobble), for the intro's first few minutes
-    static final long INTRO_FRAME_MS = 100, INTRO_MOVES_MS = 5 * 60_000;
-    // after this long with no word from the mod, the intro asks about the mod
-    static final long INTRO_HINT_MS = 3 * 60_000;
-    // the grey of the loading screen's own shading
-    static final int LOADING_GREY = 0xFF898989;
+    /** Whatever page is open outside a run, on the wall and the sheet. */
+    static void draw(Hud h) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        Hand.Kit k = Hand.kit(p);
+        if (k == null) { plain(h); return; }
+        // the wall reaches 3 game pixels (12 points) past every edge: more than
+        // the pixel shift's 8, so the floor never shows (Sean, Nov 27 2026)
+        p.sprite("wel_bg", -k.margin * Z, -k.margin * Z, Z, 1f);
+        switch (ui.settings) {
+            case "main": settings(h, k); break;
+            case "language": language(h, k); break;
+            case "help": help(h, k); break;
+            case "about": about(h, k); break;
+            default: home(h, k);
+        }
+    }
+
+    /** Without the welcome art in the bundle: the wall's colour and Isaac's line. */
+    private static void plain(Hud h) {
+        Painter p = h.p();
+        p.rect(-12, -12, Hud.W + 24, Hud.H + 24, WALL);
+        h.centered(Face.TITLE, 96, 96, "Schoolbag", 0, 380, Hud.W, Hud.INK);
+        Lines.Line l = deal(h);
+        if (l != null) h.centered(Face.SMALL, 48, 56, l.text, 0, 500, Hud.W, Hud.INK);
+    }
+
+    // ---- the welcome page ----
+
+    /** What's going on, for Isaac's line: the first that applies, problems first. */
+    static String state(Hud h) {
+        Ui ui = h.ui();
+        long now = h.now();
+        if (ui.tapForController) return Lines.CONTROLLER;
+        if ("app".equals(ui.outdated)) return Lines.APP_OLD;
+        if ("mod".equals(ui.outdated)) return Lines.MOD_OLD;
+        if (ui.foreignAt > ui.lastAnswer && now - ui.foreignAt < PORT_MS) return Lines.PORT;
+        if (!ui.everAnswered) {
+            if (now - ui.openedAt > HINT_MS) return Lines.NO_ANSWER;
+            return ui.firstDone ? Lines.STARTING : Lines.FIRST;
+        }
+        if ("win".equals(ui.runEnd)) return Lines.WIN;
+        if ("loss".equals(ui.runEnd)) return Lines.DEATH;
+        if ("saved".equals(ui.runEnd)) return Lines.SAVED;
+        return Lines.BETWEEN;
+    }
 
     /**
-     * The intro: from the app opening until the mod first answers. Isaac takes a
-     * minute or two to start, and the mod only answers in a run, so this is what
-     * sits here meanwhile: the game's own loading screen, as it looks up top while
-     * Isaac starts (black, "Loading..." and one of its four little pictures, both
-     * wobbling), at the same size and spot as up there, with a grey line under it
-     * and a white gear to match. After the first run the waiting page takes over.
+     * Isaac's line: a new one (and a new picture) each time the page appears,
+     * and a new line whenever what's going on changes while it shows. After a
+     * run, its ending's line shows once; the next time the page appears it's a
+     * between-runs line.
      */
-    static void intro(Hud h) {
-        Painter p = h.p();
+    static Lines.Line deal(Hud h) {
         Ui ui = h.ui();
-        p.rect(0, 0, Hud.W, Hud.H, Hud.BLACK);
-        // the game's 480 x 270 at 4x is 1920 x 1080: the screen's height, centred across
-        float wx = (Hud.W - 480 * 4) / 2f;
-        long since = Math.max(0, h.now() - ui.openedAt);
-        boolean moving = since < INTRO_MOVES_MS;
-        String frame = moving && (since / INTRO_FRAME_MS) % 2 == 1 ? "_b" : "_a";
-        int pic = Math.floorMod(ui.paper, LOADING_PICTURES.length);
-        // where the game's loading.anm2 has them: the running Isaac a little further left
-        p.sprite(LOADING_PICTURES[pic] + frame, wx + (pic == 0 ? 199 : 207) * 4, 87 * 4, 4, 1f);
-        p.sprite("loading_words" + frame, wx + 168 * 4, 146 * 4, 4, 1f);
-        // the controller first: with it still here, nothing up top answers
-        String sub = ui.tapForController ? "Tap the top screen to play"
-                : since > INTRO_HINT_MS ? "Mod on, with --luadebug set?" : "Schoolbag is waiting for Isaac to start.";
-        h.centered(Face.SMALL, 44, 44, sub, wx + 248 * 4 - 400, 190 * 4, 800, LOADING_GREY);
-        if (moving) ui.wake(h.now() + INTRO_FRAME_MS - since % INTRO_FRAME_MS);
-        if (since <= INTRO_HINT_MS) ui.wake(ui.openedAt + INTRO_HINT_MS + 1);
-        // the gear, as the loading screen would draw it: white lines, wobbling with the rest
-        float gw = h.spriteW("gear_white_a", 4), gh = h.spriteH("gear_white_a", 4);
-        p.sprite("gear_white" + frame, 1052 + (159 - gw) / 2f, 14 + (150 - gh) / 2f, 4, 1f);
-        ui.hit(1052, 14, 159, 150, () -> ui.settings = "main");
+        if (ui.welcomeFresh && ui.runEndShown) { ui.runEnd = null; ui.runEndShown = false; }
+        String state = state(h);
+        boolean fresh = ui.welcomeFresh || ui.welcomeState == null;
+        if (fresh || !state.equals(ui.welcomeState)) {
+            Lines.Line l = ui.decks().deal(state, line -> !line.killer() || ui.killer != null);
+            ui.welcomeLine = l;
+            ui.welcomeState = state;
+            ui.welcomeRows = null;
+            if (l != null && l.picture != null) ui.picture = l.picture;
+            else if (fresh || ui.picture == null) ui.picture = newPicture(ui.picture);
+            if (state.equals(Lines.DEATH) || state.equals(Lines.WIN) || state.equals(Lines.SAVED)) ui.runEndShown = true;
+            ui.welcomeFresh = false;
+        }
+        return ui.welcomeLine;
     }
 
-    static void waiting(Hud h) {
-        Painter p = h.p();
-        Ui ui = h.ui();
-        gear(h);
-
-        Object[] np = PAPERS[Math.max(0, Math.min(9, ui.paper))];
-        float x = (Integer) np[3], y = (Integer) np[4], pw = (Integer) np[1], ph = (Integer) np[2], iw = (Integer) np[5];
-        p.sprite((String) np[0], x, y, 3, 1f);
-        for (Object[] wm : (Object[][]) np[7]) p.sprite((String) wm[0], x + (Integer) wm[1], y + (Integer) wm[2], 2, 0.14f);
-        Hud.scribbles(p, PAPER_SCRIBBLES[Math.max(0, Math.min(9, ui.paper))], x, y);
-
-        String title = "Waiting for a run...";
-        String[] sub = {"Start or continue a run up top."};
-        if ("mod".equals(ui.outdated)) { title = "Mod needs an update"; sub = new String[]{"Restart Isaac to get", "the newest Schoolbag mod."}; }
-        else if ("app".equals(ui.outdated)) { title = "App needs an update"; sub = new String[]{"Update Schoolbag", "in Obtainium."}; }
-
-        String doodle = (String) np[6];
-        float dh = h.spriteH(doodle, 2), dw = h.spriteW(doodle, 2);
-        float total = dh + 14 + 96 + 14 + 64 * sub.length;
-        float cx = x + 90, top = y + (ph - total) / 2f;
-        p.sprite(doodle, cx + (iw - dw) / 2f, top, 2, 1f);
-        h.centered(Face.TITLE, 96, 96, title, cx, top + dh + 14, iw, Hud.INK);
-        for (int i = 0; i < sub.length; i++)
-            h.centered(Face.TITLE, 64, 64, sub[i], cx, top + dh + 14 + 96 + 14 + i * 64, iw, Hud.INK);
+    private static String newPicture(String not) {
+        Random r = new Random();
+        String p;
+        do { p = PICTURES[r.nextInt(PICTURES.length)]; } while (p.equals(not));
+        return p;
     }
 
-    // scribbles on the gear's and the back button's scraps, and the settings paper
-    static final Object[][] GEAR_SCRIBBLES = {{"sc_blot", 120, 102, 3}};
-    static final Object[][] BACK_SCRIBBLES = {{"sc_s4", 112, 96, 3}};
-    static final Object[][] SETTINGS_SCRIBBLES = {{"sc_drip3", 690, 12, 3}};
+    /**
+     * The title's place: centred between the margins, 12 below the top edge's
+     * lowest point under it. {x, y, w, h} in sheet pixels.
+     */
+    static int[] titleBox(Painter p, Hand.Kit k) {
+        int[] ts = p.size("wel_title");
+        int tw = ts == null ? 0 : ts[0], th = ts == null ? 0 : ts[1];
+        int tl = k.leftAt(14, 40) + LEFT, tr = k.rightAt(14, 40) - RIGHT;
+        int tx = (tl + tr - tw) / 2;
+        return new int[]{tx, k.topAt(tx, tx + tw) + TOP, tw, th};
+    }
+
+    /** Where Isaac's line starts (sheet pixels down) and how wide it can be. */
+    static int[] lineBox(Painter p, Hand.Kit k) {
+        int[] t = titleBox(p, k);
+        int y = t[1] + t[3] + 6;
+        return new int[]{y, k.rightAt(y, y + 14) - RIGHT - (k.leftAt(y, y + 14) + LEFT)};
+    }
+
+    private static void home(Hud h, Hand.Kit k) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        Lines.Line line = deal(h);
+
+        int[] t = titleBox(p, k);
+        p.sprite("wel_title", sx(k, t[0]), sy(k, t[1]), Z, 1f);
+
+        // Isaac's line under it, centred the same way: closer letters, then two lines, to stay inside the margins
+        int[] lb = lineBox(p, k);
+        int y = lb[0], avail = lb[1];
+        String text = line == null ? "" : line.text.replace("{KILLER}",
+                ui.killer == null ? "" : ui.killer.toUpperCase(Locale.ROOT));
+        if (ui.welcomeRows == null) {
+            List<Hand.Line> rows = Hand.fit(k, new Random(), text, Hand.SMALL, SLOPE, avail);
+            ui.welcomeRows = rows == null ? new ArrayList<>() : rows;
+        }
+        if (ui.welcomeRows.isEmpty() && !text.isEmpty()) {
+            // a character the hand lettering doesn't have (a killer's name with a Q, say): the game's font
+            for (String part : h.wrap(Face.SMALL, 44, text, avail * Z)) {
+                float pw = p.width(Face.SMALL, 44, part);
+                float x = sx(k, k.leftAt(y, y + 12) + LEFT) + (avail * Z - pw) / 2f;
+                tilted(h, Face.SMALL, 44, 48, part, x, sy(k, y));
+                y += 12;
+            }
+        }
+        for (Hand.Line r : ui.welcomeRows) {
+            int sl = k.leftAt(y, y + r.height()) + LEFT, sr = k.rightAt(y, y + r.height()) - RIGHT;
+            Hand.draw(p, r, sx(k, (sl + sr - r.width) / 2), sy(k, y - r.top), Z);
+            y += r.height() + 3;
+        }
+
+        // the entries, from the left margin (which follows the sheet's edge), spread down the sheet like
+        // the game's menu; a little closer together under a line in two
+        int first = Math.max(y + 22, ENTRIES_FROM), aboveBottom = first;
+        int step = Math.min(ENTRY_STEP, (LAST_ENTRY - first) / (ENTRIES.length - 1));
+        for (int i = 0; i < ENTRIES.length; i++) {
+            int by = first + i * step;
+            int ex = k.leftAt(by - 20, by) + LEFT;
+            Hand.Line w = word(k, ENTRIES[i][1]);
+            Hand.draw(p, w, sx(k, ex), sy(k, by), Z);
+            final String page = ENTRIES[i][0];
+            if (page.equals(ui.lastOpened)) underline(p, k, ex, by, w.width);
+            ui.hit(sx(k, ex - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, () -> open(ui, page));
+            if (i == ENTRIES.length - 2) aboveBottom = by + w.bottom;
+        }
+
+        // the picture: right of the last entry, clear of the one above it, inside the margins
+        // and above the sheet's torn bottom edge
+        String frame = (h.now() / PICTURE_MS) % 2 == 0 ? "_a" : "_b";
+        String pic = "wel_" + (ui.picture == null ? "run" : ui.picture);
+        int[] ps = p.size(pic + "_a");
+        if (ps != null) {
+            int py = Math.min(Math.max(aboveBottom + 5, BACK_AT - ps[1]), PICTURE_FLOOR - ps[1]);
+            int px = k.rightAt(py, py + ps[1]) - RIGHT - ps[0] - 2;
+            p.sprite(pic + frame, sx(k, px), sy(k, py), Z, 1f);
+        }
+        ui.wake((h.now() / PICTURE_MS + 1) * PICTURE_MS);
+    }
+
+    private static void open(Ui ui, String page) {
+        ui.settings = page;
+        ui.lastOpened = page;
+        if ("help".equals(page)) ui.firstDone = true;
+    }
+
+    /** The app's pencil line under an entry (baseline by, width w), a little inside its ends, sloping with it. */
+    private static void underline(Painter p, Hand.Kit k, int x, int by, int w) {
+        Hud.pencil(p, sx(k, x) + 4, sy(k, by + 3), w * Z - 8, SLOPE);
+    }
+
+    // ---- Settings, Help and About: on the same sheet ----
+
+    /** A page's title in the big hand lettering, where SCHOOLBAG goes; its bottom (sheet pixels). */
+    private static int title(Hud h, Hand.Kit k, String text) {
+        Hand.Line w = word(k, text);
+        int tl = k.leftAt(14, 40) + LEFT, tr = k.rightAt(14, 40) - RIGHT;
+        int tx = (tl + tr - w.width) / 2;
+        int ty = k.topAt(tx, tx + w.width) + TOP;
+        Hand.draw(h.p(), w, sx(k, tx), sy(k, ty - w.top), Z);
+        return ty + w.height();
+    }
+
+    /** BACK, in the entries' place at the bottom left: to the welcome page, or to Settings. */
+    private static void back(Hud h, Hand.Kit k, String to) {
+        Ui ui = h.ui();
+        int ex = k.leftAt(BACK_AT - 20, BACK_AT) + LEFT;
+        Hand.Line w = word(k, "BACK");
+        Hand.draw(h.p(), w, sx(k, ex), sy(k, BACK_AT), Z);
+        ui.hit(sx(k, ex - 12), sy(k, BACK_AT - 26), (w.width + 36) * Z, 34 * Z, () -> {
+            ui.settings = to;
+            if ("none".equals(to)) ui.welcomeFresh = true;
+        });
+    }
+
+    /** The text area under a page's title: {left, top, width} in points. */
+    private static float[] body(Hand.Kit k, int titleBottom) {
+        int top = titleBottom + 8;
+        int left = k.leftAt(top, BACK_AT) + LEFT, right = k.rightAt(top, BACK_AT) - RIGHT;
+        return new float[]{sx(k, left), sy(k, top), (right - left) * Z};
+    }
+
+    /** Text in the game's font in a line box at x, top, turned with the sheet's slope about its start. */
+    static void tilted(Hud h, Face f, float size, float lineHeight, String s, float x, float top) {
+        Painter p = h.p();
+        p.save();
+        p.rotate(TILT, x, top);
+        h.text(f, size, lineHeight, s, x, top, Hud.INK);
+        p.restore();
+    }
 
     static final String[] LANGS = {"auto", "en", "es", "de", "fr", "ru", "ja", "ko", "zh"};
     static final String[] LANG_NAMES = {"Automatic", "English", "Español", "Deutsch", "Français",
@@ -127,109 +283,121 @@ final class Pages {
         return LANG_NAMES[0];
     }
 
+    private static void settings(Hud h, Hand.Kit k) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        float[] b = body(k, title(h, k, "SETTINGS"));
+        float x = b[0], y = b[1] + 8, width = b[2], rowH = 84, ts = 50;
+        Object[][] rows = {
+                {"Hide the game’s HUD", ui.hideHud, (Runnable) () -> ui.hideHud = !ui.hideHud},
+                {"Dim when nothing changes", ui.dim, (Runnable) () -> ui.dim = !ui.dim},
+                // each tap steps 100% -> 85% -> 70% -> 100%
+                {"Brightness", ui.paperBrightness + "%", (Runnable) () -> ui.paperBrightness = ui.paperBrightness <= 70 ? 100 : ui.paperBrightness - 15},
+                {"Banner language", langName(ui.language), (Runnable) () -> ui.settings = "language"}};
+        for (Object[] r : rows) {
+            float top = y + (rowH - ts) / 2f;
+            p.save();
+            p.rotate(TILT, x, top);
+            h.text(Face.TITLE, ts, ts, (String) r[0], x, top, Hud.INK);
+            if (r[1] instanceof Boolean) p.sprite((Boolean) r[1] ? "check_on" : "check_off", x + width - 57, y + (rowH - 51) / 2f, 3, 1f);
+            else {
+                String v = (String) r[1];
+                Face f = Face.TITLE;
+                for (char c : v.toCharArray()) if (c > 0x2FF) f = Face.SYSTEM;
+                h.text(f, ts, ts, v, x + width - p.width(f, ts, v), top, Hud.INK);
+            }
+            p.restore();
+            ui.hit(x - 12, y, width + 24, rowH, (Runnable) r[2]);
+            y += rowH;
+        }
+        back(h, k, "none");
+    }
+
+    private static void language(Hud h, Hand.Kit k) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        float[] b = body(k, title(h, k, "LANGUAGE"));
+        float x = b[0], y = b[1], width = b[2];
+        tilted(h, Face.SMALL, 40, 44, "For the banners the mod draws up top", x, y);
+        y += 44 + 18;
+        float colW = width / 2f, rowH = 76, ts = 52;
+        for (int i = 0; i < LANGS.length; i++) {
+            float cx = x + (i % 2) * colW, top = y + (i / 2) * rowH;
+            float rowX = x, rowTop = top + (rowH - ts) / 2f;
+            Face f = i >= 5 ? Face.SYSTEM : Face.TITLE;
+            p.save();
+            p.rotate(TILT, rowX, rowTop);
+            h.text(f, ts, ts, LANG_NAMES[i], cx, rowTop, Hud.INK);
+            if (LANGS[i].equals(ui.language)) {
+                float lw = p.width(f, ts, LANG_NAMES[i]);
+                Hud.pencil(p, cx + 4, rowTop + ts * f.ascent + 6, lw - 8, 0);
+            }
+            p.restore();
+            final String code = LANGS[i];
+            ui.hit(cx - 12, top, colW, rowH, () -> { ui.language = code; ui.languageChanged = true; });
+        }
+        back(h, k, "main");
+    }
+
+    // the three things Schoolbag needs, as in the README
+    static final String[] STEPS = {
+            "Subscribe to the Schoolbag mod on the Steam Workshop. GameNative syncs it.",
+            "In GameNative, add --luadebug to Isaac’s Exec Arguments.",
+            "In Cocoon, make Schoolbag Isaac’s companion app, so it opens down here with the game."};
+
+    private static void help(Hud h, Hand.Kit k) {
+        float[] b = body(k, title(h, k, "HELP"));
+        float x = b[0], y = b[1] + 4, width = b[2], ts = 44, lead = 50, indent = 44;
+        for (int i = 0; i < STEPS.length; i++) {
+            tilted(h, Face.TITLE, ts, lead, (i + 1) + ".", x, y);
+            for (String part : h.wrap(Face.SMALL, ts, STEPS[i], width - indent)) {
+                tilted(h, Face.SMALL, ts, lead, part, x + indent, y);
+                y += lead;
+            }
+            y += 16;
+        }
+        back(h, k, "none");
+    }
+
     /** What the About page says about speed. */
     static String[] speedLines(Ui ui) {
-        String win = ui.viewW + " x " + ui.viewH + " at " + String.format(java.util.Locale.ROOT, "%.2f", ui.viewScale) + "x"
+        String win = ui.viewW + " x " + ui.viewH + " at " + String.format(Locale.ROOT, "%.2f", ui.viewScale) + "x"
                 + (ui.viewW == 1240 && ui.viewH == 1080 ? " (pixel for pixel)" : "");
-        String draw = ui.framesLastMinute + " frames in the last minute, " + String.format(java.util.Locale.ROOT, "%.1f", ui.frameMs) + " ms each";
+        String draw = ui.framesLastMinute + " frames in the last minute, " + String.format(Locale.ROOT, "%.1f", ui.frameMs) + " ms each";
         String read = ui.transport.isEmpty() ? "Not reading the mod yet"
-                : "Reading the mod over " + ui.transport + (ui.readMs >= 0 ? String.format(java.util.Locale.ROOT, ", %.1f ms a read", ui.readMs) : "");
+                : "Reading the mod over " + ui.transport + (ui.readMs >= 0 ? String.format(Locale.ROOT, ", %.1f ms a read", ui.readMs) : "");
         String mod = ui.modPerf.isEmpty() ? "Mod: measuring" : "Mod: " + ui.modPerf;
         if (ui.controller.isEmpty()) return new String[]{"Screen: " + win, "Drawing: " + draw, read, mod};
         return new String[]{"Screen: " + win, "Drawing: " + draw, read, mod, "Controller: " + ui.controller};
     }
 
-    static void settings(Hud h) {
-        Painter p = h.p();
+    private static void about(Hud h, Hand.Kit k) {
         Ui ui = h.ui();
-        String page = ui.settings;
-        // back, top right
-        p.save();
-        p.rotate(-4, 1028 + 189 / 2f, 18 + 180 / 2f);
-        p.sprite("back_tag", 1028, 18, 3, 1f);
-        Hud.scribbles(p, BACK_SCRIBBLES, 1028, 18);
-        p.restore();
-        ui.hit(1028, 18, 189, 180, () -> ui.settings = "main".equals(ui.settings) ? "none" : "main");
-
-        float sx = 40, sy = 214;
-        p.sprite("np_9", sx, sy, 3, 1f);
-        Hud.scribbles(p, SETTINGS_SCRIBBLES, sx, sy);
-        boolean main = "main".equals(page);
-        if (!main) p.sprite("wm_hanger", sx + 930, sy + 560, 2, 0.14f); // the main page's rows fill the paper
-        float x = sx + 96, y = sy + 62, width = 860;
-        String title = "language".equals(page) ? "Banner language" : "about".equals(page) ? "About" : "Settings";
-        h.text(Face.TITLE, 90, 90, title, x, y, Hud.INK);
-        y += 90 + 14;
-        if (main) {
-            // five rows, 74 points each
-            float rowH = 74, ts = 50;
-            Object[][] rows = {
-                    {"Hide the game’s HUD", ui.hideHud, (Runnable) () -> ui.hideHud = !ui.hideHud},
-                    {"Dim when nothing changes", ui.dim, (Runnable) () -> ui.dim = !ui.dim}};
-            for (Object[] r : rows) {
-                h.text(Face.TITLE, ts, ts, (String) r[0], x, y + (rowH - ts) / 2f, Hud.INK);
-                p.sprite((Boolean) r[1] ? "check_on" : "check_off", x + width - 57, y + (rowH - 51) / 2f, 3, 1f);
-                ui.hit(x, y, width, rowH, (Runnable) r[2]);
-                y += rowH;
+        float[] b = body(k, title(h, k, "ABOUT"));
+        float x = b[0], y = b[1], width = b[2];
+        tilted(h, Face.SMALL, 40, 44, "Schoolbag app " + ui.appVersion + " · mod "
+                + (ui.modVersion.isEmpty() ? "?" : ui.modVersion) + " · GPL-3.0", x, y);
+        y += 44 + 10;
+        String[] lines = {"An unofficial, fan-made dual-screen companion. Game art and words © Edmund McMillen and Nicalis.",
+                "Inspired by isaac-hud and the Eden Duo emulator’s companion for The Binding of Isaac.",
+                "Made with AI, using Claude by Anthropic."};
+        for (String l : lines) {
+            for (String part : h.wrap(Face.SMALL, 35, l, width)) {
+                tilted(h, Face.SMALL, 35, 38, part, x, y);
+                y += 38;
             }
-            // brightness: each tap steps 100% -> 85% -> 70% -> 100%
-            h.text(Face.TITLE, ts, ts, "Brightness", x, y + (rowH - ts) / 2f, Hud.INK);
-            String bv = ui.paperBrightness + "%";
-            h.text(Face.TITLE, ts, ts, bv, x + width - 33 - 14 - p.width(Face.TITLE, ts, bv), y + (rowH - ts) / 2f, Hud.INK);
-            p.sprite("arrow", x + width - 33, y + (rowH - 27) / 2f, 3, 1f);
-            ui.hit(x, y, width, rowH, () -> ui.paperBrightness = ui.paperBrightness <= 70 ? 100 : ui.paperBrightness - 15);
-            y += rowH;
-            h.text(Face.TITLE, ts, ts, "Banner language", x, y + (rowH - ts) / 2f, Hud.INK);
-            String ln = langName(ui.language);
-            float lw = p.width(Face.TITLE, ts, ln);
-            h.text(Face.TITLE, ts, ts, ln, x + width - 33 - 14 - lw, y + (rowH - ts) / 2f, Hud.INK);
-            p.sprite("arrow", x + width - 33, y + (rowH - 27) / 2f, 3, 1f);
-            ui.hit(x, y, width, rowH, () -> ui.settings = "language");
-            y += rowH;
-            h.text(Face.TITLE, ts, ts, "About", x, y + (rowH - ts) / 2f, Hud.INK);
-            String aw = "Credits, version, speed";
-            float tw = p.width(Face.SMALL, 40, aw);
-            h.text(Face.SMALL, 40, 40, aw, x + width - 33 - 14 - tw, y + (rowH - 40) / 2f + 4, Hud.INK);
-            p.sprite("arrow", x + width - 33, y + (rowH - 27) / 2f, 3, 1f);
-            ui.hit(x, y, width, rowH, () -> ui.settings = "about");
-        } else if ("about".equals(page)) {
-            y -= 4;
-            h.text(Face.SMALL, 40, 44, "Schoolbag app " + ui.appVersion + " · mod " + (ui.modVersion.isEmpty() ? "?" : ui.modVersion) + " · GPL-3.0", x, y, Hud.INK);
-            y += 44 + 22;
-            String[] lines = {"An unofficial, fan-made dual-screen companion. Game art and words © Edmund McMillen and Nicalis.",
-                    "Inspired by isaac-hud and the Eden Duo emulator’s companion for The Binding of Isaac.",
-                    "Made with AI, using Claude by Anthropic."};
-            for (String l : lines) {
-                for (String part : h.wrap(Face.SMALL, 42, l, width)) {
-                    h.text(Face.SMALL, 42, 46, part, x, y, Hud.INK);
-                    y += 46;
-                }
-                y += 12;
-            }
-            // speed, for testing on the device: the window, drawing, reading, the mod
-            // (kept up to date once a second while the page is open)
-            ui.wake(h.now() + 1000);
-            String[] speed = speedLines(ui);
-            float lead = speed.length > 4 ? 37 : 40; // the controller's line: a little closer, to stay on the paper
-            y += speed.length > 4 ? 2 : 8;
-            for (String l : speed) {
-                h.text(Face.SMALL, 36, lead, l, x, y, Hud.INK);
-                y += lead;
-            }
-        } else {
-            y -= 4;
-            h.text(Face.SMALL, 40, 44, "For the banners the mod draws up top", x, y, Hud.INK);
-            y += 44 + 24;
-            float colW = (width - 40) / 3f;
-            for (int i = 0; i < LANGS.length; i++) {
-                float cx = x + (i % 3) * (colW + 20), cy = y + (i / 3) * 92;
-                boolean on = LANGS[i].equals(ui.language);
-                if (on) p.sprite("arrow", cx, cy + (92 - 27) / 2f, 3, 1f);
-                Face f = i >= 5 ? Face.SYSTEM : Face.TITLE;
-                h.text(f, 52, 52, LANG_NAMES[i], cx + 48, cy + 20, Hud.INK);
-                final String code = LANGS[i];
-                ui.hit(cx, cy, colW, 92, () -> { ui.language = code; ui.languageChanged = true; });
+            y += 6;
+        }
+        // speed, for testing on the device: the window, drawing, reading, the mod,
+        // the controller (kept up to date once a second while the page is open)
+        ui.wake(h.now() + 1000);
+        y += 4;
+        for (String l : speedLines(ui)) {
+            for (String part : h.wrap(Face.SMALL, 30, l, width)) {
+                tilted(h, Face.SMALL, 30, 32, part, x, y);
+                y += 32;
             }
         }
+        back(h, k, "none");
     }
 }

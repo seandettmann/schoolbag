@@ -1,0 +1,347 @@
+{
+ "only": {
+  "big": {
+   "S": [
+    "gamemenu:CHALLENGES:9",
+    "gamemenu:STATS:0",
+    "gamemenu:STATS:4",
+    "gamemenu:MODS:3",
+    "gamemenu:OPTIONS:6",
+    "statsmenu:ITEMS:4",
+    "statsmenu:ENDINGS:11",
+    "statsmenu:SECRETS:0",
+    "statsmenu:SECRETS:6",
+    "saveselectmenu:SURE?:0",
+    "saveselectmenu:YES:2",
+    "saveselectmenu:SYNC:0",
+    "modsmenu:MODS:3",
+    "onlinemenu:OPTIONS:6",
+    "menu_dailyrun:SOLO:0",
+    "menu_dailyrun:LEADERBOARDS:11",
+    "statsmenu:BESTIARY:2",
+    "planetarium:STARS:4",
+    "spindowndice:SPINDOWN:0",
+    "strangekey:STRANGE:0",
+    "sacredorb:SACRED:0",
+    "starofbethlehem:STAR:0",
+    "urnofsouls:SOULS:0",
+    "urnofsouls:SOULS:4",
+    "d6:ISAAC:1",
+    "d6:HOLDS...:4"
+   ],
+   "E": [
+    "gamemenu:RERUN:1",
+    "gamemenu:NEW:1",
+    "gamemenu:CONTINUE:7",
+    "statsmenu:SECRETS:1",
+    "statsmenu:SECRETS:4",
+    "saveselectmenu:YES:1",
+    "onlinemenu:FRIENDMATCH:3",
+    "menu_dailyrun:PRACTICE:7",
+    "redkey:RED:1",
+    "redkey:KEY:1",
+    "rottenpenny:ROTTEN:4"
+   ],
+   "T": [
+    "gamemenu:CONTINUE:3",
+    "gamemenu:STATS:1",
+    "gamemenu:STATS:3",
+    "statsmenu:ITEMS:1",
+    "statsmenu:SECRETS:5",
+    "onlinemenu:OPTIONS:2",
+    "menu_dailyrun:PRACTICE:4",
+    "statsmenu:BESTIARY:3"
+   ],
+   "I": [
+    "statsmenu:ENDINGS:8",
+    "onlinemenu:FRIENDMATCH:2",
+    "onlinemenu:DAILYRUN:2",
+    "onlinemenu:OPTIONS:3",
+    "menu_dailyrun:PRACTICE:5",
+    "menu_dailyrun:MULTIPLAYER:4",
+    "statsmenu:BESTIARY:4",
+    "spindowndice:SPINDOWN:2"
+   ],
+   "N": [
+    "gamemenu:RERUN:4",
+    "gamemenu:RUN:2",
+    "gamemenu:NEW:0",
+    "gamemenu:CONTINUE:2",
+    "gamemenu:CONTINUE:5",
+    "gamemenu:CHALLENGES:6",
+    "gamemenu:OPTIONS:5",
+    "statsmenu:ENDINGS:6",
+    "statsmenu:ENDINGS:9",
+    "saveselectmenu:SYNC:2",
+    "onlinemenu:FRIENDMATCH:4",
+    "onlinemenu:OPTIONS:5",
+    "spindowndice:SPINDOWN:3",
+    "spindowndice:SPINDOWN:7",
+    "rottenpenny:ROTTEN:5",
+    "urnofsouls:URN:2"
+   ],
+   "G": [
+    "gamemenu:CHALLENGES:7",
+    "statsmenu:ENDINGS:10"
+   ],
+   "U": [
+    "gamemenu:RERUN:3",
+    "gamemenu:CONTINUE:6",
+    "saveselectmenu:SURE?:1",
+    "saveselectmenu:YOU:2",
+    "onlinemenu:DAILYRUN:6",
+    "menu_dailyrun:NEWRUN:4"
+   ],
+   "P": [
+    "gamemenu:OPTIONS:1",
+    "onlinemenu:OPTIONS:1",
+    "menu_dailyrun:PRACTICE:0",
+    "menu_dailyrun:MULTIPLAYER:5",
+    "spindowndice:SPINDOWN:1"
+   ],
+   "H": [
+    "d6:HOLDS...:0"
+   ],
+   "L": [
+    "onlinemenu:DAILYRUN:3",
+    "menu_dailyrun:MULTIPLAYER:6",
+    "planetarium:CALLING:2",
+    "planetarium:CALLING:3"
+   ],
+   "A": [
+    "gamemenu:STATS:2",
+    "saveselectmenu:ARE:0",
+    "onlinemenu:FRIENDMATCH:7",
+    "onlinemenu:DAILYRUN:1",
+    "menu_dailyrun:PRACTICE:2",
+    "menu_dailyrun:LEADERBOARDS:2",
+    "menu_dailyrun:LEADERBOARDS:8",
+    "statsmenu:BESTIARY:5",
+    "planetarium:CALLING:1",
+    "strangekey:STRANGE:3",
+    "sacredorb:SACRED:1"
+   ],
+   "B": [
+    "menu_dailyrun:LEADERBOARDS:6",
+    "statsmenu:BESTIARY:0",
+    "bloodypenny:BLOODY:0",
+    "sacredorb:ORB:2"
+   ],
+   "O": [
+    "gamemenu:CONTINUE:1",
+    "gamemenu:OPTIONS:0",
+    "gamemenu:OPTIONS:4",
+    "saveselectmenu:YOU:1",
+    "modsmenu:MODS:1",
+    "onlinemenu:OPTIONS:0",
+    "onlinemenu:OPTIONS:4",
+    "menu_dailyrun:SOLO:3",
+    "menu_dailyrun:LEADERBOARDS:7",
+    "sacredorb:ORB:0",
+    "urnofsouls:SOULS:1",
+    "urnofsouls:OF:0"
+   ],
+   "C": [
+    "gamemenu:CONTINUE:0",
+    "menu_dailyrun:PRACTICE:3",
+    "menu_dailyrun:PRACTICE:6",
+    "planetarium:CALLING:0",
+    "sacredorb:SACRED:2",
+    "saveselectmenu:SYNC:3",
+    "spindowndice:DICE:2",
+    "statsmenu:SECRETS:2"
+   ]
+  },
+  "small": {
+   "A": [
+    "227_2newpills1:HAVE:1",
+    "everythingisterrible:GAMEJUSTGOT:1",
+    "harbingers:THEHORSEMENARELOOSE:11",
+    "optionsmenu:EXTRAHUD:4",
+    "optionsmenu:SMALL:2",
+    "pillgulp:HAS:1",
+    "schoolbag:APPEARED:0",
+    "schoolbag:APPEARED:4",
+    "schoolbag:BASEMENT:1",
+    "schoolbag:HAS:1"
+   ],
+   "B": [
+    "conquest:INTHEBASEMENT:5",
+    "optionsmenu:BIG:0",
+    "schoolbag:BASEMENT:0"
+   ],
+   "C": [
+    "bluebaby:UNLOCKED:4",
+    "optionsmenu:CLASSIC:0",
+    "thelost:UNLOCKED:4"
+   ],
+   "D": [
+    "246_everythingisterrible2:MODE:2",
+    "bluebaby:UNLOCKED:7",
+    "optionsmenu:EXTRAHUD:7",
+    "schoolbag:APPEARED:7",
+    "secretexit:DIVERGES:0",
+    "thelost:UNLOCKED:7"
+   ],
+   "E": [
+    "227_2newpills1:HAVE:3",
+    "246_everythingisterrible2:MODE:3",
+    "bluebaby:UNLOCKED:6",
+    "everythingisterrible:GAMEJUSTGOT:3",
+    "harbingers:THEHORSEMENARELOOSE:18",
+    "harbingers:THEHORSEMENARELOOSE:7",
+    "harbingers:THEHORSEMENARELOOSE:9",
+    "menu_dailyrun:GOTASCOREOF:14",
+    "menu_dailyrun:THEDAILYRUN:14",
+    "pausescreen:INVITE:5",
+    "schoolbag:APPEARED:3",
+    "schoolbag:APPEARED:6",
+    "schoolbag:BASEMENT:3",
+    "schoolbag:BASEMENT:5",
+    "schoolbag:INTHE:4",
+    "secretexit:FATE:3"
+   ],
+   "F": [
+    "conquest:FORGOTTEN:0",
+    "menu_dailyrun:GOTASCOREOF:16",
+    "secretexit:FATE:0"
+   ],
+   "G": [
+    "conquest:FORGOTTEN:3",
+    "everythingisterrible:GAMEJUSTGOT:0",
+    "everythingisterrible:GAMEJUSTGOT:8",
+    "greedier:GOT:0",
+    "menu_dailyrun:GOTASCOREOF:6",
+    "optionsmenu:BIG:2"
+   ],
+   "H": [
+    "227_2newpills1:HAVE:0",
+    "optionsmenu:HEARTSONLY:0",
+    "pillgulp:HAS:0",
+    "schoolbag:HAS:0",
+    "schoolbag:INTHE:3"
+   ],
+   "I": [
+    "menu_dailyrun:IN:6",
+    "optionsmenu:BIG:1",
+    "pausescreen:INVITE:0",
+    "pausescreen:INVITE:3"
+   ],
+   "J": [
+    "everythingisterrible:GAMEJUSTGOT:4",
+    "greedier:JUST:0"
+   ],
+   "K": [
+    "bluebaby:UNLOCKED:5",
+    "pausescreen:KICK:0",
+    "thelost:UNLOCKED:5"
+   ],
+   "L": [
+    "bluebaby:UNLOCKED:2",
+    "harbingers:THEHORSEMENARELOOSE:14",
+    "optionsmenu:SMALL:3",
+    "sistersvis:SHEOL:4",
+    "thelost:UNLOCKED:2"
+   ],
+   "M": [
+    "246_everythingisterrible2:MODE:0",
+    "conquest:INTHEBASEMENT:9",
+    "everythingisterrible:GAMEJUSTGOT:2",
+    "harbingers:THEHORSEMENARELOOSE:8",
+    "schoolbag:BASEMENT:4"
+   ],
+   "N": [
+    "bluebaby:UNLOCKED:1",
+    "conquest:FORGOTTEN:8",
+    "conquest:INTHEBASEMENT:1",
+    "conquest:INTHEBASEMENT:11",
+    "harbingers:THEHORSEMENARELOOSE:10",
+    "pausescreen:INVITE:1",
+    "schoolbag:INTHE:1",
+    "thelost:UNLOCKED:1"
+   ],
+   "O": [
+    "246_everythingisterrible2:MODE:1",
+    "bluebaby:UNLOCKED:3",
+    "bluebaby:YOU:1",
+    "menu_dailyrun:GOTASCOREOF:12",
+    "menu_dailyrun:GOTASCOREOF:15",
+    "menu_dailyrun:GOTASCOREOF:7",
+    "thelost:UNLOCKED:3"
+   ],
+   "P": [
+    "schoolbag:APPEARED:1",
+    "schoolbag:APPEARED:2",
+    "strangedoor:DEPTHS:2"
+   ],
+   "R": [
+    "conquest:FORGOTTEN:2",
+    "harbingers:THEHORSEMENARELOOSE:12",
+    "itlives:YOUR:3",
+    "optionsmenu:HEARTSONLY:3",
+    "schoolbag:APPEARED:5"
+   ],
+   "S": [
+    "menu_dailyrun:GOTASCOREOF:10",
+    "optionsmenu:CLASSIC:4",
+    "optionsmenu:HEARTSONLY:5",
+    "pillgulp:HAS:2",
+    "schoolbag:BASEMENT:2",
+    "schoolbag:HAS:2",
+    "secretexit:DIVERGES:7"
+   ],
+   "T": [
+    "conquest:INTHEBASEMENT:12",
+    "conquest:INTHEBASEMENT:2",
+    "everythingisterrible:GAMEJUSTGOT:10",
+    "everythingisterrible:GAMEJUSTGOT:7",
+    "menu_dailyrun:GOTASCOREOF:8",
+    "menu_dailyrun:HASNOTPLAYED:5",
+    "schoolbag:BASEMENT:7"
+   ],
+   "U": [
+    "bluebaby:YOU:2",
+    "greedier:JUST:1",
+    "optionsmenu:EXTRAHUD:6",
+    "thelost:YOU:2"
+   ],
+   "V": [
+    "227_2newpills1:HAVE:2",
+    "pausescreen:INVITE:2",
+    "secretexit:DIVERGES:2"
+   ],
+   "Y": [
+    "bluebaby:YOU:0",
+    "menu_dailyrun:HASNOTPLAYED:9",
+    "menu_dailyrun:THEDAILYRUN:19",
+    "menu_dailyrun:TODAY,:4",
+    "thelost:YOU:0"
+   ],
+   ",": [
+    "today:,"
+   ],
+   "-": [
+    "popups:-:32"
+   ],
+   ".": [
+    "holds:.:67",
+    "holds:.:74",
+    "holds:.:80"
+   ]
+  }
+ },
+ "skip": [
+  "harbingers:THEHORSEMENARELOOSE:17",
+  "conquest:FORGOTTEN:5",
+  "schoolbag:INTHE:2",
+  "gamemenu:RERUN:1",
+  "chad:SOMETHING:4",
+  "saveselectmenu:YES:1",
+  "menu_dailyrun:NEWRUN:4",
+  "planetarium:CALLING:3",
+  "schoolbag:INTHE:0",
+  "harbingers:THEHORSEMENARELOOSE:6",
+  "onlinemenu:FRIENDMATCH:7",
+  "strangekey:STRANGE:3"
+ ]
+}
