@@ -69,7 +69,7 @@ public final class WelcomeCheck {
         expect("back from Settings: between runs", ui.welcomeState, Lines.BETWEEN);
         ui.runEnded("saved");
         frame(p, ui);
-        expect("a save and quit: continue?", ui.welcomeState, Lines.SAVED);
+        expect("a save and quit", ui.welcomeState, Lines.SAVED);
         ui.runEnded("win");
         frame(p, ui);
         expect("a win", ui.welcomeState, Lines.WIN);

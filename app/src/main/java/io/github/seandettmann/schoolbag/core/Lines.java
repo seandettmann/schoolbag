@@ -133,19 +133,19 @@ final class Lines {
             l(WIN, "plain", "I WAS BRAVE THE WHOLE TIME."),
 
             // after a save and quit (a run in progress, then silence)
-            l(SAVED, "sad", "I'M WHERE YOU LEFT ME. CONTINUE?"),
-            l(SAVED, "scared", "I'M STILL HIDING. CONTINUE?"),
-            l(SAVED, "funny", "I LEFT MY STUFF. CONTINUE?"),
-            l(SAVED, "scared", "DON'T LEAVE ME THERE. CONTINUE?"),
-            l(SAVED, "funny", "I'M HOLDING MY BREATH. CONTINUE?"),
-            l(SAVED, "plain", "WE WEREN'T DONE. CONTINUE?"),
-            l(SAVED, "scared", "DON'T LEAVE ME IN THE DARK. CONTINUE?"),
-            l(SAVED, "sad", "I'M ALL ALONE HERE. CONTINUE?"),
-            l(SAVED, "sad", "DON'T FORGET ME. CONTINUE?"),
+            l(SAVED, "sad", "I'M WHERE YOU LEFT ME."),
+            l(SAVED, "scared", "I'M STILL HIDING."),
+            l(SAVED, "funny", "I LEFT MY STUFF."),
+            l(SAVED, "scared", "DON'T LEAVE ME THERE."),
+            l(SAVED, "funny", "I'M HOLDING MY BREATH."),
+            l(SAVED, "plain", "WE WEREN'T DONE."),
+            l(SAVED, "scared", "DON'T LEAVE ME IN THE DARK."),
+            l(SAVED, "sad", "I'M ALL ALONE HERE."),
+            l(SAVED, "sad", "DON'T FORGET ME."),
 
-            // the first time ever: point to Help
-            l(FIRST, "plain", "HI. I'M ISAAC. TAP HELP."),
-            l(FIRST, "scared", "SHH. MOM'S ASLEEP. TAP HELP."),
+            // the first time ever
+            l(FIRST, "plain", "HI. I'M ISAAC."),
+            l(FIRST, "scared", "SHH. MOM'S ASLEEP."),
 
             // problems; each keeps its instruction whole
             l(NO_ANSWER, "plain", "IS THE MOD ON? IS --LUADEBUG SET?"),
