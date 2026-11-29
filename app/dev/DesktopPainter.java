@@ -142,6 +142,24 @@ public final class DesktopPainter implements Painter {
         return true;
     }
 
+    private final Map<String, BufferedImage> flats = new HashMap<>();
+
+    @Override public void silhouette(String kind, int id, float x, float y, float zoom, int argb, boolean trim) {
+        BufferedImage img = picture(kind, id);
+        if (img == null) return;
+        BufferedImage f = flats.computeIfAbsent(kind + "/" + id + "/" + argb, k -> {
+            BufferedImage o = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            for (int yy = 0; yy < img.getHeight(); yy++)
+                for (int xx = 0; xx < img.getWidth(); xx++) {
+                    int a = img.getRGB(xx, yy) >>> 24;
+                    if (a > 0) o.setRGB(xx, yy, (Math.min(a, argb >>> 24) << 24) | (argb & 0xFFFFFF));
+                }
+            return o;
+        });
+        int[] b = trim ? pictureBounds(kind, id) : new int[]{0, 0, Math.min(32, img.getWidth()), Math.min(32, img.getHeight())};
+        if (b != null) blit(f, b[0], b[1], b[2], b[3], x, y, zoom, 1f);
+    }
+
     @Override public int[] pictureBounds(String kind, int id) {
         String k = kind + "/" + id;
         if (bounds.containsKey(k)) return bounds.get(k);

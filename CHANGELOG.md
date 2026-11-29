@@ -90,6 +90,8 @@ Needs the Schoolbag mod 0.3.0 (Workshop).
   same place, up against its bar and near the screen's edge, instead of
   being blown up to fill the space. The hearts move closer, leaving more
   room for the floor's name.
+- A fully charged active item (and a fully charged second one from the
+  Schoolbag) has a thin white outline round it, as in the game.
 - On a challenge, the header shows its goal the way the game does: the
   goal boss's icon (Mom's heel, Mom's Heart, Satan, Isaac, ???, Mega Satan
   or Mother) first in the row, before the curses.

@@ -7,6 +7,8 @@ import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -157,6 +159,25 @@ final class CanvasPainter implements Painter {
         int[] q = trim ? pictureBounds(kind, id) : new int[]{0, 0, Math.min(32, b.getWidth()), Math.min(32, b.getHeight())};
         blit(b, q[0], q[1], q[2], q[3], x, y, zoom, alpha);
         return true;
+    }
+
+    // an item picture in one colour (the game's outline round a charged active)
+    private final Paint flat = new Paint();
+    private int flatColour;
+
+    @Override public void silhouette(String kind, int id, float x, float y, float zoom, int argb, boolean trim) {
+        Bitmap b = picture(kind, id);
+        if (b == null) return;
+        int[] q = trim ? pictureBounds(kind, id) : new int[]{0, 0, Math.min(32, b.getWidth()), Math.min(32, b.getHeight())};
+        if (q == null || q[2] <= 0 || q[3] <= 0) return;
+        if (flat.getColorFilter() == null || flatColour != argb) {
+            flat.setFilterBitmap(false);
+            flat.setColorFilter(new PorterDuffColorFilter(argb, PorterDuff.Mode.SRC_IN));
+            flatColour = argb;
+        }
+        src.set(q[0], q[1], q[0] + q[2], q[1] + q[3]);
+        dst.set(x, y, x + q[2] * zoom, y + q[3] * zoom);
+        canvas.drawBitmap(b, src, dst, flat);
     }
 
     @Override public int[] pictureBounds(String kind, int id) {

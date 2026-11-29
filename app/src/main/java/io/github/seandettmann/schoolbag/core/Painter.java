@@ -34,6 +34,12 @@ public interface Painter {
     /** The drawn part of an item picture: {x, y, w, h} in its own pixels, or null. */
     int[] pictureBounds(String kind, int id);
 
+    /**
+     * An item picture's drawn pixels in one solid colour, placed as picture() would place
+     * it: for the game's white outline round a fully charged active. Does nothing by default.
+     */
+    default void silhouette(String kind, int id, float x, float y, float zoom, int argb, boolean trim) {}
+
     /** A text file from the art bundle ("data/welcome.json"), or null if the bundle doesn't have it. */
     String data(String path);
 

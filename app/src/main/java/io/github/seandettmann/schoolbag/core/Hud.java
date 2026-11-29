@@ -382,10 +382,18 @@ public final class Hud {
             if (a.get("slot").integer() == 1) bag = a;
         }
         boolean hasActive = primary.exists() && primary.get("id").integer() > 0;
-        if (bag.exists() && bag.get("id").integer() > 0)
-            item("items", bag.get("id").integer(), 10, 10, 72, 60, 3, 1f, false);
+        if (bag.exists() && bag.get("id").integer() > 0) {
+            int id = bag.get("id").integer();
+            int[] b = p.pictureBounds("items", id);
+            if (b != null && charged(bag)) { // the size item() picks below
+                int z = 3;
+                while (z > 1 && (b[2] * z > 72 || b[3] * z > 60)) z--;
+                chargedOutline("items", id, 10, 10, z, true);
+            }
+            item("items", id, 10, 10, 72, 60, 3, 1f, false);
+        }
         if (hasActive) {
-            activeItem(primary.get("id").integer());
+            activeItem(primary);
             charge(primary, BAR_X, BAR_Y, BAR_ZOOM);
         }
         float heartsX = hasActive ? HEARTS_X : 24;
@@ -444,12 +452,30 @@ public final class Hud {
      * zoom, in the same place for every item, with or without a bar. A narrow item keeps
      * the air its picture has on both sides, as in the game.
      */
-    private void activeItem(int id) {
+    private void activeItem(Json.J active) {
+        int id = active.get("id").integer();
         if (p.pictureBounds("items", id) == null) { // a modded item: the "?" picture
             p.sprite("c_question", ACTIVE_X, ACTIVE_Y, BAR_ZOOM, 1f);
             return;
         }
+        if (charged(active)) chargedOutline("items", id, ACTIVE_X, ACTIVE_Y, BAR_ZOOM, false);
         p.picture("items", id, ACTIVE_X, ACTIVE_Y, BAR_ZOOM, 1f, false);
+    }
+
+    /** An active that takes charges and has them all: the game outlines it in white. */
+    static boolean charged(Json.J active) {
+        int max = active.get("maxCharge").integer();
+        return max > 0 && active.get("charge").integer() >= max;
+    }
+
+    /**
+     * The game's white outline round a fully charged active: the picture in white a game
+     * pixel out in every direction, under the picture itself (drawn next).
+     */
+    private void chargedOutline(String kind, int id, float x, float y, float zoom, boolean trim) {
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (dx != 0 || dy != 0) p.silhouette(kind, id, x + dx * zoom, y + dy * zoom, zoom, 0xFFFFFFFF, trim);
     }
 
     /** The game's charge bar (ui_chargebar), filled to charge / maxCharge, with its notches. */
