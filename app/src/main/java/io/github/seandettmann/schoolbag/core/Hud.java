@@ -317,9 +317,13 @@ public final class Hud {
         float top = cy - (70 + 64) / 2f;
         int[] hs = head == null ? null : p.size(head);
         float headRoom = hs == null ? 0 : hs[0] * HEAD_ZOOM + 16;
-        String shown = fit(Face.TITLE, 64, name, tw - headRoom);
-        text(Face.TITLE, 64, 70, shown, tx, top, INK);
-        if (hs != null) p.sprite(head, tx + p.width(Face.TITLE, 64, shown) + 16, top + 35 - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
+        // the name is never cut short (Dec 4 2026): 64 if it fits beside the pool icons, else the largest
+        // of the steps below that does; the lowest is far enough down for the widest name in any language
+        float ns = 64;
+        for (float step : NAME_SIZES) if (p.width(Face.TITLE, ns, name) > tw - headRoom) ns = step;
+        String shown = fit(Face.TITLE, ns, name, tw - headRoom);
+        text(Face.TITLE, ns, 70, shown, tx, top + (64 - ns) / 2f, INK);
+        if (hs != null) p.sprite(head, tx + p.width(Face.TITLE, ns, shown) + 16, top + 35 - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
         if (open) text(Face.SMALL, 50, 64, fit(Face.SMALL, 50, back, tw), tx, top + 70, INK);
         else {
             // as big as fits on one line: 58, or 52 or 46 for a long one (cut short past that)
@@ -335,6 +339,8 @@ public final class Hud {
     // game's room icons at 4x like the card's item picture, 8 apart, centred on the strip's height. One or
     // two stand in a column; three are a triangle (two over one, the third centred); four are 2 x 2. The
     // text keeps the room to the block's left.
+    /** The sizes the card's name steps down through when it doesn't fit (PoolsCheck keeps the last one enough). */
+    static final float[] NAME_SIZES = {56, 48, 42, 36};
     static final int POOL_ZOOM = 4;
     static final float POOL_GAP = 8, POOL_GAP_LEFT = 16, POOL_INSET = 28;
 

@@ -15,6 +15,7 @@ Needs the Schoolbag mod 0.4.0 (Workshop); nothing changed in the mod.
 #### Changed
 
 - The room icons for an item's pools now sit at the right end of the item card instead of in a row under its name, in a column, or a triangle for three.
+- A long item name on the card now gets smaller to fit, instead of being cut short with dots.
 
 ## 0.4.1
 
