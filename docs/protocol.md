@@ -169,6 +169,11 @@ The mod never sends what the game is hiding from the player:
 - **Map:** only rooms the game itself shows on the minimap are sent (rooms with
   display flags 0 are left out). Under Curse of the Lost the list is empty and
   `map.hidden` is true.
+- **Leftovers (`rooms[].left`):** only for rooms the player was in, and only
+  attached to rooms the map already sends. Blind items are sent as
+  `{"blind": true}` without `id` (and kept without one in the mod's save).
+  Pickups are sent as counts per kind, never their colour, effect, card or
+  trinket ID. Shop and devil-deal stock isn't included.
 
 ## Top level
 
@@ -241,7 +246,9 @@ The mod never sends what the game is hiding from the player:
 ```json
 { "hidden": false, "width": 13, "current": 45,
   "rooms": [ { "index": 45, "shape": 1, "type": 4, "visited": true,
-               "clear": true, "display": 5 } ] }
+               "clear": true, "display": 5,
+               "left": { "items": [ { "id": 118 }, { "blind": true } ],
+                         "chests": 1, "coins": 3 } } ] }
 ```
 
 | Field | Meaning |
@@ -255,6 +262,20 @@ The mod never sends what the game is hiding from the player:
 | `rooms[].shape` | `RoomShape` number (1 = 1×1, 8 = 2×2, 9–12 = L shapes…). |
 | `rooms[].type` | `RoomType` number (1 normal, 2 shop, 4 treasure, 5 boss…). |
 | `rooms[].display` | The game's minimap flags: 1 shown, 2 shadow, 4 icon shown. |
+| `rooms[].left` | (mod 0.4.0) What is still lying in the room, as the player last saw it. Only on rooms already in `rooms` that the player has stood in and that have something left; left out otherwise. A room's record only changes while the player is in it, so rooms the player left show what they left behind. Records are kept per floor and per dimension (the mirror world has its own; only the current dimension's are sent), and are wiped when the floor changes. Never sent for off-map rooms (devil, angel, crawlspace, black market) or under Curse of the Lost. See below. |
+
+`rooms[].left` is an object with these optional members:
+
+| Member | Meaning |
+|---|---|
+| `items[]` | Collectible pedestals, at most 8, in the order of `room.pedestals` (rows of 40 units, then x). Includes items for sale; never their prices or names. Left out when there are none. |
+| `items[].id` | The item's ID. Left out when `blind` is true. |
+| `items[].blind` | `true` when the pedestal was blind (Curse of the Blind, or the game's own "?") when last seen. Such an item has **no `id`**, and is stored without one in the mod's save too. |
+| `items[].known` | `false` when the item isn't in the save's collection yet, as `pedestals[].known`. Worked out when the map is built, so it goes away once the collection knows the item. Left out otherwise. |
+| `items[].group` | "Choose one" group (`OptionsPickupIndex`), only when not 0. |
+| `machines`, `chests`, `trinkets`, `cards`, `pills`, `hearts`, `batteries`, `keys`, `bombs`, `coins` | How many of that kind are left, 1 to 99 (a kind with none is left out). Counts only; never what a card, pill or trinket is. `machines` are slot machines and beggars that haven't been paid off yet (they break or leave, and then stop counting); donation, restock and greed donation machines don't count. `chests` are closed chests and grab bags; `bombs` leave out troll bombs. Other pickups with a price (shop stock, devil deals) and ones being picked up are never counted. |
+
+Additive: apps that don't know `left` ignore it. `protocol` stays 1.
 
 ## `room`
 

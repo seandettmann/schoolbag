@@ -5,6 +5,44 @@ def _is_list(v):
     return isinstance(v, list) or v == {}  # Lua may send an empty list as {}
 
 
+LEFT_COUNTS = ("machines", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins")
+
+
+def _check_left(left):
+    """Problems with a map.rooms[].left (what's still lying in a room, mod 0.4.0)."""
+    errs = []
+    if not isinstance(left, dict) or not left:
+        return ["map.rooms[].left must be a non-empty object"]
+    for k, v in left.items():
+        if k in LEFT_COUNTS:
+            if not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= 99:
+                errs.append(f"left.{k} must be a count from 1 to 99: {v}")
+        elif k != "items":
+            errs.append(f"left.{k} is not a known kind")
+    if "items" in left:
+        items = left["items"]
+        if not isinstance(items, list) or not items:
+            errs.append("left.items must be a non-empty list (left out when empty)")
+            return errs
+        if len(items) > 8:
+            errs.append("left.items holds more than 8")
+        for it in items:
+            if not isinstance(it, dict):
+                errs.append(f"left.items entry not an object: {it}")
+            elif it.get("blind"):
+                if it.get("blind") is not True or "id" in it or "name" in it or "known" in it:
+                    errs.append(f"a blind left item leaks its item: {it}")
+            elif not isinstance(it.get("id"), int) or isinstance(it.get("id"), bool):
+                errs.append(f"left item needs an int id or blind:true: {it}")
+            if "known" in it and it["known"] is not False:
+                errs.append(f"left item known is only sent as false: {it}")
+            if "group" in it and (not isinstance(it["group"], int) or it["group"] == 0):
+                errs.append(f"left item group is only sent when it isn't 0: {it}")
+            if "price" in it or "name" in it:
+                errs.append(f"left item has a price or name: {it}")
+    return errs
+
+
 def validate(s):
     """Return a list of problems with a /state payload (empty when it's fine)."""
     errs = []
@@ -54,6 +92,8 @@ def validate(s):
     for r in s["map"].get("rooms") or []:
         for k in ("index", "shape", "type", "display"):
             need(r, k, int, "map.rooms[]")
+        if "left" in r:
+            errs.extend(_check_left(r["left"]))
     for ped in s["room"].get("pedestals") or []:
         need(ped, "group", int, "pedestal")
         if ped.get("blind"):

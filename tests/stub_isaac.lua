@@ -115,6 +115,7 @@ EntityType = { ENTITY_PLAYER = 1, ENTITY_TEAR = 2, ENTITY_PICKUP = 5, ENTITY_LAS
   ENTITY_KNIFE = 8, ENTITY_PROJECTILE = 9, ENTITY_EFFECT = 1000 }
 PickupVariant = { PICKUP_COLLECTIBLE = 100, PICKUP_HEART = 10, PICKUP_COIN = 20, PICKUP_KEY = 30,
   PICKUP_BOMB = 40, PICKUP_POOP = 42, PICKUP_PILL = 70, PICKUP_LIL_BATTERY = 90, PICKUP_TAROTCARD = 300 }
+-- (PICKUP_TRINKET and PICKUP_GRAB_BAG left out on purpose: the mod has fallbacks.)
 RoomType = { ROOM_BOSS = 5 }
 StageType = { STAGETYPE_REPENTANCE = 4, STAGETYPE_REPENTANCE_B = 5 }
 GameStateFlag = { STATE_BOSSRUSH_DONE = 3, STATE_BLUEWOMB_DONE = 4,
@@ -139,7 +140,13 @@ W = {
   saved = nil,
   -- Bag of Crafting tests
   actives = { [0] = 105, [1] = 45 },
-  pickups = {},   -- { Variant, SubType, Position = {X, Y}, hash }
+  pickups = {},   -- { Variant, SubType, Position = {X, Y}, hash }; optional Price, group (OptionsPickupIndex),
+                  -- blind, collecting (sprite on "Collect"), removed (Exists() is false)
+  slots = {},     -- slot machines and beggars: { Variant, Position = {X, Y}, anim, removed, dead }
+  -- Leftovers tests: W.dimension is the dimension the player is in (GetRoomByIdx(idx, d) answers a
+  -- different room descriptor per dimension), W.descIndex the current room's SafeGridIndex (45 when
+  -- unset), W.display[idx] the minimap flags of a stub room, W.ascent / W.placementSeed the floor's
+  -- identity beyond stage and type.
   knives = {},    -- { Variant, Position = {X, Y} }
   coins = 157, keys = 1, bombs = 2, collectibles = 2,
   roomIndex = 45, seed = "ABCD EFGH",
@@ -171,6 +178,9 @@ local function newRooms()
     { GridIndex = 58, SafeGridIndex = 58, DisplayFlags = 0, VisitedCount = 0, Clear = false, Data = { Shape = 1, Type = 7 } },
     { GridIndex = -1, SafeGridIndex = -1, DisplayFlags = 0, VisitedCount = 0, Clear = false, Data = { Shape = 1, Type = 14 } },
   }
+  for _, d in ipairs(list) do
+    if W.display and W.display[d.SafeGridIndex] then d.DisplayFlags = W.display[d.SafeGridIndex] end
+  end
   return { Size = #list, Get = function(_, i) return list[i + 1] end }
 end
 
@@ -180,7 +190,15 @@ local level = {
   GetStageType = function() return W.stageType end,
   GetName = function() error("needs arguments in this version") end,
   GetRooms = function() return newRooms() end,
-  GetCurrentRoomDesc = function() return { SafeGridIndex = 45 } end,
+  GetCurrentRoomDesc = function() return { SafeGridIndex = W.descIndex or 45 } end,
+  -- a different descriptor per dimension; dimension -1 is the current one
+  GetRoomByIdx = function(_, idx, dim)
+    if dim == nil then dim = -1 end
+    if dim == -1 then dim = W.dimension or 0 end
+    return { hash = "desc:" .. dim .. ":" .. idx }
+  end,
+  IsAscent = function() return W.ascent == true end,
+  GetDungeonPlacementSeed = function() return W.placementSeed or 1234 end,
   GetCurrentRoomIndex = function() return W.roomIndex end,
   GreedModeWave = 6,
   -- deals: W.levelFlags = { [LevelStateFlag] = true }, W.angelBonus
@@ -309,6 +327,21 @@ Input = {
   end,
 }
 
+-- the methods real pickups, slots and their sprites have (W.pickups and W.slots entries)
+ENTITY_MT = { __index = {
+  Exists = function(e) return not e.removed end,
+  IsDead = function(e) return e.dead == true end,
+  ToPickup = function(e)
+    if e.Variant == nil or e.Variant >= 1000 then return nil end
+    return { Price = e.Price or 0, OptionsPickupIndex = e.group or 0,
+      IsBlind = function() return e.blind == true end }
+  end,
+  GetSprite = function(e)
+    return { IsPlaying = function(_, anim) return e.collecting == true and anim == "Collect" end,
+      GetAnimation = function() return e.anim or "Idle" end }
+  end,
+} }
+
 Isaac = {
   GetPlayer = function(i) if i == 0 then return player end return (W.extra or {})[i] end,
   FirstPlayer = function() return player end,
@@ -321,8 +354,16 @@ Isaac = {
       end
       return out
     end
-    if t == EntityType.ENTITY_PICKUP and v == -1 then
-      for _, e in ipairs(W.pickups) do out[#out + 1] = e end
+    if t == 6 then -- ENTITY_SLOT
+      for _, e in ipairs(W.slots) do
+        if v == nil or v == -1 or e.Variant == v then out[#out + 1] = setmetatable(e, ENTITY_MT) end
+      end
+      return out
+    end
+    if t == EntityType.ENTITY_PICKUP then
+      for _, e in ipairs(W.pickups) do
+        if v == nil or v == -1 or e.Variant == v then out[#out + 1] = setmetatable(e, ENTITY_MT) end
+      end
     end
     for _, ped in ipairs(W.pedestals) do
       local e = { Variant = 100, SubType = ped.id, Position = { X = ped.x, Y = ped.y } }

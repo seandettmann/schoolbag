@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.3.4"
+local VERSION = "0.4.0"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -144,6 +144,10 @@ local run = {
   bagsDirty = false, -- a bag changed since the last save
 }
 
+-- Leftovers on the map (docs/leftovers.md): what's still lying in rooms the
+-- player has been in. Filled in by the closure after roomInfo.
+local leftovers = {}
+
 local function playerBook(i)
   local b = run.players[i + 1]
   if not b then
@@ -160,6 +164,7 @@ local function resetRun()
   run.bags = {}
   run.bagsKnown = true
   run.bagsDirty = false
+  pcall(leftovers.reset)
 end
 
 -- Record pickup order by watching how many of each collectible a player has.
@@ -213,9 +218,12 @@ local function saveRun()
     local b = run.bags[i]
     data.bags[i] = b and { items = b.items, sure = b.sure } or false
   end
+  local okLeft, left = pcall(leftovers.saveData)
+  if okLeft then data.left = left end
   local ok, text = pcall(json.encode, data)
   if ok then mod:SaveData(text) end
   run.bagsDirty = false
+  leftovers.dirty = false
 end
 
 local function loadRun()
@@ -245,6 +253,7 @@ local function loadRun()
         run.bags[i] = { items = items, sure = b.sure ~= false }
       end
     end
+    pcall(leftovers.loadData, data.left)
   end
 end
 
@@ -741,7 +750,7 @@ local function floorInfo(level, curses)
   return f
 end
 
-local function mapInfo(level, curses)
+local function mapInfo(level, curses, leftFor)
   local current = level:GetCurrentRoomDesc()
   local currentIndex = current and current.SafeGridIndex or level:GetCurrentRoomIndex()
   local m = { width = 13, current = currentIndex, rooms = {} }
@@ -768,6 +777,7 @@ local function mapInfo(level, curses)
           visited = (d.VisitedCount or 0) > 0,
           clear = d.Clear == true,
           display = display,
+          left = leftFor and leftFor(d.SafeGridIndex) or nil, -- what's still lying in the room (docs/leftovers.md)
         }
       end
     end
@@ -953,6 +963,267 @@ local function roomInfo(level, curses)
   end
   return r
 end
+
+------------------------------------------------------------------------------
+-- Leftovers on the map (docs/leftovers.md)
+------------------------------------------------------------------------------
+-- While the player is in a room that's a cell on the map, its pickups are
+-- scanned every update and kept as that room's record: what is still lying
+-- there. A room's record only changes while the player is inside it, so it
+-- always holds the last thing the player saw there. Records are per floor and
+-- per dimension (the mirror world has its own), saved with the run, and wiped
+-- when the floor changes. They go out as `map.rooms[].left`. All of it lives
+-- in this closure because the main chunk has no locals to spare.
+;(function()
+  local L = leftovers
+  local MAX_ITEMS, MAX_COUNT = 8, 99
+  local PICKUP, SLOT = K.ENTITY_PICKUP, enum(EntityType, "ENTITY_SLOT", 6)
+
+  -- pickup variant -> the count it adds to (collectibles are listed, not counted)
+  local KIND = {}
+  local BOMB = enum(PickupVariant, "PICKUP_BOMB", 40)
+  KIND[enum(PickupVariant, "PICKUP_HEART", 10)] = "hearts"
+  KIND[enum(PickupVariant, "PICKUP_COIN", 20)] = "coins"
+  KIND[enum(PickupVariant, "PICKUP_KEY", 30)] = "keys"
+  KIND[BOMB] = "bombs"
+  KIND[enum(PickupVariant, "PICKUP_PILL", 70)] = "pills"
+  KIND[enum(PickupVariant, "PICKUP_LIL_BATTERY", 90)] = "batteries"
+  KIND[enum(PickupVariant, "PICKUP_TAROTCARD", 300)] = "cards"
+  KIND[enum(PickupVariant, "PICKUP_TRINKET", 350)] = "trinkets"
+  -- chests: 50-58, locked 60, red 360 (opened ones have SubType 0); grab bags 69
+  for _, v in ipairs({ 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 360 }) do KIND[v] = "chests" end
+  local GRAB_BAG = enum(PickupVariant, "PICKUP_GRAB_BAG", 69)
+  KIND[GRAB_BAG] = "chests"
+  local ITEM = K.COLLECTIBLE
+  local TROLL = { [3] = true, [5] = true, [6] = true } -- troll bombs: not a leftover
+  -- slot machine and beggar variants that can be paid off (not the donation,
+  -- restock and greed donation machines, Mom's dressing table, the confessional or Isaac)
+  local MACHINES = {}
+  for _, v in ipairs({ 1, 2, 3, 4, 5, 6, 7, 9, 13, 15, 16, 18 }) do MACHINES[v] = true end
+  -- If a broken machine stays in the room as a husk instead of being removed,
+  -- these sprite animations are what it would be playing. NOT VERIFIED on the
+  -- device (docs/leftovers.md 2.1): a name that never shows up does no harm.
+  local HUSK = { Broken = true, Death = true, Disappear = true, Teleport = true }
+  local ORDER = { "machines", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins" }
+
+  L.records, L.sigs = {}, {}
+  L.key, L.dim, L.stamp, L.dirty = nil, 0, nil, false
+
+  local function dimKey(dim, index)
+    return dim .. ":" .. (math.tointeger(index) or index)
+  end
+
+  function L.stampNow()
+    local level = game:GetLevel()
+    return table.concat({
+      try(function() return level:GetStage() end) or 0,
+      try(function() return level:GetStageType() end) or 0,
+      try(function() return level:IsAscent() end) and 1 or 0,
+      try(function() return level:GetDungeonPlacementSeed() end) or 0,
+    }, ":")
+  end
+
+  function L.reset()
+    L.records, L.sigs, L.key, L.dirty = {}, {}, nil, false
+    L.stamp = L.stampNow()
+    fast.mapChanged()
+  end
+
+  function L.newLevel()
+    if L.stampNow() ~= L.stamp then L.reset() end
+  end
+
+  -- Which dimension the current room is in, found as isaacscript-common does:
+  -- the first dimension whose room at this index is the very same descriptor.
+  local function dimensionOf(level, idx)
+    local ok, d = pcall(function()
+      local cur = GetPtrHash(level:GetRoomByIdx(idx, -1))
+      for dim = 0, 2 do
+        if GetPtrHash(level:GetRoomByIdx(idx, dim)) == cur then return dim end
+      end
+    end)
+    return ok and d or 0
+  end
+
+  function L.newRoom()
+    if not L.stamp then L.stamp = L.stampNow() end
+    local level = game:GetLevel()
+    local desc = level:GetCurrentRoomDesc()
+    local idx = desc and desc.SafeGridIndex
+    if type(idx) ~= "number" or idx < 0 then
+      L.key = nil -- devil, angel, crawlspace, black market...: not a cell on the map
+      return
+    end
+    L.dim = dimensionOf(level, idx)
+    L.key = dimKey(L.dim, idx)
+  end
+
+  -- A text of a record, to tell whether it changed.
+  local function signature(rec)
+    if not rec then return "" end
+    local t = {}
+    for _, it in ipairs(rec.items) do
+      t[#t + 1] = (it.blind and "?" or tostring(it.id)) .. "." .. (it.group or 0)
+    end
+    for _, k in ipairs(ORDER) do
+      if rec.counts[k] then t[#t + 1] = k .. rec.counts[k] end
+    end
+    return table.concat(t, ",")
+  end
+
+  -- Calls that may be missing on some entities (or all of a game version) are
+  -- made with pcall directly: this runs on every update, and a closure per
+  -- call per pickup would add up. Nothing when it's missing or fails.
+  local function get(o, name) return o[name] end
+  local function call(obj, name, ...)
+    local ok, f = pcall(get, obj, name)
+    if not ok or type(f) ~= "function" then return nil end
+    local ok2, v = pcall(f, obj, ...)
+    if ok2 then return v end
+  end
+
+  -- Gone or going: removed, dead, or its sprite is on the "Collect" animation.
+  local function taken(e)
+    if call(e, "Exists") == false or call(e, "IsDead") == true then return true end
+    local spr = call(e, "GetSprite")
+    return spr ~= nil and call(spr, "IsPlaying", "Collect") == true
+  end
+
+  function L.scan()
+    local key = L.key
+    if not key then return end
+    local level = game:GetLevel()
+    local curses = level:GetCurses()
+    local items, counts, any = {}, {}, false
+    for _, e in ipairs(Isaac.FindByType(PICKUP, -1, -1, false, false)) do
+      local v = e.Variant
+      local k = KIND[v]
+      if v == ITEM then
+        if e.SubType > 0 then
+          local p = call(e, "ToPickup")
+          if p and not taken(e) then
+            local group = num(p.OptionsPickupIndex)
+            items[#items + 1] = { e = e, group = group ~= 0 and group or nil,
+              blind = pedestalIsBlind(p, curses) or nil }
+          end
+        end
+      elseif k and not (v == BOMB and TROLL[e.SubType]) and (v == GRAB_BAG or k ~= "chests" or e.SubType ~= 0) then
+        local p = call(e, "ToPickup")
+        if p and num(p.Price) == 0 and not taken(e) then
+          counts[k] = math.min((counts[k] or 0) + 1, MAX_COUNT)
+          any = true
+        end
+      end
+    end
+    for _, e in ipairs(Isaac.FindByType(SLOT, -1, -1, false, false)) do
+      if MACHINES[e.Variant] and not taken(e) then
+        local spr = call(e, "GetSprite")
+        local anim = spr and call(spr, "GetAnimation")
+        if not (anim and HUSK[anim]) then
+          counts.machines = math.min((counts.machines or 0) + 1, MAX_COUNT)
+          any = true
+        end
+      end
+    end
+    -- the pedestals' order is the one roomInfo uses: rows of 40 units, then x
+    table.sort(items, function(a, b)
+      local ay, by = math.floor(a.e.Position.Y / 40), math.floor(b.e.Position.Y / 40)
+      if ay ~= by then return ay < by end
+      return a.e.Position.X < b.e.Position.X
+    end)
+    local rec = nil
+    if #items > 0 or any then
+      rec = { items = {}, counts = counts }
+      for i = 1, math.min(#items, MAX_ITEMS) do
+        local it = items[i]
+        -- a blind item is stored without its ID, even in the save
+        rec.items[i] = it.blind and { blind = true, group = it.group } or { id = it.e.SubType, group = it.group }
+      end
+    end
+    local sig = signature(rec)
+    if sig ~= (L.sigs[key] or "") then
+      L.records[key] = rec
+      L.sigs[key] = rec and sig or nil
+      L.dirty = true
+      fast.mapChanged()
+    end
+  end
+
+  -- The `left` table for map.rooms[], or nil. `known` is worked out here (when
+  -- the map is encoded), not when the room is recorded.
+  function L.forRoom(index)
+    local rec = L.records[dimKey(L.dim, index)]
+    if not rec then return nil end
+    local out = {}
+    if #rec.items > 0 then
+      out.items = {}
+      for i, it in ipairs(rec.items) do
+        if i > MAX_ITEMS then break end
+        local entry = {}
+        if it.blind then
+          entry.blind = true
+        else
+          entry.id = it.id
+          if not collection.knows(it.id) then entry.known = false end
+        end
+        if it.group and it.group ~= 0 then entry.group = it.group end
+        out.items[#out.items + 1] = entry
+      end
+    end
+    for _, k in ipairs(ORDER) do
+      local n = rec.counts[k]
+      if n and n > 0 then out[k] = math.min(n, MAX_COUNT) end
+    end
+    return next(out) ~= nil and out or nil
+  end
+
+  function L.saveData()
+    return { stamp = L.stamp, rooms = L.records }
+  end
+
+  -- Only numbers and booleans are taken from a save; anything else is dropped.
+  local function whole(x)
+    return type(x) == "number" and x == x and x > 0 and x < 1e9 and math.tointeger(math.floor(x)) or nil
+  end
+
+  function L.loadData(t)
+    if type(t) ~= "table" or type(t.stamp) ~= "string" or t.stamp ~= L.stampNow() or type(t.rooms) ~= "table" then
+      return
+    end
+    L.stamp = t.stamp
+    local records, sigs = {}, {}
+    for key, r in pairs(t.rooms) do
+      if type(key) == "string" and key:match("^%d:%d+$") and type(r) == "table" then
+        local rec = { items = {}, counts = {} }
+        if type(r.items) == "table" then
+          for _, it in ipairs(r.items) do
+            if #rec.items >= MAX_ITEMS then break end
+            if type(it) == "table" then
+              local group = whole(it.group)
+              if it.blind == true then
+                rec.items[#rec.items + 1] = { blind = true, group = group }
+              elseif whole(it.id) then
+                rec.items[#rec.items + 1] = { id = whole(it.id), group = group }
+              end
+            end
+          end
+        end
+        if type(r.counts) == "table" then
+          for _, k in ipairs(ORDER) do
+            local n = whole(r.counts[k])
+            if n then rec.counts[k] = math.min(n, MAX_COUNT) end
+          end
+        end
+        local sig = signature(rec)
+        if sig ~= "" and (#rec.items > 0 or next(rec.counts) ~= nil) then
+          records[key], sigs[key] = rec, sig
+        end
+      end
+    end
+    L.records, L.sigs = records, sigs
+    fast.mapChanged()
+  end
+end)()
 
 local function healthInfo(p)
   local soul = p:GetSoulHearts()
@@ -1399,7 +1670,7 @@ local function buildState()
   s.run = section("run", runInfo)
   s.floor = section("floor", function() return floorInfo(level, curses) end)
   s.map = fast.cached("map", fast.mapSignature(level, curses), function()
-    return section("map", function() return mapInfo(level, curses) end)
+    return section("map", function() return mapInfo(level, curses, leftovers.forRoom) end)
   end)
   s.room = section("room", function() return roomInfo(level, curses) end)
   s.players = {}
@@ -1644,6 +1915,14 @@ function lines(s) {
   out.push("room " + r.index + " (type " + r.type + "): " + ((r.pedestals || []).map(function (x, i) {
     return (i + 1) + "=" + (x.blind ? "?" : x.id);
   }).join(" ") || "no items"));
+  var left = (((s.map || {}).rooms) || []).filter(function (x) { return x.left; }).map(function (x) {
+    var l = x.left, t = (l.items || []).map(function (i) { return i.blind ? "?" : "#" + i.id; });
+    ["machines", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins"].forEach(function (k) {
+      if (l[k]) t.push(k + l[k]);
+    });
+    return x.index + ": " + t.join(" ");
+  });
+  out.push("left: " + (left.join(" \u00b7 ") || "none"));
   if (s.death && s.death.gameOver) out.push("game over, killed by " + JSON.stringify(s.death.killer));
   return out;
 }
@@ -2613,6 +2892,7 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   sawLifecycle = true
   resetRun()
   if isContinued then loadRun() end
+  pcall(leftovers.newRoom) -- so the room being continued in is recorded
   run.inRun = true
   pockets = {}
   if serverProblem == "bind" then serverProblem = nil end -- the port may be free now
@@ -2636,7 +2916,11 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_END, function(_, isGameOver)
   run.ended = isGameOver and "loss" or "win"
 end)
 
-mod:AddCallback(enum(ModCallbacks, "MC_POST_NEW_ROOM", 19), function() resetBagWatch() end)
+mod:AddCallback(enum(ModCallbacks, "MC_POST_NEW_ROOM", 19), function()
+  resetBagWatch()
+  pcall(leftovers.newRoom)
+  if run.inRun and leftovers.dirty then saveRun() end
+end)
 
 -- If the game reports the bag touching a pickup, note it (doesn't change anything).
 mod:AddCallback(enum(ModCallbacks, "MC_PRE_PICKUP_COLLISION", 38), function(_, pickup, collider)
@@ -2649,6 +2933,7 @@ end)
 -- Save the pickup order every floor too, in case the game is closed without
 -- going through the menu.
 mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function()
+  pcall(leftovers.newLevel)
   if run.inRun then saveRun() end
   reminderStepAside() -- the game shows the floor name where our banner sits
   pcall(function()
@@ -2688,6 +2973,8 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     if not ok then logOnce("couldn't watch pockets: " .. shortErr(err)) end
     ok, err = pcall(watchBag)
     if not ok then logOnce("couldn't watch the Bag of Crafting: " .. shortErr(err)) end
+    ok, err = pcall(leftovers.scan)
+    if not ok then logOnce("couldn't scan the room's leftovers: " .. shortErr(err)) end
     if run.bagsDirty then saveRun() end -- the game could be closed before the next floor
     ok, err = pcall(scanBosses)
     if not ok then boss.max = 0 end
@@ -2730,6 +3017,7 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
     -- the mod was loaded mid-run (e.g. `luamod`), so pick the run up
     if game:GetFrameCount() > 0 then
       run.inRun = true
+      pcall(leftovers.newRoom)
       startServer()
       armReminder()
       scanAllPlayers()
