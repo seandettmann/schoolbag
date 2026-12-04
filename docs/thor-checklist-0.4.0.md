@@ -68,3 +68,13 @@ T12 challenge icon tap (needs your decision), T13 map misalignment / missing tre
 - [ ] Screen no longer dims when nothing changes, even after a long idle run; a first tap on an idle screen acts at once (it used to only wake the screen). Brightness and sleep are the Thor's own settings now.
 - [ ] Old saved Dim/Brightness values (from a 0.3.x install) cause no crash or odd behaviour.
 - [ ] Parked: T23 blood splotch for Hard/Greedier, not in this build.
+
+## T24 floor looks (Dec 4)
+- [ ] `/watch` the backdrop id on every floor family, incl. Greed, against `docs/backgrounds.md` (especially 31/45/46/47, Mausoleum 33/40-42, Corpse 34/43/44/48, Mines/Ashpit shafts 58/59, Home 49-54, the Beast's arena, the Ascent).
+- [ ] A new floor fades once (never through black); continuing a run shows the floor at once; two rooms on one floor don't fade.
+- [ ] Mirror world (Downpour II / Dross II) reports the Downpour/Dross backdrop with `mirrored`: our flipped cool tint (a guess) next to the game's look.
+- [ ] Void: each room follows its own backdrop and fades on every room change.
+- [ ] Readability: red hearts on Womb and Utero, the Cathedral's bright tiles, Dark Room cracks behind the floor name, Burning Basement and Chest planks behind stats. (Darker fallbacks are ready if needed.)
+- [ ] A curse room on a non-Basement floor shows that floor plus the red wash; crawlspaces and the black market now show their floor.
+- [ ] Settings "Backgrounds" off: today's brown floor everywhere.
+- [ ] Art bundle must include the new `regions.json` and `sheets/backdrops.png` (zip) before the APK build.
