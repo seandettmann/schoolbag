@@ -37,6 +37,8 @@ def listing(path):
     return out
 
 
+PIXEL = 2                     # source pixels per picture pixel: the drawings are drawn at this many times the zoom of their size
+THRESH = 100                  # a picture pixel is ink when this much of its source block is
 EMBOLDEN = 1                  # pixels the strokes grow by on every side (the old pictures' lines are heavier than the drawings')
 
 
@@ -50,6 +52,15 @@ def frame(path):
         al = Image.fromarray(a[..., 3]).filter(ImageFilter.MaxFilter(2 * EMBOLDEN + 1))
         pad = np.array(al)
         a = np.dstack([a[..., :3], pad])
+    if PIXEL > 1:                                   # hard pixel steps like the game's little pictures
+        h, w = a.shape[:2]
+        al = np.zeros((-h // PIXEL * -PIXEL, -w // PIXEL * -PIXEL), np.float32)
+        al[:h, :w] = a[..., 3]
+        al = al.reshape(al.shape[0] // PIXEL, PIXEL, al.shape[1] // PIXEL, PIXEL).mean(axis=(1, 3))
+        out = np.zeros(al.shape + (4,), np.uint8)
+        out[..., :3] = INK
+        out[..., 3] = np.where(al >= THRESH, 255, 0)
+        a = out
     return a
 
 
@@ -111,9 +122,11 @@ def main():
     ap.add_argument('--ui', required=True, help='the extraction\'s gfx/ui folder')
     ap.add_argument('--bundle', required=True, help='the art bundle to add to')
     ap.add_argument('--list', help='the numbering doc (default: docs/loading-drawings.md)')
+    ap.add_argument('--pixel', type=int, default=PIXEL)
+    ap.add_argument('--thresh', type=int, default=THRESH)
     ap.add_argument('--embolden', type=int, default=EMBOLDEN, help='grow the strokes by this many pixels')
     a = ap.parse_args()
-    globals()['EMBOLDEN'] = a.embolden
+    globals()['EMBOLDEN'], globals()['PIXEL'], globals()['THRESH'] = a.embolden, a.pixel, a.thresh
     add(a.ui, a.bundle, a.list)
 
 

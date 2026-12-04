@@ -184,9 +184,9 @@ final class TabMap {
             {"sc_drip1", 300, 28, 3, 0}, {"sc_s1", 40, 566, 3, 0}, {"sc_s12", 866, 300, 3, 0}, {"sc_moon", 690, 590, 3, 0},
             {"sc_s3", 30, 700, 3, 0}, {"sc_s7", 440, 806, 3, 0}, {"sc_blot", 624, 694, 3, 0}};
 
-    // the drawings from the loading screens are drawn at the biggest of these zooms that keeps them
-    // within DEATH_MAX_W x DEATH_MAX_H points; the ghost keeps its 3
-    static final int DEATH_ZOOM = 3;
+    // the drawings from the loading screens (cut at half size, in 2-pixel blocks) are drawn at the biggest
+    // of 6, 4 and 2 that keeps them within DEATH_MAX_W x DEATH_MAX_H points; the ghost keeps its 3
+    static final int DEATH_ZOOM = 6;
     static final float DEATH_MAX_W = 520, DEATH_MAX_H = 310;
 
     /** The picture the death screen shows: the ghost or a drawing, from the deck, chosen when the screen came up. */
@@ -200,7 +200,7 @@ final class TabMap {
     static int deathZoom(String pic, int[] bounds) {
         if (!Pictures.drawing(pic)) return 3;
         int z = DEATH_ZOOM;
-        while (z > 1 && (bounds[2] * z > DEATH_MAX_W || bounds[3] * z > DEATH_MAX_H)) z--;
+        while (z > 2 && (bounds[2] * z > DEATH_MAX_W || bounds[3] * z > DEATH_MAX_H)) z -= 2;
         return z;
     }
 

@@ -46,7 +46,7 @@ final class Pages {
     static final long PORT_MS = 10_000;
     // the drawings (dr<N>, from the loading screens) are drawn at the biggest whole zoom up to this
     // that fits beside the entries; the four little pictures at the page's own 4x
-    static final int DRAWING_ZOOM = 2;
+    static final int DRAWING_ZOOM = 4;
     static final String[][] ENTRIES = {{"main", "SETTINGS"}, {"help", "HELP"}, {"about", "ABOUT"}};
     static final int WALL = 0xFFCCBEBB;
     // the ink of the game's main menu words (gamemenu.png, statsmenu.png: 55, 43, 45), which the pictures and
