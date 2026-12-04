@@ -47,6 +47,10 @@ final class TabMap {
     static final int GROW = 40;
     static final float SHEET_BOTTOM = (178 + GROW) * 3;        // where the strip starts
     static final float MAP_CX = 475, MAP_CY = 268 + GROW * 1.5f, MAP_W = 780, MAP_H = 432 + GROW * 3;
+    // Jacob & Esau's Map (Sean, Nov 28): the trinkets and pockets are in the header's rows, so there's
+    // no strip: the sheet grows into its space (and every size that follows the sheet follows it)
+    static final int TWIN_GROW = 101;
+    static final float TWIN_CY = 268 + TWIN_GROW * 1.5f, TWIN_H = 432 + TWIN_GROW * 3;
     // the biggest zoom for the rooms (9 x 8 game pixels a cell): small floors fill the sheet
     static final int MAP_ZOOM = 14;
     // how far the sheet's centre moved down since the first layout, for the hidden-map picture
@@ -59,30 +63,42 @@ final class TabMap {
         Hud.page(p, "paper_blank", GROW, GROW - Hud.EXTRA);
     }
 
+    /** The sheet alone, TWIN_GROW game pixels taller, with no strip under it. */
+    static void pageTwins(Painter p) {
+        p.spritePart("paper_blank", 0, 0, 320, 100, 0, 0, 3, 1f);
+        for (int done = 0; done < TWIN_GROW; done += 40)
+            p.spritePart("paper_blank", 0, 60, 320, Math.min(40, TWIN_GROW - done), 0, (100 + done) * 3, 3, 1f);
+        p.spritePart("paper_blank", 0, 100, 320, 78, 0, (100 + TWIN_GROW) * 3, 3, 1f);
+        // the sheet's torn bottom edge and its shadow, and no further: art rows 178 on are the strip's top
+        p.spritePart("paper_blank", 0, 178, 320, 4, 0, (178 + TWIN_GROW) * 3, 3, 1f);
+    }
+
     static void draw(Hud h, Json.J s, Json.J player) {
         Painter p = h.p();
-        page(p);
+        boolean tw = h.twins() != null;
+        if (tw) pageTwins(p); else page(p);
         h.sketches(SKETCHES, dead(s));
         Json.J map = s.get("map");
         // between floors the map stays as it was until the next floor's arrives
         if (dead(s)) {
             ghost(h, player);
         } else if (map.get("hidden").bool()) {
-            p.sprite("map_question", 336, 36 + DOWN, 9, 1f);
+            float down = tw ? (TWIN_GROW - 22) * 1.5f : DOWN;
+            p.sprite("map_question", 336, 36 + down, 9, 1f);
             String why = map.get("hiddenReason").str().equals("lost")
                     ? "Curse of the Lost: the map returns next floor" : "The map is hidden for now";
             // wrapped: at today's text size the Curse of the Lost line is wider than the page
             List<String> lines = h.wrap(Face.SMALL, Hud.BODY, why, 740);
             for (int i = 0; i < lines.size() && i < 2; i++)
-                h.centered(Face.SMALL, Hud.BODY, Hud.BODY, lines.get(i), 64, 352 + DOWN + i * 64, 832, Hud.INK);
+                h.centered(Face.SMALL, Hud.BODY, Hud.BODY, lines.get(i), 64, 352 + down + i * 64, 832, Hud.INK);
         } else {
-            rooms(h, map);
+            rooms(h, map, tw);
         }
-        if (!dead(s)) strip(h, player); // after a death the strip is left blank
+        if (!dead(s) && !tw) strip(h, player); // after a death the strip is left blank; Jacob & Esau's trinkets and pockets are in the header
     }
 
     /** Draws the rooms; returns the map's box {x, y, w, h}. */
-    private static float[] rooms(Hud h, Json.J map) {
+    private static float[] rooms(Hud h, Json.J map, boolean twins) {
         Painter p = h.p();
         int width = Math.max(1, map.get("width").integer(13));
         int current = map.get("current").integer(-1);
@@ -100,11 +116,12 @@ final class TabMap {
         }
         int cols = maxX - minX + 1, rows = maxY - minY + 1;
         int ms = 3;
+        float areaH = twins ? TWIN_H : MAP_H, centreY = twins ? TWIN_CY : MAP_CY;
         for (int c = MAP_ZOOM; c >= 3; c--) {
-            if (cols * 9 * c <= MAP_W && rows * 8 * c <= MAP_H) { ms = c; break; }
+            if (cols * 9 * c <= MAP_W && rows * 8 * c <= areaH) { ms = c; break; }
         }
         float mapW = cols * 9 * ms, mapH = rows * 8 * ms;
-        float ox = (float) Math.floor(MAP_CX - mapW / 2), oy = (float) Math.floor(MAP_CY - mapH / 2);
+        float ox = (float) Math.floor(MAP_CX - mapW / 2), oy = (float) Math.floor(centreY - mapH / 2);
         // a dark block under every cell a room covers (the game's outline fills the
         // pixel its big-room art stops short of)
         for (Json.J r : rooms) {
@@ -240,21 +257,14 @@ final class TabMap {
         } else if (pockets.size() == 1) {
             Json.J it = pockets.get(0);
             pocket(h, it, STRIP_X1 - 48, cy, 1f);
-            String name, note = "";
+            String name = pocketName(h, player, it), note = "";
             int color = Hud.INK; // every word in ink (Sean, Nov 27 2026)
             if (it.get("kind").str().equals("pill")) {
                 if (it.get("identified").bool()) {
-                    int eff = it.get("effect").integer();
-                    name = w.text(pillName(h, player, eff));
-                    String cls = w.pillClass(eff);
+                    String cls = w.pillClass(it.get("effect").integer());
                     note = cls.equals("+") ? "Good pill" : cls.equals("-") ? "Bad pill" : "";
-                } else {
-                    name = "???";
                 }
                 if ((it.get("color").integer() & 2048) != 0) note = note.isEmpty() ? "Horse pill" : note.replace(" pill", " horse pill"); // "Good horse pill"
-            } else {
-                // a card's name as the game writes it, a tarot card's number and all: "0 - The Fool" (Sean, Nov 28)
-                name = w.text(it.get("name").str());
             }
             float tr = STRIP_X1 - 48 - 16;
             nameLines(h, name, note, color, tr, tr - (STRIP_HALF + 12), cy, true);
@@ -327,8 +337,21 @@ final class TabMap {
         return pw;
     }
 
+    /**
+     * A pocket item's name: a pill's effect (or "???" while unidentified), or a card's name
+     * as the game writes it, a tarot card's number and all: "0 - The Fool" (Sean, Nov 28).
+     */
+    static String pocketName(Hud h, Json.J player, Json.J it) {
+        Words w = h.words();
+        if (it.get("kind").str().equals("pill")) {
+            if (!it.get("identified").bool()) return "???";
+            return w.text(pillName(h, player, it.get("effect").integer()));
+        }
+        return w.text(it.get("name").str());
+    }
+
     /** A pocket card or pill at 3x, in a card front's box (48 x 72) with its left at x, centred on cy. */
-    private static void pocket(Hud h, Json.J it, float x, float cy, float alpha) {
+    static void pocket(Hud h, Json.J it, float x, float cy, float alpha) {
         Painter p = h.p();
         float py = cy - 36;
         if (it.get("kind").str().equals("pill")) {

@@ -92,9 +92,30 @@ Needs the Schoolbag mod 0.3.0 (Workshop).
   room for the floor's name.
 - A fully charged active item (and a fully charged second one from the
   Schoolbag) has a thin white outline round it, as in the game.
+- Jacob & Esau (needs mod 0.3.4 for the top screen): the header has a row
+  for each brother on every tab, with his head, trinkets, and pocket items
+  (the next one dimmed) and the first pocket item's name. Esau's head is
+  the co-op menu's Jacob recoloured with Esau's colours. The stats show
+  two columns under their heads, with speed and the devil, angel and
+  Planetarium chances once. My Stuff! splits into Jacob's items on the left
+  (4 across) and Esau's on the right (3 across), each numbered from 1, with
+  a pencil line between and a head over each side; an item's card shows
+  whose it is. The Map tab has no strip under it, so the map is taller.
 - On a challenge, the header shows its goal the way the game does: the
   goal boss's icon (Mom's heel, Mom's Heart, Satan, Isaac, ???, Mega Satan
   or Mother) first in the row, before the curses.
+
+**Mod 0.3.4**
+- Jacob & Esau: with the game's HUD hidden, the main screen still shows
+  both brothers' corners, laid out as the game does: Jacob's active item,
+  charge bar and hearts at the top left, Esau's at the bottom right with
+  his hearts mirrored. All of it is the game's own art. Hearts of every
+  kind, shields and extra lives show, and a second active item (from the
+  Schoolbag) is drawn half size tucked into the item's corner, with its own
+  small bar. An active that takes charges always shows its bar (empty at
+  0), and a fully charged one has the white outline. The corners follow the
+  game's HUD Offset setting and the screen's size. With "Hide the game's
+  HUD" off in the app, the mod draws nothing, as before.
 
 **Mod 0.3.3**
 - Sends the angel deal chance, so the stats column's angel row has a

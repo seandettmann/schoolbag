@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.3.3"
+local VERSION = "0.3.4"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -2335,6 +2335,263 @@ local function drawBossBar()
   bossBar:Render(pos, zero, zero)
 end
 
+------------------------------------------------------------------------------
+-- Jacob & Esau's corners
+------------------------------------------------------------------------------
+-- While the game's HUD is hidden, a Jacob & Esau run still gets the two corners
+-- the game would have drawn on the main screen: Jacob's active item, charge bar
+-- and hearts at the top left, Esau's at the bottom right, mirrored (decided Nov 28
+-- 2026; the app's bottom screen shows the rest). Everything is the game's own art,
+-- loaded at runtime: the heart and bar sheets through animation files (ours, for
+-- the bars and for the item pictures; see tools/make_bars_anm2.py), so the mod
+-- ships no art. With the HUD showing, none of this draws.
+
+-- (in a function of its own: the main chunk is near Lua's limit of 200 locals)
+local twins = (function()
+local PLAYER_JACOB = enum(PlayerType, "PLAYER_JACOB", 19)
+local PLAYER_ESAU = enum(PlayerType, "PLAYER_ESAU", 20)
+
+-- Measured on the Thor (a 426.67 x 240 view) with HUD Offset at its top value, 10.
+-- Each point is the top-left of the thing's frame in game points; the bars are
+-- drawn from the top-middle of theirs (schoolbag_bar.anm2). Esau's are measured
+-- from the screen's top-left too, and drawn from the bottom-right corner.
+local TW_W, TW_H, TW_OFFSET = 426.67, 240, 10
+local TW = {
+  jacob = { item = { 24, 17 }, bar = { 58, 19 }, heart = { 60, 22 }, step = 12,
+            small = { 23, 14 }, sbar = { 22, 15 } },
+  esau = { item = { 375, 195 }, bar = { 375, 197 }, heart = { 356, 199 }, step = -12,
+           small = { 391, 192 }, sbar = { 410, 193 } },
+}
+-- how far each corner moves for each step of Options.HUDOffset (away from its corner)
+local TW_OFFSET_UNIT = { jacob = { 2, 1.2 }, esau = { -1.6, -0.6 } }
+local TW_PER_ROW, TW_ROW_STEP = 6, 10
+local TW_BAR_TOP = { [32] = 3, [16] = 1 }   -- the fill's rows: where the bar's full, and its bottom (empty)
+local TW_BAR_BOTTOM = { [32] = 29, [16] = 14 }
+local TW_NOTCHES = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true, [8] = true, [12] = true }
+local SHIELD_ART = { holyMantle = "HolyMantle", blanket = "HolyMantleBlanket", holyCard = "HolyMantleHolyCard",
+  woodenCross = "HolyMantleWoodenCross" }
+
+-- The row of hearts the game draws for a player's health (healthInfo's numbers):
+-- red containers first, then soul, black and bone hearts in the order picked up,
+-- then broken hearts. Each entry: { name = the game's animation, overlay =, eternal = }.
+-- The app's Hearts.java has the same rules, and more for the characters that
+-- need them (Keeper's coins, the Lost, Tainted Magdalene's draining hearts):
+-- Jacob and Esau don't, so they aren't here.
+local function heartRow(h)
+  local row = {}
+  local redSlots = {} -- { row index, bone? }
+  for _ = 1, math.floor((h.maxHearts + 1) / 2) do
+    row[#row + 1] = false
+    redSlots[#redSlots + 1] = { #row, false }
+  end
+  local soulSlots = math.floor((h.soulHearts + 1) / 2)
+  local soulLeft, soulIndex = h.soulHearts, 0
+  for k = 0, h.boneHearts + soulSlots - 1 do
+    local bone = (h.boneMask >> k) & 1 ~= 0
+    if not bone and soulIndex >= soulSlots then bone = true end -- the mask ran short
+    if bone then
+      row[#row + 1] = false
+      redSlots[#redSlots + 1] = { #row, true }
+    else
+      local black = (h.blackMask >> soulIndex) & 1 ~= 0
+      local half = soulLeft < 2
+      row[#row + 1] = { name = (black and "Black" or "Blue") .. (half and "HeartHalf" or "HeartFull") }
+      soulLeft = soulLeft - (half and 1 or 2)
+      soulIndex = soulIndex + 1
+    end
+  end
+  -- red fills the containers, then the bone hearts
+  local redLeft, fullRed = h.hearts, {}
+  for _, s in ipairs(redSlots) do
+    local fill = math.min(2, math.max(0, redLeft))
+    redLeft = redLeft - fill
+    local name
+    if s[2] then name = fill == 2 and "BoneHeartFull" or fill == 1 and "BoneHeartHalf" or "BoneHeartEmpty"
+    else name = fill == 2 and "RedHeartFull" or fill == 1 and "RedHeartHalf" or "EmptyHeart" end
+    row[s[1]] = { name = name }
+    if fill == 2 then fullRed[#fullRed + 1] = s[1] end
+  end
+  -- rotten hearts are the last of the full red ones
+  for i = 1, math.min(h.rottenHearts, #fullRed) do
+    local at = fullRed[#fullRed + 1 - i]
+    row[at] = { name = row[at].name:sub(1, 4) == "Bone" and "RottenBoneHeartFull" or "RottenHeartFull" }
+  end
+  -- an eternal heart sits on the last container or bone heart
+  if h.eternalHearts > 0 and #redSlots > 0 then row[redSlots[#redSlots][1]].eternal = true end
+  -- gold hearts: an outline over the rightmost hearts
+  local g = h.goldenHearts
+  for i = #row, 1, -1 do
+    if g <= 0 then break end
+    row[i].overlay = "GoldHeartOverlay"
+    g = g - 1
+  end
+  for _ = 1, h.brokenHearts do row[#row + 1] = { name = "BrokenHeart" } end
+  return row
+end
+
+local twinArt = nil
+local function twinArtLoad()
+  if twinArt then return twinArt end
+  twinArt = {
+    hearts = loadSprite("gfx/ui/ui_hearts.anm2"),
+    bar = loadSprite("gfx/ui/schoolbag_bar.anm2"),
+    small = loadSprite("gfx/ui/schoolbag_bar_small.anm2"),
+    items = {},
+  }
+  twinArt.font = loadFont(DETAIL_FONTS)
+  return twinArt
+end
+
+local zero2 = nil
+
+-- A collectible's picture: our item file with the item's own image swapped in.
+local function itemSprite(art, id)
+  local s = art.items[id]
+  if s ~= nil then return s or nil end
+  local cfg = try(function() return Isaac.GetItemConfig():GetCollectible(id) end)
+  local file = cfg and try(function() return cfg.GfxFileName end)
+  s = file and file ~= "" and loadSprite("gfx/ui/schoolbag_item.anm2") or nil
+  if s then
+    if try(function() s:ReplaceSpritesheet(0, file) s:LoadGraphics() s:SetFrame("Item", 0) return true end) ~= true then
+      s = nil
+    end
+  end
+  art.items[id] = s or false
+  return s
+end
+
+local function drawItem(art, active, x, y, scale)
+  local s = itemSprite(art, active.id)
+  if not s then return end
+  s.Scale = Vector(scale, scale)
+  local full = active.maxCharge > 0 and active.charge >= active.maxCharge
+  if full then -- the game's white outline: the picture in white a point out all round
+    s.Color = Color(0, 0, 0, 1, 1, 1, 1)
+    for dy = -1, 1 do
+      for dx = -1, 1 do
+        if dx ~= 0 or dy ~= 0 then s:Render(Vector(x + dx, y + dy), zero2, zero2) end
+      end
+    end
+  end
+  s.Color = Color(1, 1, 1, 1, 0, 0, 0)
+  s:Render(Vector(x, y), zero2, zero2)
+end
+
+-- The charge bar, filled to charge / maxCharge, with its notches. Always drawn for
+-- an active that takes charges, empty at 0. x is the middle of the bar's top.
+local function drawBar(s, h, active, x, y)
+  if not s or active.maxCharge <= 0 then return end
+  local pos = Vector(x, y)
+  s:SetFrame("Empty", 0)
+  s:Render(pos, zero2, zero2)
+  local cur = math.min(active.maxCharge, math.max(0, active.charge))
+  if cur > 0 then
+    local top, bottom = TW_BAR_TOP[h], TW_BAR_BOTTOM[h]
+    local cut = bottom - math.floor((bottom - top) * cur / active.maxCharge + 0.5)
+    s:SetFrame("Fill" .. math.max(0, math.min(h - 1, cut)), 0)
+    s:Render(pos, zero2, zero2)
+  end
+  if TW_NOTCHES[active.maxCharge] then
+    s:SetFrame("Overlay" .. active.maxCharge, 0)
+    s:Render(pos, zero2, zero2)
+  end
+end
+
+local function drawHeart(s, entry, cx, cy, flip)
+  local pos = Vector(cx, cy)
+  s.FlipX = flip
+  s.Color = Color(1, 1, 1, 1, 0, 0, 0)
+  s:SetFrame(entry.name, 0)
+  s:Render(pos, zero2, zero2)
+  if entry.eternal then
+    -- the white half: the game's half heart, turned to the side the heart is empty on
+    -- and cut to that half (its other half is the dark behind it)
+    s.FlipX = not flip
+    s:SetFrame("WhiteHeartHalf", 0)
+    if flip then s:Render(pos, zero2, Vector(8, 0)) else s:Render(pos, Vector(8, 0), zero2) end
+  end
+  if entry.overlay then
+    s.FlipX = flip
+    s:SetFrame(entry.overlay, 0)
+    s:Render(pos, zero2, zero2)
+  end
+end
+
+-- How far a corner is from where it was measured, with the player's HUD Offset.
+local function hudShift(side)
+  local off = try(function() return Options.HUDOffset end)
+  if type(off) ~= "number" then off = TW_OFFSET end
+  local u = TW_OFFSET_UNIT[side]
+  return u[1] * (off - TW_OFFSET), u[2] * (off - TW_OFFSET)
+end
+
+local function drawCorner(art, side, p)
+  local L = TW[side]
+  local sw, sh = Isaac.GetScreenWidth(), Isaac.GetScreenHeight()
+  local sx, sy = hudShift(side)
+  local function at(c) -- a measured point, on this screen with this HUD Offset
+    if side == "jacob" then return c[1] + sx, c[2] + sy end
+    return sw + (c[1] - TW_W) + sx, sh + (c[2] - TW_H) + sy
+  end
+  local actives = activesInfo(p)
+  local main, second
+  for _, a in ipairs(actives) do
+    if a.slot == 0 then main = a elseif a.slot == 1 then second = a end
+  end
+  if main then
+    local x, y = at(L.item)
+    drawItem(art, main, x, y, 1)
+    local bx, by = at(L.bar)
+    drawBar(art.bar, 32, main, bx, by)
+  end
+  if second then
+    local x, y = at(L.small)
+    drawItem(art, second, x, y, 0.5)
+    local bx, by = at(L.sbar)
+    drawBar(art.small, 16, second, bx, by)
+  end
+  -- hearts, then shields after them; the first heart's frame is 16 x 16, 12 points apart
+  local row = heartRow(healthInfo(p))
+  for _, kind in ipairs(shieldsInfo(p)) do row[#row + 1] = { name = SHIELD_ART[kind] or "HolyMantle" } end
+  local hx, hy = at(L.heart)
+  local flip = side == "esau"
+  for i, entry in ipairs(row) do
+    local k = i - 1
+    drawHeart(art.hearts, entry, hx + 8 + (k % TW_PER_ROW) * L.step, hy + 8 + (k // TW_PER_ROW) * TW_ROW_STEP, flip)
+  end
+  -- extra lives, beside the first row's end
+  local lives = p:GetExtraLives()
+  if lives > 0 and art.font then
+    local text = "x" .. lives
+    local n = math.max(1, math.min(#row, TW_PER_ROW))
+    local x = hx + (n * L.step) + (flip and 0 or 4)
+    if flip then x = x - (try(function() return art.font:GetStringWidth(text) end) or 0) - 4 end
+    art.font:DrawString(text, x, hy + 2, KColor(1, 1, 1, 1), 0, false)
+  end
+end
+
+local twinsOff = false
+local function drawTwinCorners()
+  if twinsOff or hiddenByPause() then return end
+  local jacob, esau
+  for i = 0, game:GetNumPlayers() - 1 do
+    local p = Isaac.GetPlayer(i)
+    if p and try(function() return p.Parent end) == nil then
+      local t = p:GetPlayerType()
+      if t == PLAYER_JACOB then jacob = jacob or p elseif t == PLAYER_ESAU then esau = esau or p end
+    end
+  end
+  if not (jacob or esau) then return end
+  local art = twinArtLoad()
+  if not art.hearts then return end
+  zero2 = zero2 or Vector(0, 0)
+  if jacob then drawCorner(art, "jacob", jacob) end
+  if esau then drawCorner(art, "esau", esau) end
+end
+
+return { draw = drawTwinCorners, heartRow = heartRow, off = function() twinsOff = true end }
+end)()
+
 local function drawStandIns()
   if banner then
     local ok, err = pcall(drawBanner)
@@ -2342,6 +2599,8 @@ local function drawStandIns()
   end
   local ok, err = pcall(drawBossBar)
   if not ok then boss.max = 0 logOnce("couldn't draw the boss bar: " .. shortErr(err)) end
+  ok, err = pcall(twins.draw)
+  if not ok then twins.off() logOnce("couldn't draw the Jacob & Esau corners: " .. shortErr(err)) end
 end
 
 ------------------------------------------------------------------------------

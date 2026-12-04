@@ -69,6 +69,24 @@ public final class Hud {
     }
 
     private boolean background = true;
+    // Jacob and Esau (twins(s)) when this run is theirs: the header, stats, My Stuff! and Map change
+    private Json.J[] twins;
+
+    /** Jacob and Esau: {Jacob, Esau} when this run is theirs (player types 19 and 20, sent as twins), else null. */
+    static Json.J[] twins(Json.J s) {
+        Json.J players = s.get("players");
+        Json.J jacob = players.at(0);
+        Json.J tw = jacob.get("twin");
+        if (jacob.get("type").integer() != JACOB || !tw.get("main").bool()) return null;
+        Json.J esau = players.at(tw.get("index").integer(-1));
+        if (!esau.exists() || esau.get("type").integer() != ESAU) return null;
+        return new Json.J[]{jacob, esau};
+    }
+
+    static final int JACOB = 19, ESAU = 20;
+
+    /** The twins of this frame, or null (for the tabs). */
+    Json.J[] twins() { return twins; }
 
     private void frame(Json.J s) {
         if (background) {
@@ -82,10 +100,11 @@ public final class Hud {
             return;
         }
         Json.J player = s.get("players").at(0);
+        twins = twins(s);
         TabMap.trackPocket(this, player);
-        header(s, player);
+        if (twins != null) headerTwins(s); else header(s, player);
         pickups(player);
-        stats(s, player);
+        if (twins != null) statsTwins(s, twins); else stats(s, player);
         tabs();
         p.save();
         p.translate(MX, MY);
@@ -208,6 +227,20 @@ public final class Hud {
         }
     }
 
+    /** A pencil line running down, a little uneven like the others: the divider between Jacob's items and Esau's. */
+    static void pencilDown(Painter p, float x, float y, float h) {
+        float[] len = {1.1f, 0.85f, 1.05f, 0.9f, 1.15f, 0.95f}, dx = {1, 0, 2, 1, 0, 2};
+        int n = Math.max(3, Math.round(h / 48));
+        float sum = 0;
+        for (int i = 0; i < n; i++) sum += len[i % len.length];
+        float sy = y;
+        for (int i = 0; i < n; i++) {
+            float sh = h * len[i % len.length] / sum;
+            p.rect(x + dx[i % dx.length], sy, 4, sh, INK);
+            sy += sh;
+        }
+    }
+
     /**
      * The pencil line under a selected item in a grid at 3x (its picture's top
      * left at x, y): just under what's drawn, centred on it, and clear of the
@@ -247,6 +280,14 @@ public final class Hud {
      * as the game's own Item Descriptions do.
      */
     void itemCard(int id, String nameCode, boolean blind, boolean unknown, boolean open, String back, Runnable toggle) {
+        itemCard(id, nameCode, blind, unknown, open, back, toggle, null);
+    }
+
+    /**
+     * As above; head is a twin's head (head_jacob or head_esau) drawn after the name, to show
+     * whose item it is on a Jacob & Esau run, or null.
+     */
+    void itemCard(int id, String nameCode, boolean blind, boolean unknown, boolean open, String back, Runnable toggle, String head) {
         float x0 = CARD_X0, cy = CARD_MID;
         if (blind) p.sprite("c_question", x0, cy - 64, 4, 1f);
         else itemCell("items", id, x0, cy - 64, 4, 1f);
@@ -255,7 +296,11 @@ public final class Hud {
                 : unknown ? "Not in your collection yet" : w.quote("collectibles", id);
         float tx = x0 + 128 + 32, tw = CARD_X1 - tx;
         float top = cy - (70 + 64) / 2f;
-        text(Face.TITLE, 64, 70, fit(Face.TITLE, 64, name, tw), tx, top, INK);
+        int[] hs = head == null ? null : p.size(head);
+        float headRoom = hs == null ? 0 : hs[0] * HEAD_ZOOM + 16;
+        String shown = fit(Face.TITLE, 64, name, tw - headRoom);
+        text(Face.TITLE, 64, 70, shown, tx, top, INK);
+        if (hs != null) p.sprite(head, tx + p.width(Face.TITLE, 64, shown) + 16, top + 35 - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
         if (open) text(Face.SMALL, 50, 64, fit(Face.SMALL, 50, back, tw), tx, top + 70, INK);
         else {
             // as big as fits on one line: 58, or 52 or 46 for a long one (cut short past that)
@@ -576,6 +621,129 @@ public final class Hud {
     static String clock(long frames) {
         long secs = frames / 30;
         return String.format(Locale.ROOT, "%02d:%02d:%02d", secs / 3600, (secs / 60) % 60, secs % 60);
+    }
+
+    // ---- Jacob & Esau: the header's two rows and the stats in two columns ----
+
+    // A row per twin in the header's left part, where anyone else's active and hearts go (the mod
+    // draws those up top for the twins): his head, his trinkets at 3x, his pocket items (the next
+    // dimmed, to the left of the one in use, as on the Map strip) and the first one's name.
+    static final float ROW_Y = 47, ROW_STEP = 85, ROW_HEAD_X = 22, ROW_TRINKET_X = 94;
+    // how far a row's name may reach: the second row stops short of the tabs, the first of the floor's line
+    static final float ROW_END_1 = 640, ROW_END_2 = 600;
+    static final float HEAD_ZOOM = 2;
+
+    private void headerTwins(Json.J s) {
+        float left = 0;
+        for (int k = 0; k < 2; k++) {
+            float end = twinRow(twins[k], k == 0 ? "head_jacob" : "head_esau", ROW_Y + k * ROW_STEP, k == 0 ? ROW_END_1 : ROW_END_2);
+            if (k == 0) left = end;
+        }
+        // the floor's line stops short of the first row
+        headerRight(s, left + 24);
+    }
+
+    /** One twin's row, centred on cy, its name reaching no further than reach; returns where it ends. */
+    private float twinRow(Json.J player, String head, float cy, float reach) {
+        int[] hs = p.size(head);
+        float hw = hs == null ? 0 : hs[0] * HEAD_ZOOM, hh = hs == null ? 0 : hs[1] * HEAD_ZOOM;
+        if (hs != null) p.sprite(head, ROW_HEAD_X, cy - hh / 2f, HEAD_ZOOM, 1f);
+        float x = ROW_TRINKET_X, end = ROW_HEAD_X + hw;
+        for (Json.J t : player.get("trinkets").items()) {
+            int id = t.get("id").integer();
+            int[] b = p.pictureBounds("trinkets", id);
+            float pw = b == null ? 96 : Math.min(96, b[2] * 3), ph = b == null ? 96 : Math.min(78, b[3] * 3);
+            item("trinkets", id, x, cy - ph / 2f, pw, ph, 3, 1f, false);
+            x += pw + 16;
+            end = x - 16;
+        }
+        List<Json.J> pockets = player.get("pockets").items();
+        if (!pockets.isEmpty()) {
+            if (!pockets.isEmpty() && (!player.get("trinkets").items().isEmpty())) x += 8;
+            // the next one dimmed on the left, the one in use beside it
+            if (pockets.size() > 1) {
+                TabMap.pocket(this, pockets.get(1), x, cy, TabMap.DIM);
+                x += 48 + 8;
+            }
+            TabMap.pocket(this, pockets.get(0), x, cy, 1f);
+            x += 48 + 16;
+            end = x - 16;
+            String name = TabMap.pocketName(this, player, pockets.get(0));
+            float room = reach - x, size = LINE;
+            // as big as fits (54, or 46 or 40 for a long name), cut short past that
+            for (float sz : new float[]{LINE, 46, 40}) {
+                size = sz;
+                if (p.width(Face.SMALL, sz, name) <= room) break;
+            }
+            if (!name.isEmpty() && room > 40) {
+                String cut = fit(Face.SMALL, size, name, room);
+                outlined(Face.SMALL, size, size, cut, x, cy - size / 2f, HUDTEXT, 3);
+                end = x + p.width(Face.SMALL, size, cut);
+            }
+        }
+        return end;
+    }
+
+    // Stats, option B (Sean, Nov 28): Jacob's numbers and Esau's side by side under their heads at
+    // 40; speed and the devil, angel and Planetarium chances once, at 44.
+    static final float TW_TOP = 485, TW_ROW = 60, TW_JACOB_X = 114, TW_ESAU_X = 206, TW_HEADS_Y = 453;
+
+    private void statsTwins(Json.J s, Json.J[] tw) {
+        Json.J ch = s.get("chances");
+        String[][] rows = {
+                {"stat_speed", "speed"}, {"stat_tears", "tears"}, {"stat_damage", "damage"}, {"stat_range", "range"},
+                {"stat_shotspeed", "shotSpeed"}, {"stat_luck", "luck"}, {"stat_devil", "devil"}, {"stat_angel", "angel"},
+                {"stat-planet", "planetarium"}};
+        String who = "twins:" + s.get("run").get("seed").str();
+        boolean fresh = !who.equals(ui.statsOf);
+        ui.statsOf = who;
+        // the two heads over their columns
+        String[] heads = {"head_jacob", "head_esau"};
+        float[] cols = {TW_JACOB_X, TW_ESAU_X};
+        for (int k = 0; k < 2; k++) {
+            int[] hs = p.size(heads[k]);
+            if (hs == null) continue;
+            p.sprite(heads[k], cols[k] + 33 - hs[0] * HEAD_ZOOM / 2f, TW_HEADS_Y - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
+        }
+        for (int i = 0; i < rows.length; i++) {
+            float y = TW_TOP + i * TW_ROW;
+            String key = rows[i][1];
+            boolean chance = i >= 6, two = i >= 1 && i <= 5;
+            p.save();
+            p.brightness(STATIC);
+            p.sprite(rows[i][0], 30, y + (TW_ROW - 64) / 2f, 4, 1f);
+            p.restore();
+            if (two) {
+                for (int k = 0; k < 2; k++) {
+                    Json.J v = tw[k].get("stats").get(key);
+                    String value = !v.exists() ? "-" : String.format(Locale.ROOT, "%.2f", v.num());
+                    outlined(Face.NUMBER, 40, 40, value, cols[k], y + (TW_ROW - 40) / 2f, HUDTEXT, 3);
+                }
+                continue;
+            }
+            Json.J v = chance ? ch.get(key) : tw[0].get("stats").get(key); // speed: the game shows it once
+            String value = !v.exists() ? "-" : chance ? Math.round(v.num() * 100) + "%" : String.format(Locale.ROOT, "%.2f", v.num());
+            float tx = cols[0];
+            outlined(Face.NUMBER, 44, 44, value, tx, y + (TW_ROW - 44) / 2f, HUDTEXT, 4);
+            // the difference beside a stat that just changed, green up, red down
+            if (v.exists()) {
+                double nowV = chance ? Math.round(v.num() * 100) : Math.round(v.num() * 100) / 100.0;
+                Double was = ui.lastStats.get(key);
+                if (!fresh && was != null && Math.abs(nowV - was) > 1e-9) ui.changes.put(key, new double[]{nowV - was, this.now});
+                ui.lastStats.put(key, nowV);
+                double[] c = ui.changes.get(key);
+                if (fresh) ui.changes.remove(key);
+                else if (c != null && this.now - c[1] < 2500) {
+                    String d = chance ? (c[0] > 0 ? "+" : "") + Math.round(c[0]) + "%" : String.format(Locale.ROOT, "%+.2f", c[0]);
+                    float dx = tx + p.width(Face.NUMBER, 44, value) + 20 - 8;
+                    float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
+                    int col = c[0] > 0 ? 0xFF63D64A : 0xFFF0504A;
+                    int alpha = Math.round(a * 255);
+                    outlined(Face.NUMBER, 30, 30, d, dx, y + (TW_ROW - 30) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
+                    ui.wake(this.now - c[1] < 2000 ? (long) c[1] + 2000 : this.now + 50);
+                }
+            }
+        }
     }
 
     // ---- pickups ----

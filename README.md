@@ -21,7 +21,8 @@ bar still show up top.
 The game's own HUD comes back by itself:
 
 - **In co-op,** since the other players only see the main screen. (Jacob &
-  Esau count as one player, so it stays hidden for them.)
+  Esau count as one player, so it stays hidden for them; the mod then draws
+  their active items, charge bars and hearts itself.)
 - **On Tainted Cain, while his Bag of Crafting is full,** so you can see
   what it will make. It hides again once he crafts.
 - **When the app closes,** a few seconds later, so you're never left without
@@ -79,7 +80,7 @@ Good to know:
 Schoolbag is still being tested on the Thor, and the mod isn't public on the
 Workshop yet.
 
-- **Mod 0.3.3:** on the Steam Workshop, private while testing.
+- **Mod 0.3.4:** on the Steam Workshop, private while testing.
 - **App 0.3.0:** in testing; 0.2 is the latest release. Test builds are
   pre-releases, which Obtainium skips unless you turn on "Include
   prereleases".
@@ -89,8 +90,6 @@ What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 ## Roadmap
 
 **Next**
-- Jacob & Esau: both brothers' trinkets and pocket items (only Jacob's show
-  today).
 - The Boss Rush and Hush countdowns, transformations, and what killed you.
 - Finishing the testing on the Thor.
 
@@ -212,7 +211,13 @@ itself to the bottom one.
 
 ### Roadmap notes
 
-- **Jacob & Esau** follows the game's own layout (designed, not built).
+- **Jacob & Esau** is built (app 0.3.0, mod 0.3.4): the bottom screen shows
+  both brothers, and while the game's HUD is hidden the mod draws their
+  active items, charge bars and hearts on the top screen where the game
+  puts them. To check on the Thor: the corners at other HUD Offset values,
+  the second active's spot, eternal hearts, and drawing under the pause menu.
+  Later: hearts flashing when hit, the full-charge flash, battery
+  overcharge, and the same layout for Tainted Forgotten and Lazarus.
 - **Testing:** the mod is tested against a stand-in for the game's API (see
   `tests/`), and was tested in the real game on the Thor up to 0.3.1. Still
   to do on the Thor: banners, boss bar, characters, Jacob & Esau, the Bag of
@@ -274,6 +279,7 @@ lua5.3 tests/check_banners.lua   # the banners and boss bar drawn in the HUD's p
 lua5.3 tests/check_bag.lua       # tracking what goes into the Bag of Crafting
 lua5.3 tests/check_net.lua       # never blocking the game, keep-alive, UDP, timing
 lua5.3 tests/check_collection.lua  # reading the save's collection
+lua5.3 tests/check_twins.lua     # Jacob & Esau's corners drawn on the main screen
 ```
 
 `check_banners.lua` also checks that every card's line stays on its paper

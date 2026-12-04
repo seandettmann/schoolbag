@@ -10,7 +10,7 @@ app/src/main/assets/art.
         and stringtable.sta> \
         --sheets <folder with the mock-up sheets: atlas.png/json,
         health_sheet, map_sheet, pills_sheet, and the extra pieces> \
-        --pickups <gfx/items/pick ups>
+        --pickups <gfx/items/pick ups> [--characters <gfx/characters>]
 
 The mock-up sheets (papers in the game's tan palette, tab scraps, heart and
 map sheets...) are made from the same extraction by the mock-up scripts, the
@@ -18,8 +18,9 @@ scribbles sheet by cut_scribbles.py and the intro sheet by cut_intro.py;
 folding those scripts in here, so the whole bundle comes from one extraction,
 is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
-data/killers.json from cut_goals.py, both run at the end (each can also add
-to a bundle on its own).
+data/killers.json from cut_goals.py, and the two twins' heads from
+cut_twins.py (given --characters), all run at the end (each can also add to a
+bundle on its own).
 
 What comes out:
     regions.json     every named sprite: [sheet file, x, y, w, h], including
@@ -78,6 +79,7 @@ def main():
     ap = argparse.ArgumentParser()
     for k in ('out', 'ui', 'collectibles', 'trinkets', 'data', 'sheets', 'fonts', 'pickups'):
         ap.add_argument('--' + k, required=True)
+    ap.add_argument('--characters', help="the game's gfx/characters folder: adds Jacob's and Esau's heads (cut_twins.py)")
     a = ap.parse_args()
     out = a.out
     for d in ('sheets', 'fonts', 'items', 'trinkets', 'data', 'strings'):
@@ -202,6 +204,10 @@ def main():
     # the challenge goal icons, each challenge's goal, and killers' names (needs strings/en.json)
     import cut_goals
     cut_goals.add(a.ui, a.data, out)
+    # Jacob's and Esau's heads (Jacob & Esau's header rows, stats and My Stuff!)
+    if a.characters:
+        import cut_twins
+        cut_twins.add(a.ui, a.characters, out)
     print(len(regions), 'regions,', len(data['collectibles']), 'items,', len(data['trinkets']), 'trinkets,',
           {c: len(w) for c, w in words.items()}, 'words')
 

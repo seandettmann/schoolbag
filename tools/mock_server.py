@@ -224,7 +224,7 @@ def scenario(name):
         p["stats"].update({"tears": 2.73, "damage": 2.75, "range": 6.5})
         p["actives"] = p["actives"][:1]
         p["trinkets"] = p["trinkets"][:1]
-        p["items"] = p["items"][:5]
+        p["items"] = [item(i) for i in RUN_ITEMS[:6]]
         p["twin"] = {"index": 1, "main": True}
         e = base_player()
         e.update({"index": 1, "type": 20, "name": "Esau", "twin": {"index": 0, "main": False}})
@@ -233,8 +233,8 @@ def scenario(name):
         e["actives"] = [{"slot": 0, "id": 45, "name": NAMES[45], "charge": 2, "maxCharge": 4,
                          "chargeType": 0, "battery": 0}]
         e["trinkets"] = [{"slot": 0, "id": 19, "golden": False, "name": TRINKETS[19]}]
-        e["pockets"] = [{"slot": 0, "kind": "pill", "color": 3, "horse": False, "identified": False}]
-        e["items"] = p["items"][2:4]
+        e["pockets"] = [{"slot": 0, "kind": "pill", "color": 5, "horse": False, "identified": True, "effect": 5}]
+        e["items"] = [item(i) for i in RUN_ITEMS[6:12]]
         s["players"].append(e)
     elif name == "problems":
         # what /watch shows when a part of the mod failed and some game calls didn't answer

@@ -24,6 +24,9 @@ public final class Ui {
     public boolean roomDetail = false;
     public int roomIndexSeen = -1;
     public int itemCountSeen = -1;
+    /** Jacob & Esau's My Stuff!: whose item the card shows (0 Jacob, 1 Esau; `sel` indexes his list), and Esau's count. */
+    public int selTwin = 0;
+    public int itemCountSeenEsau = -1;
 
     /**
      * The welcome page's page open: "none" (the page itself), "main" (Settings),
