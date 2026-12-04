@@ -54,11 +54,8 @@ public final class Ui {
     public String lastOpened = null;
 
     public boolean hideHud = true;
-    public boolean dim = true;
     /** Room backgrounds (T19c): a special room shows its own floor. Off: today's floor in every room. */
     public boolean roomBackdrops = true;
-    /** The whole screen's brightness, in percent: 100, 85 or 70. */
-    public int paperBrightness = 100;
     public String language = "auto";
     /** Set when the language changes, so the app sends the mod the new words. */
     public boolean languageChanged = false;

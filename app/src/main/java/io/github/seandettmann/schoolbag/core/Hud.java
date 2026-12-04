@@ -419,6 +419,15 @@ public final class Hud {
      * Scribbles ("sc_") are not touched. Render's sketches=0|A|B sets it for a mock.
      */
     public static char SKETCH_DENSITY = 'A';
+
+    /** MOCK for Sean's pick: the welcome page's divider (0 today, 1 pencil line, 2 doodles, 3 fold) and V2's doodle (0 tears, 1 heart). */
+    public static void divider(int divider, int doodle) { Pages.DIVIDER = divider; Pages.DOODLE = doodle; }
+    /** MOCK: divider 3's fold, 0 the first mock, 1 to 4 for 3a to 3d. */
+    public static void crease(int crease) { Pages.CREASE = crease; }
+    /** MOCK: whether the wobbly crease boils (0 no, 1 every 334 ms, 2 every 501 ms). */
+    public static void seed(long seed) { Pages.RNG = new java.util.Random(seed); }
+    public static void underLast(boolean b) { Pages.UNDER_LAST = b; }
+    public static void creaseAnim(int anim) { Pages.CREASE_ANIM = anim; }
     // {keep every Nth, then the zoom a sketch of zoom 1, 2 is drawn at}
     private static final int[] DENSITY_A = {2, 0, 2, 3};
     private static final int[] DENSITY_B = {3, 0, 3, 4};

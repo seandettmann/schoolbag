@@ -23,7 +23,7 @@ import io.github.seandettmann.schoolbag.core.Json;
  * second anyway); the app says "hello" once a second so the mod knows where to
  * send it. If no UDP comes for a moment and the mod answers HTTP instead (an
  * older mod, or UDP not working), the app reads GET /state ten times a second
- * (twice a second while the screen is dimmed or the game paused) over one
+ * (twice a second while the game is paused) over one
  * kept-open connection, and tries UDP again every 30 seconds. A state too big
  * for one UDP message is read over HTTP the same way.
  *
@@ -56,7 +56,7 @@ final class Poller extends Thread {
     private final Listener listener;
     private volatile boolean running = true;
     volatile boolean keepHud = false;
-    /** Fewer HTTP reads: the screen is dimmed or the game is on its pause menu. */
+    /** Fewer HTTP reads: the game is on its pause menu. */
     volatile boolean slow = false;
     volatile Map<String, String> words;
     private volatile boolean sendWords = false;

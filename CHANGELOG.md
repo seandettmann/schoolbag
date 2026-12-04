@@ -9,6 +9,7 @@ The marks on the map need the Schoolbag mod 0.4.0 (Workshop); without it
 the app draws the map as before.
 
 **App**
+- Removed the Dim and Brightness settings: use the Thor's own brightness and sleep controls.
 - Challenge runs: tap the challenge icon in the header and the strip under the page shows the challenge's name and its goal (the game's goal icon and the boss's name, in the game's words). Tap the icon again, the strip or another tab to close it; it also closes by itself after 6 seconds.
 - Floor curses: tap a curse's icon in the header and the strip shows the curse's name the same way (the game's own name, in your language; the game has no description line for curses, so there is none).
 - Colours measured against the game's pause screen: the faint doodles are as light as the game's

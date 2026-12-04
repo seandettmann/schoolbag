@@ -47,9 +47,7 @@ public final class MainActivity extends Activity {
         view = new HudView(this);
         view.ui.appVersion = BuildConfig.VERSION_NAME;
         view.ui.hideHud = prefs.getBoolean("hideHud", true);
-        view.ui.dim = prefs.getBoolean("dim", true);
         view.ui.roomBackdrops = prefs.getBoolean("roomBackdrops", true);
-        view.ui.paperBrightness = prefs.getInt("paperBrightness", 100);
         view.ui.language = prefs.getString("language", "auto");
         // the welcome page: whether it's still the first time, and where each state's lines are dealt to
         view.ui.firstDone = prefs.getBoolean("firstDone", false);
@@ -101,9 +99,7 @@ public final class MainActivity extends Activity {
     private void settingsChanged() {
         prefs.edit()
                 .putBoolean("hideHud", view.ui.hideHud)
-                .putBoolean("dim", view.ui.dim)
                 .putBoolean("roomBackdrops", view.ui.roomBackdrops)
-                .putInt("paperBrightness", view.ui.paperBrightness)
                 .putString("language", view.ui.language)
                 .apply();
         if (poller != null) poller.keepHud = !view.ui.hideHud;

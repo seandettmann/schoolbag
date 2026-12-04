@@ -30,17 +30,12 @@ import io.github.seandettmann.schoolbag.core.Words;
  * animation, and shows the Map tab when the game's Map button is pressed
  * (the only tab change it makes by itself). It also looks
  * after the OLED: the picture creeps a point at a time around a loop up to 8
- * points from the middle, everything can be drawn darker, and the screen
- * fades down when nothing changes for a while.
+ * points from the middle. (Brightness and sleep are the player's, on the Thor.)
  */
 final class HudView extends View implements Poller.Listener {
     interface OnChange { void onSettingsChanged(); }
 
     static final long GRACE = 5_000;            // silence kept as the same run (a floor loading)
-    static final long DIM_AFTER = 120_000;      // a run with nothing changing for 2 minutes: dim
-    static final long DIM_PAUSED = 30_000;      // the game's pause menu, untouched for 30 seconds: dim
-    static final long FADE = 1_000;
-    static final float DIM = 0.7f;              // how much darker, dimmed
     static final long SHIFT_EVERY = 30_000;     // pixel shift: a point every 30 seconds
     static final int SHIFT_REACH = 8;
     static final int[][] SHIFT = loop(SHIFT_REACH);
@@ -62,11 +57,10 @@ final class HudView extends View implements Poller.Listener {
     private Json.J state;
     private long lastAnswer;
     private String signature = "";
-    private long lastChange = System.currentTimeMillis();
     private long clockSecond = -1;
     private String lastSeed = null;
 
-    // the game's Map button, and its pause (for dimming)
+    // the game's Map button, and its pause (the app reads the state less often then)
     private long lastMapAt = -1;
     private boolean paused = false;
 
@@ -137,7 +131,7 @@ final class HudView extends View implements Poller.Listener {
             ui.modPerf = String.format(java.util.Locale.ROOT, "%.2f ms a state, worst %.1f, worst frame %.1f",
                     perf.get("avgMs").num(), perf.get("maxMs").num(), perf.get("frameMaxMs").num());
         }
-        if (!sig.equals(signature)) { signature = sig; lastChange = now; redraw = true; }
+        if (!sig.equals(signature)) { signature = sig; redraw = true; }
 
         boolean inRun = s.get("inRun").bool();
         boolean wasInRun = state != null && state.get("inRun").bool();
@@ -188,7 +182,6 @@ final class HudView extends View implements Poller.Listener {
             state = null;
             signature = "";
             clockSecond = -1;
-            lastChange = now;
             paused = false;
             invalidate();
         }
@@ -254,13 +247,8 @@ final class HudView extends View implements Poller.Listener {
         canvas.scale(scale, scale);
         Hud.draw(painter, state, ui, words, now, false);
         canvas.restore();
-        // the brightness setting and dimming, as one layer of black
-        float dim = dimLevel(now);
-        float light = ui.paperBrightness / 100f * (1 - dim);
-        int shade = Math.round((1 - light) * 255);
-        if (shade > 0) canvas.drawColor(Math.min(255, shade) << 24);
         Poller pl = poller;
-        if (pl != null) pl.slow = dim > 0 || paused;
+        if (pl != null) pl.slow = paused;
         ui.viewW = w;
         ui.viewH = h;
         ui.viewScale = scale;
@@ -308,25 +296,9 @@ final class HudView extends View implements Poller.Listener {
         return b;
     }
 
-    /** 0 (not dimmed) to DIM (fully dimmed). */
-    private float dimLevel(long now) {
-        long start = dimStart();
-        if (now < start) return 0;
-        return Math.min(1f, (now - start) / (float) FADE) * DIM;
-    }
-
-    // only during a run: the welcome page relies on the pixel shift and its moving picture
-    private long dimStart() {
-        if (!ui.dim || !live()) return Long.MAX_VALUE;
-        return lastChange + (paused ? DIM_PAUSED : DIM_AFTER);
-    }
-
     /** The next time anything on screen needs drawing again, asked for once. */
     private void schedule(long now) {
         long next = ui.wakeAt;                                        // an animation
-        long dimAt = dimStart();
-        if (now < dimAt) next = Math.min(next, dimAt);                // dimming starts
-        else if (now < dimAt + FADE) next = Math.min(next, now + 33); // dimming
         if (fade.fading(now)) next = Math.min(next, now + 33);        // one room's floor fading into another's
         next = Math.min(next, (now / SHIFT_EVERY + 1) * SHIFT_EVERY); // the next pixel shift
         if (awake) next = Math.min(next, awakeUntil);                 // the screen allowed to sleep
@@ -379,13 +351,6 @@ final class HudView extends View implements Poller.Listener {
             default:
                 return true;
         }
-        long now = System.currentTimeMillis();
-        boolean wasDim = dimLevel(now) > 0;
-        lastChange = now;
-        if (wasDim) { // the first touch only wakes the screen
-            invalidate();
-            return true;
-        }
         float dx = e.getX() - downX, dy = e.getY() - downY;
         long held = e.getEventTime() - downAt;
         String before = settingsKey();
@@ -414,7 +379,7 @@ final class HudView extends View implements Poller.Listener {
     @Override public boolean performClick() { return super.performClick(); }
 
     String settingsKey() {
-        return ui.hideHud + "," + ui.dim + "," + ui.roomBackdrops + "," + ui.paperBrightness + "," + ui.language;
+        return ui.hideHud + "," + ui.roomBackdrops + "," + ui.language;
     }
 
     /**

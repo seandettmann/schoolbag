@@ -43,12 +43,12 @@ The game's own HUD comes back by itself:
 - **Switching tabs:** tap a tab or swipe sideways. The game's Map button
   (Select) jumps to the Map; otherwise the tabs stay where you put them.
 - **When you die,** Isaac's ghost shows on every tab.
-- **Screen care:** the picture shifts very slightly over time and dims when
-  nothing's happening, to protect the screen.
+- **Screen care:** the picture shifts very slightly over time, to protect the
+  screen. Brightness and sleep are the Thor's own settings.
 - **Between runs:** a welcome page in the style of the game's title screen
   up top, with a line from Isaac about what's going on (starting up, how the
   last run ended, or a problem and what to do about it), and **Settings**
-  (dimming, brightness, hiding the game's HUD, and the language of the
+  (hiding the game's HUD, room backgrounds, and the language of the
   banners up top), **Help** (what Schoolbag needs) and **About**.
 
 ## Installing (once released)
@@ -203,10 +203,8 @@ itself to the bottom one.
 - **Along the top:** in Greed mode, the wave instead of the clock. Extra
   lives show with the hearts.
 - **Screen care:** the picture creeps a pixel at a time, up to 8 pixels
-  from the middle. **Dim when nothing changes** fades it after 2 minutes
-  with nothing happening during a run (30 seconds while the game is
-  paused). **Brightness** (100, 85 or 70%) darkens the whole bottom screen.
-  The first tap on a dimmed screen only wakes it.
+  from the middle. The app doesn't dim the screen or set its brightness:
+  use the Thor's own brightness and sleep controls.
 - **The welcome page:** Isaac's lines are written in the game's own hand
   lettering, letters cut from its menus and unlock papers, and never repeat
   until each has shown. A pencil line marks the entry you opened last, and
