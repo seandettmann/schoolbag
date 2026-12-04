@@ -45,3 +45,10 @@ New `core/Backdrops.java` (`look(state)`, `draw(painter, look, x, y, w, h)`; fal
 
 ## Unverified (Thor / in game)
 Devil = 14 and angel = 15; curse rooms report the floor's backdrop; the I AM ERROR room's real look; whether Void rooms report random backdrops; whether the planetarium's starfield moves; tile seams; readability of stats on every look.
+
+## Phase 3: floor looks (art)
+`cut_backdrops.py` now cuts 24 more looks (`bd_<name>`, no room type; the app will pick them by the floor's backdrop). Each is a 144 x 72 `blend` crop at (64,64) of the floor's backdrop sheet (Dark Room at (72,66): the crop at (72,72) runs into transparent pixels, and every `blend` crop plus its 16 px margin is now asserted fully opaque), darkened by `min(1, floor(42 / raw mean * 100) / 100)` so the mean luminance is about 42 (never brightened).
+- Basement to Womb: `cellar`, `burning`, `downpour`, `dross`, `caves`, `catacombs`, `flooded`, `mines`, `ashpit`, `depths`, `necropolis`, `dank`, `mausoleum`, `gehenna`, `womb`, `utero`, `scarred`, `corpse`.
+- Others: `bluewomb`, `darkroom`, `chest`, `home` (the hallway).
+- Mirror floors: `mirror_downpour`, `mirror_dross`, new mode `mirror`: the base look flipped left to right, 70% towards grey, channels x (0.82, 1.0, 1.30), rescaled to the base's mean.
+The sheet is now 640 x 1174, 131,931 bytes (was 96,048). The 12 older patches are pixel-identical (their sheet positions moved).

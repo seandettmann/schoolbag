@@ -18,6 +18,8 @@ straight on it): every patch is checked for both. How a patch is made:
             edge flows into the near one (no outline, no brightness step)
     once    drawn once at 3x, never tiled (the planetarium's starfield)
     blocks  the I AM ERROR room's blocky colours, built from effects_error.png
+    mirror  (phase 3) another look's patch flipped left to right, desaturated 70%,
+            tinted cool, and scaled back to that patch's mean: the Mirror floors
 Every patch is then darkened by the look's factor (never brightened).
 
 The curse room has no art: the app tints today's floor. Left out on purpose:
@@ -27,7 +29,7 @@ from the extraction.
 
 Game art: the output goes in the private art repo, never here.
 """
-import argparse, io, json, os, random
+import argparse, io, json, math, os, random
 import numpy as np
 from PIL import Image
 
@@ -36,8 +38,12 @@ MAX_SEAM = 1.5       # a tiled join may be at most this much sharper than the sh
 MAX_STEP = 4.0       # and the mean luminance of the 8 edge rows (columns) on either side of a join may differ by at most this
 FLOOR = (64, 64, 144, 72)   # inside the first floor variant of a 520 x 468 backdrop sheet: clear of the walls' shadows, and with BLEND px to spare before the floor ends (x 232, y 156)
 BLEND = 16           # px of cross-fade for 'blend'
+DARKROOM = (72, 66, 144, 72)   # (72, 72) runs into transparent pixels
 
 # look -> (room types it serves, source file, mode, crop (x, y, w, h), factor)
+# For 'mirror' the source field is the name of the look it is made from (crop None).
+# Phase 3 looks serve no room type yet (the app picks them by the floor's backdrop).
+# Their factor is min(1, floor(42 / raw mean * 100) / 100): a mean of about 42, never brightened.
 LOOKS = [
     ('shop',        (2,),    '0b_shop.png',               'blend', FLOOR, 0.60),
     ('library',     (12,),   '0a_library.png',            'blend', FLOOR, 0.84),
@@ -51,6 +57,30 @@ LOOKS = [
     ('arcade',      (9,),    '0e_arcade.png',             'blend', FLOOR, 1.0),
     ('isaac',       (18,),   '0c_isaacsroom.png',         'blend', FLOOR, 0.50),
     ('barren',      (19,),   '0d_barrenroom.png',         'blend', FLOOR, 0.62),
+    ('cellar',      (),      '02_cellar.png',             'blend', FLOOR, 0.50),
+    ('burning',     (),      '13_the burning basement.png', 'blend', FLOOR, 0.73),
+    ('downpour',    (),      '01x_downpour.png',          'blend', FLOOR, 0.42),
+    ('dross',       (),      '02x_dross.png',             'blend', FLOOR, 0.79),
+    ('mirror_downpour', (),  'downpour',                  'mirror', None, 1.0),
+    ('mirror_dross', (),     'dross',                     'mirror', None, 1.0),
+    ('caves',       (),      '03_caves.png',              'blend', FLOOR, 0.68),
+    ('catacombs',   (),      '04_catacombs.png',          'blend', FLOOR, 0.82),
+    ('flooded',     (),      '14_the drowned caves.png',  'blend', FLOOR, 0.91),
+    ('mines',       (),      '03x_mines.png',             'blend', FLOOR, 0.98),
+    ('ashpit',      (),      '04x_ashpit.png',            'blend', FLOOR, 0.81),
+    ('depths',      (),      '05_depths.png',             'blend', FLOOR, 1.0),
+    ('necropolis',  (),      '06_necropolis.png',         'blend', FLOOR, 1.0),
+    ('dank',        (),      '15_the dank depths.png',    'blend', FLOOR, 1.0),
+    ('mausoleum',   (),      '05x_mausoleum.png',         'blend', FLOOR, 0.92),
+    ('gehenna',     (),      '06x_gehenna.png',           'blend', FLOOR, 1.0),
+    ('womb',        (),      '07_the womb.png',           'blend', FLOOR, 1.0),
+    ('utero',       (),      '08_utero.png',              'blend', FLOOR, 1.0),
+    ('scarred',     (),      '16_the scarred womb.png',   'blend', FLOOR, 0.31),
+    ('corpse',      (),      '07x_corpse.png',            'blend', FLOOR, 0.60),
+    ('bluewomb',    (),      '18_blue womb.png',          'blend', FLOOR, 0.58),
+    ('darkroom',    (),      '12_darkroom.png',           'blend', DARKROOM, 1.0),
+    ('chest',       (),      '11_chest.png',              'blend', FLOOR, 0.70),
+    ('home',        (),      '0fx_hallway.png',           'blend', FLOOR, 0.62),
 ]
 
 
@@ -114,13 +144,31 @@ def seams(t):
     return out[0], out[1], step
 
 
-def make(backdrop, look):
-    name, rooms, src, mode, (x, y, w, h), k = look
+def mirror(p):
+    """The Mirror floors: p flipped left to right, 70% towards its grey (Rec.601), the
+    channels times (0.82, 1.0, 1.30), then scaled so the mean luminance is p's."""
+    a = np.asarray(p, dtype=float)
+    t = luma(a)
+    a = a[:, ::-1]
+    g = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2])[..., None]
+    a = (0.3 * a + 0.7 * g) * np.array([0.82, 1.0, 1.30])
+    a = a * (t / luma(a))
+    return Image.fromarray(np.clip(np.floor(a + 0.5), 0, 255).astype('uint8'))
+
+
+def make(backdrop, look, made=None):
+    name, rooms, src, mode, crop, k = look
+    if mode == 'mirror':
+        return mirror(made[src])
+    x, y, w, h = crop
     if mode == 'blocks':
         a = blocks(find(backdrop, src), w, h)
     else:
-        im = Image.open(find(backdrop, src)).convert('RGB')
+        raw = Image.open(find(backdrop, src))
+        im = raw.convert('RGB')
         if mode == 'blend':
+            assert np.array(raw.convert('RGBA'))[y:y + h + BLEND, x:x + w + BLEND, 3].min() == 255, \
+                '%s: the crop and its blend margin are not fully opaque' % name
             a = seamless(np.array(im.crop((x, y, x + w + BLEND, y + h + BLEND))).astype(float), w, h, BLEND)
         else:
             a = np.array(im.crop((x, y, x + w, y + h))).astype(float)
@@ -134,7 +182,10 @@ def png_size(im):
 
 
 def add(backdrop, bundle, report=None):
-    patches = [(l, make(backdrop, l)) for l in LOOKS]
+    patches, made = [], {}
+    for l in LOOKS:
+        made[l[0]] = make(backdrop, l, made)
+        patches.append((l, made[l[0]]))
     for l, p in patches:
         lum = luma(p)
         assert lum <= MAX_LUMA, '%s is too bright for the HUD: %.1f' % (l[0], lum)
