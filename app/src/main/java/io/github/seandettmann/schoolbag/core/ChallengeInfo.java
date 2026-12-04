@@ -38,6 +38,7 @@ final class ChallengeInfo {
         float nameW, groupW;       // the room the name has; the goal's icon and name together
         boolean cut;               // something had to be cut short with "…" (never wanted)
         float nameWidest, bossWidest;
+        float nameX, goalX;        // where the name and the goal start: one group centred in the strip, or the strip's ends if too wide
     }
 
     /** The challenge's name, and its goal's icon and boss. */
@@ -114,6 +115,9 @@ final class ChallengeInfo {
         }
         l.nameLead = l.nameSize + 4;
         l.nameWidest = widest(p, l.nameFace, l.nameSize, l.name);
+        float group = l.nameWidest + GAP + l.groupW;
+        if (group < WIDTH) { l.nameX = X0 + (WIDTH - group) / 2f; l.goalX = l.nameX + l.nameWidest + GAP; }
+        else { l.nameX = X0; l.goalX = X1 - l.groupW; }   // as wide as the strip: the name left, the goal right
         return l;
     }
 
@@ -167,12 +171,12 @@ final class ChallengeInfo {
         // the name, on the left
         float top = cy - l.name.size() * l.nameLead / 2f;
         for (String line : l.name) {
-            h.text(l.nameFace, l.nameSize, l.nameLead, line, X0, top, Hud.INK);
+            h.text(l.nameFace, l.nameSize, l.nameLead, line, l.nameX, top, Hud.INK);
             top += l.nameLead;
         }
         // on the right: the icon (a challenge's goal, or the curse's own), then the boss's name
         int[] icon = p.size(l.goal);
-        float ix = X1 - l.groupW;
+        float ix = l.goalX;
         if (icon != null) p.sprite(l.goal, ix, cy - icon[1] * ICON_ZOOM / 2f, (int) ICON_ZOOM, 1f);
         float tx = ix + (icon == null ? 0 : icon[0] * ICON_ZOOM) + ICON_GAP;
         float by = cy - l.boss.size() * l.bossLead / 2f + TabMap.STRIP_TEXT_DY;

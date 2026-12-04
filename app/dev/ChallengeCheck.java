@@ -40,6 +40,9 @@ public final class ChallengeCheck {
         if (icon != null && icon[1] * ChallengeInfo.ICON_ZOOM > ChallengeInfo.HEIGHT) fail(what + ": icon too tall");
         float total = nw + ChallengeInfo.GAP + l.groupW;
         if (total > ChallengeInfo.WIDTH + 0.5f) fail(what + ": " + total + " wide of " + ChallengeInfo.WIDTH);
+        float left = l.nameX - ChallengeInfo.X0, right = ChallengeInfo.X1 - (l.goalX + l.groupW);
+        if (left < -0.5f || right < -0.5f) fail(what + ": group sticks out of the strip (" + left + ", " + right + ")");
+        if (total < ChallengeInfo.WIDTH - 1 && Math.abs(left - right) > 1) fail(what + ": group not centred, margins " + left + " and " + right);
         widest[0] = Math.max(widest[0], total);
         widest[1] = Math.min(widest[1], l.nameSize);
     }
