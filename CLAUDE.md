@@ -1,0 +1,28 @@
+# Schoolbag: working rules for Claude Code sessions
+
+Schoolbag is a dual-screen companion for The Binding of Isaac on the AYN Thor: a Lua mod (`mod/schoolbag/`) and a native Android app (`app/`). Protocol: `docs/protocol.md`. Backlog: `docs/tickets-0.4.md`.
+
+## Model routing
+
+The goal is verified work per unit of subscription usage, not the most capable model on everything. Work goes through tickets in `docs/tickets-0.4.md`; each names its agent.
+
+| Agent | Model / effort | Use for |
+|---|---|---|
+| `schoolbag-mechanical` | Sonnet low | Named file, exact change |
+| `schoolbag-builder` | Sonnet medium (raise to high for multi-file or mod work) | Most tickets |
+| `schoolbag-architect` | Opus high, read-only | Designs, protocol changes, bugs the builder failed twice |
+| `schoolbag-verifier` | Sonnet medium, read-only | Checking finished work against acceptance criteria |
+
+- **Escalate** after two failed attempts: builder reports evidence, architect diagnoses and writes a spec, work drops back to the builder.
+- **Don't escalate** on a hunch. Opus xhigh/max is for problems where high is demonstrably not enough.
+- Every ticket is a self-contained brief. Agents start cold, so decisions and acceptance criteria travel in the ticket, not in anyone's memory.
+- A ticket marked **needs decision** or **needs evidence** isn't started until that arrives.
+
+## Repo rules
+
+- Fetch `main` before changing anything; several chats work on this repo.
+- Never put game art in this repo or in the Workshop upload. New art goes in the private `schoolbag-art` repo, pushed **before** any app change that uses it.
+- App versions: the app is at 0.3.0 (released). The next app change raises `versionName` in `app/build.gradle` and adds a new CHANGELOG section, or the App workflow fails ("already out").
+- `mod/schoolbag/main.lua` is at Lua's limit of 200 locals in its main chunk. New mod code goes inside a function of its own (see the Jacob & Esau `twins` block).
+- Protocol changes are additive. Bump `protocol` only for breaking changes. The mod never sends what the game hides from the player.
+- Push to a branch unless told otherwise. Pushes to `main` that touch `mod/schoolbag/` upload to the Workshop; pushes that touch `app/` build the APK.
