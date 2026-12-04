@@ -151,9 +151,10 @@ hiding it also hides the game's floor, item, pill and card banners and the
 boss health bar. The mod draws those itself, with the game's own art and
 the game's words sent over by the app (in the language set in **Banner
 language**; Automatic follows the Thor's). Each banner is the name in the
-game's ink with the game's own line on the paper strip under it: an item's,
-trinket's or card's description, and an active curse's name under the floor
-(pills and cards *used* show the name alone, as the game's do). **Hide the game's
+game's ink with the game's own line under it, as in the game: an item's,
+trinket's or card's description in white with a dark outline, and an active
+curse's name on a paper strip under the floor name (pills *used* show the
+name alone, as the game's do). **Hide the game's
 HUD** in the settings (on by default) can turn all of this off, leaving the
 game's HUD, banners and boss bar alone.
 

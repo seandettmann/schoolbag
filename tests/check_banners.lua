@@ -3,7 +3,8 @@
 -- bar, and the game's words arriving from the app over POST /strings.
 -- Usage (from the repo root): lua5.3 tests/check_banners.lua   (needs LuaSocket)
 --
--- Every card's banner is checked too: that its line stays on the paper strip.
+-- Every card's banner is checked too: that its line is white on the ink (no
+-- paper) and fits the screen. Only a floor's curse name sits on a paper strip.
 -- With SCHOOLBAG_GAME (a folder of the game's unpacked resources, with
 -- font/upheavalmini.fnt and pocketitems.xml) and SCHOOLBAG_WORDS (the art
 -- bundle's strings/en.json), that's the game's own cards, measured in the
@@ -20,7 +21,7 @@ local calls = {}
 local function record(kind, a, b, c) calls[#calls + 1] = { kind = kind, a = a, b = b, c = c } end
 
 SchoolbagServer, SchoolbagHudHidden, SchoolbagStrings = nil, nil, nil
-SchoolbagBannerPaper = nil -- the default: the paper strip is on (false is titles only, checked near the end)
+SchoolbagBannerLines = nil -- the default: the paper strip is on (false is titles only, checked near the end)
 dofile("tests/stub_isaac.lua")
 local json = require("json") -- the stub's stand-in for the game's json
 W.render, W.curses = 0, 0
@@ -50,9 +51,9 @@ Font = function()
   local f = {}
   function f:Load(path) self.path = path end
   function f:IsLoaded() return true end
-  function f:DrawString(s, x, y, col, box) record("font", s, self.path, { x = x, y = y, box = box, scale = 1 }) end
+  function f:DrawString(s, x, y, col, box) record("font", s, self.path, { x = x, y = y, box = box, scale = 1, col = col }) end
   function f:DrawStringScaled(s, x, y, sx, sy, col, box)
-    record("font", s, self.path, { x = x, y = y, box = box, scale = sx })
+    record("font", s, self.path, { x = x, y = y, box = box, scale = sx, col = col })
   end
   function f:GetStringWidth(s) return MEASURE(s) end
   return f
@@ -123,17 +124,19 @@ local function find(c, kind, a)
   DIAG = nil
   for _, x in ipairs(c) do if x.kind == kind and (a == nil or x.a == a) then return x end end
 end
+-- the words written, in order (a description is written nine times: eight in
+-- the dark outline, then white; the repeats count once)
 local function words(c)
   local out = {}
-  for _, x in ipairs(c) do if x.kind == "font" then out[#out + 1] = x.a end end
+  for _, x in ipairs(c) do
+    if x.kind == "font" and out[#out] ~= x.a then out[#out + 1] = x.a end
+  end
   return table.concat(out, " / ")
 end
 local function streak(c)
   local s = find(c, "sprite", "gfx/ui/ui_streak.anm2") or find(c, "layer", "gfx/ui/ui_streak.anm2")
   local out = s and (s.kind .. " " .. s.b)
-  local w = {}
-  for _, x in ipairs(c) do if x.kind == "font" then w[#w + 1] = x.a end end
-  DIAG = tostring(out) .. " | " .. table.concat(w, " / ")
+  DIAG = tostring(out) .. " | " .. words(c)
   return out
 end
 local function newFloor(stage, stageType, curses)
@@ -187,6 +190,31 @@ local function onPaper(c, line, w)
   if box > r - l + 0.001 then return false, "the text box runs past the strip" end
   return true
 end
+-- whether a description sits straight on the ink the way the game writes it:
+-- white over eight dark outline copies, centred under the name, no paper of
+-- any kind drawn, and no wider than the screen allows
+local function onInk(c, line, w)
+  local copies, last = {}, nil
+  for _, x in ipairs(c) do
+    if x.kind == "font" and x.a == line then copies[#copies + 1] = x; last = x end
+  end
+  if not last then return false, "not written" end
+  if #copies ~= 9 then return false, ("%d copies, not 8 outline and 1 white"):format(#copies) end
+  local col = last.c.col
+  if not (col[1] == 1 and col[2] == 1 and col[3] == 1 and col[4] == 1) then return false, "not white" end
+  for i = 1, 8 do
+    if copies[i].c.col[1] > 0.3 then return false, "outline isn't dark" end
+  end
+  local box = last.c.box
+  if math.abs(last.c.x + box / 2 - 240) > 0.001 then return false, "not centred" end
+  if find(c, "sprite", "gfx/ui/ui_streak.anm2") or longPaper(c) or find(c, "sprite", "gfx/ui/schoolbag_paper.anm2") then
+    return false, "paper drawn behind it"
+  end
+  if not find(c, "layer", "gfx/ui/ui_streak.anm2") then return false, "no ink" end
+  if last.c.y ~= 48 + 5 + 10 then return false, "not under the name (y " .. last.c.y .. ")" end
+  if w * last.c.scale > 464.001 or box > 464.001 then return false, "wider than the screen" end
+  return true
+end
 local ok, why = onPaper(c, "Curse of the Labyrinth", 154)
 local l, r = longPaper(c)
 check(ok and l == 240 - 99 and r == 240 + 99,
@@ -230,26 +258,44 @@ check(words(c) == "Sous-sol II / Curse of the Blind!", "banners use the app's wo
 print("items, pills and cards")
 P.QueuedItem = { Item = { Type = 1, ID = 1, Name = "#THE_SAD_ONION_NAME", Description = "#THE_SAD_ONION_DESCRIPTION" } }
 c = run(10)
-check(words(c) == "The Sad Onion / Tears up" and streak(c) == "sprite Text:9", "item held overhead: name and its line")
+check(words(c) == "The Sad Onion / Tears up" and streak(c) == "layer Text:9",
+  "item held overhead: name on the ink, its line under it")
+check(onInk(c, "Tears up", MEASURE("Tears up")), "the line is white with a dark outline on the ink, no paper")
+local namePos, linePos = find(c, "font", "The Sad Onion"), find(c, "font", "Tears up")
+check(namePos and namePos.b == "font/upheaval.fnt" and linePos and linePos.b == "font/upheavalmini.fnt"
+  and linePos.c.y - namePos.c.y == 24, "the name in Upheaval, the line in Upheaval mini below it (first outline copy, 1 up from the white)")
 local before = tonumber(streak(c):match("%d+$"))
 c = run(30)
 check(tonumber((streak(c) or ""):match("%d+$") or -1) > before + 25, "holding it doesn't restart the banner")
+check(onInk(c, "Tears up", MEASURE("Tears up")), "and the line is still on the ink while the words show")
 P.QueuedItem = { Item = nil }
 run(5)
 P.QueuedItem = { Item = { Type = 1, ID = 114, Name = "#MOMS_KNIFE_NAME", Description = "#MOMS_KNIFE_DESCRIPTION" } }
 c = run(10)
 check(words(c) == "Mom's Knife" and tonumber((streak(c) or "layer Text:99"):match("^layer Text:(%d+)$")) <= 11,
-  "the next item restarts it; no line known, so no paper")
+  "the next item restarts it; no line known, so the ink alone")
 P.QueuedItem = { Item = { Type = 2, ID = 5, Name = "Modded Trinket", Description = "Does a thing" } }
 c = run(10)
-check(words(c) == "Modded Trinket / Does a thing", "modded names are shown as they are")
+check(words(c) == "Modded Trinket / Does a thing" and onInk(c, "Does a thing", MEASURE("Does a thing")),
+  "modded names are shown as they are")
 P.QueuedItem = nil
 fire(ModCallbacks.MC_USE_PILL, 2, P, 0)
 c = run(10)
-check(words(c) == "Bad Trip", "pill used: its name")
+check(words(c) == "Bad Trip" and (streak(c) or ""):match("^layer Text:"), "pill used: its name alone (its effect has no line)")
+function itemConfig:GetPillEffect(e) return { Name = "#BAD_TRIP_NAME", Description = "#BAD_TRIP_DESCRIPTION" } end
+request("POST", "/strings", json.encode({ BAD_TRIP_NAME = "Bad Trip", BAD_TRIP_DESCRIPTION = "None" }))
+fire(ModCallbacks.MC_USE_PILL, 2, P, 0)
+c = run(10)
+check(words(c) == "Bad Trip", "pill used: the game's \"None\" is no line, so nothing under the name")
 fire(ModCallbacks.MC_USE_CARD, 1, P, 0)
 c = run(10)
-check(words(c) == "The Fool", "card used: its name")
+check(words(c) == "The Fool", "card used with no line known: its name alone")
+function itemConfig:GetCard(c) return { Name = c == 1 and "#THE_FOOL_NAME" or "#CARD_NAME", Description = c == 1 and "#THE_FOOL_DESCRIPTION" or nil } end
+request("POST", "/strings", json.encode({ THE_FOOL_NAME = "The Fool", THE_FOOL_DESCRIPTION = "Where journey begins" }))
+fire(ModCallbacks.MC_USE_CARD, 1, P, 0)
+c = run(10)
+check(words(c) == "The Fool / Where journey begins" and onInk(c, "Where journey begins", MEASURE("Where journey begins")),
+  "card used: its name and its line, white on the ink")
 local was = tonumber(streak(c):match("%d+$"))
 W.cards = { [0] = 3 } -- picked up a card
 c = run(10)
@@ -261,7 +307,7 @@ c = run(10)
 check(streak(c) == nil, "switching between pockets isn't a pickup")
 W.cards = nil
 
-print("every card's line stays on the paper")
+print("every card's line stays on the screen, white on the ink")
 -- the game's font: its letters' widths, from the .fnt file (BMFont, binary)
 local function gameFont(path)
   local f = io.open(path, "rb")
@@ -328,7 +374,7 @@ for _, card in ipairs(cards) do
   W.cards = { [0] = card.id }
   c = run(20)
   local w = MEASURE(card.line)
-  local fine, why = onPaper(c, card.line, w)
+  local fine, why = onInk(c, card.line, w)
   if not fine then bad[#bad + 1] = card.name .. " (" .. why .. ")" end
   local text = find(c, "font", card.line)
   if text and text.c.scale < 1 then squeezed = squeezed + 1 end
@@ -337,7 +383,7 @@ for _, card in ipairs(cards) do
 end
 W.cards = nil
 run(80)
-check(#bad == 0, ("%s: all on the paper (%d needed a longer strip, %d written narrower to fit the screen; the longest, %s, is %d points)")
+check(#bad == 0, ("%s: all white on the ink (%d wider than the old strip, %d written narrower to fit the screen; the longest, %s, is %d points)")
   :format(source, long, squeezed, widest.name, widest.w) .. (#bad > 0 and ("; off it: " .. table.concat(bad, ", ")) or ""))
 
 -- Item, trinket and rune descriptions and the curse names, in every language
@@ -368,7 +414,7 @@ if artDir then
           P.QueuedItem = { Item = { Type = 1, ID = id, Name = "N", Description = text } }
           c = run(10)
           total = total + 1
-          local fine, why = onPaper(c, text, MEASURE(text))
+          local fine, why = onInk(c, text, MEASURE(text))
           if not fine and #off < 8 then off[#off + 1] = lang .. " " .. key .. " (" .. why .. ")" end
           if MEASURE(text) > worst then worst, wlang = MEASURE(text), lang .. " " .. key end
           P.QueuedItem = nil
@@ -379,7 +425,7 @@ if artDir then
   end
   P.QueuedItem = nil
   run(80)
-  check(total > 0 and #off == 0, ("%d descriptions in 8 languages stay on the paper (widest %d points: %s)%s")
+  check(total > 0 and #off == 0, ("%d descriptions in 8 languages stay on the screen, white on the ink (widest %d points: %s)%s")
     :format(total, worst, tostring(wlang), #off > 0 and ("; off it: " .. table.concat(off, ", ")) or ""))
   -- the eight curses' names under the floor banner, in each language
   local curseBad, curseN = {}, 0
@@ -448,8 +494,8 @@ W.bosses[1].dead = true
 c = run(1)
 check(bar(c) == nil, "gone when the boss dies")
 
-print("titles only (SchoolbagBannerPaper = false)")
-SchoolbagBannerPaper = false
+print("titles only (SchoolbagBannerLines = false)")
+SchoolbagBannerLines = false
 W.bosses = nil
 newFloor(2, 0, 64)
 c = run(20)
@@ -457,14 +503,14 @@ check(words(c) == "Sous-sol II" and (streak(c) or ""):match("^layer Text:"),
   "a floor with a curse: its name on the ink alone, no curse strip")
 P.QueuedItem = { Item = { Type = 1, ID = 1, Name = "#THE_SAD_ONION_NAME", Description = "#THE_SAD_ONION_DESCRIPTION" } }
 c = run(10)
-check(words(c) == "The Sad Onion" and (streak(c) or ""):match("^layer Text:"), "an item: its name alone, no pickup line")
+check(words(c) == "The Sad Onion" and (streak(c) or ""):match("^layer Text:"), "an item: its name alone, no description line")
 P.QueuedItem = nil
 W.cards = { [0] = 3 }
 c = run(10)
 check(words(c) == "Card" and (streak(c) or ""):match("^layer Text:"), "a card picked up: its name alone")
 W.cards = nil
 run(80)
-SchoolbagBannerPaper = nil
+SchoolbagBannerLines = nil
 
 print("only while the HUD is hidden")
 W.bosses = { { hp = 30, max = 60 } }

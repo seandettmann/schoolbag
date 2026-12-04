@@ -2229,14 +2229,17 @@ local REMIND_TITLE = "Schoolbag is offline"
 local REMIND_DETAIL = { luadebug = "Needs --luadebug", bind = "Port " .. PORT .. " is busy" }
 local INK = { 54 / 255, 47 / 255, 45 / 255 } -- the dark ink the game writes on paper with
 
--- Every banner the mod draws is the name on the ink with the game's own line
--- on the paper strip under it, as the game does (Sean, Dec 4 2026, reversing
--- "titles only" of Nov 27): an item's or trinket's description, a card's or
--- rune's, and an active curse's name under the floor. A line the game doesn't
--- have (a pill's, or words the app hasn't sent yet) leaves the ink alone.
--- `SchoolbagBannerPaper = false` (in the debug console, or a test) goes back
--- to titles only: the strip is then drawn only for the offline reminder.
-local function bannerPaper() return SchoolbagBannerPaper ~= false end
+-- Every banner the mod draws is the name on the ink, and under it the game's
+-- own line, written the way the game writes it (Sean, Dec 4 2026, from the
+-- game's own banner): an item's, trinket's, card's or rune's description in
+-- white with a dark outline straight under the name, on the ink, with no paper.
+-- The one thing on a paper strip is an active curse's name under the floor
+-- name (and the offline reminder's line). A line the game doesn't have (a
+-- pill's, or words the app hasn't sent yet) leaves the ink alone.
+-- `SchoolbagBannerLines = false` (in the debug console, or a test) goes back to
+-- titles only: no description lines and no curse strip. The offline reminder
+-- keeps its strip either way.
+local function bannerLines() return SchoolbagBannerLines ~= false end
 
 -- The game writes its banners in Upheaval: the big size on the ink, the small
 -- one on the paper. Each font comes with how far down to start writing so its
@@ -2314,11 +2317,15 @@ local function drawLongPaper(paper, x, y, width)
   paper.Scale = Vector(1, 1)
 end
 
--- The ink streak and its paper strip at x, y, with the title and the detail
--- line on them. A detail line too long for the strip gets a longer strip while
--- the strip stands still, and shows only then, so the words never run off
--- the paper. A line too long even for the screen is written narrower.
-local function drawStreak(art, anim, frame, x, y, title, detail, words)
+-- The ink streak at x, y with the title on it, and under the title the detail
+-- line. With `strip` the line is the ink-coloured writing on the game's paper
+-- strip (the curse's name, the offline reminder's fix): a line too long for
+-- the strip gets a longer strip while the strip stands still, and shows only
+-- then, so the words never run off the paper. Without it (an item's, card's
+-- description) the line is white with a dark outline straight on the ink, as
+-- in the game, and no paper is drawn. A line too long even for the screen is
+-- written narrower.
+local function drawStreak(art, anim, frame, x, y, title, detail, words, strip)
   local zero, pos = Vector(0, 0), Vector(x, y)
   local spr = art.streak
   spr:SetFrame(anim, frame)
@@ -2326,6 +2333,28 @@ local function drawStreak(art, anim, frame, x, y, title, detail, words)
     -- no detail: the ink alone, as the game does for a pill or a card
     if not pcall(spr.RenderLayer, spr, 0, pos, zero, zero) then spr:Render(pos, zero, zero) end
     if words then art.title:DrawString(title, x - 200, y + art.titleDY, KColor(1, 1, 1, 1), 400, true) end
+    return
+  end
+  if not strip then
+    -- the game's description line: the ink alone, white writing with a dark outline
+    if not pcall(spr.RenderLayer, spr, 0, pos, zero, zero) then spr:Render(pos, zero, zero) end
+    if not words then return end
+    art.title:DrawString(title, x - 200, y + art.titleDY, KColor(1, 1, 1, 1), 400, true)
+    local most, top = Isaac.GetScreenWidth() - 16, y + 5 + art.detailDY -- the line's middle sits 22 points under the name's
+    local squeeze = math.min(1, most / detailWidth(art, detail))
+    local box = math.min(most, math.max(PAPER_W, 2 * math.ceil(detailWidth(art, detail) / 2)))
+    local function write(dx, dy, col)
+      local left = x - box / 2 + dx
+      if squeeze < 1 and pcall(art.detail.DrawStringScaled, art.detail, detail, left, top + dy, squeeze, 1, col, box, true) then
+        return
+      end
+      art.detail:DrawString(detail, left, top + dy, col, box, true)
+    end
+    local dark = KColor(INK[1] * 0.5, INK[2] * 0.5, INK[3] * 0.5, 1)
+    for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 1, 0 }, { -1, 1 }, { 0, 1 }, { 1, 1 } }) do
+      write(d[1], d[2], dark)
+    end
+    write(0, 0, KColor(1, 1, 1, 1))
     return
   end
   spr:Render(pos, zero, zero) -- the ink and its paper strip together
@@ -2426,7 +2455,7 @@ local function drawReminder()
     end
     return
   end
-  drawStreak(art, anim, frame, x, y, REMIND_TITLE, detail, words) -- ink and paper fly in together
+  drawStreak(art, anim, frame, x, y, REMIND_TITLE, detail, words, true) -- ink and paper fly in together
 end
 
 -- A busy port may come free during the run: try again every few seconds.
@@ -2504,10 +2533,12 @@ local function curseTitle(level)
   return readable(try(function() return level:GetCurseName() end))
 end
 
-local function showBanner(title, detail)
+-- `strip`: the detail goes on the paper strip (a floor's curse), not as white
+-- writing on the ink (a description). "None" is the game's word for no line.
+local function showBanner(title, detail, strip)
   if not title or title == "" then return end
-  local keep = bannerPaper() and detail ~= nil and detail ~= ""
-  banner = { title = title, detail = keep and detail or nil, t0 = now() }
+  local keep = bannerLines() and detail ~= nil and detail ~= "" and detail ~= "None"
+  banner = { title = title, detail = keep and detail or nil, strip = strip, t0 = now() }
 end
 
 -- An item held overhead is the moment the game shows its name.
@@ -2581,7 +2612,7 @@ local function drawBanner()
     end
     return
   end
-  drawStreak(art, "Text", k, x, y, banner.title, banner.detail, words)
+  drawStreak(art, "Text", k, x, y, banner.title, banner.detail, words, banner.strip)
 end
 
 -- The boss bar: every boss in the room added together, as the game does.
@@ -2940,7 +2971,7 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function()
   reminderStepAside() -- the game shows the floor name where our banner sits
   pcall(function()
     local level = game:GetLevel()
-    showBanner(floorTitle(level), curseTitle(level))
+    showBanner(floorTitle(level), curseTitle(level), true)
   end)
 end)
 
@@ -2951,7 +2982,10 @@ mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect)
 end)
 mod:AddCallback(ModCallbacks.MC_USE_CARD, function(_, card)
   reminderStepAside()
-  pcall(function() showBanner(readable(Isaac.GetItemConfig():GetCard(card).Name)) end)
+  pcall(function()
+    local cfg = Isaac.GetItemConfig():GetCard(card)
+    showBanner(readable(cfg.Name), readable(try(function() return cfg.Description end)))
+  end)
 end)
 
 mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()

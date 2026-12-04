@@ -96,31 +96,34 @@ crafts. Other characters holding the bag don't get this. On the roadmap to
 revisit.
 
 **What the mod draws while the HUD is hidden:** hiding the game's HUD also hides
-the banners it shows for a new floor (with its curse on the paper strip), a
+the banners it shows for a new floor (with its curse on a paper strip), a
 picked-up item or card (with its one-line description), a pill or card used,
 and the boss health bar. While the HUD is hidden, the mod draws these itself
 on the main screen with the game's own art and fonts, in the same places and
-with the same timing. A line too long for the paper strip gets a wider strip.
+with the same timing.
 If the HUD is hidden partway through a banner, the mod's carries on from the
 same frame. When the HUD is showing, the game draws its own and the
 mod draws nothing.
 
-Each banner is the name on the ink, and under it the game's own line on the
-paper strip (mod 0.4.0; before that, titles only): a held item's or trinket's
-description, a picked-up card's or rune's, and an active curse's name under the
-floor banner (nothing under it when the floor has no curse). Pill and card
-*use* banners are the name alone, as the game's are (pill effects have no
-description), and a picked-up pill gets no banner, so an unidentified pill is
-never named. A line comes from the `_DESCRIPTION` strings the app sends with
-`POST /strings` (no new field; nothing is sent in `/state`); until they arrive,
-or for a code the app doesn't have, the paper is left off. The mod only writes
-what the game itself shows then (an item overhead is shown by the game
-whatever the curse), and the mod never uses `/state`'s hidden or unknown data
-for it. A line wider than the strip gets a longer one while the banner stands
-still (up to the screen's width less 16 points), and past that it's written
-narrower. The global `SchoolbagBannerPaper` (debug console, or a test) sets it:
-`false` goes back to titles only; unset or `true` shows the strip. The
-"Schoolbag is offline" banner always has its strip.
+Each banner is the name in white on the ink, and under it, as in the game
+(mod 0.4.0; before that, titles only), the game's own line: a held item's or
+trinket's description, a card's or rune's (picked up or used), as a line of
+smaller white text with a dark outline straight under the name, centred, on
+the ink, with no paper behind it. The only thing on a paper strip is an
+active curse's name under the floor banner (nothing under it when the floor
+has no curse). Pill *use* banners are the name alone (a pill effect's
+description is the game's "None", which shows nothing), and a picked-up pill
+gets no banner, so an unidentified pill is never named. A line comes from the
+`_DESCRIPTION` strings the app sends with `POST /strings` (no new field;
+nothing is sent in `/state`); until they arrive, or for a code the app doesn't
+have, there is no line. The mod only writes what the game itself shows then (an
+item overhead is shown by the game whatever the curse), and the mod never uses
+`/state`'s hidden or unknown data for it. A line wider than the screen less 16
+points is written narrower; a curse name too long for the paper strip gets a
+longer strip while the banner stands still. The global `SchoolbagBannerLines`
+(debug console, or a test) sets it: `false` goes back to titles only (no
+description lines, no curse strip); unset or `true` shows them. The
+"Schoolbag is offline" banner always has its paper strip and its fix on it.
 
 **`POST /strings`, the game's words:** the game gives mods codes such as
 `#THE_SAD_ONION_NAME`, not the words, and the words are in a game file mods

@@ -58,13 +58,14 @@ the app draws the map as before.
   glitch when they switch places.
 
 **Mod 0.4.0**
-- The banners the mod draws while it hides the game's HUD have their paper
-  strip back, as the game's own do: an item's, trinket's or card's
-  description under its name, and an active curse's name under the floor.
-  Pills and cards used show the name alone. (Reverses "name alone" of mod
-  0.3.2; `SchoolbagBannerPaper = false` in the debug console goes back.)
-  The words come from the app's language setting; a line too long for the
-  strip gets a longer one.
+- The banners the mod draws while it hides the game's HUD show the game's
+  description line again, as the game's own do: an item's, trinket's, card's
+  or rune's description in white with a dark outline straight under the
+  name, no paper, and an active curse's name on a paper strip under the
+  floor name. Pills used show the name alone. (Reverses "name alone" of mod
+  0.3.2; `SchoolbagBannerLines = false` in the debug console goes back.)
+  The words come from the app's language setting; a line too wide for the
+  screen is written narrower.
 
 ## 0.3.0
 

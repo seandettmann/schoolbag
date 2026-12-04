@@ -92,7 +92,7 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 
 ### T15 Item descriptions and floor curse under banners `open` (D1)
 - **Agent:** schoolbag-builder (high), mod. Description under the ink banner for items, trinkets and pocket items, in the game's size and font; an active floor curse's name on a paper strip below the floor banner. The app already sends the `_DESCRIPTION` strings.
-- **Acceptance:** matches the game's own banner in screenshots; `SchoolbagBannerPaper` behaviour documented.
+- **Acceptance:** matches the game's own banner in screenshots; `SchoolbagBannerLines` behaviour documented.
 
 ### T16 Watermark doodles: fewer and larger `open`
 - **Agent:** schoolbag-builder (medium). Mock two densities first and let Sean choose.
