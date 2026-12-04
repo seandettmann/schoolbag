@@ -22,7 +22,7 @@ The goal is verified work per unit of subscription usage, not the most capable m
 
 - Fetch `main` before changing anything; several chats work on this repo.
 - Never put game art in this repo or in the Workshop upload. New art goes in the private `schoolbag-art` repo, pushed **before** any app change that uses it.
-- App versions: the app is at 0.4.0 (released). The next app change raises `versionName` in `app/build.gradle` and adds a new CHANGELOG section, or the App workflow fails ("already out").
+- App versions: the app is at 0.4.1 (released). The next app change raises `versionName` in `app/build.gradle` and adds a new CHANGELOG section, or the App workflow fails ("already out").
 - `mod/schoolbag/main.lua` is at Lua's limit of 200 locals in its main chunk. New mod code goes inside a function of its own (see the Jacob & Esau `twins` block).
 - Protocol changes are additive. Bump `protocol` only for breaking changes. The mod never sends what the game hides from the player.
 - Push to a branch unless told otherwise. Pushes to `main` that touch `mod/schoolbag/` upload to the Workshop; pushes that touch `app/` build the APK.
