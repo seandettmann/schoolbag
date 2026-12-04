@@ -546,7 +546,7 @@ end
 -- The pause menu can't be seen: the game doesn't let mods detect the pause
 -- button (ACTION_PAUSE "can only be detected when holding P after closing the
 -- pause menu"). So `pauseMenu` means paused for 3/4 s or more: the pause menu,
--- but also boss intros and floor changes. The app only uses it for dimming.
+-- but also boss intros and floor changes. The app only uses it to poll more slowly.
 local signals = { pausedFrames = 0, mapAt = 0, mapHeld = false, PAUSE_MENU = 45 }
 do
   local ACTION_MAP = enum(ButtonAction, "ACTION_MAP", 13)
