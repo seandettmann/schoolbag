@@ -1,0 +1,27 @@
+# One-off: copies each version's section of CHANGELOG.md into the description
+# of its published GitHub release (the same text the App workflow publishes
+# for a new release). Run it by hand from the Actions tab (Release notes, Run
+# workflow); delete this file afterwards. It never changes tags or files.
+name: Release notes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for VERSION in $(sed -n 's/^## \([0-9][0-9.]*\)$/\1/p' CHANGELOG.md); do
+            awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / && on { exit } on' CHANGELOG.md | sed '/./,$!d' > notes.md
+            ID=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate -q ".[] | select(.prerelease | not) | select(.name == \"Schoolbag ${VERSION%.0}\") | .id" | head -n 1)
+            if [ -z "$ID" ] || [ ! -s notes.md ]; then echo "Skipping $VERSION (no release or no notes)"; continue; fi
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -F body=@notes.md -q '"Updated " + .name'
+          done
