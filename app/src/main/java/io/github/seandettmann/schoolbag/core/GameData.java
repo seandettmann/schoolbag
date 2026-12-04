@@ -33,6 +33,35 @@ final class GameData {
         return g != null && p.size(g) != null ? g : null;
     }
 
+    /** A challenge's name as the game's challenges.xml gives it (English only: the game has no translations), or null. */
+    static String challengeName(Painter p, int challenge) {
+        if (challenge <= 0) return null;
+        load(p);
+        String n = challenges.get(String.valueOf(challenge)).get("name").str(null);
+        return n == null || n.trim().isEmpty() ? null : n.trim();
+    }
+
+    /**
+     * The game's string key for a goal icon's boss (the words the game uses for it in every language).
+     * The Blue Baby goal's key says "???": the game doesn't name her either.
+     */
+    static String goalKey(String goal) {
+        switch (goal == null ? "" : goal) {
+            case "goal_mom": return "MOM";
+            case "goal_heart": return "MOMS_HEART";
+            case "goal_satan": return "SATAN";
+            case "goal_isaac": return "ISAAC_NAME";
+            case "goal_lamb": return "THE_LAMB";
+            case "goal_bluebaby": return "BLUEBABY";
+            case "goal_megasatan": return "MEGA_SATAN";
+            case "goal_hush": return "HUSH";
+            case "goal_delirium": return "DELIRIUM";
+            case "goal_mother": return "MOTHER";
+            case "goal_beast": return "THE_BEAST";
+            default: return null;
+        }
+    }
+
     /**
      * What killed Isaac as a name ("Monstro", "Mom's Heart"), from the mod's
      * death.killer: its type, variant and subtype, then its type and variant,

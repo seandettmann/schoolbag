@@ -9,6 +9,7 @@ The marks on the map need the Schoolbag mod 0.4.0 (Workshop); without it
 the app draws the map as before.
 
 **App**
+- Challenge runs: tap the challenge icon in the header for a small paper with the challenge's name and its goal (the boss it ends on, in the game's words); tap anywhere to close.
 - Colours measured against the game's pause screen: the faint doodles are as light as the game's
   (they were a little dark), and the dimmed tabs use the game's own darker paper tone.
 - Pills no longer say whether they are good or bad; a horse pill still says

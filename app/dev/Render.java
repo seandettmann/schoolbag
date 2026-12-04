@@ -30,9 +30,12 @@ import java.util.Map;
  * ghost swaps every 350).
  * And for any page:
  *   sketches=0|A|B    the pencil sketches' density (T16 mock): 0 the current layout, A half as many and bigger, B a third
+ *   challenge=<id>    a run on that challenge (the state's run.challenge)
+ *   popup=challenge   the challenge pop-up open (tap on the header's challenge icon)
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
 public final class Render {
+    @SuppressWarnings("unchecked")
     public static void main(String[] a) throws Exception {
         File art = new File(a[0]);
         Json.J state = a[1].equals("-") ? null : Json.parse(new String(Files.readAllBytes(new File(a[1]).toPath()), "UTF-8"));
@@ -44,6 +47,7 @@ public final class Render {
             else pos.add(a[i]);
         }
         if (opt.containsKey("sketches")) Hud.SKETCH_DENSITY = opt.get("sketches").charAt(0); // 0 (current), A or B
+        if (state != null && opt.containsKey("challenge")) ((Map<String, Object>) state.get("run").raw()).put("challenge", Double.valueOf(opt.get("challenge")));
         long now = Long.parseLong(opt.getOrDefault("t", "1000"));
         Ui ui = new Ui();
         ui.appVersion = "0.1.0";
@@ -75,6 +79,7 @@ public final class Render {
             }
             ui.pinLine(welcome, Integer.parseInt(opt.getOrDefault("line", "0")), opt.getOrDefault("pic", "run"));
         }
+        if ("challenge".equals(opt.get("popup"))) ui.challengeInfo = true;
         if (opt.containsKey("under")) ui.lastOpened = opt.get("under");
         if (opt.containsKey("killer")) {
             String[] k = opt.get("killer").split("\\.");

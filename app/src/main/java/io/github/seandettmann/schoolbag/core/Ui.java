@@ -22,6 +22,8 @@ public final class Ui {
     /** The item card swapped for the item's full description. */
     public boolean detail = false;
     public boolean roomDetail = false;
+    /** The challenge pop-up (a tap on the header's challenge icon) is open. */
+    public boolean challengeInfo = false;
     public int roomIndexSeen = -1;
     public int itemCountSeen = -1;
     /** Jacob & Esau's My Stuff!: whose item the card shows (0 Jacob, 1 Esau; `sel` indexes his list), and Esau's count. */
@@ -200,6 +202,7 @@ public final class Ui {
 
     /** Switches to the next tab (+1) or the previous one (-1), as a swipe does. */
     public void stepTab(int dir) {
+        challengeInfo = false;
         String[] order = {"map", "items", "room"};
         int i = 0;
         for (int k = 0; k < order.length; k++) if (order[k].equals(tab)) i = k;

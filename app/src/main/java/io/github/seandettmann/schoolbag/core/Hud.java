@@ -95,6 +95,7 @@ public final class Hud {
         }
         boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
         if (!live) {
+            ui.challengeInfo = false;
             // no run: the welcome page, or Settings, Help or About on its sheet
             ui.deathPic = null;
             Pages.draw(this);
@@ -116,6 +117,9 @@ public final class Hud {
             default: TabItems.draw(this, s, player);
         }
         p.restore();
+        int challenge = s.get("run").get("challenge").integer();
+        if (ui.challengeInfo && GameData.challengeGoal(p, challenge) != null) ChallengeInfo.draw(this, challenge);
+        else ui.challengeInfo = false;
     }
 
     /** "Tap the top screen to play", over the page, when a tap here took the controller. */
@@ -605,7 +609,7 @@ public final class Hud {
         List<Object[]> items = new ArrayList<>();
         // on a challenge, its goal first: the icon the game shows for it (Mom's heel, Mom's Heart, Satan...)
         String goal = GameData.challengeGoal(p, run.get("challenge").integer());
-        if (goal != null) items.add(new Object[]{"icon", goal});
+        if (goal != null) items.add(new Object[]{"icon", goal, "tap"}); // tap: the challenge's pop-up
         int curses = floor.get("curses").integer();
         for (int i = 0; i < 8; i++)
             if ((curses & (1 << i)) != 0 && p.size("curse_" + (i + 1)) != null) items.add(new Object[]{"icon", "curse_" + (i + 1)});
@@ -667,6 +671,8 @@ public final class Hud {
                     break;
                 case "icon":
                     p.sprite((String) it[1], x, top + (LINE - spriteH((String) it[1], 2)) / 2f, 2, 1f);
+                    // the challenge's icon: tap for its name and goal (a thumb's height, up to the gap each side)
+                    if (it.length > 2) { float hx = x - gap / 2f, hw = widths[i] + gap; ui.hit(hx, 4, hw, 74, () -> ui.challengeInfo = true); }
                     break;
                 case "icon3":
                     p.sprite((String) it[1], x - 8, top + (LINE - spriteH((String) it[1], 3)) / 2f, 3, 1f);
