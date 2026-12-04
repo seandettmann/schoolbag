@@ -62,7 +62,7 @@ T12 challenge icon tap (needs your decision), T13 map misalignment / missing tre
 - [ ] The Android drawing code (HudView/MainActivity) was never compiled here: build the APK first.
 
 ## Welcome page, Settings and screen (Dec 4)
-- [ ] Welcome page colours: wall, paper and ink match the game's title screen (no lighter or darker); Settings, Help and About too. Help may still read about two levels paler than Settings (its E/L/P letters come from other menu files).
+- [ ] Welcome page colours: wall, paper and ink match the game's title screen (no lighter or darker); Settings, Help and About too.
 - [ ] Divider under the subtitle: a faint pencil fold crease as wide as the subtitle's words, no end nicks; try a short line ("THAT HURT.") and a two-row one (mod error text); nothing clips at the paper's edge, including with the pixel shift.
 - [ ] Settings has three rows only: Hide the game's HUD, Backgrounds, Banner language. No Dim or Brightness rows anywhere; Help and About don't mention them.
 - [ ] Screen no longer dims when nothing changes, even after a long idle run; a first tap on an idle screen acts at once (it used to only wake the screen). Brightness and sleep are the Thor's own settings now.

@@ -43,6 +43,12 @@ from an unlock paper is redrawn in the menu ink with the corners softened by
 the same kind of rule (soften()), same size, no extra pixels: the wordmark, Isaac's
 line, HELP and the rest then weigh the same as SETTINGS and ABOUT.
 
+The unlock papers' big letters are also drawn with a thinner pen than the menu words
+(strokes about 3.3 pixels across against 4.4), which made HELP (its H and E come from
+unlock papers) read paler than SETTINGS and ABOUT although the ink is the same. So the
+big unlock-paper letters are thickened by one pixel (down and right) before the corners
+are softened (thicken()); their listed ink height stays, so the app picks the same letters as before.
+
 Game art: the output goes in the private art repo, never here.
 """
 import argparse, json, os, random
@@ -239,6 +245,21 @@ def soften(m):
     return best
 
 
+def thicken(m):
+    """A mask one pixel fatter down and right (a 2 x 2 dilation; the mask grows a row and a column)."""
+    h, w = m.shape
+    out = np.zeros((h + 1, w + 1), bool)
+    for dy in (0, 1):
+        for dx in (0, 1):
+            out[dy:dy + h, dx:dx + w] |= m
+    return out
+
+
+def menu_img(m):
+    im = Image.fromarray(menu_ink(m), 'RGBA')
+    return im.crop(im.getbbox())
+
+
 def menu_ink(m):
     """A letter's mask as the game's menu words are drawn: ink, corners in the edge grey."""
     sub = np.zeros(m.shape + (4,), np.uint8)
@@ -346,7 +367,7 @@ def cut(ui, name, box, text, turn, key=None):
             if not bb:
                 continue
             ys = np.nonzero(m)[0]
-            out.append(dict(ch=ch, img=im.crop(bb), h=int(ys.max() - ys.min() + 1),
+            out.append(dict(ch=ch, img=im.crop(bb), h=int(ys.max() - ys.min() + 1), unlock=unlock,
                             id='%s:%s:%d' % (key or os.path.basename(name).replace('achievement_', ''), line, len(out))))
     return out
 
@@ -440,6 +461,10 @@ def letters(ui):
         if k['id'] in skip or (allowed and k['id'] not in allowed) or (k['tier'] == 'small' and not allowed):
             continue
         chosen.append(k)
+    for k in chosen:       # after the choosing, which goes by the cuts' widths as the game drew them
+        if k.get('unlock') and k['tier'] == 'big' and k['ch'].isalpha():   # the papers' thinner pen, made as fat as the menu words'
+            k['img'] = menu_img(thicken(np.array(k['img'])[..., 3] == 255))
+            # k['h'] stays: the Writer picks letters by it, so words keep the letters they had
     return chosen
 
 
@@ -537,7 +562,7 @@ def add(ui, bundle):
     img.save(os.path.join(bundle, 'sheets', 'welcome.png'), optimize=True)
     rpath = os.path.join(bundle, 'regions.json')
     regions = json.load(open(rpath)) if os.path.exists(rpath) else {}
-    regions = {k: v for k, v in regions.items() if not (k.startswith('wel_') or k.startswith('hl_'))}
+    regions = {k: v for k, v in regions.items() if not (k.startswith('wel_') or k.startswith('hl_')) or k in pos}   # in the order they had
     for n, p in pos.items():
         regions[n] = ['welcome.png'] + p
     json.dump(regions, open(rpath, 'w'))
