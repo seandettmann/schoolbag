@@ -37,6 +37,7 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 
 ### T5 Active item too close to the top-left `open` (D3)
 - **Agent:** schoolbag-builder (medium). `Hud.activeItem` / `ACTIVE_X`, `ACTIVE_Y`.
+- **Seen (Sean's photo, Dec 4, Flooded Caves):** a blue octagonal active sits hard in the screen's top-left corner, its outline nearly touching the top and left edges, with the charge bar right beside it. This is the game's own offset at 5x, so it's the layout itself that's too tight on this screen, not a bug.
 - **Acceptance:** Render of three actives (Red Key, D100, a Schoolbag second active) with comfortable margin; hearts and bar don't overlap or clip.
 
 ### T6 Hearts shouldn't move when an active is held or dropped `open` (D4)
@@ -72,8 +73,16 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 
 ### T13 Map misalignment and missing treasure room `needs evidence`
 - **Agent:** schoolbag-builder (medium) to diagnose; schoolbag-architect if two attempts fail.
-- **Evidence needed:** `/watch` → Copy state, captured when it happens, plus a note of what the game's own minimap showed. Two suspects: the app's L-shape offsets (shapes 9–12, top-left index) or the mod dropping a room (display flags 0).
-- **Acceptance:** the captured state reproduces in Render before any fix; the fix makes the map match.
+- **Seen so far (Sean's photos and a 21 s clip, Dec 4; the photos aren't in the repo, they show game art):** Burning Basement I: a vertical group at the left (a skull-icon room over a tall 1x2 room) sits apart from the main cluster, with no rooms drawn between. The clip shows that group appear as the player moves, and it stays disconnected. An L-shaped room is drawn bottom-centre with a coin-icon room under it. No treasure-room icon is on that floor's map. Flooded Caves: a wide 2x1 room draws as one long bar; two crown-icon rooms; one cell shows a pale blurry circle.
+- **What the code does (read Dec 4, not yet proven to be the cause):**
+  - The mod (`mapInfo`, `main.lua`) sends a room only if `DisplayFlags ~= 0` or it's the current room, with `index = SafeGridIndex`, `shape` and `type` from the room data.
+  - The app (`TabMap.rooms`) draws every cell from `CELLS[shape]` at `index`, and draws a room's icon only when `display & 4`.
+- **Hypotheses, most likely first:**
+  1. **The game itself shows the same thing** (a Compass or similar reveals special rooms without the rooms between). Compare against the game's own minimap with "Hide the game's HUD" turned off.
+  2. A room the game shows is dropped by the `DisplayFlags ~= 0` filter (the missing treasure room); an unvisited neighbour may be shown by the game through something other than `DisplayFlags`.
+  3. `SafeGridIndex` isn't the bounding box's top-left cell for some L shapes, shifting those rooms in the app.
+- **Evidence still needed:** `/watch` → **Copy state** captured on that floor, with a photo of the game's own minimap (HUD on) at the same moment. Photos alone can't separate the three.
+- **Acceptance:** the captured state reproduces in Render before any fix; the fix makes the map match the game's own minimap.
 
 ## 0.4.1: fidelity pass
 
