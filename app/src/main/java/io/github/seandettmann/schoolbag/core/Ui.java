@@ -22,8 +22,22 @@ public final class Ui {
     /** The item card swapped for the item's full description. */
     public boolean detail = false;
     public boolean roomDetail = false;
-    /** The challenge pop-up (a tap on the header's challenge icon) is open. */
+    /** The challenge's name and goal are showing in the strip (a tap on the header's challenge icon). */
     public boolean challengeInfo = false;
+    /** When the open info's clock started (first frame drawn; -1 before it), and the tab it opened on. */
+    public long challengeInfoSince = -1;
+    public String challengeInfoTab = "";
+
+    /** The floor's curse (its index 0-7, bit i of floor.curses) showing in the strip instead, or -1; one info at a time. */
+    public int curseInfo = -1;
+    /** The floor the curse info opened on (stage:type), so a new floor closes it. */
+    public String curseInfoFloor = "";
+
+    public void openChallengeInfo() { challengeInfo = true; curseInfo = -1; challengeInfoSince = -1; }
+    public void openCurseInfo(int index) { curseInfo = index; challengeInfo = false; challengeInfoSince = -1; }
+    public void closeInfo() { challengeInfo = false; curseInfo = -1; }
+    /** Either info is up (or about to be, on the next frame). */
+    public boolean infoOpen() { return challengeInfo || curseInfo >= 0; }
     public int roomIndexSeen = -1;
     public int itemCountSeen = -1;
     /** Jacob & Esau's My Stuff!: whose item the card shows (0 Jacob, 1 Esau; `sel` indexes his list), and Esau's count. */
@@ -202,7 +216,7 @@ public final class Ui {
 
     /** Switches to the next tab (+1) or the previous one (-1), as a swipe does. */
     public void stepTab(int dir) {
-        challengeInfo = false;
+        closeInfo();
         String[] order = {"map", "items", "room"};
         int i = 0;
         for (int k = 0; k < order.length; k++) if (order[k].equals(tab)) i = k;

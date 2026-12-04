@@ -71,6 +71,9 @@ public final class Hud {
     private boolean background = true;
     // Jacob and Esau (twins(s)) when this run is theirs: the header, stats, My Stuff! and Map change
     private Json.J[] twins;
+    // the challenge's name and goal, or a curse's name, are showing in the strip: the tabs leave what they put there out
+    private boolean infoUp;
+    boolean infoUp() { return infoUp; }
 
     /** Jacob and Esau: {Jacob, Esau} when this run is theirs (player types 19 and 20, sent as twins), else null. */
     static Json.J[] twins(Json.J s) {
@@ -95,7 +98,7 @@ public final class Hud {
         }
         boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
         if (!live) {
-            ui.challengeInfo = false;
+            ui.closeInfo();
             // no run: the welcome page, or Settings, Help or About on its sheet
             ui.deathPic = null;
             Pages.draw(this);
@@ -104,6 +107,8 @@ public final class Hud {
         Json.J player = s.get("players").at(0);
         if (!TabMap.dead(s)) ui.deathPic = null; // the next death deals a new picture
         twins = twins(s);
+        int challenge = s.get("run").get("challenge").integer();
+        infoUp = ChallengeInfo.update(this, s, challenge, TabMap.dead(s));
         TabMap.trackPocket(this, player);
         if (twins != null) headerTwins(s); else header(s, player);
         pickups(player);
@@ -116,10 +121,8 @@ public final class Hud {
             case "room": TabRoom.draw(this, s, player); break;
             default: TabItems.draw(this, s, player);
         }
+        if (infoUp) ChallengeInfo.draw(this, s, challenge); // in the page's coordinates, over the strip
         p.restore();
-        int challenge = s.get("run").get("challenge").integer();
-        if (ui.challengeInfo && GameData.challengeGoal(p, challenge) != null) ChallengeInfo.draw(this, challenge);
-        else ui.challengeInfo = false;
     }
 
     /** "Tap the top screen to play", over the page, when a tap here took the controller. */
@@ -637,10 +640,10 @@ public final class Hud {
         List<Object[]> items = new ArrayList<>();
         // on a challenge, its goal first: the icon the game shows for it (Mom's heel, Mom's Heart, Satan...)
         String goal = GameData.challengeGoal(p, run.get("challenge").integer());
-        if (goal != null) items.add(new Object[]{"icon", goal, "tap"}); // tap: the challenge's pop-up
+        if (goal != null) items.add(new Object[]{"icon", goal, "tap"}); // tap: the challenge's name and goal, in the strip
         int curses = floor.get("curses").integer();
         for (int i = 0; i < 8; i++)
-            if ((curses & (1 << i)) != 0 && p.size("curse_" + (i + 1)) != null) items.add(new Object[]{"icon", "curse_" + (i + 1)});
+            if ((curses & (1 << i)) != 0 && p.size("curse_" + (i + 1)) != null) items.add(new Object[]{"icon", "curse_" + (i + 1), i}); // tap: the curse's name, in the strip
         if (s.get("map").get("mirrored").bool()) items.add(new Object[]{"icon3", "i-mirrorroom"});
         if (greed) {
             int wave = floor.get("greedWave").integer(), waves = floor.get("greedWaves").integer();
@@ -700,7 +703,16 @@ public final class Hud {
                 case "icon":
                     p.sprite((String) it[1], x, top + (LINE - spriteH((String) it[1], 2)) / 2f, 2, 1f);
                     // the challenge's icon: tap for its name and goal (a thumb's height, up to the gap each side)
-                    if (it.length > 2) { float hx = x - gap / 2f, hw = widths[i] + gap; ui.hit(hx, 4, hw, 74, () -> ui.challengeInfo = true); }
+                    if (it.length > 2) {
+                        float hx = x - gap / 2f, hw = widths[i] + gap;
+                        final Object what = it[2];
+                        if (what instanceof Integer) {   // a curse's icon
+                            final int curse = (Integer) what;
+                            ui.hit(hx, 4, hw, 74, () -> { if (ui.curseInfo == curse) ui.closeInfo(); else ui.openCurseInfo(curse); });
+                        } else {
+                            ui.hit(hx, 4, hw, 74, () -> { if (ui.challengeInfo) ui.closeInfo(); else ui.openChallengeInfo(); });
+                        }
+                    }
                     break;
                 case "icon3":
                     p.sprite((String) it[1], x - 8, top + (LINE - spriteH((String) it[1], 3)) / 2f, 3, 1f);

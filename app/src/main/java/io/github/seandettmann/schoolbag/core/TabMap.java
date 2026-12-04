@@ -99,7 +99,7 @@ final class TabMap {
         } else {
             rooms(h, map, tw);
         }
-        if (!dead(s) && !tw) strip(h, player); // after a death the strip is left blank; Jacob & Esau's trinkets and pockets are in the header
+        if (!dead(s) && !tw && !h.infoUp()) strip(h, player); // after a death the strip is left blank; Jacob & Esau's trinkets and pockets are in the header
     }
 
     /** Draws the rooms; returns the map's box {x, y, w, h}. */

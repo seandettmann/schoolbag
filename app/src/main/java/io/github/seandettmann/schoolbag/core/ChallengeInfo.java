@@ -1,110 +1,187 @@
 package io.github.seandettmann.schoolbag.core;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * The challenge pop-up (T12, Sean's decision Dec 4 2026): tap the challenge icon in the header and a
- * small paper opens in the middle of the screen with the challenge's name and its goal, the boss
- * whose icon the game shows under the pickups, named in the game's own words (the Blue Baby goal's
- * name is the game's "???"). Tap anywhere closes it. The paper is the game's, at 2x, cut short, turned upside down and tilted so it reads as its own scrap:
- * well inside the screen's margins and the pixel shift.
+ * The challenge's name and goal, or a curse's name (T12, Sean's decision Dec 4 2026, second version): tap the challenge
+ * icon in the header and the strip under the page, where the pockets and trinkets (Map) or the item's
+ * card (Items, Room) are, shows the challenge's name on the left and its goal on the right, the game's
+ * own goal icon and the boss's name in the game's words (the Blue Baby goal's name is the game's "???").
+ * While it shows, it takes the strip over: what the strip held is not drawn (and so not tappable).
+ * It closes on a tap on the icon or on the strip, on a change of tab, when the run or the challenge
+ * ends, and by itself after SHOW_MS. No overlay, no dimming: the page is left as it is.
  */
 final class ChallengeInfo {
     private ChallengeInfo() {}
 
-    static final float PAPER_W = 640, PAPER_H = 364;           // the sheet's top 182 art rows at 2x
-    static final float TEXT_W = 480;                           // the lettering's widest line, inside the inked edges
-    static final float[] NAME_SIZES = {64, 56, 48};            // the name's sizes, tried in turn on one line
-    static final float GOAL_SIZE = 56, GOAL_MIN = 40;
-    static final float TILT = -2f;                             // degrees, the scrap lying askew on the page
-    static final float LABEL = 40, HINT = 34;
+    /** How long the strip keeps showing it when nobody taps (ms). */
+    static final long SHOW_MS = 6000;
 
-    /** What the pop-up says and how it's laid out, so the checks measure exactly what's drawn. */
+    static final float X0 = TabMap.STRIP_X0, X1 = TabMap.STRIP_X1;   // the strip between its torn edges
+    static final float WIDTH = X1 - X0;
+    static final float HEIGHT = 136;                                  // the strip's paper, with margins (as the pocket names)
+    static final float GAP = 40;                                      // between the name and the goal
+    static final float ICON_GAP = 16;                                 // between the goal icon and the boss's name
+    static final float ICON_ZOOM = 3;
+    static final float[] NAME_SIZES = {64, 56, 48, 40};               // 64/56/48 as the spec; 40 only if all else fails
+    static final float[] BOSS_SIZES = {50, 46, 42, 38};
+
+    /** What it says and how it's laid out, so the checks measure exactly what's drawn. */
     static final class Layout {
-        String goal, boss;         // goal icon region, the boss's name
+        String goal;               // the goal icon's region
         List<String> name;         // the challenge's name, one or two lines
-        float nameSize, bossSize;
-        Face bossFace;
-        boolean cut;               // something had to be cut short with "…"
+        List<String> boss;         // the boss's name, one or two lines
+        float nameSize, nameLead, bossSize, bossLead;
+        Face bossFace, nameFace;
+        float nameW, groupW;       // the room the name has; the goal's icon and name together
+        boolean cut;               // something had to be cut short with "…" (never wanted)
+        float nameWidest, bossWidest;
     }
 
+    /** The challenge's name, and its goal's icon and boss. */
     static Layout layout(Hud h, int challenge) {
         Painter p = h.p();
-        Layout l = new Layout();
-        l.goal = GameData.challengeGoal(p, challenge);
+        String goal = GameData.challengeGoal(p, challenge);
+        if (goal == null) return null;
         String name = GameData.challengeName(p, challenge);
-        if (l.goal == null) return null;
-        if (name == null) name = "";
-        l.nameSize = NAME_SIZES[0];
-        for (float s : NAME_SIZES) {
-            l.nameSize = s;
-            if (p.width(Face.TITLE, s, name) <= TEXT_W) break;
+        String key = GameData.goalKey(goal);
+        return layout(h, name == null ? "" : name, goal, key == null ? "" : h.words().text("#" + key));
+    }
+
+    /** A curse's name (the game's own string, "!" and all) and its icon; no description: the game's strings have none. */
+    static Layout curseLayout(Hud h, int index) {
+        String icon = "curse_" + (index + 1);
+        if (h.p().size(icon) == null) return null;
+        return layout(h, h.words().text("#CURSE_OF_" + Floors.CURSES[index] + "_NAME"), icon, null);
+    }
+
+    /** boss null: the icon alone on the right. */
+    static Layout layout(Hud h, String name, String icon, String boss) {
+        Painter p = h.p();
+        Layout l = new Layout();
+        l.goal = icon;
+        l.nameFace = face(name) == Face.SYSTEM ? Face.SYSTEM : Face.TITLE;
+        boolean noBoss = boss == null;
+        if (noBoss) boss = "";
+        l.bossFace = face(boss);
+        int[] sz = p.size(l.goal);
+        float iw = sz == null ? 0 : sz[0] * ICON_ZOOM;
+
+        // the goal first, on the right: the biggest size at which the boss's name takes one line within
+        // 40% of the strip, else two lines (the name then gets what is left)
+        float maxGroup = WIDTH * 0.4f, room = maxGroup - iw - ICON_GAP;
+        l.bossSize = BOSS_SIZES[BOSS_SIZES.length - 1];
+        l.boss = Arrays.asList(boss);
+        for (float s : BOSS_SIZES) {
+            if (p.width(l.bossFace, s, boss) <= room) { l.bossSize = s; break; }
         }
-        if (p.width(Face.TITLE, l.nameSize, name) <= TEXT_W) l.name = java.util.Arrays.asList(name);
-        else {
-            l.name = Hud.wrap(p, Face.TITLE, l.nameSize, java.util.Arrays.asList(name.split(" ")), TEXT_W);
-            if (l.name.size() > 2) {
-                l.cut = true;
-                l.name = java.util.Arrays.asList(l.name.get(0), h.fit(Face.TITLE, l.nameSize,
-                        String.join(" ", l.name.subList(1, l.name.size())), TEXT_W));
+        if (p.width(l.bossFace, l.bossSize, boss) > room) {
+            for (float s : BOSS_SIZES) {
+                List<String> lines = Hud.wrap(p, l.bossFace, s, Arrays.asList(boss.split(" ")), room);
+                l.bossSize = s;
+                l.boss = lines;
+                if (lines.size() <= 2 && widest(p, l.bossFace, s, lines) <= room) break;
             }
         }
-        String key = GameData.goalKey(l.goal);
-        l.boss = key == null ? "" : h.words().text("#" + key);
-        l.bossFace = face(l.boss);
-        int[] icon = p.size(l.goal);
-        float room = TEXT_W - (icon == null ? 0 : icon[0] * 3) - 20;
-        l.bossSize = GOAL_SIZE;
-        while (l.bossSize > GOAL_MIN && p.width(l.bossFace, l.bossSize, l.boss) > room) l.bossSize -= 4;
-        if (p.width(l.bossFace, l.bossSize, l.boss) > room) {
-            l.cut = true;
-            l.boss = h.fit(l.bossFace, l.bossSize, l.boss, room);
+        l.bossLead = Math.round(l.bossSize * 1.1f);
+        l.bossWidest = widest(p, l.bossFace, l.bossSize, l.boss);
+        if (noBoss) { l.boss = new ArrayList<>(); l.bossWidest = 0; }
+        l.groupW = noBoss ? iw : iw + ICON_GAP + l.bossWidest;
+        l.nameW = WIDTH - GAP - l.groupW;
+
+        // then the name: one line at 64, 56 or 48, else two lines at the biggest size that fits the height
+        l.name = Arrays.asList(name);
+        l.nameSize = NAME_SIZES[NAME_SIZES.length - 1];
+        boolean done = false;
+        for (float s : NAME_SIZES) {
+            if (s == NAME_SIZES[3]) break;
+            if (p.width(l.nameFace, s, name) <= l.nameW) { l.nameSize = s; done = true; break; }
         }
+        if (!done) {
+            for (float s : NAME_SIZES) {
+                List<String> lines = Hud.wrap(p, l.nameFace, s, Arrays.asList(name.split(" ")), l.nameW);
+                l.nameSize = s;
+                l.name = lines;
+                if (lines.size() <= 2 && widest(p, l.nameFace, s, lines) <= l.nameW && lines.size() * (s + 4) <= HEIGHT) break;
+            }
+        }
+        if (l.name.size() > 2) {   // never wanted: the check fails on it
+            l.cut = true;
+            l.name = Arrays.asList(l.name.get(0), h.fit(l.nameFace, l.nameSize,
+                    String.join(" ", l.name.subList(1, l.name.size())), l.nameW));
+        }
+        l.nameLead = l.nameSize + 4;
+        l.nameWidest = widest(p, l.nameFace, l.nameSize, l.name);
         return l;
+    }
+
+    private static float widest(Painter p, Face f, float size, List<String> lines) {
+        float w = 0;
+        for (String s : lines) w = Math.max(w, p.width(f, size, s));
+        return w;
     }
 
     /** The game's lettering has Latin and Cyrillic; Japanese, Korean and Chinese take the system's font. */
     static Face face(String s) {
         for (char c : s.toCharArray()) if (c > 0x2FF && !(c >= 0x400 && c <= 0x4FF)) return Face.SYSTEM;
-        return Face.TITLE;
+        return Face.SMALL;
     }
 
-    static void draw(Hud h, int challenge) {
+    /**
+     * Called every frame before the tab is drawn: closes the info when it must (nothing to show, the
+     * run is over, the tab changed, the floor changed, the time is up), starts its clock on its first
+     * frame, and asks to be drawn again when the time is up. True while it shows.
+     */
+    static boolean update(Hud h, Json.J s, int challenge, boolean dead) {
+        Ui ui = h.ui();
+        if (!ui.infoOpen()) return false;
+        Json.J floor = s.get("floor");
+        String where = floor.get("stage").integer() + ":" + floor.get("stageType").integer();
+        boolean gone = dead;
+        if (ui.challengeInfo) gone |= GameData.challengeGoal(h.p(), challenge) == null;
+        else gone |= (floor.get("curses").integer() & (1 << ui.curseInfo)) == 0;
+        if (gone) { ui.closeInfo(); return false; }
+        if (ui.challengeInfoSince < 0) {          // its first frame: the clock starts, on this tab and floor
+            ui.challengeInfoSince = h.now();
+            ui.challengeInfoTab = ui.tab;
+            ui.curseInfoFloor = where;
+        } else if (!ui.tab.equals(ui.challengeInfoTab) || !where.equals(ui.curseInfoFloor)
+                || h.now() - ui.challengeInfoSince >= SHOW_MS) {
+            ui.closeInfo();
+            return false;
+        }
+        ui.wake(ui.challengeInfoSince + SHOW_MS);
+        return true;
+    }
+
+    /** Draws it in the strip (the caller has the page's offset applied) and takes the strip's taps. */
+    static void draw(Hud h, Json.J s, int challenge) {
         Painter p = h.p();
         Ui ui = h.ui();
-        Layout l = layout(h, challenge);
-        if (l == null) { ui.challengeInfo = false; return; }
-        float px = (Hud.W - PAPER_W) / 2f, py = (Hud.H - PAPER_H) / 2f;
-        p.save();
-        p.brightness(Hud.STATIC);
-        p.rect(-24, -24, Hud.W + 48, Hud.H + 48, 0xA0000000);
-        // its own scrap: the sheet's cut turned upside down (the nick on top, the folded corner at the
-        // bottom left) and laid a little askew, so its edges are not the page's behind it
-        p.rotate(TILT, Hud.W / 2f, Hud.H / 2f);
-        p.save();
-        p.rotate(180, Hud.W / 2f, Hud.H / 2f);
-        p.spritePart("paper_blank", 0, 0, 320, 100, px, py, 2, 1f);
-        p.spritePart("paper_blank", 0, 100, 320, 82, px, py + 200, 2, 1f);
-        p.restore();
-        int[] icon = p.size(l.goal);
-        float nameH = l.nameSize + 8, goalH = 64;
-        float total = l.name.size() * nameH + 22 + LABEL + 8 + goalH + 22 + HINT;
-        float y = py + 30 + (PAPER_H - 30 - 34 - total) / 2f;   // upside down: the nick's margin is on top now
+        Layout l = ui.challengeInfo ? layout(h, challenge) : curseLayout(h, ui.curseInfo);
+        if (l == null) { ui.closeInfo(); return; }
+        boolean map = ui.tab.equals("map");
+        float cy = map ? TabMap.STRIP_MID : Hud.CARD_MID;   // the item card sits a little higher on Items and Room
+        // the name, on the left
+        float top = cy - l.name.size() * l.nameLead / 2f;
         for (String line : l.name) {
-            h.centered(Face.TITLE, l.nameSize, nameH, line, px, y, PAPER_W, Hud.INK);
-            y += nameH;
+            h.text(l.nameFace, l.nameSize, l.nameLead, line, X0, top, Hud.INK);
+            top += l.nameLead;
         }
-        y += 22;
-        h.centered(Face.SMALL, LABEL, LABEL, "Goal", px, y, PAPER_W, Hud.INK);
-        y += LABEL + 8;
-        float iw = icon[0] * 3, bw = p.width(l.bossFace, l.bossSize, l.boss);
-        float x = px + (PAPER_W - (iw + 20 + bw)) / 2f;
-        p.sprite(l.goal, x, y + (goalH - icon[1] * 3) / 2f, 3, 1f);
-        h.text(l.bossFace, l.bossSize, goalH, l.boss, x + iw + 20, y, Hud.INK);
-        y += goalH + 22;
-        h.centered(Face.SMALL, HINT, HINT, "Tap to close", px, y, PAPER_W, Hud.INK);
-        p.restore();
-        // anywhere closes it; this hit is the last added, so it is found first
-        ui.hit(-24, -24, Hud.W + 48, Hud.H + 48, () -> ui.challengeInfo = false);
+        // on the right: the icon (a challenge's goal, or the curse's own), then the boss's name
+        int[] icon = p.size(l.goal);
+        float ix = X1 - l.groupW;
+        if (icon != null) p.sprite(l.goal, ix, cy - icon[1] * ICON_ZOOM / 2f, (int) ICON_ZOOM, 1f);
+        float tx = ix + (icon == null ? 0 : icon[0] * ICON_ZOOM) + ICON_GAP;
+        float by = cy - l.boss.size() * l.bossLead / 2f + TabMap.STRIP_TEXT_DY;
+        for (String line : l.boss) {
+            h.text(l.bossFace, l.bossSize, l.bossLead, line, tx, by, Hud.INK);
+            by += l.bossLead;
+        }
+        // a tap on the strip closes it (the strip's own taps are not drawn while this shows)
+        if (map) ui.hit(Hud.MX + X0 - 30, Hud.MY + TabMap.SHEET_BOTTOM + 4, WIDTH + 60, 190, ui::closeInfo);
+        else ui.hit(Hud.MX + X0 - 30, Hud.MY + cy - 112, WIDTH + 60, 224, ui::closeInfo);   // where the card's tap is
     }
 }

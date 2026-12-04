@@ -31,7 +31,9 @@ import java.util.Map;
  * And for any page:
  *   sketches=0|A|B    the pencil sketches' density (T16 mock): 0 the current layout, A half as many and bigger, B a third
  *   challenge=<id>    a run on that challenge (the state's run.challenge)
- *   popup=challenge   the challenge pop-up open (tap on the header's challenge icon)
+ *   curses=<bits>     the floor's curses (floor.curses: 1 Darkness, 2 Labyrinth, 4 Lost, 8 Unknown, 16 Cursed, 32 Maze, 64 Blind, 128 Giant)
+ *   info=challenge    the challenge's name and goal showing in the strip (tap on the header's challenge icon)
+ *   info=curse<n>     the strip showing that curse's name (n from 0: Darkness; tap on its header icon)
  *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected;
  *                     with blind=1 the Room tab with that item on a pedestal, hidden by Curse of the Blind, or
  *                     with unknown=1 not in the collection yet
@@ -73,6 +75,7 @@ public final class Render {
         }
         if (opt.containsKey("sketches")) Hud.SKETCH_DENSITY = opt.get("sketches").charAt(0); // 0 (current), A or B
         if (state != null && opt.containsKey("challenge")) ((Map<String, Object>) state.get("run").raw()).put("challenge", Double.valueOf(opt.get("challenge")));
+        if (state != null && opt.containsKey("curses")) ((Map<String, Object>) state.get("floor").raw()).put("curses", Double.valueOf(opt.get("curses")));
         if (state != null && opt.containsKey("item")) pickItem(art, state, Integer.parseInt(opt.get("item")), opt, pos);
         long now = Long.parseLong(opt.getOrDefault("t", "1000"));
         Ui ui = new Ui();
@@ -105,7 +108,9 @@ public final class Render {
             }
             ui.pinLine(welcome, Integer.parseInt(opt.getOrDefault("line", "0")), opt.getOrDefault("pic", "run"));
         }
-        if ("challenge".equals(opt.get("popup"))) ui.challengeInfo = true;
+        String info = opt.get("info");
+        if ("challenge".equals(info)) ui.openChallengeInfo();
+        else if (info != null && info.startsWith("curse")) ui.openCurseInfo(Integer.parseInt(info.substring(5)));
         if (opt.containsKey("under")) ui.lastOpened = opt.get("under");
         if (opt.containsKey("killer")) {
             String[] k = opt.get("killer").split("\\.");

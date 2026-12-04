@@ -6,10 +6,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Checks the challenge pop-up (T12) off the device: for every challenge in the bundle in all eight
- * languages, that the name and the goal's boss fit the paper as laid out (no cut-short text, the
- * name on at most two lines, all inside the inked width), that the goal's words exist, and that
- * the header icon opens the pop-up, any tap closes it, and a run with no challenge has no icon to tap.
+ * Checks the strip's challenge and curse info (T12) off the device: for every challenge in the bundle
+ * and every curse in all eight languages, that the name and the goal's boss (or the curse's icon) fit
+ * the strip as laid out (nothing cut short, at most two lines each, all inside the strip's width and
+ * height), that the goal's words exist; and the taps: the header icons open it, the icon again, the
+ * strip, another tab, the run or floor ending and the time-out close it, one info at a time, the
+ * strip's own taps are not there while it shows, and a run with no challenge has no icon to tap.
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.ChallengeCheck <art bundle> [state.json]
  */
@@ -18,6 +20,29 @@ public final class ChallengeCheck {
     static int bad = 0, n = 0;
 
     static void fail(String s) { bad++; System.out.println("FAIL " + s); }
+
+    static float widestName(Painter p, ChallengeInfo.Layout l) {
+        float w = 0;
+        for (String line : l.name) w = Math.max(w, p.width(l.nameFace, l.nameSize, line));
+        return w;
+    }
+
+    static void measure(Painter p, String what, ChallengeInfo.Layout l, float[] widest) {
+        n++;
+        if (l == null) { fail(what + ": no layout"); return; }
+        if (l.cut) fail(what + " " + l.name + " / " + l.boss + ": text cut short");
+        if (l.name.size() > 2 || l.boss.size() > 2) fail(what + ": more than two lines");
+        float nw = widestName(p, l);
+        if (nw > l.nameW + 0.5f) fail(what + " " + l.name + ": name " + nw + " wide of " + l.nameW);
+        if (l.name.size() * l.nameLead > ChallengeInfo.HEIGHT) fail(what + ": name " + l.name.size() * l.nameLead + " tall");
+        if (l.boss.size() * l.bossLead > ChallengeInfo.HEIGHT) fail(what + ": boss " + l.boss.size() * l.bossLead + " tall");
+        int[] icon = p.size(l.goal);
+        if (icon != null && icon[1] * ChallengeInfo.ICON_ZOOM > ChallengeInfo.HEIGHT) fail(what + ": icon too tall");
+        float total = nw + ChallengeInfo.GAP + l.groupW;
+        if (total > ChallengeInfo.WIDTH + 0.5f) fail(what + ": " + total + " wide of " + ChallengeInfo.WIDTH);
+        widest[0] = Math.max(widest[0], total);
+        widest[1] = Math.min(widest[1], l.nameSize);
+    }
 
     public static void main(String[] a) throws Exception {
         File art = new File(a[0]);
@@ -30,67 +55,166 @@ public final class ChallengeCheck {
             for (Map.Entry<String, Object> e : parse(new File(art, "strings/" + lang + ".json")).map().entrySet())
                 w.put(e.getKey(), (String) e.getValue());
             Hud h = new Hud(p, new Ui(), new Words(w, items), 1000);
-            float widest = 0;
+            float[] wc = {0, 99}, wk = {0, 99};
             for (String id : challenges.map().keySet()) {
                 ChallengeInfo.Layout l = ChallengeInfo.layout(h, Integer.parseInt(id));
-                n++;
-                if (l == null) { fail(lang + " " + id + ": no layout"); continue; }
-                if (l.boss.isEmpty()) fail(lang + " " + id + ": no words for " + l.goal);
-                if (l.cut) fail(lang + " " + id + " " + l.name + " / " + l.boss + ": text cut short");
-                if (l.name.size() > 2) fail(lang + " " + id + ": name on " + l.name.size() + " lines");
-                for (String line : l.name) {
-                    float lw = p.width(Face.TITLE, l.nameSize, line);
-                    widest = Math.max(widest, lw);
-                    if (lw > ChallengeInfo.TEXT_W) fail(lang + " " + id + " " + line + ": " + lw + " wide");
-                }
-                int[] icon = p.size(l.goal);
-                float row = icon[0] * 3 + 20 + p.width(l.bossFace, l.bossSize, l.boss);
-                widest = Math.max(widest, row);
-                if (row > ChallengeInfo.TEXT_W) fail(lang + " " + id + " " + l.boss + ": goal row " + row + " wide");
+                measure(p, lang + " challenge " + id, l, wc);
+                if (l != null && l.boss.isEmpty()) fail(lang + " " + id + ": no words for " + l.goal);
             }
-            System.out.printf("ok   %s: %d challenges, widest line %.0f of %.0f%n", lang, challenges.map().size(), widest, ChallengeInfo.TEXT_W);
+            for (int i = 0; i < 8; i++) {
+                ChallengeInfo.Layout l = ChallengeInfo.curseLayout(h, i);
+                measure(p, lang + " curse " + i, l, wk);
+                if (l != null && l.name.get(0).isEmpty()) fail(lang + " curse " + i + ": no name");
+            }
+            System.out.printf("ok   %s: %d challenges widest %.0f (smallest name %.0f pt), 8 curses widest %.0f (smallest %.0f pt), of %.0f%n",
+                    lang, challenges.map().size(), wc[0], wc[1], wk[0], wk[1], ChallengeInfo.WIDTH);
         }
         if (a.length > 1) taps(a[1], p, items); else System.out.println("skip taps (give a mock state.json as the second argument)");
         System.out.println(n + " layouts, " + bad + " problems");
         if (bad > 0) System.exit(1);
     }
 
-    /** The tap path: the icon opens it, anywhere closes it, no challenge or no icon means nothing to tap. */
+    @SuppressWarnings("unchecked")
+    static void put(Json.J s, String obj, String key, double v) { ((Map<String, Object>) s.get(obj).raw()).put(key, v); }
+
+    static Ui.Hit header(Ui ui, boolean first) {
+        // the header's icons, in the top row, left to right: the challenge's goal first, then the curses
+        java.util.List<Ui.Hit> icons = new java.util.ArrayList<>();
+        for (Ui.Hit t : ui.hits) if (t.y < 10 && t.h < 80 && t.w < 100) icons.add(t);
+        icons.sort((x, y) -> Float.compare(x.x, y.x));
+        return icons.isEmpty() ? null : icons.get(first ? 0 : icons.size() - 1);
+    }
+
+    static void tapOn(Ui ui, Ui.Hit t) { ui.tap(t.x + t.w / 2, t.y + t.h / 2); }
+
+    /** A strip tap: the middle of the strip. */
+    static void tapStrip(Ui ui) { ui.tap(Hud.MX + (ChallengeInfo.X0 + ChallengeInfo.X1) / 2, 930); }
+
     static void taps(String state, Painter p, Json.J items) throws Exception {
         String base = new String(Files.readAllBytes(new File(state).toPath()), "UTF-8");
-        for (int challenge : new int[]{1, 0}) {
+        Words w = new Words(new HashMap<String, String>(), items);
+        // ---- the challenge icon
+        for (String tab : new String[]{"map", "items", "room"}) {
             Json.J s = Json.parse(base);
-            ((Map<String, Object>) s.get("run").raw()).put("challenge", (double) challenge);
+            put(s, "run", "challenge", 1);
+            put(s, "floor", "curses", 0);
             Ui ui = new Ui();
             ui.firstDone = true;
-            Words w = new Words(new HashMap<String, String>(), items);
+            ui.tab = tab;
             Hud.draw(p, s, ui, w, 1000);
-            // the icon's tap: the header's right end, top row, left of the floor's name
-            Ui.Hit icon = null;
-            for (Ui.Hit t : ui.hits) if (t.y < 10 && t.h < 80 && t.w < 100) icon = t;
-            if (challenge == 0) {
-                if (icon != null) fail("a run with no challenge has a tappable header icon");
-                continue;
-            }
-            if (icon == null) { fail("no tappable challenge icon"); continue; }
+            Ui.Hit icon = header(ui, true);
+            if (icon == null) { fail(tab + ": no tappable challenge icon"); continue; }
             if (icon.x < 400 || icon.x + icon.w > 1240) fail("icon hit out of the header's right end: " + icon.x);
-            ui.tap(icon.x + icon.w / 2, icon.y + icon.h / 2);
-            if (!ui.challengeInfo) fail("tap on the icon did not open the pop-up");
-            Hud.draw(p, s, ui, w, 1000);
-            if (!ui.challengeInfo) fail("pop-up closed itself on redraw");
-            ui.tap(10, 10);
-            if (ui.challengeInfo) fail("a tap in the corner did not close the pop-up");
-            ui.challengeInfo = true;
-            Hud.draw(p, s, ui, w, 1000);
-            ui.tap(620, 540);
-            if (ui.challengeInfo) fail("a tap on the paper did not close the pop-up");
-            // the run ends: it closes by itself
-            ui.challengeInfo = true;
-            ((Map<String, Object>) s.get("run").raw()).put("challenge", 0.0);
-            Hud.draw(p, s, ui, w, 1000);
-            if (ui.challengeInfo) fail("the pop-up stayed open without a challenge");
-            System.out.println("ok   taps: icon opens, any tap closes, no challenge no pop-up");
+            tapOn(ui, icon);
+            if (!ui.challengeInfo) fail(tab + ": tap on the icon did not open it");
+            Hud.draw(p, s, ui, w, 1100);
+            if (!ui.challengeInfo) fail(tab + ": closed itself on redraw");
+            if (ui.wakeAt != 1100 + ChallengeInfo.SHOW_MS) fail(tab + ": wake " + ui.wakeAt + " is not the time-out " + (1100 + ChallengeInfo.SHOW_MS));
+            tapOn(ui, header(ui, true));
+            if (ui.challengeInfo) fail(tab + ": tap on the icon again did not close it");
+            tapOn(ui, header(ui, true));
+            Hud.draw(p, s, ui, w, 1200);
+            tapStrip(ui);
+            if (ui.challengeInfo) fail(tab + ": tap on the strip did not close it");
+            // the strip's own taps are not there while it shows (Items and Room: the card), and are back after
+            ui.openChallengeInfo();
+            Hud.draw(p, s, ui, w, 1300);
+            int stripHits = 0;
+            for (Ui.Hit t : ui.hits) if (t.y + t.h >= 1020) stripHits++;
+            if (stripHits != 1) fail(tab + ": " + stripHits + " taps in the strip while the info shows (want only its own)");
+            // another tab closes it
+            String other = tab.equals("map") ? "items" : "map";
+            ui.tab = other;
+            Hud.draw(p, s, ui, w, 1400);
+            if (ui.challengeInfo) fail(tab + ": a change of tab did not close it");
+            ui.tab = tab;
+            // the time-out
+            ui.openChallengeInfo();
+            Hud.draw(p, s, ui, w, 5000);
+            if (!ui.challengeInfo) fail(tab + ": closed too early");
+            Hud.draw(p, s, ui, w, 5000 + ChallengeInfo.SHOW_MS - 1);
+            if (!ui.challengeInfo) fail(tab + ": closed before the time-out");
+            Hud.draw(p, s, ui, w, 5000 + ChallengeInfo.SHOW_MS);
+            if (ui.challengeInfo) fail(tab + ": did not close at the time-out");
+            // the challenge ends
+            ui.openChallengeInfo();
+            Hud.draw(p, s, ui, w, 20000);
+            put(s, "run", "challenge", 0);
+            Hud.draw(p, s, ui, w, 20100);
+            if (ui.challengeInfo) fail(tab + ": stayed open without a challenge");
+            // the run ends
+            put(s, "run", "challenge", 1);
+            ui.openChallengeInfo();
+            Hud.draw(p, s, ui, w, 21000);
+            Hud.draw(p, null, ui, w, 21100);
+            if (ui.infoOpen()) fail(tab + ": stayed open with no run");
+            // no challenge, no icon
+            put(s, "run", "challenge", 0);
+            Ui u2 = new Ui();
+            u2.firstDone = true;
+            u2.tab = tab;
+            Hud.draw(p, s, u2, w, 1000);
+            for (Ui.Hit t : u2.hits) if (t.y < 10 && t.h < 80 && t.w < 100) fail(tab + ": a run with no challenge has a tappable header icon");
         }
+        System.out.println("ok   challenge taps (map, items, room): icon opens and closes, strip, tab, time-out, run end close; no challenge no icon");
+        // ---- the curse icons: two curses, each its own target, one info at a time
+        for (String tab : new String[]{"map", "items", "room"}) {
+            Json.J s = Json.parse(base);
+            put(s, "run", "challenge", 1);
+            put(s, "floor", "curses", 1 + 64);   // Darkness and Blind
+            Ui ui = new Ui();
+            ui.firstDone = true;
+            ui.tab = tab;
+            Hud.draw(p, s, ui, w, 1000);
+            java.util.List<Ui.Hit> icons = new java.util.ArrayList<>();
+            for (Ui.Hit t : ui.hits) if (t.y < 10 && t.h < 80 && t.w < 100) icons.add(t);
+            icons.sort((x, y) -> Float.compare(x.x, y.x));
+            if (icons.size() != 3) { fail(tab + ": " + icons.size() + " tappable icons, want 3 (challenge and two curses)"); continue; }
+            tapOn(ui, icons.get(1));
+            if (ui.curseInfo != 0) fail(tab + ": the first curse icon opened " + ui.curseInfo);
+            Hud.draw(p, s, ui, w, 1100);
+            if (ui.curseInfo != 0 || ui.challengeInfo) fail(tab + ": curse info not up after a redraw");
+            tapOn(ui, icons.get(2));
+            if (ui.curseInfo != 6 || ui.challengeInfo) fail(tab + ": the second curse icon did not replace it: " + ui.curseInfo);
+            Hud.draw(p, s, ui, w, 1200);
+            tapOn(ui, icons.get(0));
+            if (!ui.challengeInfo || ui.curseInfo >= 0) fail(tab + ": the challenge icon did not replace the curse");
+            tapOn(ui, icons.get(2));
+            Hud.draw(p, s, ui, w, 1300);
+            tapOn(ui, icons.get(2));
+            if (ui.infoOpen()) fail(tab + ": the same curse icon again did not close it");
+            tapOn(ui, icons.get(2));
+            Hud.draw(p, s, ui, w, 1400);
+            tapStrip(ui);
+            if (ui.infoOpen()) fail(tab + ": a tap on the strip did not close the curse");
+            ui.openCurseInfo(0);
+            Hud.draw(p, s, ui, w, 2000);
+            ui.tab = tab.equals("map") ? "items" : "map";
+            Hud.draw(p, s, ui, w, 2100);
+            if (ui.infoOpen()) fail(tab + ": a change of tab did not close the curse");
+            ui.tab = tab;
+            ui.openCurseInfo(0);
+            Hud.draw(p, s, ui, w, 3000);
+            Hud.draw(p, s, ui, w, 3000 + ChallengeInfo.SHOW_MS - 1);
+            if (!ui.infoOpen()) fail(tab + ": curse closed before the time-out");
+            Hud.draw(p, s, ui, w, 3000 + ChallengeInfo.SHOW_MS);
+            if (ui.infoOpen()) fail(tab + ": curse did not close at the time-out");
+            // the floor ends: a new floor (stage) or the curse gone
+            ui.openCurseInfo(0);
+            Hud.draw(p, s, ui, w, 20000);
+            put(s, "floor", "stage", s.get("floor").get("stage").integer() + 1);
+            Hud.draw(p, s, ui, w, 20100);
+            if (ui.infoOpen()) fail(tab + ": a new floor did not close the curse");
+            ui.openCurseInfo(6);
+            put(s, "floor", "curses", 1);
+            Hud.draw(p, s, ui, w, 20200);
+            if (ui.infoOpen()) fail(tab + ": a curse that is gone stayed open");
+            ui.openCurseInfo(0);
+            Hud.draw(p, s, ui, w, 20300);
+            Hud.draw(p, null, ui, w, 20400);
+            if (ui.infoOpen()) fail(tab + ": the curse stayed open with no run");
+        }
+        System.out.println("ok   curse taps (map, items, room): each icon its own target, one info at a time, icon again, strip, tab, floor, time-out, run end close");
     }
 
     static Json.J parse(File f) throws Exception { return Json.parse(new String(Files.readAllBytes(f.toPath()), "UTF-8")); }

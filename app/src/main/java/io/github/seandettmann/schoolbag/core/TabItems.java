@@ -81,7 +81,7 @@ final class TabItems {
         }
 
         // the card for the selected item
-        if (selIndex >= 0 && !dead) { // after a death the strip is left blank
+        if (selIndex >= 0 && !dead && !h.infoUp()) { // after a death the strip is left blank
             Cell c = cells.get(selIndex);
             h.itemCard(c.id, c.name, false, detail, "Tap here again for all your items", () -> ui.detail = !ui.detail);
         }
@@ -130,7 +130,7 @@ final class TabItems {
                 h.gridScroll(rows, shared);
             }
         }
-        if (selIndex >= 0 && !dead) { // after a death the strip is left blank
+        if (selIndex >= 0 && !dead && !h.infoUp()) { // after a death the strip is left blank
             Cell c = sel.get(selIndex);
             h.itemCard(c.id, c.name, false, false, detail, "Tap here again for all your items", () -> ui.detail = !ui.detail, selHead);
         }

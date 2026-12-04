@@ -10,7 +10,7 @@ final class Floors {
             {"CAVES", "CATACOMBS", "FLOODED_CAVES", null, "MINES", "ASHPIT"},
             {"DEPTHS", "NECROPOLIS", "DANK_DEPTHS", null, "MAUSOLEUM", "GEHENNA"},
             {"WOMB", "UTERO", "SCARRED_WOMB", null, "CORPSE", "CORPSE"}};
-    private static final String[] CURSES = {"DARKNESS", "THE_LABYRINTH", "THE_LOST", "THE_UNKNOWN",
+    static final String[] CURSES = {"DARKNESS", "THE_LABYRINTH", "THE_LOST", "THE_UNKNOWN",
             "THE_CURSED", "THE_MAZE", "THE_BLIND", "THE_GIANT"};
 
     private static String pair(int index, int type) {

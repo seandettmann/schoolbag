@@ -61,7 +61,7 @@ final class TabRoom {
         if (ui.roomDetail && !hidden) {
             h.itemDetail(peds.get(ui.roomSel).get("id").integer(), 108);
             Json.J sel = peds.get(ui.roomSel);
-            h.itemCard(sel.get("id").integer(), sel.get("name").str(), false, true,
+            if (!h.infoUp()) h.itemCard(sel.get("id").integer(), sel.get("name").str(), false, true,
                     "Tap here again for the room", () -> ui.roomDetail = !ui.roomDetail);
             return;
         }
@@ -102,7 +102,7 @@ final class TabRoom {
         Json.J sel = peds.get(ui.roomSel);
         boolean blind = sel.get("blind").bool();
         boolean unknown = !blind && sel.get("known").exists() && !sel.get("known").bool();
-        h.itemCard(sel.get("id").integer(), sel.get("name").str(), blind, unknown, ui.roomDetail,
+        if (!h.infoUp()) h.itemCard(sel.get("id").integer(), sel.get("name").str(), blind, unknown, ui.roomDetail,
                 "Tap here again for the room", () -> ui.roomDetail = !ui.roomDetail);
     }
 
