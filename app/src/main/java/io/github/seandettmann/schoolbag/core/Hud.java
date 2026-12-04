@@ -386,7 +386,7 @@ public final class Hud {
      * 'A' about half as many, a zoom step up; 'B' about a third as many, bigger still. One line to change.
      * Scribbles ("sc_") are not touched. Render's sketches=0|A|B sets it for a mock.
      */
-    public static char SKETCH_DENSITY = '0';
+    public static char SKETCH_DENSITY = 'A';
     // {keep every Nth, then the zoom a sketch of zoom 1, 2 is drawn at}
     private static final int[] DENSITY_A = {2, 0, 2, 3};
     private static final int[] DENSITY_B = {3, 0, 3, 4};

@@ -21,6 +21,7 @@ the app draws the map as before.
 - Death page: the ghost and "Isaac died..." are centred on the sheet by what
   shows of them (the same spot on all three tabs), and the page can centre any
   picture of any size the same way.
+- The faint pencil doodles on the paper pages: about half as many, drawn larger.
 - Welcome and death pages: more pictures, the game's loading-screen drawings
   (needs the art bundle rebuilt). The welcome page now deals its picture from
   a shuffled deck of 57 (the four it had, and 53 drawings), the death page
