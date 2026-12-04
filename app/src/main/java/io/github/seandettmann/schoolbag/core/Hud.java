@@ -354,6 +354,7 @@ public final class Hud {
      * a little darker and unturned, as the game's own papers have them.
      */
     void sketches(Object[][] table, boolean dead) {
+        int seen = 0;
         for (Object[] s : table) {
             String region = (String) s[0];
             int[] size = p.size(region);
@@ -361,6 +362,16 @@ public final class Hud {
             float x = ((Number) s[1]).floatValue(), y = ((Number) s[2]).floatValue();
             int zoom = ((Number) s[3]).intValue();
             float w = size[0] * zoom, h = size[1] * zoom;
+            int[] dens = SKETCH_DENSITY == 'A' ? DENSITY_A : SKETCH_DENSITY == 'B' ? DENSITY_B : null;
+            if (dens != null && !region.startsWith("sc_")) {
+                // fewer and larger: keep every dens[0]th pencil sketch, one zoom step up, centred where it was
+                if (seen++ % dens[0] != 0) continue;
+                int z2 = zoom < 1 || zoom >= dens.length - 1 ? zoom : dens[zoom + 1];
+                float nw = size[0] * z2, nh = size[1] * z2;
+                x = Math.max(0, Math.min(960 - nw, x + (w - nw) / 2f));
+                y = Math.max(0, Math.min((272 + EXTRA) * 3 - nh, y + (h - nh) / 2f));
+                zoom = z2; w = nw; h = nh;
+            }
             if (dead && TabMap.underGhost(this, x, y, w, h)) continue;
             if (region.startsWith("sc_")) { p.sprite(region, x, y, zoom, SCRIBBLE); continue; }
             p.save();
@@ -371,11 +382,21 @@ public final class Hud {
     }
 
     /**
+     * Sean's pick for the pencil sketches' density (T16): '0' the current layout (ships by default),
+     * 'A' about half as many, a zoom step up; 'B' about a third as many, bigger still. One line to change.
+     * Scribbles ("sc_") are not touched. Render's sketches=0|A|B sets it for a mock.
+     */
+    public static char SKETCH_DENSITY = '0';
+    // {keep every Nth, then the zoom a sketch of zoom 1, 2 is drawn at}
+    private static final int[] DENSITY_A = {2, 0, 2, 3};
+    private static final int[] DENSITY_B = {3, 0, 3, 4};
+
+    /**
      * How dark the game's paper scribbles are: its menu papers draw their
      * scratches, drips and little doodles one tone darker than the paper, about
      * this much ink on our tan.
      */
-    static final float SCRIBBLE = 0.22f;
+    static final float SCRIBBLE = 0.167f; // T14: the game's doodles are B09C87 on C7B29A = 16.7% of INK
 
     /**
      * Scribbles on a scrap (the "sc_" pieces, cut from the game's menu papers):
@@ -905,7 +926,7 @@ public final class Hud {
             float y = TABS_Y;
             p.save();
             p.rotate((Float) tab[3], x + w / 2f, y + h / 2f);
-            p.brightness(active ? STATIC : 0.8f);
+            p.brightness(active ? STATIC : 0.76f); // T14: 998675, the game's darker paper tone, is 0.76 of C7B29A
             p.spritePart(art, 0, 0, keep, size[1], x, y, 2, 1f);
             p.spritePart(art, from, 0, size[0] - from, size[1], x + keep * 2, y, 2, 1f);
             scribbles(p, (Object[][]) tab[8], x, y);

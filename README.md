@@ -150,9 +150,10 @@ The game only lets mods show or hide the whole HUD, not parts of it, so
 hiding it also hides the game's floor, item, pill and card banners and the
 boss health bar. The mod draws those itself, with the game's own art and
 the game's words sent over by the app (in the language set in **Banner
-language**; Automatic follows the Thor's). Each banner is the title alone,
-in the game's ink. Only the "Schoolbag is offline" banner keeps its paper
-strip, since it's the one that tells you to do something. **Hide the game's
+language**; Automatic follows the Thor's). Each banner is the name in the
+game's ink with the game's own line on the paper strip under it: an item's,
+trinket's or card's description, and an active curse's name under the floor
+(pills and cards *used* show the name alone, as the game's do). **Hide the game's
 HUD** in the settings (on by default) can turn all of this off, leaving the
 game's HUD, banners and boss bar alone.
 
@@ -291,7 +292,8 @@ lua5.3 tests/check_twins.lua     # Jacob & Esau's corners drawn on the main scre
 strip: with `SCHOOLBAG_GAME` (a folder of the game's unpacked resources, with
 `font/upheavalmini.fnt` and `other/pocketitems.xml`) and `SCHOOLBAG_WORDS`
 (the art bundle's `strings/en.json`) set, the game's own cards in the game's
-own font; without them, made-up lines.
+own font; without them, made-up lines. With `SCHOOLBAG_ART` set to the art
+bundle, it also checks the descriptions and curse names of all 8 languages.
 
 **Trying the mod:** copy `mod/schoolbag` into the game's `mods`
 folder, launch with `--luadebug`, start a run and open

@@ -9,6 +9,8 @@ The marks on the map need the Schoolbag mod 0.4.0 (Workshop); without it
 the app draws the map as before.
 
 **App**
+- Colours measured against the game's pause screen: the faint doodles are as light as the game's
+  (they were a little dark), and the dimmed tabs use the game's own darker paper tone.
 - Pills no longer say whether they are good or bad; a horse pill still says
   "Horse pill" (it did not show before: the app was looking in the wrong place).
 - Welcome page: the running Isaac's second frame (arms and feet) and the
@@ -53,6 +55,15 @@ the app draws the map as before.
 - With two pocket items, the name of the one in use shows beside them (a
   horse pill says so under it). Two of the same card or pill no longer
   glitch when they switch places.
+
+**Mod 0.4.0**
+- The banners the mod draws while it hides the game's HUD have their paper
+  strip back, as the game's own do: an item's, trinket's or card's
+  description under its name, and an active curse's name under the floor.
+  Pills and cards used show the name alone. (Reverses "name alone" of mod
+  0.3.2; `SchoolbagBannerPaper = false` in the debug console goes back.)
+  The words come from the app's language setting; a line too long for the
+  strip gets a longer one.
 
 ## 0.3.0
 

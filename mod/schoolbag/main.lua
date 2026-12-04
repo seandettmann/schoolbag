@@ -2229,12 +2229,14 @@ local REMIND_TITLE = "Schoolbag is offline"
 local REMIND_DETAIL = { luadebug = "Needs --luadebug", bind = "Port " .. PORT .. " is busy" }
 local INK = { 54 / 255, 47 / 255, 45 / 255 } -- the dark ink the game writes on paper with
 
--- Titles only (Sean, Nov 27 2026): every banner the mod draws is the name on
--- the ink, without the paper strip and its line under it, except the offline
--- reminder, whose line is the fix. Setting
--- `SchoolbagBannerPaper = true` (in the debug console, or a test) brings the
--- strip back.
-local function bannerPaper() return SchoolbagBannerPaper == true end
+-- Every banner the mod draws is the name on the ink with the game's own line
+-- on the paper strip under it, as the game does (Sean, Dec 4 2026, reversing
+-- "titles only" of Nov 27): an item's or trinket's description, a card's or
+-- rune's, and an active curse's name under the floor. A line the game doesn't
+-- have (a pill's, or words the app hasn't sent yet) leaves the ink alone.
+-- `SchoolbagBannerPaper = false` (in the debug console, or a test) goes back
+-- to titles only: the strip is then drawn only for the offline reminder.
+local function bannerPaper() return SchoolbagBannerPaper ~= false end
 
 -- The game writes its banners in Upheaval: the big size on the ink, the small
 -- one on the paper. Each font comes with how far down to start writing so its

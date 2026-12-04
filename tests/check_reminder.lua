@@ -27,7 +27,7 @@ local function fresh(opts)
     end
   end
   SchoolbagServer = nil
-  SchoolbagBannerPaper = not opts.titlesOnly or nil -- the paper strip is kept for most of these checks
+  SchoolbagBannerPaper = not opts.titlesOnly -- false is titles only; the paper strip is on for most of these checks
   dofile("tests/stub_isaac.lua")
   calls = {}
   -- the game's drawing API, recorded

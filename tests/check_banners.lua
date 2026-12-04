@@ -20,7 +20,7 @@ local calls = {}
 local function record(kind, a, b, c) calls[#calls + 1] = { kind = kind, a = a, b = b, c = c } end
 
 SchoolbagServer, SchoolbagHudHidden, SchoolbagStrings = nil, nil, nil
-SchoolbagBannerPaper = true -- most checks here are of the paper strip; titles only is checked near the end
+SchoolbagBannerPaper = nil -- the default: the paper strip is on (false is titles only, checked near the end)
 dofile("tests/stub_isaac.lua")
 local json = require("json") -- the stub's stand-in for the game's json
 W.render, W.curses = 0, 0
@@ -339,6 +339,74 @@ W.cards = nil
 run(80)
 check(#bad == 0, ("%s: all on the paper (%d needed a longer strip, %d written narrower to fit the screen; the longest, %s, is %d points)")
   :format(source, long, squeezed, widest.name, widest.w) .. (#bad > 0 and ("; off it: " .. table.concat(bad, ", ")) or ""))
+
+-- Item, trinket and rune descriptions and the curse names, in every language
+-- the app has (SCHOOLBAG_ART: the art bundle, with strings/<lang>.json; not on
+-- GitHub): each stays on the paper. Widths are a guess (7 points a letter, 12
+-- for CJK) unless the game's own font was loaded above.
+local artDir = os.getenv("SCHOOLBAG_ART")
+if artDir then
+  local saved = MEASURE
+  if not measure then
+    MEASURE = function(t)
+      local w = 0
+      for _, cp in utf8.codes(t) do w = w + (cp >= 0x2E00 and 12 or 7) end
+      return w
+    end
+  end
+  local total, worst, wlang = 0, 0, nil
+  local off = {}
+  for _, lang in ipairs({ "de", "en", "es", "fr", "ja", "ko", "ru", "zh" }) do
+    local f = io.open(artDir .. "/strings/" .. lang .. ".json")
+    if f then
+      local all = json.decode(f:read("a"))
+      f:close()
+      local id = 1000
+      for key, text in pairs(all) do
+        if key:match("_DESCRIPTION$") and text ~= "None" and text ~= "" and not key:match("^[A-Z_]*PILL") then
+          id = id + 1
+          P.QueuedItem = { Item = { Type = 1, ID = id, Name = "N", Description = text } }
+          c = run(10)
+          total = total + 1
+          local fine, why = onPaper(c, text, MEASURE(text))
+          if not fine and #off < 8 then off[#off + 1] = lang .. " " .. key .. " (" .. why .. ")" end
+          if MEASURE(text) > worst then worst, wlang = MEASURE(text), lang .. " " .. key end
+          P.QueuedItem = nil
+          run(1)
+        end
+      end
+    end
+  end
+  P.QueuedItem = nil
+  run(80)
+  check(total > 0 and #off == 0, ("%d descriptions in 8 languages stay on the paper (widest %d points: %s)%s")
+    :format(total, worst, tostring(wlang), #off > 0 and ("; off it: " .. table.concat(off, ", ")) or ""))
+  -- the eight curses' names under the floor banner, in each language
+  local curseBad, curseN = {}, 0
+  for _, lang in ipairs({ "de", "es", "fr", "ja", "ko", "ru", "zh", "en" }) do -- English last: it stays
+    local f = io.open(artDir .. "/strings/" .. lang .. ".json")
+    if f then
+      local all = json.decode(f:read("a"))
+      f:close()
+      request("POST", "/strings", json.encode(all))
+      for bit = 0, 7 do
+        newFloor(2, 0, 1 << bit)
+        c = run(20)
+        local name = all[({ "CURSE_OF_DARKNESS", "CURSE_OF_THE_LABYRINTH", "CURSE_OF_THE_LOST", "CURSE_OF_THE_UNKNOWN",
+          "CURSE_OF_THE_CURSED", "CURSE_OF_THE_MAZE", "CURSE_OF_THE_BLIND", "CURSE_OF_THE_GIANT" })[bit + 1] .. "_NAME"]
+        curseN = curseN + 1
+        local fine, why = onPaper(c, name or "?", MEASURE(name or "?"))
+        if not fine then curseBad[#curseBad + 1] = lang .. " " .. tostring(name) .. " (" .. why .. ")" end
+      end
+    end
+  end
+  check(curseN > 0 and #curseBad == 0, ("%d curse names in 8 languages stay on the paper%s"):format(curseN,
+    #curseBad > 0 and ("; off it: " .. table.concat(curseBad, ", ")) or ""))
+  request("POST", "/strings", json.encode({ BASEMENT_NAME = "Sous-sol", CURSE_OF_THE_BLIND_NAME = "Curse of the Blind!" }))
+  newFloor(1)
+  run(80)
+  MEASURE = saved
+end
 run(80)
 fire(ModCallbacks.MC_USE_CARD, 1, P, 0)
 c = run(10)
@@ -380,8 +448,8 @@ W.bosses[1].dead = true
 c = run(1)
 check(bar(c) == nil, "gone when the boss dies")
 
-print("titles only (the default since Nov 27 2026)")
-SchoolbagBannerPaper = nil
+print("titles only (SchoolbagBannerPaper = false)")
+SchoolbagBannerPaper = false
 W.bosses = nil
 newFloor(2, 0, 64)
 c = run(20)
@@ -396,7 +464,7 @@ c = run(10)
 check(words(c) == "Card" and (streak(c) or ""):match("^layer Text:"), "a card picked up: its name alone")
 W.cards = nil
 run(80)
-SchoolbagBannerPaper = true
+SchoolbagBannerPaper = nil
 
 print("only while the HUD is hidden")
 W.bosses = { { hp = 30, max = 60 } }

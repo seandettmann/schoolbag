@@ -29,6 +29,7 @@ import java.util.Map;
  * picture (otherwise the deck's next), and t=<ms> its frame (167 to 333: a drawing's second frame; the
  * ghost swaps every 350).
  * And for any page:
+ *   sketches=0|A|B    the pencil sketches' density (T16 mock): 0 the current layout, A half as many and bigger, B a third
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
 public final class Render {
@@ -42,6 +43,7 @@ public final class Render {
             if (eq > 0) opt.put(a[i].substring(0, eq), a[i].substring(eq + 1));
             else pos.add(a[i]);
         }
+        if (opt.containsKey("sketches")) Hud.SKETCH_DENSITY = opt.get("sketches").charAt(0); // 0 (current), A or B
         long now = Long.parseLong(opt.getOrDefault("t", "1000"));
         Ui ui = new Ui();
         ui.appVersion = "0.1.0";
