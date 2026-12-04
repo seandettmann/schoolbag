@@ -8,12 +8,14 @@ Adds to the bundle (replacing what an earlier run added):
     regions.json         wel_bg: the whole background at the game's pixel size,
                          316 x 276 (the bottom screen's 310 x 270 and 3 pixels
                          all round, so the pixel shift never shows past it): the
-                         title screen's pale wall, doodles from the game's
-                         spare sketch sheets, the Bestiary's left sheet exactly
-                         as the game draws it, and the menus' dark-cornered
-                         vignette (menuoverlay.png, stretched).
+                         title screen's pale wall (flat: the title screen's art
+                         has no vignette, and menuoverlay.png, which the menus'
+                         files never reference, is left out), doodles from the
+                         game's spare sketch sheets and the Bestiary's left sheet
+                         exactly as the game draws it.
                          wel_title: SCHOOLBAG as the game's artist lettered it,
-                         on the Schoolbag unlock paper.
+                         on the Schoolbag unlock paper, in the menu words' ink
+                         and corners (see "The unlock papers' lettering").
                          wel_<run|star|face|poop>_<a|b>: the loading screen's
                          four little pictures, both frames, in ink.
                          hl_<n>: single hand-drawn letters (see below).
@@ -32,6 +34,14 @@ the game draws them: big (about 17 pixels: menu words, item names), medium
 (14-16) and small (about 11: the subtitles). The dots come from "ISAAC NOW
 HOLDS...", the comma from "TODAY," and the dash from "POP-UPS"; the app raises
 the comma for an apostrophe. There's no Q, X or Z at any size.
+
+The unlock papers' lettering (item names, subtitles, the wordmark) is inked
+(54,47,45) with square corners; the menu words are (55,43,45) with their convex
+corner pixels softened to the grey (159,150,152) (about 14 in 100 of a word's
+pixels), which makes the menu words read a little paler. So every letter cut
+from an unlock paper is redrawn in the menu ink with the corners softened by
+the same kind of rule (soften()), same size, no extra pixels: the wordmark, Isaac's
+line, HELP and the rest then weigh the same as SETTINGS and ABOUT.
 
 Game art: the output goes in the private art repo, never here.
 """
@@ -191,6 +201,52 @@ def edge_mask(a):
     return (a[..., 3] == 255) & (np.abs(a[..., :3] - EDGE).sum(-1) <= 12)
 
 
+def _shift(m, dy, dx):
+    p = np.pad(m, 3)
+    return p[3 + dy:3 + dy + m.shape[0], 3 + dx:3 + dx + m.shape[1]]
+
+
+def _corners(m, reach, inside):
+    """Convex corners of a mask: two perpendicular sides open, the pixel diagonally
+    inside set (if inside), and the pixels along both sides set to `reach` deep."""
+    out = np.zeros(m.shape, bool)
+    for a, b in (((-1, 0), (0, -1)), ((-1, 0), (0, 1)), ((1, 0), (0, -1)), ((1, 0), (0, 1))):
+        c = m & ~_shift(m, *a) & ~_shift(m, *b)
+        if inside:
+            c &= _shift(m, -a[0] - b[0], -a[1] - b[1])
+        for d in (a, b):
+            for r in range(1, reach + 1):
+                c &= _shift(m, -r * d[0], -r * d[1])
+        out |= c
+    return out
+
+
+SOFT = 0.10    # target share of grey-edge pixels in a letter: the title menu words have 0.139, but the discrete strictness levels overshoot on thin strokes, so aim lower
+
+
+def soften(m):
+    """The pixels of a letter's mask the game's menu words draw in the grey edge
+    colour: its convex corners. The artist chose which, so there's no exact rule;
+    of three strictnesses (a corner of a stroke at least 3 wide, at least 2, any)
+    this takes the one that leaves the share nearest the title menu's words
+    (SOFT of all pixels), so thin letters weigh the same as fat ones."""
+    best, gap = np.zeros(m.shape, bool), 9
+    for reach, inside in ((2, True), (1, True), (1, False)):
+        c = _corners(m, reach, inside)
+        g = abs(c.sum() / max(m.sum(), 1) - SOFT)
+        if g < gap:
+            best, gap = c, g
+    return best
+
+
+def menu_ink(m):
+    """A letter's mask as the game's menu words are drawn: ink, corners in the edge grey."""
+    sub = np.zeros(m.shape + (4,), np.uint8)
+    sub[m] = tuple(INK) + (255,)
+    sub[soften(m)] = tuple(EDGE) + (255,)
+    return sub
+
+
 # ------------------------------------------------------------------ letters
 
 def tidy(m):
@@ -210,6 +266,7 @@ def tidy(m):
 def cut(ui, name, box, text, turn, key=None):
     """A word's letters: [{ch, img, h (ink rows), id}], or fewer if it didn't split cleanly."""
     x0, y0, x1, y1 = box
+    unlock = name.startswith('achievement/')
     a = rgba(ui, name)[max(y0 - 2, 0):y1 + 2, max(x0 - 2, 0):x1 + 2]
     ink, edge = ink_mask(a), edge_mask(a)
     if turn:
@@ -278,9 +335,12 @@ def cut(ui, name, box, text, turn, key=None):
             continue
         for m, ch in zip(row, line):
             m = tidy(m) if ch not in '.!?:' else m
-            mm = m | (ndimage.binary_dilation(m) & edge)   # with the grey edging the game draws round its ink
-            sub = np.zeros(a.shape, np.uint8)
-            sub[mm] = a[mm]
+            if unlock:                                     # an unlock paper's letters: redrawn as the menu words are
+                sub = menu_ink(m)
+            else:
+                mm = m | (ndimage.binary_dilation(m) & edge)   # with the grey edging the game draws round its ink
+                sub = np.zeros(a.shape, np.uint8)
+                sub[mm] = a[mm]
             im = Image.fromarray(sub, 'RGBA')
             bb = im.getbbox()
             if not bb:
@@ -298,8 +358,11 @@ def components(ui, name, box):
     res = []
     for i, sl in enumerate(ndimage.find_objects(lab)):
         m = lab == i + 1
-        sub = np.zeros(a.shape, np.uint8)
-        sub[m] = a[m]
+        if name.startswith('achievement/'):
+            sub = menu_ink(m)
+        else:
+            sub = np.zeros(a.shape, np.uint8)
+            sub[m] = a[m]
         im = Image.fromarray(sub, 'RGBA')
         res.append((sl[1].start, sl[0].start, int(m.sum()), im.crop(im.getbbox())))
     return res, y1 - y0
@@ -328,9 +391,12 @@ def hand_cut(ui, name, box, ch, tier):
     x0, y0, x1, y1 = box
     a = rgba(ui, name)[y0:y1, x0:x1]
     m = ink_mask(a)
-    mm = m | (ndimage.binary_dilation(m) & edge_mask(a))
-    sub = np.zeros(a.shape, np.uint8)
-    sub[mm] = a[mm]
+    if name.startswith('achievement/'):
+        sub = menu_ink(m)
+    else:
+        mm = m | (ndimage.binary_dilation(m) & edge_mask(a))
+        sub = np.zeros(a.shape, np.uint8)
+        sub[mm] = a[mm]
     im = Image.fromarray(sub, 'RGBA')
     ys = np.nonzero(m)[0]
     return dict(ch=ch, img=im.crop(im.getbbox()), h=int(ys.max() - ys.min() + 1), tier=tier,
@@ -389,7 +455,7 @@ def game_sheet(ui):
 
 
 def background(ui):
-    """The wall, the doodles, the sheet and the vignette, with the margin all round.
+    """The wall, the doodles and the sheet (no vignette: the title screen has none), with the margin all round.
     Also where the sheet went."""
     W_, H_ = BW + 2 * M, BH + 2 * M
     im = Image.new('RGBA', (W_, H_), WALL + (255,))
@@ -400,8 +466,6 @@ def background(ui):
     sheet = game_sheet(ui)
     sx, sy = (W_ - sheet.width) // 2 + 1, (H_ - sheet.height) // 2 + 1
     im.alpha_composite(sheet, (sx, sy))
-    overlay = Image.open(os.path.join(ui, 'main menu', 'menuoverlay.png')).convert('RGBA').resize((W_, H_), Image.BILINEAR)
-    im.alpha_composite(overlay)
     return im.convert('RGB').convert('RGBA'), sheet, (sx, sy)
 
 
@@ -416,12 +480,10 @@ def edges(sheet):
 
 
 def title(ui):
-    """SCHOOLBAG as lettered on the Schoolbag unlock paper: its ink and grey edging only."""
+    """SCHOOLBAG as lettered on the Schoolbag unlock paper, redrawn in the menu ink with the menu words' softened corners."""
     name, (x0, y0, x1, y1) = TITLE
     a = rgba(ui, name)[y0 - 1:y1 + 1, x0 - 1:x1 + 1]
-    keep = ink_mask(a) | edge_mask(a)
-    a[~keep] = 0
-    im = Image.fromarray(a.astype(np.uint8), 'RGBA')
+    im = Image.fromarray(menu_ink(ink_mask(a)), 'RGBA')
     return im.crop(im.getbbox())
 
 
