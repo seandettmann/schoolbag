@@ -26,7 +26,7 @@ The game's loading-screen drawings (`gfx/ui/loadimages/` in the private art repo
 | 20 | `loadimages-020.png` | `loadimages-020_2.png` | death |
 | 21 | `loadimages-021.png` | `loadimages-021_2.png` | welcome |
 | 22 | `loadimages-022.png` | `loadimages-022_2.png` | welcome |
-| 23 | `loadimages-023.png` | `loadimages-023_2.png` | welcome |
+| 23 | `loadimages-023.png` | `loadimages-023_2.png` | cut |
 | 24 | `loadimages-024.png` | `loadimages-024_2.png` | welcome |
 | 25 | `loadimages-025.png` | `loadimages-025_2.png` | death |
 | 26 | `loadimages-026.png` | `loadimages-026_2.png` | welcome |
@@ -36,8 +36,8 @@ The game's loading-screen drawings (`gfx/ui/loadimages/` in the private art repo
 | 30 | `loadimages-030.png` | `loadimages-030_2.png` | welcome |
 | 31 | `loadimages-031.png` | `loadimages-031_2.png` | welcome |
 | 32 | `loadimages-032.png` | `loadimages-032_2.png` | welcome |
-| 33 | `loadimages-033.png` | `loadimages-033_2.png` | welcome |
-| 34 | `loadimages-034.png` | `loadimages-034_2.png` | welcome |
+| 33 | `loadimages-033.png` | `loadimages-033_2.png` | cut |
+| 34 | `loadimages-034.png` | `loadimages-034_2.png` | cut |
 | 35 | `loadimages-035.png` | `loadimages-035_2.png` | welcome |
 | 36 | `loadimages-036.png` | `loadimages-036_2.png` | welcome |
 | 37 | `loadimages-037.png` | `loadimages-037_2.png` | welcome |

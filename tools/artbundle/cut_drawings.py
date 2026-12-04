@@ -37,11 +37,19 @@ def listing(path):
     return out
 
 
+EMBOLDEN = 1                  # pixels the strokes grow by on every side (the old pictures' lines are heavier than the drawings')
+
+
 def frame(path):
-    """One frame in the menus' ink, alpha kept (faint halo dropped)."""
+    """One frame in the menus' ink, alpha kept (faint halo dropped, strokes grown by EMBOLDEN)."""
     a = np.array(Image.open(path).convert('RGBA'))
     a[..., :3] = INK
     a[a[..., 3] < FAINT] = 0
+    if EMBOLDEN:
+        from PIL import ImageFilter
+        al = Image.fromarray(a[..., 3]).filter(ImageFilter.MaxFilter(2 * EMBOLDEN + 1))
+        pad = np.array(al)
+        a = np.dstack([a[..., :3], pad])
     return a
 
 
@@ -103,7 +111,9 @@ def main():
     ap.add_argument('--ui', required=True, help='the extraction\'s gfx/ui folder')
     ap.add_argument('--bundle', required=True, help='the art bundle to add to')
     ap.add_argument('--list', help='the numbering doc (default: docs/loading-drawings.md)')
+    ap.add_argument('--embolden', type=int, default=EMBOLDEN, help='grow the strokes by this many pixels')
     a = ap.parse_args()
+    globals()['EMBOLDEN'] = a.embolden
     add(a.ui, a.bundle, a.list)
 
 
