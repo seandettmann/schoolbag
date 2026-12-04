@@ -1,0 +1,47 @@
+# T19: room backdrops for special rooms (design)
+
+Architect design, Dec 4 2026. Status: design only; nothing built. Previews were made under /tmp/r19 in the session (not in the repo: they contain game art).
+
+## Decision
+- The look is picked from `room.type` alone (already sent since protocol 1), and shows only for the room the player is standing in, so there is no spoiler under any curse, in the mirror world or in the Void. Sheol and Cathedral ordinary rooms report backdrops 14 and 15 too, so the backdrop id can't decide it.
+- Add `room.backdrop` anyway (additive, `protocol` stays 1): the vanilla `Room:GetBackdropType()` (IsaacDocs Rep Room). Phase 2 doesn't use it; it lets us confirm the type-to-backdrop table on the Thor via `/watch` and is phase 3's input.
+- Per-floor variation is mostly a myth for special rooms: `extraction/backdrops.xml` has one entry per look (14 Sheol, 15 Cathedral, 19 Library, 20 Shop, 23 Secret, 24 Dice, 25 Arcade, 26 Error, 30 Sacrifice, 35 Planetarium; 28 is the Greed shop). Curse rooms have no backdrop of their own (they use the floor's); the Void picks a random earlier backdrop per room. Only phase 3 can reproduce those.
+- Recommended: phase 2 plus the mod field.
+
+## Today
+`HudView.java` fills 0xFF1D1410 then draws a cached `floor()` bitmap: region `floor_basement` tiled at 3x. Hearts, stats and the floor name sit directly on the floor, so floor luminance must stay near today's (Rec.601 mean about 42).
+
+## Looks (room.type -> look)
+| type | room | look | art (crop, factor) |
+|---|---|---|---|
+| 2 | shop (and Greed) | shop | `0b_shop.png` (60,60,172,92) x0.62 |
+| 3 | I AM ERROR | error | basement patch plus squares from `effects_error.png`, static |
+| 10 | curse | curse | today's floor plus overlay rect 0x59180010 (no art) |
+| 12 | library | library | `0a_library.png` x0.86 |
+| 13 | sacrifice | sacrifice | `0g_sacrificeroom.png` x1.0 |
+| 14 | devil | devil | `09_sheol.png` x1.0 (near black) |
+| 15 | angel | angel | `10_lcathedralfloor.png` (26,26,156,78) x0.95 (whole slabs tile without seams) |
+| 21 | dice | dice | `0e_diceroom.png` x0.70 (x0.55 fallback if it crowds the red stat icons) |
+| 24 | planetarium | planetarium | `planetarium_blue_base.png` (89,16,422,368), drawn once at 3x |
+| other | | default | today's `floor_basement` |
+Crops avoid walls (too busy behind the stat icons). Left out on purpose: black market (22), secret (7), arcade (9), bedrooms.
+
+## Art bundle (T19a)
+New `tools/artbundle/cut_backdrops.py` (table at the top; asserts mean luminance <= 45; deterministic), run from `build_bundle.py`. Writes `sheets/backdrops.png` and regions `bd_shop, bd_library, bd_sacrifice, bd_devil, bd_angel, bd_dice, bd_planetarium, bd_error`. About 100 KB total (planetarium 88 KB; a 6x crop saves about 63 KB). Art goes in the private repo, pushed before the app change.
+
+## Mod (T19b)
+In `roomInfo`: `r.backdrop = try(function() return room:GetBackdropType() end)` (no new main-chunk locals; stays at 196). `/watch` shows "(type T, backdrop B)". `docs/protocol.md`: `room.backdrop`, current room only, left out if the game doesn't answer. Nothing saved (read live). Tests: stub `GetBackdropType`, `tests/schema.py` optional int, a `check_backdrop.lua`.
+
+## App (T19c)
+New `core/Backdrops.java` (`look(state)`, `draw(painter, look, x, y, w, h)`; falls back to default if the bundle lacks `bd_*`). `Hud.java` and `HudView.java` use it; cached bitmap per look; cross-fade about 500 ms (smoothstep), both layers at the same shifted origin, never via black; snap (no fade) at app start, continue, rejoin or a new run; no fade between two rooms with the same look. Welcome and Settings pages stay default. Peak extra memory about 5.6 MB during a fade; no animation (the Error room stays static to avoid continuous redraws).
+
+## Build options
+1. Tint only (S). 2. Real floor art for the listed rooms (M; recommended). 3. Exact per-room backdrop for every room (L: `room.backdrop`, about 45 crops, id-to-look table, Void and Home handling).
+
+## Tickets (phase 2)
+- T19a cut backdrops (builder medium; tools/artbundle and the private art repo): 8 `bd_*` regions added, luminance <= 45, second run byte-identical, bundle grows <= 110 KB, only `bd_*` keys added.
+- T19b `room.backdrop` (builder medium; mod/): tests as above, locals still 196.
+- T19c app backdrops and cross-fade (builder high; app/; needs T19a's art): type 1 renders byte-identical to today; types 2, 3, 10, 12, 13, 14, 15, 21, 24 differ and match the look; an old bundle falls back to the default; all checks pass.
+
+## Unverified (Thor / in game)
+Devil = 14 and angel = 15; curse rooms report the floor's backdrop; the I AM ERROR room's real look; whether Void rooms report random backdrops; whether the planetarium's starfield moves; tile seams; readability of stats on every look.
