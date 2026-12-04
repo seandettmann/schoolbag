@@ -49,6 +49,6 @@ Everything here was verified off-device only (Render, checks, mock server). The 
 T12 challenge icon tap (needs your decision), T13 map misalignment / missing treasure room (needs Copy state plus a photo of the game's own minimap), T16/T17 per their tickets.
 
 ## Added after the first draft
-- [ ] T12: tap the challenge icon (challenge run): paper pop-up with name and goal; any tap closes it; thumb-friendly hit area; ja/ko/zh boss names render.
+- [ ] T12: tap the challenge icon (challenge run) or a floor-curse icon: the bottom strip shows its name and goal (curse: name and icon), centred; closes on tapping the icon again, the strip, a tab change, or after 6 s; icons easy to hit with a thumb; ja/ko/zh boss names render; the 40 pt gap looks right.
 - [ ] T17: Items strip shows pool icons (up to 4 seen on real items) under the pickup line; blind/unknown items show none; Room tab strip also shows them for visible items; icons read well at 4x.
 - [ ] T16: doodles are option A (fewer, larger).
