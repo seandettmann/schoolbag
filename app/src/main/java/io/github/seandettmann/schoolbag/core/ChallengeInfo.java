@@ -6,7 +6,7 @@ import java.util.List;
  * The challenge pop-up (T12, Sean's decision Dec 4 2026): tap the challenge icon in the header and a
  * small paper opens in the middle of the screen with the challenge's name and its goal, the boss
  * whose icon the game shows under the pickups, named in the game's own words (the Blue Baby goal's
- * name is the game's "???"). Tap anywhere to close it. The paper is the game's, at 2x, cut short:
+ * name is the game's "???"). Tap anywhere closes it. The paper is the game's, at 2x, cut short, turned upside down and tilted so it reads as its own scrap:
  * well inside the screen's margins and the pixel shift.
  */
 final class ChallengeInfo {
@@ -16,6 +16,7 @@ final class ChallengeInfo {
     static final float TEXT_W = 480;                           // the lettering's widest line, inside the inked edges
     static final float[] NAME_SIZES = {64, 56, 48};            // the name's sizes, tried in turn on one line
     static final float GOAL_SIZE = 56, GOAL_MIN = 40;
+    static final float TILT = -2f;                             // degrees, the scrap lying askew on the page
     static final float LABEL = 40, HINT = 34;
 
     /** What the pop-up says and how it's laid out, so the checks measure exactly what's drawn. */
@@ -77,12 +78,18 @@ final class ChallengeInfo {
         p.save();
         p.brightness(Hud.STATIC);
         p.rect(-24, -24, Hud.W + 48, Hud.H + 48, 0xA0000000);
+        // its own scrap: the sheet's cut turned upside down (the nick on top, the folded corner at the
+        // bottom left) and laid a little askew, so its edges are not the page's behind it
+        p.rotate(TILT, Hud.W / 2f, Hud.H / 2f);
+        p.save();
+        p.rotate(180, Hud.W / 2f, Hud.H / 2f);
         p.spritePart("paper_blank", 0, 0, 320, 100, px, py, 2, 1f);
         p.spritePart("paper_blank", 0, 100, 320, 82, px, py + 200, 2, 1f);
+        p.restore();
         int[] icon = p.size(l.goal);
         float nameH = l.nameSize + 8, goalH = 64;
         float total = l.name.size() * nameH + 22 + LABEL + 8 + goalH + 22 + HINT;
-        float y = py + 34 + (PAPER_H - 34 - 30 - total) / 2f;
+        float y = py + 30 + (PAPER_H - 30 - 34 - total) / 2f;   // upside down: the nick's margin is on top now
         for (String line : l.name) {
             h.centered(Face.TITLE, l.nameSize, nameH, line, px, y, PAPER_W, Hud.INK);
             y += nameH;
@@ -95,7 +102,7 @@ final class ChallengeInfo {
         p.sprite(l.goal, x, y + (goalH - icon[1] * 3) / 2f, 3, 1f);
         h.text(l.bossFace, l.bossSize, goalH, l.boss, x + iw + 20, y, Hud.INK);
         y += goalH + 22;
-        h.centered(Face.SMALL, HINT, HINT, "Tap anywhere to close", px, y, PAPER_W, Hud.INK);
+        h.centered(Face.SMALL, HINT, HINT, "Tap to close", px, y, PAPER_W, Hud.INK);
         p.restore();
         // anywhere closes it; this hit is the last added, so it is found first
         ui.hit(-24, -24, Hud.W + 48, Hud.H + 48, () -> ui.challengeInfo = false);
