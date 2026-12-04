@@ -239,7 +239,7 @@ final class HudView extends View implements Poller.Listener {
         oy = (h - 1080 * scale) / 2f;
         shift = SHIFT[(int) ((now / SHIFT_EVERY) % SHIFT.length)];
         float x = ox + shift[0] * scale, y = oy + shift[1] * scale;
-        canvas.drawColor(0xFF1D1410);
+        canvas.drawColor(Backdrops.FLOOR);
         drawFloor(canvas, x - MARGIN * scale, y - MARGIN * scale, now);
         painter.begin(canvas);
         canvas.save();

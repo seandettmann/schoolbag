@@ -195,7 +195,7 @@ public final class DrawingsCheck {
                 for (Object[] tx : p.texts) if (((String) tx[0]).endsWith("died...")) { died = (String) tx[0]; base = (Float) tx[2]; }
                 ok(what + ": the line is drawn", died != null);
                 float inkBottom = top + b[3] * z + TabMap.DEATH_GAP + TabMap.DEATH_INK_H;
-                ok(what + ": picture and line centred down", Math.abs((top + inkBottom) / 2f - TabMap.DEATH_CY) < 0.01);
+                ok(what + ": picture and line centred down on the Map sheet", Math.abs((top + inkBottom) / 2f - TabMap.DEATH_CY_MAP) < 0.01);
                 // the line sits at the same offset under any picture's bottom as under the ghost's
                 float dy = base - (top + b[3] * z);
                 if (Float.isNaN(lineDy)) lineDy = dy;

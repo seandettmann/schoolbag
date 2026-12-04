@@ -4,6 +4,28 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.4.1
+
+Released December 4, 2026.
+
+Needs the Schoolbag mod 0.4.0 (Workshop); nothing changed in the mod.
+
+### App
+
+#### Changed
+
+- Every floor and ordinary room now shows the welcome page's pale wall behind the page, with dark text and numbers, instead of the dark brown floor.
+- Special rooms keep their own floors, softened to match the pale wall, and the curse room is a pale rose tint.
+- The death picture and the Curse of the Lost message now sit in the middle of the map's sheet instead of near its top.
+
+#### Removed
+
+- The separate backgrounds for each floor, and the cooler mirror-world look, are gone, so the page no longer changes colour from floor to floor.
+
+#### Fixed
+
+- The faint pencil sketches and scribbles on the paper no longer spill over its torn edges onto the background.
+
 ## 0.4.0
 
 Released December 4, 2026.

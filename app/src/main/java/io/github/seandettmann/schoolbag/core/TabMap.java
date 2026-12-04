@@ -54,13 +54,16 @@ final class TabMap {
     // the biggest zoom for the rooms (9 x 8 game pixels a cell): small floors fill the sheet
     static final int MAP_ZOOM = 14;
     // how far the sheet's centre moved down since the first layout, for the hidden-map picture
-    static final float DOWN = (GROW - 22) * 1.5f;
+    static final float DOWN = (GROW - 22) * 1.5f + 34;   // + 34: centred on the sheet (Dec 4 2026)
     // the death picture and its line, centred on the sheet by what shows of them: across the sheet's
     // inked edges (art pixels 10 to 303 of paper_blank, at 3x), and down the Items and Room tabs' sheet
     // (their outline 27 to 572), at the same spot on the Map's so nothing moves when you switch tabs.
     // DEATH_GAP: from the picture's last drawn row to the line's ink; DEATH_INK_TOP/H: where the line's
     // ink sits in its 64-point line box, and how tall it is
     static final float DEATH_CX = 471, DEATH_CY = 300, DEATH_GAP = 39, DEATH_INK_TOP = 8, DEATH_INK_H = 40;
+    // Dec 4 2026: the Map's sheet is taller than the Items and Room tabs' (the hidden-map picture and
+    // the death picture sat 35 points above its middle), so on the Map they are centred on its own middle
+    static final float DEATH_CY_MAP = 334;
     static final float DEATH_LINE_DX = 4; // the line ends in dots, whose empty space on the right shifts its ink left
     static final float DEATH_HALF_W = 190, DEATH_HALF_H = 200; // what the sketches keep clear of, round the centre
 
@@ -82,13 +85,13 @@ final class TabMap {
         Painter p = h.p();
         boolean tw = h.twins() != null;
         if (tw) pageTwins(p); else page(p);
-        h.sketches(SKETCHES, dead(s));
+        h.sketches(SKETCHES, dead(s), tw ? () -> pageTwins(p) : () -> page(p));
         Json.J map = s.get("map");
         // between floors the map stays as it was until the next floor's arrives
         if (dead(s)) {
             ghost(h, player);
         } else if (map.get("hidden").bool()) {
-            float down = tw ? (TWIN_GROW - 22) * 1.5f : DOWN;
+            float down = tw ? (TWIN_GROW - 22) * 1.5f + 34 : DOWN;
             p.sprite("map_question", 336, 36 + down, 9, 1f);
             String why = map.get("hiddenReason").str().equals("lost")
                     ? "Curse of the Lost: the map returns next floor" : "The map is hidden for now";
@@ -214,13 +217,20 @@ final class TabMap {
      * Whether a box on a sheet would sit under the death picture (the ghost or a drawing) or its line:
      * the room they take, and a little more, or at least the box the ghost always had.
      */
+    /** The line the death picture is centred on: the middle of this tab's sheet. */
+    static float deathCy(Hud h) {
+        if (!"map".equals(h.ui().tab)) return DEATH_CY;
+        return h.twins() != null ? DEATH_CY_MAP + (TWIN_GROW - GROW) * 1.5f : DEATH_CY_MAP;
+    }
+
     static boolean underGhost(Hud h, float x, float y, float w, float hh) {
+        float cy = deathCy(h);
         int[] b = deathBox(h.p(), deathPic(h));
         int z = deathZoom(deathPic(h), b);
         float halfW = Math.max(DEATH_HALF_W, b[2] * z / 2f + 17);
         float halfH = Math.max(DEATH_HALF_H, (b[3] * z + DEATH_GAP + DEATH_INK_H) / 2f + 17);
         return x < DEATH_CX + halfW && x + w > DEATH_CX - halfW
-                && y < DEATH_CY + halfH && y + hh > DEATH_CY - halfH;
+                && y < cy + halfH && y + hh > cy - halfH;
     }
 
     /**
@@ -230,9 +240,11 @@ final class TabMap {
      * the whole group centred across DEATH_CX and down DEATH_CY.
      * Returns {x, y of the picture's top-left, y of the line's box top}.
      */
-    static float[] deathLayout(int[] bounds, float zoom) {
+    static float[] deathLayout(int[] bounds, float zoom) { return deathLayout(bounds, zoom, DEATH_CY); }
+
+    static float[] deathLayout(int[] bounds, float zoom, float cy) {
         float picH = bounds[3] * zoom;
-        float top = DEATH_CY - (picH + DEATH_GAP + DEATH_INK_H) / 2f;
+        float top = cy - (picH + DEATH_GAP + DEATH_INK_H) / 2f;
         return new float[]{DEATH_CX - (bounds[0] + bounds[2] / 2f) * zoom, top - bounds[1] * zoom,
                 top + picH + DEATH_GAP - DEATH_INK_TOP};
     }
@@ -278,7 +290,7 @@ final class TabMap {
         }
         int[] b = deathBox(p, pic);
         int z = deathZoom(pic, b);
-        float[] at = deathLayout(b, z);
+        float[] at = deathLayout(b, z, deathCy(h));
         p.sprite(Pictures.region(pic, a ? "_a" : "_b"), at[0], at[1] + bob, z, 1f);
         String who = h.words().text(player.get("name").str());
         if (who.isEmpty()) who = "Isaac";

@@ -25,7 +25,9 @@ import java.util.Map;
  */
 public final class DesktopPainter implements Painter {
     private final File art;
-    private final Graphics2D g;
+    private Graphics2D g;
+    private boolean masking;
+    private final Deque<Object[]> layers = new ArrayDeque<>();
     private final Map<String, BufferedImage> sheets = new HashMap<>();
     private final Map<String, int[]> regions = new HashMap<>();
     private final Map<String, String> regionSheet = new HashMap<>();
@@ -63,7 +65,7 @@ public final class DesktopPainter implements Painter {
     private void blit(BufferedImage img, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha) {
         if (img == null) return;
         Composite old = g.getComposite();
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0, Math.min(1, alpha))));
+        g.setComposite(AlphaComposite.getInstance(masking ? AlphaComposite.DST_IN : AlphaComposite.SRC_OVER, Math.max(0, Math.min(1, alpha))));
         BufferedImage src = img;
         if (bright < 1f) src = darken(img.getSubimage(sx, sy, sw, sh));
         else src = img.getSubimage(sx, sy, sw, sh);
@@ -241,4 +243,30 @@ public final class DesktopPainter implements Painter {
     @Override public void rotate(float degrees, float cx, float cy) { g.rotate(Math.toRadians(degrees), cx, cy); }
     @Override public void clip(float x, float y, float w, float h) { g.clip(new java.awt.geom.Rectangle2D.Float(x, y, w, h)); }
     @Override public void brightness(float factor) { bright *= factor; }
+
+    // a group kept only where the paper drawn in mask mode is (see Painter.layer)
+    @Override public void layer() {
+        // the page's size on screen (Render draws into 1240 x 1080; the checks use the same)
+        BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D lg = img.createGraphics();
+        lg.setRenderingHints(g.getRenderingHints());
+        lg.setTransform(g.getTransform());
+        lg.setClip(g.getClip());
+        layers.push(new Object[]{g, img});
+        g = lg;
+    }
+
+    @Override public void mask(boolean on) {
+        masking = on;
+    }
+
+    @Override public void endLayer() {
+        Object[] top = layers.pop();
+        g.dispose();
+        g = (Graphics2D) top[0];
+        AffineTransform t = g.getTransform();
+        g.setTransform(new AffineTransform());
+        g.drawImage((BufferedImage) top[1], 0, 0, null);
+        g.setTransform(t);
+    }
 }

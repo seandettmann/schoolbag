@@ -7,8 +7,9 @@ Adds to the bundle (replacing what an earlier run added):
     regions.json           bd_<look> for each look in LOOKS (nothing else is touched)
 
 The HUD tiles a look's patch at 3x behind the page, so each patch has to join
-itself without a seam, and has to stay dark (hearts, stats and the floor name sit
-straight on it): every patch is checked for both. How a patch is made:
+itself without a seam: every patch is checked, as cut, for that and for staying
+dark (it is then tinted onto the quiet wall's pale tones, see TINT, and checked
+again for those). bd_wall is the quiet wall itself (see WALL_COLOR). How a patch is made:
     grid    cut on the sheet's own tile grid, a whole number of repeats wide and
             high (the Cathedral's L-floor is a checkerboard of 26 px slabs whose
             outlines are part of the art: a crop that starts on a grid line and
@@ -57,31 +58,43 @@ LOOKS = [
     ('arcade',      (9,),    '0e_arcade.png',             'blend', FLOOR, 1.0),
     ('isaac',       (18,),   '0c_isaacsroom.png',         'blend', FLOOR, 0.50),
     ('barren',      (19,),   '0d_barrenroom.png',         'blend', FLOOR, 0.62),
-    ('cellar',      (),      '02_cellar.png',             'blend', FLOOR, 0.50),
-    ('burning',     (),      '13_the burning basement.png', 'blend', FLOOR, 0.73),
-    ('downpour',    (),      '01x_downpour.png',          'blend', FLOOR, 0.42),
-    ('dross',       (),      '02x_dross.png',             'blend', FLOOR, 0.79),
-    ('mirror_downpour', (),  'downpour',                  'mirror', None, 1.0),
-    ('mirror_dross', (),     'dross',                     'mirror', None, 1.0),
-    ('caves',       (),      '03_caves.png',              'blend', FLOOR, 0.68),
-    ('catacombs',   (),      '04_catacombs.png',          'blend', FLOOR, 0.82),
-    ('flooded',     (),      '14_the drowned caves.png',  'blend', FLOOR, 0.91),
-    ('mines',       (),      '03x_mines.png',             'blend', FLOOR, 0.98),
-    ('ashpit',      (),      '04x_ashpit.png',            'blend', FLOOR, 0.81),
-    ('depths',      (),      '05_depths.png',             'blend', FLOOR, 1.0),
-    ('necropolis',  (),      '06_necropolis.png',         'blend', FLOOR, 1.0),
-    ('dank',        (),      '15_the dank depths.png',    'blend', FLOOR, 1.0),
-    ('mausoleum',   (),      '05x_mausoleum.png',         'blend', FLOOR, 0.92),
-    ('gehenna',     (),      '06x_gehenna.png',           'blend', FLOOR, 1.0),
-    ('womb',        (),      '07_the womb.png',           'blend', FLOOR, 1.0),
-    ('utero',       (),      '08_utero.png',              'blend', FLOOR, 1.0),
-    ('scarred',     (),      '16_the scarred womb.png',   'blend', FLOOR, 0.31),
-    ('corpse',      (),      '07x_corpse.png',            'blend', FLOOR, 0.60),
-    ('bluewomb',    (),      '18_blue womb.png',          'blend', FLOOR, 0.58),
-    ('darkroom',    (),      '12_darkroom.png',           'blend', DARKROOM, 1.0),
-    ('chest',       (),      '11_chest.png',              'blend', FLOOR, 0.70),
-    ('home',        (),      '0fx_hallway.png',           'blend', FLOOR, 0.62),
 ]
+
+
+# The quiet look (Dec 4 2026, Sean's pick #3): every ordinary room and floor shows the pale wall of the
+# welcome page, flat and vignetted, with no doodles; the special rooms keep their own floors, tinted
+# towards that wall so nothing on the page changes much. A patch is cut and checked exactly as before
+# (dark, seamless), then tinted: out = WALLC + (px - mean) * gain + (mean - mean luminance) * chroma.
+WALL_COLOR = (196, 180, 170)     # the wall's colour before its vignette
+WALL_VIGNETTE = 0.22             # how much the corners darken
+WALL_SIZE = (316, 276)           # 310 x 270 game pixels (the bottom screen) and 3 all round, for the pixel shift
+TINT_BASE = (190, 175, 166)      # a tinted patch's mean colour
+MIN_TINT_LUMA, MAX_TINT_LUMA = 165.0, 200.0
+# look -> (contrast gain, chroma kept)
+TINT = {
+    'shop': (1.4, 0.8), 'library': (1.4, 0.8), 'sacrifice': (1.8, 2.0), 'devil': (3.2, 3.0),
+    'angel': (1.1, 0.45), 'dice': (1.5, 0.35), 'planetarium': (1.0, 0.5), 'error': (1.4, 0.8),
+    'secret': (1.6, 1.5), 'arcade': (1.6, 2.0), 'isaac': (1.4, 0.8), 'barren': (1.4, 0.8),
+}
+
+
+def tint(p, name):
+    """The patch p (dark, as cut) moved onto the quiet wall's tones."""
+    gain, chroma = TINT[name]
+    a = np.asarray(p, dtype=float)
+    m = a.mean(axis=(0, 1))
+    out = np.array(TINT_BASE, dtype=float) + (a - m) * gain + (m - m.mean()) * chroma
+    return Image.fromarray(np.clip(np.floor(out + 0.5), 0, 255).astype('uint8'))
+
+
+def wall():
+    """The quiet wall: one flat colour, darker towards the corners."""
+    w, h = WALL_SIZE
+    y, x = np.mgrid[0:h, 0:w]
+    d = np.sqrt(((x - w / 2) / (w / 2)) ** 2 + ((y - h / 2) / (h / 2)) ** 2) / 1.414
+    k = 1 - WALL_VIGNETTE * np.clip((d - 0.45) / 0.55, 0, 1) ** 2
+    a = np.array(WALL_COLOR, dtype=float)[None, None, :] * k[..., None]
+    return Image.fromarray(np.clip(np.floor(a + 0.5), 0, 255).astype('uint8'))
 
 
 def find(folder, name):
@@ -192,6 +205,11 @@ def add(backdrop, bundle, report=None):
         if l[3] != 'once':
             hs, vs, st = seams(p)
             assert max(hs, vs) <= MAX_SEAM and st <= MAX_STEP, '%s shows a seam when tiled: %.2f %.2f, step %.1f' % (l[0], hs, vs, st)
+    patches = [(l, tint(p, l[0])) for l, p in patches]
+    for l, p in patches:
+        lum = luma(p)
+        assert MIN_TINT_LUMA <= lum <= MAX_TINT_LUMA, '%s tinted to %.1f, outside the quiet wall\'s tones' % (l[0], lum)
+    patches.append((('wall', (), None, 'wall', None, 1.0), wall()))
     # shelf packing, tallest first, on a sheet 640 wide
     order = sorted(patches, key=lambda lp: (-lp[1].height, lp[0][0]))
     sw, x, y, rowh, pos = 640, 0, 0, 0, {}

@@ -60,7 +60,7 @@ final class TabItems {
         boolean dead = TabMap.dead(s);
         boolean detail = ui.detail && selIndex >= 0 && !dead;
 
-        h.sketches(SKETCHES, dead);
+        h.sketches(SKETCHES, dead, () -> Hud.page(p, "paper_blank", Hud.EXTRA, 0));
 
         if (dead) {
             TabMap.ghost(h, player);
@@ -112,7 +112,7 @@ final class TabItems {
         boolean detail = ui.detail && selIndex >= 0 && !dead;
         String selHead = ui.selTwin == 0 ? "head_jacob" : "head_esau";
 
-        h.sketches(SKETCHES, dead);
+        h.sketches(SKETCHES, dead, () -> Hud.page(p, "paper_blank", Hud.EXTRA, 0));
 
         if (dead) {
             TabMap.ghost(h, tw[0]);

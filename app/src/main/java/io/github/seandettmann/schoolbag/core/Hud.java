@@ -15,8 +15,10 @@ import java.util.Locale;
 public final class Hud {
     static final int W = 1240, H = 1080;
     // every word on paper is in INK (no greys since Nov 27 2026, for legibility)
-    static final int INK = 0xFF362F2D, HUDTEXT = 0xFFF5F0EA,
-            FLOORTEXT = 0xFFBDB0A2, CURSETEXT = 0xFFE6CCF7, BLACK = 0xFF000000, PAPER = 0xFFC7B29A;
+    // HUDTEXT is for the few words over a dark box (with a black outline); WALLTEXT and WALLTEXT2 are for
+    // everything on the quiet wall (Dec 4 2026): dark ink, no outline (outlined() leaves it out for dark colours)
+    static final int INK = 0xFF362F2D, HUDTEXT = 0xFFF5F0EA, WALLTEXT = INK, WALLTEXT2 = 0xFF4A403C,
+            CURSETEXT = 0xFFE6CCF7, BLACK = 0xFF000000, PAPER = 0xFFC7B29A;
     // the main page's box: its top-left, and how many game pixels taller every
     // page is than its art (the room the one-line header gave back)
     static final int MX = 272, MY = 190, EXTRA = 18;
@@ -148,7 +150,8 @@ public final class Hud {
     void outlined(Face f, float size, float lineHeight, String s, float x, float top, int color, float o) {
         float b = f.baseline(top, size, lineHeight);
         float[][] offs = {{o, o}, {-o, 0}, {o, 0}, {0, -o}, {0, o}};
-        for (float[] d : offs) p.text(f, size, s, x + d[0], b + d[1], BLACK);
+        boolean light = ((color >> 16 & 255) + (color >> 8 & 255) + (color & 255)) > 384;
+        if (light) for (float[] d : offs) p.text(f, size, s, x + d[0], b + d[1], BLACK);
         p.text(f, size, s, x, b, color);
     }
 
@@ -385,7 +388,16 @@ public final class Hud {
      * ("sc_" pieces: scratches, drips, little doodles) go in the same tables, but
      * a little darker and unturned, as the game's own papers have them.
      */
-    void sketches(Object[][] table, boolean dead) {
+    void sketches(Object[][] table, boolean dead, Runnable paper) {
+        p.layer();
+        sketchesIn(table, dead);
+        p.mask(true);
+        paper.run();       // the page's own paper: nothing the sketches draw shows outside it
+        p.mask(false);
+        p.endLayer();
+    }
+
+    private void sketchesIn(Object[][] table, boolean dead) {
         int seen = 0;
         for (Object[] s : table) {
             String region = (String) s[0];
@@ -534,7 +546,7 @@ public final class Hud {
         if (lives > 0 && !dead) {
             float lx = heartsX + row1 * 60 + 22;
             String t = "x" + lives + (player.get("livesMaybe").bool() ? "?" : "");
-            outlined(Face.NUMBER, 52, 52, t, lx, HEARTS_Y + 14, HUDTEXT, 4);
+            outlined(Face.NUMBER, 52, 52, t, lx, HEARTS_Y + 14, WALLTEXT, 4);
             left = Math.max(left, lx + p.width(Face.NUMBER, 52, t));
         }
         headerRight(s, left + 24);
@@ -653,7 +665,7 @@ public final class Hud {
         if (s.get("map").get("mirrored").bool()) items.add(new Object[]{"icon3", "i-mirrorroom"});
         if (greed) {
             int wave = floor.get("greedWave").integer(), waves = floor.get("greedWaves").integer();
-            items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", 0xFFF2C94C});
+            items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", 0xFF8A6A00});
             items.add(new Object[]{"sprite", "lvl_greed", 4f, -12f});
             items.add(new Object[]{"num", "Wave " + wave + "/" + waves});
         } else {
@@ -698,10 +710,10 @@ public final class Hud {
             Object[] it = items[i];
             switch ((String) it[0]) {
                 case "text":
-                    outlined(Face.SMALL, LINE, LINE, (String) it[1], x, top, it.length > 2 ? (Integer) it[2] : FLOORTEXT, 3);
+                    outlined(Face.SMALL, LINE, LINE, (String) it[1], x, top, it.length > 2 ? (Integer) it[2] : WALLTEXT2, 3);
                     break;
                 case "num":
-                    outlined(Face.NUMBER, 39, 39, (String) it[1], x, top + (LINE - 39) / 2f, FLOORTEXT, 3);
+                    outlined(Face.NUMBER, 39, 39, (String) it[1], x, top + (LINE - 39) / 2f, WALLTEXT2, 3);
                     break;
                 case "sprite":
                     p.sprite((String) it[1], x + (Float) it[2], top + (LINE - spriteH((String) it[1], 2)) / 2f, 2, 1f);
@@ -787,7 +799,7 @@ public final class Hud {
             }
             if (!name.isEmpty() && room > 40) {
                 String cut = fit(Face.SMALL, size, name, room);
-                outlined(Face.SMALL, size, size, cut, x, cy - size / 2f, HUDTEXT, 3);
+                outlined(Face.SMALL, size, size, cut, x, cy - size / 2f, WALLTEXT, 3);
                 end = x + p.width(Face.SMALL, size, cut);
             }
         }
@@ -827,14 +839,14 @@ public final class Hud {
                 for (int k = 0; k < 2; k++) {
                     Json.J v = tw[k].get("stats").get(key);
                     String value = !v.exists() ? "-" : String.format(Locale.ROOT, "%.2f", v.num());
-                    outlined(Face.NUMBER, 40, 40, value, cols[k], y + (TW_ROW - 40) / 2f, HUDTEXT, 3);
+                    outlined(Face.NUMBER, 40, 40, value, cols[k], y + (TW_ROW - 40) / 2f, WALLTEXT, 3);
                 }
                 continue;
             }
             Json.J v = chance ? ch.get(key) : tw[0].get("stats").get(key); // speed: the game shows it once
             String value = !v.exists() ? "-" : chance ? Math.round(v.num() * 100) + "%" : String.format(Locale.ROOT, "%.2f", v.num());
             float tx = cols[0];
-            outlined(Face.NUMBER, 44, 44, value, tx, y + (TW_ROW - 44) / 2f, HUDTEXT, 4);
+            outlined(Face.NUMBER, 44, 44, value, tx, y + (TW_ROW - 44) / 2f, WALLTEXT, 4);
             // the difference beside a stat that just changed, green up, red down
             if (v.exists()) {
                 double nowV = chance ? Math.round(v.num() * 100) : Math.round(v.num() * 100) / 100.0;
@@ -847,7 +859,7 @@ public final class Hud {
                     String d = chance ? (c[0] > 0 ? "+" : "") + Math.round(c[0]) + "%" : String.format(Locale.ROOT, "%+.2f", c[0]);
                     float dx = tx + p.width(Face.NUMBER, 44, value) + 20 - 8;
                     float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
-                    int col = c[0] > 0 ? 0xFF63D64A : 0xFFF0504A;
+                    int col = c[0] > 0 ? 0xFF2E7D1F : 0xFFB3261E;
                     int alpha = Math.round(a * 255);
                     outlined(Face.NUMBER, 30, 30, d, dx, y + (TW_ROW - 30) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
                     ui.wake(this.now - c[1] < 2000 ? (long) c[1] + 2000 : this.now + 50);
@@ -927,7 +939,7 @@ public final class Hud {
             p.sprite(rows[i][0], 30, y + (rowH - 64) / 2f, 4, 1f);
             p.restore();
             float tx = 30 + 64 + 20;
-            outlined(Face.NUMBER, 52, 52, value, tx, y + (rowH - 52) / 2f, HUDTEXT, 4);
+            outlined(Face.NUMBER, 52, 52, value, tx, y + (rowH - 52) / 2f, WALLTEXT, 4);
             // the difference beside a stat that just changed, green up, red down
             if (v.exists()) {
                 double now = chance ? Math.round(v.num() * 100) : Math.round(v.num() * 100) / 100.0;
@@ -940,7 +952,7 @@ public final class Hud {
                     String d = chance ? (c[0] > 0 ? "+" : "") + Math.round(c[0]) + "%" : String.format(Locale.ROOT, "%+.2f", c[0]);
                     float dx = tx + p.width(Face.NUMBER, 52, value) + 20 - 8;
                     float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
-                    int col = c[0] > 0 ? 0xFF63D64A : 0xFFF0504A;
+                    int col = c[0] > 0 ? 0xFF2E7D1F : 0xFFB3261E;
                     int alpha = Math.round(a * 255);
                     outlined(Face.NUMBER, 30, 30, d, dx, y + (rowH - 30) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
                     // full for 2 s, then a half-second fade

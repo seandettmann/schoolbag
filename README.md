@@ -58,13 +58,12 @@ The game's own HUD comes back by itself:
 - **Switching tabs:** tap a tab or swipe sideways. The game's Map button
   (Select) jumps to the Map; otherwise the tabs stay where you put them.
 
-**Backgrounds:** the page sits on the floor you're on, with its own look for
-each floor (Cellar to Home, the mirror world's Downpour and Dross included).
-Special rooms (shop, secret room, arcade, library, sacrifice room, devil
-room, angel room, Isaac's room, barren room, dice room, Planetarium, I AM
-ERROR) show their own floor, and a curse room shows the floor under a red
-tint. Backgrounds fade when you walk into a room. The **Backgrounds**
-setting turns them off.
+**Backgrounds:** the page sits on the welcome page's pale wall on every floor. Special rooms (shop, secret
+room, arcade, library, sacrifice room, devil room, angel room, Isaac's room,
+barren room, dice room, Planetarium, I AM ERROR) show their own floor,
+softened to match the wall, and a curse room shows the wall under a pale rose
+tint. Backgrounds fade when you walk into a room. The **Backgrounds** setting
+turns the special rooms' floors off.
 
 **More:**
 
@@ -274,10 +273,9 @@ itself to the bottom one.
   screen on during a run and for 5 minutes after it. While the game is on
   its pause menu, the app reads the mod twice a second instead of ten
   times, and nothing dims.
-- **Backgrounds:** a special room's look is picked from the room's type; any
-  other room uses the floor's look, from the room's backdrop (which the mod
-  sends from 0.4.0; before that, from the floor and its path). Looks and the
-  fade are cached per look. The design is in
+- **Backgrounds:** every floor and ordinary room is the one pale wall; a special room's tinted floor is
+  picked from the room's type. Looks and the fade are cached per look. Pencil
+  sketches are clipped to the page's paper (`Painter.layer`). The design is in
   [`docs/backgrounds.md`](docs/backgrounds.md).
 - **Map marks:** the mod records what's lying in each room while you're in
   it, per floor and per world (the mirror world has its own), and sends it

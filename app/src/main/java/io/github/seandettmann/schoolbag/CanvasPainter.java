@@ -67,6 +67,8 @@ final class CanvasPainter implements Painter {
     void begin(Canvas c) {
         canvas = c;
         bright = 1f;
+        layerStack.clear();
+        sprite.setXfermode(null);
         brightStack.clear();
         sprite.setColorFilter(null);
     }
@@ -246,6 +248,21 @@ final class CanvasPainter implements Painter {
         text.setTypeface(faces.get(face));
         text.setTextSize(size);
         return text.measureText(s);
+    }
+
+    // a group kept only where the paper drawn in mask mode is (see Painter.layer)
+    private final Deque<Integer> layerStack = new ArrayDeque<>();
+
+    @Override public void layer() {
+        layerStack.push(canvas.saveLayer(null, null));
+    }
+
+    @Override public void mask(boolean on) {
+        sprite.setXfermode(on ? new android.graphics.PorterDuffXfermode(PorterDuff.Mode.DST_IN) : null);
+    }
+
+    @Override public void endLayer() {
+        if (!layerStack.isEmpty()) canvas.restoreToCount(layerStack.pop());
     }
 
     @Override public void save() {

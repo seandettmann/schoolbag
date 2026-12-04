@@ -61,3 +61,12 @@ The sheet is now 640 x 1174, 131,931 bytes (was 96,048). The 12 older patches ar
 4. The curse room is `<floor look>/curse` (`CURSED`): the floor look plus the same CURSE_WASH rect. On the Basement (look DEFAULT) it stays the key `curse`, pixel-identical to before. Without the `bd_*` regions, any look draws today's tile (the wash still applies).
 The cache and cross-fade are keyed by the look string, so a new floor or the mirror fades over 500 ms and two rooms on one floor do not; HudView/Hud needed no change. The setting (pref key `roomBackdrops`, label "Backgrounds") off gives today's floor everywhere. Off-device: `Render stage= stagetype= greed=1 mirrored=1 roombackdrop=<id>|none`, `BackdropsCheck`.
 Unverified: the backdrop ids per floor in game (esp. 33/40-42, 34/43/44/48, 58, 59, Home 49-54), the mirror look's colour, legibility of hearts/stats on every floor, the Void's backdrops.
+
+## Quiet wall (0.4.1, Dec 4 2026)
+The dark brown floor and the 24 per-floor looks are gone (Sean found the page too dark and brown, and wanted it to match the welcome page, like the game's pause screen). What ships:
+- **Every floor and ordinary room:** `bd_wall`, the welcome page's wall colour with the vignette, no doodles, 316 x 276 game pixels drawn at 4x like `wel_bg`. `room.backdrop`, `floor.stage` and `map.mirrored` no longer pick a look (the mod still sends them; nothing reads them).
+- **Special rooms:** the 12 room looks of T19, tinted onto the wall's tones by `cut_backdrops.py` (`TINT`: contrast gain and how much of the hue is kept per look; mean luminance asserted 165 to 200). The curse room is the wall under a pale rose wash.
+- **Text:** the stats, hearts count, floor name, clock and the Jacob & Esau rows are dark ink with no outline (`Hud.outlined` draws the black outline only for light colours); Greed Mode and the plus and minus numbers use darker colours. The few words over a dark box keep the light text.
+- **Sketches:** `Hud.sketches` draws them in a `Painter.layer()` kept only where the page's own paper is, so nothing crosses the torn edge. Painters without layers (the checks' recorders) draw unclipped.
+- **Death and Curse of the Lost pages** are centred on the Map sheet's middle (`TabMap.DEATH_CY_MAP`, `DOWN`); Items and Room keep `DEATH_CY`.
+- Unverified on the Thor: legibility of the ink text on every special room's tint, the layer clipping on a real device (only the Desktop painter was run), and the curse room's rose.

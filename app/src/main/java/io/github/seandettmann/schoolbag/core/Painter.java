@@ -66,4 +66,14 @@ public interface Painter {
     void clip(float x, float y, float w, float h);
     /** Darkens everything drawn until the matching restore (CSS brightness()). */
     void brightness(float factor);
+
+    /**
+     * Pencil sketches stay on their paper: layer() starts a group, what is drawn in it is kept only where
+     * the paper is, which is drawn between mask(true) and mask(false) (its pixels are not shown, only their
+     * opacity is used), and endLayer() puts the result on the page. A painter that cannot do this draws the
+     * sketches unclipped.
+     */
+    default void layer() {}
+    default void mask(boolean on) {}
+    default void endLayer() {}
 }

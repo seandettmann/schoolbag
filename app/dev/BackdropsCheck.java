@@ -10,11 +10,11 @@ import java.util.Arrays;
 import java.util.Map;
 
 /**
- * Checks the room backdrops (T19c) off the device: the room type to look table, when the look is the
- * default, the cross-fade's maths and snap cases, and, through Render, that room type 1 draws today's
- * floor, every special type draws a different one, the floor's looks (T24b: the backdrop id and the stage row, Greed, the mirror,
- * the curse room's wash, the fades between floors), the Backgrounds setting off draws today's floor
- * everywhere, and a bundle without the bd_* regions draws today's floor (the curse room still tinted).
+ * Checks the room backdrops (T19c, and the quiet wall of Dec 4 2026) off the device: the room type to look
+ * table, when the look is the default, the cross-fade's maths and snap cases, and, through Render, that every
+ * ordinary room on every floor (and in the mirror world) draws the same wall, every special type draws a
+ * different one, the Backgrounds setting off draws the plain wall everywhere, the welcome page is the same on
+ * any floor, and a bundle without the bd_* regions draws a flat wall (the curse room still washed).
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.BackdropsCheck <art bundle> <state.json>
  */
@@ -33,8 +33,7 @@ public final class BackdropsCheck {
         table();
         looks();
         fadeMaths();
-        floorTables();
-        floorFades();
+        floorsAreOne();
         Path tmp = Files.createTempDirectory("backdropscheck");
         renders(art, a[1], tmp);
         System.out.println(bad == 0 ? "BackdropsCheck ok" : "BackdropsCheck: " + bad + " failed");
@@ -98,110 +97,20 @@ public final class BackdropsCheck {
         check(f.current().equals("default") && !f.fading(6200), "snap during a fade drops it");
     }
 
-    // ---- the floor's looks (T24b) ----
-
     static String lookOf(String json) {
         return Backdrops.look(Json.parse(json), new Ui());
     }
 
-    static String run(int stage, int type, boolean greed, boolean mirrored, String backdrop, int roomType) {
-        return "{\"inRun\":true,\"players\":[{}],\"run\":{\"difficulty\":" + (greed ? 2 : 0) + "},\"floor\":{\"stage\":" + stage
-                + ",\"stageType\":" + type + "},\"map\":{\"mirrored\":" + mirrored + "},\"room\":{\"type\":" + roomType
-                + (backdrop == null ? "" : ",\"backdrop\":" + backdrop) + "}}";
-    }
-
-    /** Every look of the 24, with the floor that gives it (stage, type, mirrored). */
-    static final Object[][] FLOORS = {
-            {"default", 1, 0, false}, {"cellar", 1, 1, false}, {"burning", 1, 2, false}, {"downpour", 1, 4, false}, {"dross", 1, 5, false},
-            {"mirror_downpour", 1, 4, true}, {"mirror_dross", 1, 5, true},
-            {"caves", 3, 0, false}, {"catacombs", 3, 1, false}, {"flooded", 3, 2, false}, {"mines", 3, 4, false}, {"ashpit", 3, 5, false},
-            {"depths", 5, 0, false}, {"necropolis", 5, 1, false}, {"dank", 5, 2, false}, {"mausoleum", 5, 4, false}, {"gehenna", 5, 5, false},
-            {"womb", 7, 0, false}, {"utero", 7, 1, false}, {"scarred", 7, 2, false}, {"corpse", 7, 4, false},
-            {"bluewomb", 9, 0, false}, {"devil", 10, 0, false}, {"angel", 10, 1, false}, {"darkroom", 11, 0, false}, {"chest", 11, 1, false},
-            {"default", 12, 0, false}, {"home", 13, 0, false}};
-
-    static void floorTables() {
-        // the stage row, with the stage the other way round too: stage 2 is stage 1's pair
-        for (Object[] f : FLOORS) {
-            String want = (String) f[0];
-            int stage = (Integer) f[1], type = (Integer) f[2];
-            boolean mir = (Boolean) f[3];
-            check(lookOf(run(stage, type, false, mir, null, 1)).equals(want), "stage " + stage + "/" + type + (mir ? " mirrored" : "") + " is " + want);
-            if (stage <= 8 && stage % 2 == 1)
-                check(lookOf(run(stage + 1, type, false, mir, null, 1)).equals(want), "stage " + (stage + 1) + "/" + type + (mir ? " mirrored" : "") + " is " + want);
-        }
-        check(lookOf(run(1, 3, false, false, null, 1)).equals("default") && lookOf(run(3, 3, false, false, null, 1)).equals("caves")
-                && lookOf(run(1, 9, false, false, null, 1)).equals("default") && lookOf(run(5, -1, false, false, null, 1)).equals("depths"), "type 3 and out-of-range fall back to type 0");
-        check(lookOf(run(14, 0, false, false, null, 1)).equals("default") && lookOf(run(0, 0, false, false, null, 1)).equals("default"), "unknown stages are default");
-        check(lookOf("{\"inRun\":true,\"players\":[{}],\"room\":{\"type\":1}}").equals("default"), "no floor, no backdrop: default");
-        check(lookOf(run(7, 4, false, false, null, 1)).equals("corpse") && lookOf(run(7, 5, false, false, null, 1)).equals("corpse"), "Corpse for 4 and 5");
-        // Greed: stages 1-4 the families, 5 devil, 6 and 7 shop
-        String[] greedWant = {"default", "caves", "depths", "womb"};
-        for (int st = 1; st <= 4; st++) check(lookOf(run(st, 0, true, false, null, 1)).equals(greedWant[st - 1]), "Greed stage " + st + " is " + greedWant[st - 1]);
-        check(lookOf(run(2, 1, true, false, null, 1)).equals("catacombs") && lookOf(run(4, 4, true, false, null, 1)).equals("corpse")
-                && lookOf(run(1, 4, true, false, null, 1)).equals("downpour"), "Greed floors follow the type too");
-        check(lookOf(run(1, 4, true, true, null, 1)).equals("mirror_downpour"), "Greed mirrored Downpour");
-        check(lookOf(run(5, 0, true, false, null, 1)).equals("devil") && lookOf(run(6, 0, true, false, null, 1)).equals("shop")
-                && lookOf(run(7, 0, true, false, null, 1)).equals("shop") && lookOf(run(8, 0, true, false, null, 1)).equals("default"), "Greed 5 devil, 6 and 7 shop, 8 default");
-        // the mirror changes only downpour and dross
-        check(lookOf(run(3, 0, false, true, null, 1)).equals("caves") && lookOf(run(1, 0, false, true, null, 1)).equals("default")
-                && lookOf(run(5, 4, false, true, null, 1)).equals("mausoleum") && lookOf(run(3, 4, false, true, null, 1)).equals("mines"), "mirrored changes only downpour and dross");
-        // the backdrop id first; Void: follows it, else the stage row
-        int[][] ids = {{1, 0}, {2, 1}, {3, 2}, {4, 3}, {5, 4}, {6, 5}, {7, 6}, {8, 7}, {9, 8}, {10, 9}, {11, 10}, {12, 11}, {13, 12}, {14, 13}, {15, 14}, {16, 15}, {17, 16},
-                {20, 17}, {28, 17}, {31, 18}, {32, 19}, {58, 19}, {33, 20}, {40, 20}, {41, 20}, {42, 20}, {34, 21}, {43, 21}, {44, 21}, {48, 21}, {45, 22}, {46, 23}, {59, 23}, {47, 24}, {49, 25}, {50, 25}, {51, 25}, {52, 25}, {53, 25}, {54, 25}};
-        String[] byId = {"default", "cellar", "burning", "caves", "catacombs", "flooded", "depths", "necropolis", "dank", "womb", "utero", "scarred", "bluewomb",
-                "devil", "angel", "darkroom", "chest", "shop", "downpour", "mines", "mausoleum", "corpse", "dross", "ashpit", "gehenna", "home"};
-        for (int[] e : ids) {
-            check(Backdrops.lookOfBackdrop(e[0]).equals(byId[e[1]]), "backdrop " + e[0] + " is " + byId[e[1]]);
-            check(lookOf(run(12, 0, false, false, String.valueOf(e[0]), 1)).equals(byId[e[1]]), "the Void: backdrop " + e[0] + " gives " + byId[e[1]]);
-        }
-        for (int id : new int[]{0, 18, 19, 21, 22, 23, 24, 25, 26, 27, 29, 30, 35, 36, 37, 38, 39, 55, 56, 57, 60, 61, 62, 99, -1})
-            check(Backdrops.lookOfBackdrop(id) == null, "backdrop " + id + " is not a floor id");
-        check(lookOf(run(12, 0, false, false, null, 1)).equals("default"), "the Void without a backdrop: the stage row (default)");
-        check(lookOf(run(12, 0, false, false, "99", 1)).equals("default") && lookOf(run(3, 0, false, false, "99", 1)).equals("caves")
-                && lookOf(run(3, 0, false, false, "36", 1)).equals("caves"), "an unknown backdrop falls back to the stage row (alt-path entrances keep the floor)");
-        check(lookOf(run(3, 0, false, false, "31", 1)).equals("downpour"), "the backdrop wins over the stage");
-        check(lookOf(run(12, 0, false, true, "31", 1)).equals("mirror_downpour") && lookOf(run(12, 0, false, true, "45", 1)).equals("mirror_dross")
-                && lookOf(run(12, 0, false, true, "4", 1)).equals("caves"), "mirrored with a backdrop");
-        // room looks win; the default-look types get the floor's
-        check(lookOf(run(3, 0, false, false, null, 2)).equals("shop") && lookOf(run(3, 0, false, false, null, 14)).equals("devil")
-                && lookOf(run(3, 0, false, false, null, 12)).equals("library") && lookOf(run(3, 0, false, false, "4", 24)).equals("planetarium"), "room looks win over the floor's");
-        for (int t : new int[]{1, 4, 5, 6, 11, 16, 17, 20, 22, 29})
-            check(lookOf(run(3, 0, false, false, null, t)).equals("caves"), "type " + t + " gets the floor's look");
-        check(lookOf(run(3, 0, false, false, null, 10)).equals("caves/curse") && lookOf(run(1, 0, false, false, null, 10)).equals("curse")
-                && lookOf(run(1, 4, false, true, null, 10)).equals("mirror_downpour/curse"), "the curse room is the floor's look and the wash");
-        Ui off = new Ui();
-        off.roomBackdrops = false;
-        check(Backdrops.look(Json.parse(run(3, 0, false, false, "4", 1)), off).equals("default") && Backdrops.look(Json.parse(run(3, 0, false, false, "4", 10)), off).equals("default"), "setting off: every floor is default");
-        Ui old = new Ui();
-        old.outdated = "app";
-        check(Backdrops.look(Json.parse(run(3, 0, false, false, "4", 1)), old).equals("default"), "outdated: default");
-        check(Backdrops.FLOOR_LOOKS.length == 24, "24 floor looks");
-        for (String n : Backdrops.FLOOR_LOOKS) {
-            boolean found = false;
-            for (Object[] f : FLOORS) if (f[0].equals(n)) found = true;
-            check(found, "floor look " + n + " is reachable by a stage row");
-        }
-    }
-
-    static void floorFades() {
-        Ui ui = new Ui();
-        Backdrops.Fade f = new Backdrops.Fade();
-        f.set(Backdrops.look(Json.parse(run(3, 0, false, false, "4", 1)), ui), 0, true); // joining mid-floor: snaps
-        check(f.current().equals("caves") && !f.fading(0) && f.previous(0) == null, "joining mid-floor snaps");
-        f.set(Backdrops.look(Json.parse(run(3, 0, false, false, "4", 5)), ui), 1000, false); // another room, same floor
-        f.set(Backdrops.look(Json.parse(run(3, 0, false, false, "4", 4)), ui), 1100, false);
-        check(!f.fading(1100) && f.alpha(1100) == 1f, "two rooms on the same floor do not fade");
-        f.set(Backdrops.look(Json.parse(run(4, 2, false, false, "6", 1)), ui), 2000, false);
-        check(f.current().equals("flooded") && "caves".equals(f.previous(2000)) && f.fading(2000) && f.alpha(2000) == 0f
-                && Math.abs(f.alpha(2250) - 0.5f) < 1e-6 && !f.fading(2500), "caves to flooded fades over 500 ms");
-        f.set(Backdrops.look(Json.parse(run(4, 2, false, false, "6", 9)), ui), 3000, false);
-        check(f.current().equals("arcade") && f.fading(3000), "a special room still fades from the floor");
-        f.set(Backdrops.look(Json.parse(run(12, 0, false, false, "6", 1)), ui), 4000, false);
-        f.set(Backdrops.look(Json.parse(run(12, 0, false, false, "31", 1)), ui), 5000, false);
-        check(f.current().equals("downpour") && "flooded".equals(f.previous(5000)), "the Void fades on each room's backdrop change");
-        f.set(Backdrops.look(Json.parse(run(1, 4, false, true, "31", 1)), ui), 6000, false);
-        check(f.current().equals("mirror_downpour") && "downpour".equals(f.previous(6000)), "entering the mirror world fades");
+    /** Every floor and every ordinary room is the one default look now (Dec 4 2026): the stage, the backdrop id and the mirror don't matter. */
+    static void floorsAreOne() {
+        String[] floors = {"\"stage\":1,\"stageType\":0", "\"stage\":3,\"stageType\":2", "\"stage\":7,\"stageType\":4", "\"stage\":12,\"stageType\":0", "\"stage\":13,\"stageType\":0"};
+        for (String f : floors)
+            for (int backdrop : new int[]{-1, 2, 31, 59})
+                for (int t : PLAIN)
+                    check(lookOf("{\"inRun\":true,\"players\":[{}],\"map\":{\"mirrored\":true},\"floor\":{" + f + "},\"room\":{\"type\":" + t
+                            + (backdrop < 0 ? "" : ",\"backdrop\":" + backdrop) + "}}").equals("default"), "floor " + f + " backdrop " + backdrop + " type " + t + " is default");
+        check(lookOf("{\"inRun\":true,\"players\":[{}],\"floor\":{\"stage\":3},\"room\":{\"type\":10}}").equals("curse"), "a curse room is the curse look on any floor");
+        check(lookOf("{\"inRun\":true,\"players\":[{}],\"floor\":{\"stage\":3},\"room\":{\"type\":14,\"backdrop\":4}}").equals("devil"), "a special room keeps its look on any floor");
     }
 
     // ---- renders, through Render (the default package) ----
@@ -232,55 +141,6 @@ public final class BackdropsCheck {
     /** The floor is the same (the header's floor name differs by stage, so the whole page does not compare). */
     static boolean same(byte[] x, byte[] y) throws Exception { return !floorDiffers(x, y); }
 
-    static String[] floorOpts(Object[] f) {
-        java.util.List<String> o = new java.util.ArrayList<>();
-        o.add("roomtype=1");
-        o.add("stage=" + f[1]);
-        o.add("stagetype=" + f[2]);
-        if ((Boolean) f[3]) o.add("mirrored=1");
-        return o.toArray(new String[0]);
-    }
-
-    /** The floor renders: each look differs from the default and from every other; fallbacks. */
-    static void floorRenders(File art, String state, Path tmp, byte[] base) throws Exception {
-        java.util.LinkedHashMap<String, byte[]> by = new java.util.LinkedHashMap<>();
-        for (String n : Backdrops.FLOOR_LOOKS) {
-            for (Object[] f : FLOORS) {
-                if (!f[0].equals(n)) continue;
-                byte[] r = render(art, state, tmp, "fl_" + n, floorOpts(f));
-                by.put(n, r);
-                check(floorDiffers(base, r), n + " differs from the default floor");
-                break;
-            }
-        }
-        String[] names = by.keySet().toArray(new String[0]);
-        int pairs = 0;
-        for (int i = 0; i < names.length; i++)
-            for (int j = i + 1; j < names.length; j++) { pairs++; check(floorDiffers(by.get(names[i]), by.get(names[j])), names[i] + " differs from " + names[j]); }
-        System.out.println("floor looks: " + names.length + " rendered, " + pairs + " pairs differ");
-        // the backdrop id path renders the same as the stage path
-        check(same(by.get("cellar"), render(art, state, tmp, "bd2", "roomtype=1", "roombackdrop=2")), "backdrop 2 renders as the Cellar's stage row");
-        check(same(by.get("flooded"), render(art, state, tmp, "bd6", "roomtype=1", "roombackdrop=6", "stage=1")), "the backdrop beats the stage");
-        check(same(by.get("caves"), render(art, state, tmp, "bd99", "roomtype=1", "roombackdrop=99", "stage=3")), "backdrop 99 falls back to the stage row");
-        check(same(base, render(art, state, tmp, "void", "roomtype=1", "stage=12")), "the Void without a backdrop is the default floor");
-        check(same(by.get("downpour"), render(art, state, tmp, "voidbd", "roomtype=1", "stage=12", "roombackdrop=31")), "the Void follows the backdrop");
-        // greed
-        check(same(by.get("caves"), render(art, state, tmp, "greed2", "roomtype=1", "stage=2", "greed=1")), "Greed stage 2 renders as Caves");
-        // the curse room
-        byte[] curse = render(art, state, tmp, "curse1", "roomtype=10");
-        byte[] cavesCurse = render(art, state, tmp, "curse3", "roomtype=10", "stage=3");
-        check(floorDiffers(curse, cavesCurse) && floorDiffers(by.get("caves"), cavesCurse) && floorDiffers(base, curse), "a curse room on Caves differs from Caves and from the Basement's curse room");
-        // the setting off: today's floor on every stage
-        for (Object[] f : FLOORS) {
-            String[] fo = Arrays.copyOf(floorOpts(f), floorOpts(f).length + 1);
-            fo[fo.length - 1] = "backdrop=0";
-            check(same(base, render(art, state, tmp, "offf" + f[0] + f[1], fo)), "setting off: " + f[0] + " renders as today's floor");
-        }
-        // the welcome page stays default whatever the floor
-        byte[] w1 = render(art, state, tmp, "w1", "welcome=mod_old");
-        check(same(w1, render(art, state, tmp, "w3", "welcome=mod_old", "stage=3")), "the welcome page stays default on any floor");
-    }
-
     static void renders(File art, String state, Path tmp) throws Exception {
         byte[] base = render(art, state, tmp, "t1", "roomtype=1");
         for (int t : PLAIN) check(Arrays.equals(base, render(art, state, tmp, "plain" + t, "roomtype=" + t)), "type " + t + " renders as type 1");
@@ -289,7 +149,17 @@ public final class BackdropsCheck {
             check(floorDiffers(base, r), "type " + t + " has its own floor");
             check(Arrays.equals(base, render(art, state, tmp, "off" + t, "roomtype=" + t, "backdrop=0")), "type " + t + " with the setting off renders as type 1");
         }
-        floorRenders(art, state, tmp, base);
+        // ordinary rooms look the same on every floor, in the mirror world and with any backdrop id
+        for (String[] o : new String[][]{{"stage=3", "stagetype=2"}, {"stage=7", "stagetype=4"}, {"stage=12"}, {"stage=1", "mirrored=1"}, {"stage=1", "roombackdrop=31"}}) {
+            String[] opts = new String[o.length + 1];
+            opts[0] = "roomtype=1";
+            System.arraycopy(o, 0, opts, 1, o.length);
+            check(same(base, render(art, state, tmp, "fl" + String.join("", o).replace("=", ""), opts)), "an ordinary room on " + String.join(" ", o) + " renders as the basement's");
+        }
+        // the curse room is the wall under a wash, and is not the plain wall
+        check(floorDiffers(base, render(art, state, tmp, "curse1", "roomtype=10")), "the curse room differs from the plain wall");
+        // the welcome page stays default
+        check(same(render(art, state, tmp, "w1", "welcome=mod_old"), render(art, state, tmp, "w3", "welcome=mod_old", "stage=3")), "the welcome page is the same on any floor");
         // a bundle without the bd_* regions: the old one
         Path old = tmp.resolve("oldart");
         Files.createDirectory(old);
@@ -309,16 +179,11 @@ public final class BackdropsCheck {
         Files.write(old.resolve("regions.json"), sb.append('}').toString().getBytes("UTF-8"));
         File oldArt = old.toFile();
         byte[] oldBase = render(oldArt, state, tmp, "old1", "roomtype=1");
-        check(Arrays.equals(base, oldBase), "an old bundle draws type 1 as before");
+        check(floorDiffers(base, oldBase), "an old bundle (no bd_wall) draws a flat wall, not the quiet wall");
         byte[] oldCurse = render(oldArt, state, tmp, "oldcurse", "roomtype=10");
-        for (Object[] f : FLOORS) {
-            String[] fo = floorOpts(f);
-            check(same(oldBase, render(oldArt, state, tmp, "oldf" + f[0] + f[1], fo)), "an old bundle draws the " + f[0] + " floor as today's");
-        }
-        check(same(oldCurse, render(oldArt, state, tmp, "oldcurse3", "roomtype=10", "stage=3")), "an old bundle draws a curse room on Caves as the curse room");
         for (int t : SPECIAL) {
             byte[] r = render(oldArt, state, tmp, "old" + t, "roomtype=" + t);
-            if (t == 10) check(floorDiffers(oldBase, r), "an old bundle still tints the curse room");
+            if (t == 10) check(floorDiffers(oldBase, r), "an old bundle still washes the curse room");
             else check(Arrays.equals(oldBase, r), "an old bundle draws type " + t + " like type 1");
         }
     }
