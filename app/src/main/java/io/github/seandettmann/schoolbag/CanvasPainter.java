@@ -116,6 +116,24 @@ final class CanvasPainter implements Painter {
         blit(bitmap("sheets/" + regionSheet.get(region)), q[0] + sx, q[1] + sy, sw, sh, x, y, zoom, alpha);
     }
 
+    private final Paint added = new Paint();
+    private int addedRgb;
+
+    @Override public void spritePartAdd(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha, int rgb) {
+        int[] q = regions.get(region);
+        Bitmap b = q == null ? null : bitmap("sheets/" + regionSheet.get(region));
+        if (b == null || sw <= 0 || sh <= 0) return;
+        if (added.getColorFilter() == null || addedRgb != rgb) {
+            added.setFilterBitmap(false);
+            added.setColorFilter(new android.graphics.LightingColorFilter(0xFFFFFFFF, rgb & 0xFFFFFF));
+            addedRgb = rgb;
+        }
+        added.setAlpha(Math.round(Math.max(0, Math.min(1, alpha)) * 255));
+        src.set(q[0] + sx, q[1] + sy, q[0] + sx + sw, q[1] + sy + sh);
+        dst.set(x, y, x + sw * zoom, y + sh * zoom);
+        canvas.drawBitmap(b, src, dst, added);
+    }
+
     @Override public void tile(String region, float x, float y, float w, float h, float zoom) {
         int[] q = regions.get(region);
         if (q == null) return;

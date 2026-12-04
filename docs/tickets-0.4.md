@@ -35,20 +35,20 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 ### T4 Leftovers: verify `open` (Thor checklist only; Render done)
 - **Agent:** schoolbag-verifier.
 
-### T5 Active item too close to the top-left `open` (D3)
+### T5 Active item too close to the top-left `done` (Dec 4; judge on the Thor) (D3)
 - **Agent:** schoolbag-builder (medium). `Hud.activeItem` / `ACTIVE_X`, `ACTIVE_Y`.
 - **Seen (Sean's photo, Dec 4, Flooded Caves):** a blue octagonal active sits hard in the screen's top-left corner, its outline nearly touching the top and left edges, with the charge bar right beside it. This is the game's own offset at 5x, so it's the layout itself that's too tight on this screen, not a bug.
 - **Acceptance:** Render of three actives (Red Key, D100, a Schoolbag second active) with comfortable margin; hearts and bar don't overlap or clip.
 
-### T6 Hearts shouldn't move when an active is held or dropped `open` (D4)
+### T6 Hearts shouldn't move when an active is held or dropped `done` (Dec 4; judge on the Thor) (D4)
 - **Agent:** schoolbag-builder (medium). `HEARTS_X` is 188 with an active and 24 without.
 - **Acceptance:** Render with and without an active shows the hearts in the same place.
 
-### T7 Double-charged bar missing on actives `open`
+### T7 Double-charged bar missing on actives `done` (Dec 4; judge on the Thor)
 - **Agent:** schoolbag-builder (medium). The mod already sends `battery`. Progress and full state both missing.
 - **Acceptance:** Render of a charged, partly charged and double-charged (battery) active.
 
-### T8 Pocket items `open`
+### T8 Pocket items `done` (Dec 4; judge on the Thor)
 - **Agent:** schoolbag-builder (medium). Three fixes, in order:
   1. Re-align the pocket text area.
   2. A title shows when two pocket items are held.

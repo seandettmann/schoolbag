@@ -21,6 +21,20 @@ the app draws the map as before.
   place. A small room with just one mark and no type icon draws it in the
   middle. The marks flip with the rooms in the mirror world, and look the
   same on Jacob & Esau's Map.
+- The active item, its charge bar and the hearts sit a little further in from
+  the screen's top-left corner, so an item's outline no longer touches the
+  edges (a picture that fills its frame is nudged in as well). The Schoolbag's
+  second active moves with them.
+- The hearts stay in the same place whether you hold an active item or not
+  (its space stays free).
+- The Battery's extra charge shows on the active's bar: a second, gold fill
+  over the full bar, from the bottom up.
+- Map tab's strip: the trinkets, the pocket and their words sit in the middle
+  of the strip's paper (they sat a little high), and the words line up with
+  the pictures beside them.
+- With two pocket items, the name of the one in use shows beside them (a
+  pill's good, bad or horse under it). Two of the same card or pill no longer
+  glitch when they switch places.
 
 ## 0.3.0
 

@@ -67,12 +67,33 @@ public final class DesktopPainter implements Painter {
         BufferedImage src = img;
         if (bright < 1f) src = darken(img.getSubimage(sx, sy, sw, sh));
         else src = img.getSubimage(sx, sy, sw, sh);
+        if (addRgb != 0) src = lighten(src);
         AffineTransform t = g.getTransform();
         g.translate(x, y);
         g.scale(zoom, zoom);
         g.drawImage(src, 0, 0, null);
         g.setTransform(t);
         g.setComposite(old);
+    }
+
+    private int addRgb;
+
+    @Override public void spritePartAdd(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha, int rgb) {
+        addRgb = rgb;
+        try { spritePart(region, sx, sy, sw, sh, x, y, zoom, alpha); } finally { addRgb = 0; }
+    }
+
+    private BufferedImage lighten(BufferedImage in) {
+        BufferedImage out = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < in.getHeight(); y++)
+            for (int x = 0; x < in.getWidth(); x++) {
+                int c = in.getRGB(x, y), a = c >>> 24;
+                if (a == 0) continue;
+                int r = Math.min(255, ((c >> 16) & 255) + ((addRgb >> 16) & 255)), gg = Math.min(255, ((c >> 8) & 255) + ((addRgb >> 8) & 255)),
+                        b = Math.min(255, (c & 255) + (addRgb & 255));
+                out.setRGB(x, y, (a << 24) | (r << 16) | (gg << 8) | b);
+            }
+        return out;
     }
 
     private BufferedImage darken(BufferedImage in) {

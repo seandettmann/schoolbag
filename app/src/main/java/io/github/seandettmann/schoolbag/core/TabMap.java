@@ -209,7 +209,12 @@ final class TabMap {
 
     // The strip under the map, between its torn edges, and the middle of its height.
     // Each half holds at most half the strip: trinkets from the left, the pocket from the right.
-    static final float STRIP_X0 = 66, STRIP_X1 = 855, STRIP_MID = (SHEET_BOTTOM + 826) / 2f;
+    static final float STRIP_X0 = 66, STRIP_X1 = 855, STRIP_MID = (SHEET_BOTTOM + 826) / 2f + 10;
+    // the strip's paper runs about 864 to 1024 on the screen (T8): its middle sat 12 above, so the
+    // pictures and words were centred 10 points higher than the paper; and the hand lettering's
+    // ink sits about 3 points above its line box's middle, so words go down by this much to line up
+    // with the pictures beside them
+    static final float STRIP_TEXT_DY = 3;
     static final float STRIP_HALF = (STRIP_X0 + STRIP_X1) / 2f;
 
     /**
@@ -231,7 +236,7 @@ final class TabMap {
         // the trinkets, from the left
         List<Json.J> trinkets = player.get("trinkets").items();
         if (trinkets.isEmpty()) {
-            h.text(Face.SMALL, 50, 54, "No trinkets", STRIP_X0, cy - 27, Hud.INK);
+            h.text(Face.SMALL, 50, 54, "No trinkets", STRIP_X0, cy - 27 + STRIP_TEXT_DY, Hud.INK);
         } else if (trinkets.size() == 1) {
             Json.J t = trinkets.get(0);
             float pw = trinket(h, t.get("id").integer(), STRIP_X0, cy, false);
@@ -255,24 +260,49 @@ final class TabMap {
             }
         } else if (pockets.isEmpty()) {
             String t = "Empty pocket";
-            h.text(Face.SMALL, 50, 54, t, STRIP_X1 - p.width(Face.SMALL, 50, t), cy - 27, Hud.INK);
+            h.text(Face.SMALL, 50, 54, t, STRIP_X1 - p.width(Face.SMALL, 50, t), cy - 27 + STRIP_TEXT_DY, Hud.INK);
         } else if (pockets.size() == 1) {
             Json.J it = pockets.get(0);
             pocket(h, it, STRIP_X1 - 48, cy, 1f);
-            String name = pocketName(h, player, it), note = "";
-            int color = Hud.INK; // every word in ink (Sean, Nov 27 2026)
-            if (it.get("kind").str().equals("pill")) {
-                if (it.get("identified").bool()) {
-                    String cls = w.pillClass(it.get("effect").integer());
-                    note = cls.equals("+") ? "Good pill" : cls.equals("-") ? "Bad pill" : "";
-                }
-                if ((it.get("color").integer() & 2048) != 0) note = note.isEmpty() ? "Horse pill" : note.replace(" pill", " horse pill"); // "Good horse pill"
-            }
             float tr = STRIP_X1 - 48 - 16;
-            nameLines(h, name, note, color, tr, tr - (STRIP_HALF + 12), cy, true);
+            nameLines(h, pocketName(h, player, it), pocketNote(h, it), Hud.INK, tr, tr - (STRIP_HALF + 12), cy, true); // every word in ink (Sean, Nov 27 2026)
         } else {
-            twoPockets(h, pockets, cy, gap);
+            twoPockets(h, player, pockets, cy, gap);
         }
+    }
+
+    /** A pill's note under its name: good, bad or horse ("Good horse pill"); "" for a card. */
+    private static String pocketNote(Hud h, Json.J it) {
+        String note = "";
+        if (it.get("kind").str().equals("pill")) {
+            if (it.get("identified").bool()) {
+                String cls = h.words().pillClass(it.get("effect").integer());
+                note = cls.equals("+") ? "Good pill" : cls.equals("-") ? "Bad pill" : "";
+            }
+            if ((it.get("color").integer() & 2048) != 0) note = note.isEmpty() ? "Horse pill" : note.replace(" pill", " horse pill");
+        }
+        return note;
+    }
+
+    /**
+     * Where each pocket item in {a, b} slides from after the drop button, given the two before
+     * ({old0, old1}): its index then (0 in use, 1 waiting) or -1 for one that wasn't showing (it
+     * fades in). Each old place is claimed once, so two identical items can't both come from the
+     * same place; an item prefers its own place, so identical ones stay put.
+     */
+    static int[] swapSources(String[] before, String[] now) {
+        int[] from = {-1, -1};
+        boolean[] taken = new boolean[2];
+        for (int pass = 0; pass < 2; pass++) // first the ones that kept their place, then the ones that moved
+            for (int i = 0; i < 2; i++) {
+                if (from[i] >= 0 || now[i].isEmpty()) continue;
+                for (int j = 0; j < 2; j++) {
+                    if (taken[j] || (pass == 0 && j != i) || !now[i].equals(before[j])) continue;
+                    from[i] = j; taken[j] = true;
+                    break;
+                }
+            }
+        return from;
     }
 
     static final long SWAP_MS = 280;   // how long two pocket items take to switch places
@@ -307,7 +337,7 @@ final class TabMap {
      * where it was to where it is now (passing the other a little above or
      * below), brightening or dimming on the way; one that wasn't showing fades in.
      */
-    private static void twoPockets(Hud h, List<Json.J> pockets, float cy, float gap) {
+    private static void twoPockets(Hud h, Json.J player, List<Json.J> pockets, float cy, float gap) {
         Painter p = h.p();
         Ui ui = h.ui();
         float right = STRIP_X1 - 48, left = right - gap - 48;
@@ -315,12 +345,13 @@ final class TabMap {
         float t = since >= 0 && since < SWAP_MS ? since / (float) SWAP_MS : 1f;
         float e = 1 - (1 - t) * (1 - t) * (1 - t); // eases out
         if (t < 1) ui.wake(h.now() + 16);
+        int[] sources = swapSources(new String[]{ui.swapFrom0, ui.swapFrom1}, new String[]{pocketKey(pockets.get(0)), pocketKey(pockets.get(1))});
         for (int i = 1; i >= 0; i--) { // the one in use drawn last, on top
             Json.J it = pockets.get(i);
-            String k = pocketKey(it);
             float toX = i == 0 ? right : left, toA = i == 0 ? 1f : DIM;
-            float fromX = k.equals(ui.swapFrom0) ? right : left;
-            float fromA = k.equals(ui.swapFrom0) ? 1f : k.equals(ui.swapFrom1) ? DIM : 0f;
+            int src = sources[i]; // by place, not by what the item is: two of the same card are two items
+            float fromX = src == 0 ? right : left;
+            float fromA = src == 0 ? 1f : src == 1 ? DIM : 0f;
             if (t >= 1) { fromX = toX; fromA = toA; }
             float x = fromX + (toX - fromX) * e, a = fromA + (toA - fromA) * e;
             float arc = (float) Math.sin(Math.PI * e) * 14 * (toX > fromX ? -1 : 1); // moving right goes over
@@ -329,6 +360,9 @@ final class TabMap {
         // the pencil line under the one in use, like the open tab's: it stays put
         float ly = cy + 36 + 10, lx = right - 2;
         Hud.pencil(p, lx, ly, 52);
+        // the name of the one in use, to the left of the dimmed one (T8); the next one keeps just its picture
+        float tr = left - 16;
+        nameLines(h, pocketName(h, player, pockets.get(0)), pocketNote(h, pockets.get(0)), Hud.INK, tr, tr - (STRIP_HALF + 12), cy, true);
     }
 
     /** A trinket at 3x (trimmed), its left at x (or its right, mirrored), centred on cy; returns its width. */
@@ -380,7 +414,7 @@ final class TabMap {
         int n = Math.min(lines.size(), 2);
         float total = n * lead + (hasNote ? noteSize + 4 : 0);
         if (lines.size() > 2) lines.set(1, h.fit(Face.SMALL, size, lines.get(1) + " " + lines.get(2), width));
-        float y = cy - total / 2f;
+        float y = cy - total / 2f + STRIP_TEXT_DY;
         for (int i = 0; i < n; i++) {
             String l = lines.get(i);
             h.text(Face.SMALL, size, lead, l, mirrored ? x - h.p().width(Face.SMALL, size, l) : x, y, color);

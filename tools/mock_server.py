@@ -193,6 +193,27 @@ def scenario(name):
         p["health"].update({"hearts": 0, "soulHearts": 0, "blackMask": 0})
         s["run"]["ended"] = "loss"
         s["death"] = {"gameOver": True, "killer": {"type": 10, "variant": 1, "subtype": 0, "flags": 0}}
+    elif name in ("active_key", "active_d100", "active_normal", "active_bag"):
+        # T5: actives with different pictures: Red Key (580), D100 (283), the D6, and Red Key with D100 as the Schoolbag's second
+        first = {"active_key": 580, "active_d100": 283, "active_normal": 105, "active_bag": 580}[name]
+        p["actives"] = [{"slot": 0, "id": first, "name": NAMES.get(first, ""), "charge": 6, "maxCharge": 6,
+                         "chargeType": 0, "battery": 0}]
+        if name == "active_bag":
+            p["actives"].append({"slot": 1, "id": 283, "name": "", "charge": 2, "maxCharge": 6,
+                                 "chargeType": 0, "battery": 0})
+    elif name in ("charge0", "charge_part", "charge_full", "charge_double", "charge_double_part"):
+        # T7: the charge bar of a 6-charge active: empty, partly, full, full with The Battery's whole second bar, and second bar part-filled
+        c, b = {"charge0": (0, 0), "charge_part": (4, 0), "charge_full": (6, 0),
+                "charge_double": (6, 6), "charge_double_part": (6, 3)}[name]
+        p["actives"] = p["actives"][:1]
+        p["actives"][0].update({"charge": c, "maxCharge": 6, "battery": b})
+    elif name in ("pockets2cards", "pockets2same"):
+        # T8: two pocket items (Sean has the Pocket... Starter Deck or Mom's Purse style): different cards, or the same card twice
+        p["pockets"] = [{"slot": 0, "kind": "card", "id": 1, "name": "#THE_FOOL_NAME"},
+                        {"slot": 1, "kind": "card", "id": 1 if name == "pockets2same" else 2,
+                         "name": "#THE_FOOL_NAME" if name == "pockets2same" else "#THE_MAGICIAN_NAME"}]
+    elif name == "pockets0":
+        p["pockets"] = []
     elif name == "active0":
         p["actives"] = []
     elif name == "active1":
@@ -330,7 +351,9 @@ SCENARIOS = ["normal", "notinrun", "offline", "paused", "lost", "unknown", "blin
              "dead", "active0", "active1", "greed", "challenge", "shields", "shieldsall",
              "bossrush", "hush", "devil", "emptyroom", "newitem", "pills", "tcain",
              "tbluebaby", "forgotten", "mirror", "jacobesau", "coop", "problems",
-             "leftovers", "leftovers_big", "leftovers_mirror", "leftovers_twins"]
+             "leftovers", "leftovers_big", "leftovers_mirror", "leftovers_twins",
+             "active_key", "active_d100", "active_normal", "active_bag", "charge0", "charge_part", "charge_full",
+             "charge_double", "charge_double_part", "pockets2cards", "pockets2same", "pockets0"]
 
 
 class Handler(BaseHTTPRequestHandler):

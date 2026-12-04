@@ -15,6 +15,14 @@ public interface Painter {
     /** Part of a named region (in the region's own pixels), at a zoom. */
     void spritePart(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha);
 
+    /**
+     * Part of a named region with a colour added to every drawn pixel (rgb of addRgb, clamped), keeping
+     * its shading: the second, golden fill of The Battery's charge bar. Plain spritePart by default.
+     */
+    default void spritePartAdd(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha, int addRgb) {
+        spritePart(region, sx, sy, sw, sh, x, y, zoom, alpha);
+    }
+
     /** A region repeated over a box, at a zoom (the floor behind everything). */
     void tile(String region, float x, float y, float w, float h, float zoom);
 

@@ -433,15 +433,15 @@ public final class Hud {
             if (b != null && charged(bag)) { // the size item() picks below
                 int z = 3;
                 while (z > 1 && (b[2] * z > 72 || b[3] * z > 60)) z--;
-                chargedOutline("items", id, 10, 10, z, true);
+                chargedOutline("items", id, BAG_X, BAG_Y, z, true);
             }
-            item("items", id, 10, 10, 72, 60, 3, 1f, false);
+            item("items", id, BAG_X, BAG_Y, 72, 60, 3, 1f, false);
         }
         if (hasActive) {
             activeItem(primary);
             charge(primary, BAR_X, BAR_Y, BAR_ZOOM);
         }
-        float heartsX = hasActive ? HEARTS_X : 24;
+        float heartsX = HEARTS_X; // the active's space stays reserved with or without one (T6)
         boolean unknown = (s.get("floor").get("curses").integer() & 8) != 0 || player.get("health").get("hidden").bool();
         boolean dead = s.get("death").get("gameOver").bool();
         List<Hearts.Heart> slots = new ArrayList<>();
@@ -454,9 +454,9 @@ public final class Hud {
             for (Json.J sh : player.get("shields").items()) slots.add(heart(Hearts.shield(sh.str())));
         }
         for (int i = 0; i < slots.size() && i < 12; i++)
-            drawHeart(slots.get(i), heartsX + (i % 6) * 60, 16 + (i / 6) * 50, 5);
+            drawHeart(slots.get(i), heartsX + (i % 6) * 60, HEARTS_Y + (i / 6) * 50, 5);
         for (int i = 12; i < slots.size(); i++)
-            drawHeart(slots.get(i), heartsX + 360 + (i - 12) * 60, 66, 5);
+            drawHeart(slots.get(i), heartsX + 360 + (i - 12) * 60, HEARTS_Y + 50, 5);
         // the header's line stops short of the hearts' first row and the lives
         int row1 = Math.min(Math.min(slots.size(), 12), 6);
         float left = heartsX;
@@ -465,7 +465,7 @@ public final class Hud {
         if (lives > 0 && !dead) {
             float lx = heartsX + row1 * 60 + 22;
             String t = "x" + lives + (player.get("livesMaybe").bool() ? "?" : "");
-            outlined(Face.NUMBER, 52, 52, t, lx, 30, HUDTEXT, 4);
+            outlined(Face.NUMBER, 52, 52, t, lx, HEARTS_Y + 14, HUDTEXT, 4);
             left = Math.max(left, lx + p.width(Face.NUMBER, 52, t));
         }
         headerRight(s, left + 24);
@@ -486,11 +486,31 @@ public final class Hud {
 
     // The corner as the game lays it out, all at the hearts' 5x: the item's whole 32 x 32
     // frame, the charge bar (ui_chargebar, a 16 x 32 frame) 26 game pixels to its right and 2
-    // down, and the hearts 10 game pixels right of the bar. The bar's frame is drawn from 138, 1,
-    // so its ink runs from x 158 to 198 and y 6 to 156 (drop shadow included).
-    static final float BAR_X = 138, BAR_Y = 1, BAR_ZOOM = 5;
+    // down, and the hearts 10 game pixels right of the bar. The bar's frame is drawn from
+    // (138, 1) + CORNER, so its ink runs from x 158 to 198 and y 6 to 156 (drop shadow included)
+    // before the CORNER. CORNER (T5, Dec 2026): the whole group sits this many points in from the
+    // screen's top-left, because on the Thor the game's own offsets left an item's outline almost
+    // touching the edges, and the pixel shift (8 points) takes some more. Hearts, bar and item
+    // keep the game's proportions.
+    static final float CORNER_X = 16, CORNER_Y = 16;
+    static final float BAR_X = 138 + CORNER_X, BAR_Y = 1 + CORNER_Y, BAR_ZOOM = 5;
     static final float ACTIVE_X = BAR_X - 26 * BAR_ZOOM, ACTIVE_Y = BAR_Y - 2 * BAR_ZOOM;
-    static final float HEARTS_X = BAR_X + 10 * BAR_ZOOM;
+    static final float HEARTS_X = BAR_X + 10 * BAR_ZOOM, HEARTS_Y = 16 + CORNER_Y / 2;
+    // the Schoolbag's second active peeks out from behind the first, trimmed, at 3x
+    static final float BAG_X = 10 + CORNER_X, BAG_Y = 10 + CORNER_Y;
+    // an active's drawn pixels stay at least this far from the top and left edges, whatever the
+    // item's picture leaves empty round it (but not so low that they run into the pickups' scrap)
+    static final float ACTIVE_INK_MIN = 28, ACTIVE_INK_BOTTOM = 172;
+
+    /** Where the main active's 32 x 32 frame goes: the game's place, nudged down and right for a picture that fills its frame. */
+    static float[] activeAt(Painter p, int id) {
+        int[] b = p.pictureBounds("items", id);
+        float x = ACTIVE_X, y = ACTIVE_Y;
+        if (b == null) return new float[]{x, y};
+        x = Math.max(x, ACTIVE_INK_MIN - b[0] * BAR_ZOOM);
+        y = Math.max(y, Math.min(ACTIVE_INK_MIN - b[1] * BAR_ZOOM, ACTIVE_INK_BOTTOM - (b[1] + b[3]) * BAR_ZOOM));
+        return new float[]{x, Math.max(y, ACTIVE_Y)};
+    }
 
     /**
      * The main active item, drawn like the game's: its whole picture frame at the bar's
@@ -503,8 +523,9 @@ public final class Hud {
             p.sprite("c_question", ACTIVE_X, ACTIVE_Y, BAR_ZOOM, 1f);
             return;
         }
-        if (charged(active)) chargedOutline("items", id, ACTIVE_X, ACTIVE_Y, BAR_ZOOM, false);
-        p.picture("items", id, ACTIVE_X, ACTIVE_Y, BAR_ZOOM, 1f, false);
+        float[] at = activeAt(p, id);
+        if (charged(active)) chargedOutline("items", id, at[0], at[1], BAR_ZOOM, false);
+        p.picture("items", id, at[0], at[1], BAR_ZOOM, 1f, false);
     }
 
     /** An active that takes charges and has them all: the game outlines it in white. */
@@ -523,6 +544,9 @@ public final class Hud {
                 if (dx != 0 || dy != 0) p.silhouette(kind, id, x + dx * zoom, y + dy * zoom, zoom, 0xFFFFFFFF, trim);
     }
 
+    /** Added to the green fill to make The Battery's gold: red on top of the shading. */
+    static final int BATTERY_ADD = 0xFF0000;
+
     /** The game's charge bar (ui_chargebar), filled to charge / maxCharge, with its notches. */
     void charge(Json.J active, float x, float y, float zoom) {
         int max = active.get("maxCharge").integer();
@@ -532,6 +556,12 @@ public final class Hud {
         int top = 3, bot = 29;
         int cut = bot - Math.round((bot - top) * (float) cur / max);
         if (cur > 0) p.spritePart("bar-BarFull", 0, cut, 16, 32 - cut, x, y + cut * zoom, zoom, 1f);
+        // The Battery's extra charge: a second fill over the first, from the bottom up, in gold
+        int extra = Math.min(max, active.get("battery").integer());
+        if (extra > 0 && cur >= max) {
+            int cutB = bot - Math.round((bot - top) * (float) extra / max);
+            p.spritePartAdd("bar-BarFull", 0, cutB, 16, 32 - cutB, x, y + cutB * zoom, zoom, 1f, BATTERY_ADD);
+        }
         if (p.size("bar-BarOverlay" + max) != null) p.sprite("bar-BarOverlay" + max, x, y, zoom, 1f);
     }
 
