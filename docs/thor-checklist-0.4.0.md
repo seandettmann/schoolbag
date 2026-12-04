@@ -1,0 +1,49 @@
+# Thor test checklist: app 0.4.0 / mod 0.4.0
+
+Everything here was verified off-device only (Render, checks, mock server). The game and the Thor are the real test. Note anything off with a photo and what you were doing; "Copy state" in the app captures the state.
+
+## Before you start
+- [ ] Art bundle updated in the private art repo first (`regions.json`, `sheets/drawings.png`, `data/drawings.json`, `sheets/welcome.png`, plus T17's files if it lands). Without it the app falls back to the four old welcome pictures and the old ghost.
+- [ ] Mod 0.4.0 installed: in GameNative untick, then re-tick Manage Workshop (it doesn't auto-update).
+- [ ] App 0.4.0 installed (versionName 0.4.0).
+
+## Leftovers on the map (T2/T3; top priority)
+- [ ] Drop a coin / pickup in a room, leave it: the map room shows a mark; come back and pick it up: mark goes.
+- [ ] Item pedestal left behind: shows the item's icon in that room (blind/unknown shows the blind mark).
+- [ ] Chest unopened: chest mark; blow it open or open it: updates.
+- [ ] Shop item you didn't buy: shown; shop pickups (hearts, keys for sale) are not.
+- [ ] Beggar / machine (blood donation etc.): shown until broken or gone, then drops off the map.
+- [ ] Save and quit, continue: marks persist. New floor: marks reset.
+- [ ] Downpour II (mirror world): only the current world's marks.
+- [ ] Curse of the Blind: nothing leaks (unknown items stay unknown). Curse of the Lost: no marks.
+- [ ] `/watch` perf stays within about 0.2 ms.
+- [ ] Marks readable at 4x to 6x zoom; the "+" overflow reads.
+
+## Banners (T15)
+- [ ] Item pickup: name on the ink, description as white outlined text under it, no parchment. Check the line's height and outline weight against the game's own banner.
+- [ ] Trinket, card, rune pickup/use: same; card used shows its description.
+- [ ] Pill used: name only. A picked-up pill draws no banner (never names an unidentified pill).
+- [ ] New floor with a curse: curse name on a parchment strip under the floor banner. No curse: ink only.
+- [ ] Curse of the Blind floor, then an item pickup.
+- [ ] Long French / German descriptions fit the screen.
+- [ ] "Schoolbag is offline" banner still shows its strip.
+
+## HUD and page fixes (T5 to T11, T14)
+- [ ] Active item no longer hugs the top-left corner; hearts never shift when an active is held, dropped or absent.
+- [ ] Double-charge bar fills correctly (gold overcharge colour readable).
+- [ ] Pocket items: two-pocket title not cramped; pill notes have no good/bad wording.
+- [ ] Welcome page: pictures not cut off; 57 pictures (frames swap about 6 times a second); text colour; three more restarts show different pictures; the four tied lines still show their own picture.
+- [ ] Death page: ghost and the 13 drawings centred, pixel-stepped like the welcome pictures; only the ghost floats.
+- [ ] Tap near a welcome entry next to a large picture: no stray taps.
+- [ ] Doodles (option A, fewer and larger) still readable; inactive tabs still legible at the darker tone.
+
+## Known unverified assumptions
+- Whether broken machines drop out of `FindByType(ENTITY_SLOT)` and the `"Collect"` animation name.
+- `GetRoomByIdx` dimensions, `IsAscent`, `GetDungeonPlacementSeed`.
+- Android-side `spritePartAdd` and the gold Battery colour.
+
+## Jacob & Esau (queued from 0.3.x)
+- [ ] Both twins' leftovers, pockets and hearts behave; swap works.
+
+## Still open (not in this build)
+T12 challenge icon tap (needs your decision), T13 map misalignment / missing treasure room (needs Copy state plus a photo of the game's own minimap), T16/T17 per their tickets.
