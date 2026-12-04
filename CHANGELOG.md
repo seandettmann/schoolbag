@@ -63,6 +63,15 @@ the app draws the map as before.
 - With two pocket items, the name of the one in use shows beside them (a
   horse pill says so under it). Two of the same card or pill no longer
   glitch when they switch places.
+- Room backgrounds: in a shop, secret room, arcade, curse room, library,
+  sacrifice room, devil room, angel room, Isaac's room, the barren room, dice
+  room, planetarium or the I AM ERROR room, the floor behind the page takes
+  that room's own floor, fading over half a second when you walk in (no fade
+  when a run starts or continues). Other rooms keep the basement floor.
+  (Needs the art bundle rebuilt; with an older one every room keeps the
+  basement floor, the curse room tinted red.)
+- Settings: "Room backgrounds" turns this off (on by default); off, every
+  room shows the basement floor and nothing fades.
 
 **Mod 0.4.0**
 - The banners the mod draws while it hides the game's HUD show the game's
@@ -73,6 +82,9 @@ the app draws the map as before.
   0.3.2; `SchoolbagBannerLines = false` in the debug console goes back.)
   The words come from the app's language setting; a line too wide for the
   screen is written narrower.
+- `room.backdrop`: the game's backdrop id of the room the player is in (for
+  checking the app's special-room looks on the device; `/watch` shows it as
+  "(type T, backdrop B)"). Protocol stays 1.
 
 ## 0.3.0
 

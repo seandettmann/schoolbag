@@ -322,6 +322,7 @@ final class Pages {
         Object[][] rows = {
                 {"Hide the game’s HUD", ui.hideHud, (Runnable) () -> ui.hideHud = !ui.hideHud},
                 {"Dim when nothing changes", ui.dim, (Runnable) () -> ui.dim = !ui.dim},
+                {"Room backgrounds", ui.roomBackdrops, (Runnable) () -> ui.roomBackdrops = !ui.roomBackdrops},
                 // each tap steps 100% -> 85% -> 70% -> 100%
                 {"Brightness", ui.paperBrightness + "%", (Runnable) () -> ui.paperBrightness = ui.paperBrightness <= 70 ? 100 : ui.paperBrightness - 15},
                 {"Banner language", langName(ui.language), (Runnable) () -> ui.settings = "language"}};

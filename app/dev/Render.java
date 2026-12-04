@@ -37,6 +37,9 @@ import java.util.Map;
  *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected;
  *                     with blind=1 the Room tab with that item on a pedestal, hidden by Curse of the Blind, or
  *                     with unknown=1 not in the collection yet
+ *   roomtype=<n>      the room's type (room.type), for the backdrop: 2 shop, 3 error, 7 and 8 secret, 9 arcade, 10 curse,
+ *                     12 library, 13 sacrifice, 14 devil, 15 angel, 18 isaac, 19 barren, 21 dice, 24 planetarium; others the default
+ *   backdrop=0|1      Settings' Room backgrounds: 0 shows today's floor in every room (default 1)
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
 public final class Render {
@@ -76,12 +79,14 @@ public final class Render {
         if (opt.containsKey("sketches")) Hud.SKETCH_DENSITY = opt.get("sketches").charAt(0); // 0 (current), A or B
         if (state != null && opt.containsKey("challenge")) ((Map<String, Object>) state.get("run").raw()).put("challenge", Double.valueOf(opt.get("challenge")));
         if (state != null && opt.containsKey("curses")) ((Map<String, Object>) state.get("floor").raw()).put("curses", Double.valueOf(opt.get("curses")));
+        if (state != null && opt.containsKey("roomtype")) ((Map<String, Object>) state.get("room").raw()).put("type", Double.valueOf(opt.get("roomtype")));
         if (state != null && opt.containsKey("item")) pickItem(art, state, Integer.parseInt(opt.get("item")), opt, pos);
         long now = Long.parseLong(opt.getOrDefault("t", "1000"));
         Ui ui = new Ui();
         ui.appVersion = "0.1.0";
         ui.openedAt = now;
         ui.firstDone = true;
+        ui.roomBackdrops = !"0".equals(opt.get("backdrop"));
         if (pos.size() > 0) ui.tab = pos.get(0);
         if (pos.size() > 1 && !pos.get(1).equals("-")) ui.settings = pos.get(1);
         if (pos.size() > 3 && pos.get(3).equals("open")) { ui.detail = true; ui.roomDetail = true; } // the item card opened

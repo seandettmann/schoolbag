@@ -10,7 +10,7 @@ app/src/main/assets/art.
         and stringtable.sta> \
         --sheets <folder with the mock-up sheets: atlas.png/json,
         health_sheet, map_sheet, pills_sheet, and the extra pieces> \
-        --pickups <gfx/items/pick ups> [--characters <gfx/characters>]
+        --pickups <gfx/items/pick ups> [--characters <gfx/characters>] [--backdrop <gfx/backdrop>]
 
 The mock-up sheets (papers in the game's tan palette, tab scraps, heart and
 map sheets...) are made from the same extraction by the mock-up scripts, the
@@ -19,7 +19,7 @@ folding those scripts in here, so the whole bundle comes from one extraction,
 is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
 data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, and the two twins' heads from
-cut_twins.py (given --characters), and the loading-screen drawings (docs/loading-drawings.md) from
+cut_twins.py (given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), and the loading-screen drawings (docs/loading-drawings.md) from
 cut_drawings.py, all run at the end (each can also add to a
 bundle on its own).
 
@@ -81,6 +81,7 @@ def main():
     for k in ('out', 'ui', 'collectibles', 'trinkets', 'data', 'sheets', 'fonts', 'pickups'):
         ap.add_argument('--' + k, required=True)
     ap.add_argument('--characters', help="the game's gfx/characters folder: adds Jacob's and Esau's heads (cut_twins.py)")
+    ap.add_argument('--backdrop', help="the game's gfx/backdrop folder: adds the special rooms' floors (cut_backdrops.py)")
     a = ap.parse_args()
     out = a.out
     for d in ('sheets', 'fonts', 'items', 'trinkets', 'data', 'strings'):
@@ -215,6 +216,11 @@ def main():
     if a.characters:
         import cut_twins
         cut_twins.add(a.ui, a.characters, out)
+    # the special rooms' floors (docs/backgrounds.md)
+    if a.backdrop:
+        import cut_backdrops
+        cut_backdrops.add(a.backdrop, out)
+        regions = json.load(open(os.path.join(out, 'regions.json')))
     print(len(regions), 'regions,', len(data['collectibles']), 'items,', len(data['trinkets']), 'trinkets,',
           {c: len(w) for c, w in words.items()}, 'words')
 

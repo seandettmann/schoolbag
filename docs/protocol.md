@@ -300,13 +300,16 @@ Additive: apps that don't know `left` ignore it. `protocol` stays 1.
 ## `room`
 
 ```json
-{ "index": 45, "type": 4,
+{ "index": 45, "type": 4, "backdrop": 1,
   "pedestals": [ { "id": 118, "name": "#BRIMSTONE_NAME", "group": 0 },
                  { "blind": true, "group": 0 } ] }
 ```
 
 | Field | Meaning |
 |---|---|
+| `index` | The room's grid index (the same as `map.current`). |
+| `type` | `RoomType` number of the room the player is in. |
+| `backdrop` | (mod 0.4.0) The game's `BackdropType` id of the room the player is in (`Room:GetBackdropType()`). Additive; `protocol` stays 1. Only for the current room, read live and never saved; left out when the game doesn't answer. Not a spoiler: it is the look the player is standing in. Several room types share a backdrop id (ordinary Sheol and Cathedral rooms report 14 and 15 like devil and angel rooms), so pick a look by `type`. |
 | `pedestals[].id`, `name` | The item on the pedestal. Left out when blind. Empty pedestals aren't listed. |
 | `pedestals[].blind` | `true` when the game shows a "?" instead of the item. |
 | `pedestals[].group` | "Choose one" group (`OptionsPickupIndex`); 0 = not part of a group. |

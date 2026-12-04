@@ -3,15 +3,19 @@ package io.github.seandettmann.schoolbag;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
+import io.github.seandettmann.schoolbag.core.Backdrops;
 import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
 import io.github.seandettmann.schoolbag.core.Ui;
@@ -69,8 +73,13 @@ final class HudView extends View implements Poller.Listener {
     // drawing
     private float scale = 1, ox, oy;
     private int[] shift = SHIFT[0];
-    private Bitmap floor;
+    // the floor behind the page, one bitmap per look (only the showing one, the one fading out and the default are kept)
+    private final Map<String, Bitmap> floors = new HashMap<>();
     private float floorScale = -1;
+    private final Backdrops.Fade fade = new Backdrops.Fade();
+    private final Paint fadePaint = new Paint();
+    private boolean snapBackdrop = true;   // the next frame shows its look at once (start, a run joined or begun)
+    private boolean backdropsOn = true;
     private boolean awake = false;
     private long awakeUntil = 0;
     private final Runnable tick = this::onTick;
@@ -142,6 +151,7 @@ final class HudView extends View implements Poller.Listener {
         boolean pausedNow = inRun && s.get("pauseMenu").bool();
         String tabBefore = ui.tab;
 
+        if (newRun || !wasInRun) snapBackdrop = true;
         if (newRun) {
             // every run starts on the Map tab, with Settings, Help or About closed
             ui.tab = "map";
@@ -199,6 +209,7 @@ final class HudView extends View implements Poller.Listener {
     /** The app has come back into view: the welcome page appears afresh. */
     void appeared() {
         ui.welcomeFresh = true;
+        snapBackdrop = true;
         invalidate();
     }
 
@@ -236,7 +247,7 @@ final class HudView extends View implements Poller.Listener {
         shift = SHIFT[(int) ((now / SHIFT_EVERY) % SHIFT.length)];
         float x = ox + shift[0] * scale, y = oy + shift[1] * scale;
         canvas.drawColor(0xFF1D1410);
-        canvas.drawBitmap(floor(), x - MARGIN * scale, y - MARGIN * scale, null);
+        drawFloor(canvas, x - MARGIN * scale, y - MARGIN * scale, now);
         painter.begin(canvas);
         canvas.save();
         canvas.translate(x, y);
@@ -257,20 +268,44 @@ final class HudView extends View implements Poller.Listener {
         schedule(now);
     }
 
-    /** The floor, drawn once at the screen's scale: it never changes. */
-    private Bitmap floor() {
-        if (floor == null || floorScale != scale) {
+    /**
+     * The floor: the room's look, fading from the last one over half a second when the look changes
+     * (both layers at the same origin, never through black). No fade at the app's start, a run joined
+     * or begun, or when the setting changes; with the setting off it is always the default floor.
+     */
+    private void drawFloor(Canvas canvas, float fx, float fy, long now) {
+        boolean on = ui.roomBackdrops;
+        String look = live() ? Backdrops.look(state, ui) : Backdrops.DEFAULT;
+        fade.set(look, now, snapBackdrop || on != backdropsOn || !live());
+        snapBackdrop = false;
+        backdropsOn = on;
+        String under = fade.previous(now);
+        if (under != null) {
+            canvas.drawBitmap(floor(under), fx, fy, null);
+            fadePaint.setAlpha(Math.round(255 * fade.alpha(now)));
+            canvas.drawBitmap(floor(fade.current()), fx, fy, fadePaint);
+        } else {
+            canvas.drawBitmap(floor(fade.current()), fx, fy, null);
+        }
+        // let go of the looks no longer showing
+        floors.keySet().removeIf(k -> !k.equals(fade.current()) && !k.equals(under) && !k.equals(Backdrops.DEFAULT));
+    }
+
+    /** A look's floor, drawn once at the screen's scale. */
+    private Bitmap floor(String look) {
+        if (floorScale != scale) { floors.clear(); floorScale = scale; }
+        Bitmap b = floors.get(look);
+        if (b == null) {
             int fw = Math.max(1, Math.round((1240 + 2 * MARGIN) * scale));
             int fh = Math.max(1, Math.round((1080 + 2 * MARGIN) * scale));
-            floor = Bitmap.createBitmap(fw, fh, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(floor);
-            c.drawColor(0xFF1D1410);
+            b = Bitmap.createBitmap(fw, fh, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
             c.scale(scale, scale);
             painter.begin(c);
-            painter.tile("floor_basement", 0, 0, 1240 + 2 * MARGIN, 1080 + 2 * MARGIN, 3);
-            floorScale = scale;
+            Backdrops.draw(painter, look, 0, 0, 1240 + 2 * MARGIN, 1080 + 2 * MARGIN);
+            floors.put(look, b);
         }
-        return floor;
+        return b;
     }
 
     /** 0 (not dimmed) to DIM (fully dimmed). */
@@ -292,6 +327,7 @@ final class HudView extends View implements Poller.Listener {
         long dimAt = dimStart();
         if (now < dimAt) next = Math.min(next, dimAt);                // dimming starts
         else if (now < dimAt + FADE) next = Math.min(next, now + 33); // dimming
+        if (fade.fading(now)) next = Math.min(next, now + 33);        // one room's floor fading into another's
         next = Math.min(next, (now / SHIFT_EVERY + 1) * SHIFT_EVERY); // the next pixel shift
         if (awake) next = Math.min(next, awakeUntil);                 // the screen allowed to sleep
         removeCallbacks(tick);
@@ -378,7 +414,7 @@ final class HudView extends View implements Poller.Listener {
     @Override public boolean performClick() { return super.performClick(); }
 
     String settingsKey() {
-        return ui.hideHud + "," + ui.dim + "," + ui.paperBrightness + "," + ui.language;
+        return ui.hideHud + "," + ui.dim + "," + ui.roomBackdrops + "," + ui.paperBrightness + "," + ui.language;
     }
 
     /**

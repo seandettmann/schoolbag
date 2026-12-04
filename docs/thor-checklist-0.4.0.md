@@ -52,3 +52,11 @@ T12 challenge icon tap (needs your decision), T13 map misalignment / missing tre
 - [ ] T12: tap the challenge icon (challenge run) or a floor-curse icon: the bottom strip shows its name and goal (curse: name and icon), centred; closes on tapping the icon again, the strip, a tab change, or after 6 s; icons easy to hit with a thumb; ja/ko/zh boss names render; the 40 pt gap looks right.
 - [ ] T17: Items strip shows pool icons (up to 4 seen on real items) under the pickup line; blind/unknown items show none; Room tab strip also shows them for visible items; icons read well at 4x.
 - [ ] T16: doodles are option A (fewer, larger).
+
+## T19 room backdrops (new)
+- [ ] `/watch` shows "(type T, backdrop B)": note the pairs for shop, library, devil, angel, dice, sacrifice, planetarium, curse, secret, super secret, arcade, black market, ultra secret, Isaac's and Barren rooms (devil = 14 and angel = 15 are assumptions; black market and ultra secret use the normal floor for now).
+- [ ] Walking into each special room fades the backdrop over about half a second with no flash; moving between same-look rooms doesn't fade; continuing a run inside one shows it at once.
+- [ ] Hearts, stats and the floor name stay readable on every look (dice red icons, planetarium).
+- [ ] Settings "Room backgrounds": on by default; off shows today's brown floor everywhere immediately.
+- [ ] Library tile join (faint smudge), angel tiling, curse tint strength.
+- [ ] The Android drawing code (HudView/MainActivity) was never compiled here: build the APK first.

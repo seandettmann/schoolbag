@@ -92,11 +92,8 @@ public final class Hud {
     Json.J[] twins() { return twins; }
 
     private void frame(Json.J s) {
-        if (background) {
-            p.rect(0, 0, W, H, 0xFF1D1410);
-            p.tile("floor_basement", 0, 0, W, H, 3);
-        }
         boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
+        if (background) Backdrops.draw(p, live ? Backdrops.look(s, ui) : Backdrops.DEFAULT, 0, 0, W, H);
         if (!live) {
             ui.closeInfo();
             // no run: the welcome page, or Settings, Help or About on its sheet

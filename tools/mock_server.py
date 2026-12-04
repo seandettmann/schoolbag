@@ -155,7 +155,7 @@ def base_state():
         "floor": {"stage": 2, "stageType": 0, "altPath": False, "name": "Basement II",
                   "curses": 1, "bossCleared": False},
         "map": base_map(),
-        "room": {"index": 58, "type": 4, "pedestals": [
+        "room": {"index": 58, "type": 4, "backdrop": 1, "pedestals": [
             {"id": 48, "name": NAMES[48], "group": 0},
             {"id": 114, "name": NAMES[114], "group": 0},
             {"id": 118, "name": NAMES[118], "group": 0},
@@ -243,7 +243,7 @@ def scenario(name):
         s["run"]["bossRushDone"] = True
         s["floor"].update({"stage": 8, "name": "Womb II", "curses": 2})
     elif name == "devil":
-        s["room"] = {"index": -1, "type": 14, "pedestals": [
+        s["room"] = {"index": -1, "type": 14, "backdrop": 14, "pedestals": [
             {"id": 48, "name": NAMES[48], "group": 0},
             {"id": 114, "name": NAMES[114], "group": 0},
             {"id": 118, "name": NAMES[118], "group": 0},

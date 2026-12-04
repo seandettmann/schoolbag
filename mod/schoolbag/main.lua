@@ -961,6 +961,9 @@ local function roomInfo(level, curses)
     end
     r.pedestals[#r.pedestals + 1] = entry
   end
+  -- the look of the room the player is in, read live (the app picks its backdrop by type; this is
+  -- for checking that table on the device). Left out when the game doesn't answer.
+  r.backdrop = try(function() return room:GetBackdropType() end)
   return r
 end
 
@@ -1912,7 +1915,7 @@ function lines(s) {
   });
   var r = s.room || {};
   out.push("");
-  out.push("room " + r.index + " (type " + r.type + "): " + ((r.pedestals || []).map(function (x, i) {
+  out.push("room " + r.index + " (type " + r.type + (r.backdrop != null ? ", backdrop " + r.backdrop : "") + "): " + ((r.pedestals || []).map(function (x, i) {
     return (i + 1) + "=" + (x.blind ? "?" : x.id);
   }).join(" ") || "no items"));
   var left = (((s.map || {}).rooms) || []).filter(function (x) { return x.left; }).map(function (x) {

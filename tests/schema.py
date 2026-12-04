@@ -94,6 +94,8 @@ def validate(s):
             need(r, k, int, "map.rooms[]")
         if "left" in r:
             errs.extend(_check_left(r["left"]))
+    if "backdrop" in s["room"]:
+        need(s["room"], "backdrop", int, "room")
     for ped in s["room"].get("pedestals") or []:
         need(ped, "group", int, "pedestal")
         if ped.get("blind"):

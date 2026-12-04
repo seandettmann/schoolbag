@@ -211,6 +211,10 @@ local level = {
 
 local room = {
   GetType = function() return W.roomType end,
+  GetBackdropType = function()
+    if W.breakBackdrop then error("GetBackdropType is gone in this game version") end
+    return W.backdrop or 1
+  end,
   GetDevilRoomChance = function() return W.dealChance or 0.3333333 end,
   IsMirrorWorld = function() return W.mirror == true end,
 }
