@@ -36,7 +36,8 @@ public final class DeathCheck {
         expect("a 43 x 59 drawing (354 high at 6x) is drawn at 4x", TabMap.deathZoom("dr5", new int[]{0, 0, 43, 59}), 4);
         expect("a 37 x 38 drawing is drawn at 6x", TabMap.deathZoom("dr7", new int[]{0, 0, 37, 38}), 6);
         expect("a 68 x 21 drawing (408 wide at 6x) is drawn at 6x", TabMap.deathZoom("dr40", new int[]{0, 0, 68, 21}), 6);
-        expect("the ghost is drawn at 3x", TabMap.deathZoom("ghost", new int[]{0, 0, 59, 96}), 3);
+        expect("the old full-size ghost is drawn at 3x", TabMap.deathZoom("ghost", new int[]{0, 0, 59, 96}), 3);
+        expect("the half-size ghost is drawn at 6x", TabMap.deathZoom("ghost", new int[]{0, 0, 30, 48}), 6);
         System.out.println(failures == 0 ? "all ok" : failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
     }

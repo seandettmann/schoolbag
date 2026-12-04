@@ -198,7 +198,7 @@ final class TabMap {
 
     /** The zoom a death picture is drawn at, given its drawn part's size. */
     static int deathZoom(String pic, int[] bounds) {
-        if (!Pictures.drawing(pic)) return 3;
+        if (!Pictures.drawing(pic)) return bounds[2] <= 40 ? DEATH_ZOOM : 3; // the ghost, cut at half size like the drawings, or the old full-size one
         int z = DEATH_ZOOM;
         while (z > 2 && (bounds[2] * z > DEATH_MAX_W || bounds[3] * z > DEATH_MAX_H)) z -= 2;
         return z;

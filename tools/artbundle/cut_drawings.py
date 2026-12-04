@@ -44,7 +44,12 @@ EMBOLDEN = 1                  # pixels the strokes grow by on every side (the ol
 
 def frame(path):
     """One frame in the menus' ink, alpha kept (faint halo dropped, strokes grown by EMBOLDEN)."""
-    a = np.array(Image.open(path).convert('RGBA'))
+    return steps(np.array(Image.open(path).convert('RGBA')))
+
+
+def steps(a):
+    """A frame's pixels in the menus' ink, faint halo dropped, strokes grown, hard-stepped."""
+    a = a.copy()
     a[..., :3] = INK
     a[a[..., 3] < FAINT] = 0
     if EMBOLDEN:
@@ -81,6 +86,26 @@ def drawings(loadimages, rows):
     return out
 
 
+def ghost(bundle):
+    """{ghost_a, ghost_b}: the death page's ghost (cut from the atlas by build_bundle) in the same
+    hard steps as the drawings, or {} if the bundle has no ghost."""
+    regions = json.load(open(os.path.join(bundle, 'regions.json')))
+    out = {}
+    for f in ('a', 'b'):
+        r = regions.get('ghost0_' + f) or regions.get('ghost_' + f)   # ghost0_: the atlas cut, kept so a rerun starts from it
+        if not r or r[0] == 'drawings.png':
+            continue
+        sheet = Image.open(os.path.join(bundle, 'sheets', r[0])).convert('RGBA')
+        x, y, w, h = r[1:]
+        out['ghost_' + f] = sheet.crop((x, y, x + w, y + h))
+    if len(out) == 2:
+        both = {k: steps(np.array(im)) for k, im in out.items()}
+        boxes = [Image.fromarray(v, 'RGBA').getbbox() for v in both.values()]
+        bb = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+        return {k: Image.fromarray(v, 'RGBA').crop(bb) for k, v in both.items()}
+    return {}
+
+
 def pack(pieces, width=1024):
     """Shelf-packs {name: image} into one sheet: the sheet and {name: [x, y, w, h]}.
     A drawing's two frames are neighbours."""
@@ -102,6 +127,7 @@ def pack(pieces, width=1024):
 def add(ui, bundle, listfile=None):
     rows = listing(listfile or os.path.join(HERE, '..', '..', 'docs', 'loading-drawings.md'))
     pieces = drawings(os.path.join(ui, 'loadimages'), rows)
+    pieces.update(ghost(bundle))
     img, pos = pack(pieces)
     os.makedirs(os.path.join(bundle, 'sheets'), exist_ok=True)
     os.makedirs(os.path.join(bundle, 'data'), exist_ok=True)
@@ -109,6 +135,9 @@ def add(ui, bundle, listfile=None):
     rpath = os.path.join(bundle, 'regions.json')
     regions = json.load(open(rpath)) if os.path.exists(rpath) else {}
     regions = {k: v for k, v in regions.items() if not re.match(r'dr\d+_[ab]$', k)}
+    for k in ('a', 'b'):
+        if 'ghost_' + k in pos and regions.get('ghost_' + k, ['drawings.png'])[0] != 'drawings.png':
+            regions['ghost0_' + k] = regions['ghost_' + k]
     for n, p in pos.items():
         regions[n] = ['drawings.png'] + p
     json.dump(regions, open(rpath, 'w'))
