@@ -30,41 +30,84 @@ The game's own HUD comes back by itself:
 
 ## On the bottom screen
 
-- **Always showing:** your active item and its charge, hearts, coins, bombs
-  and keys, your stats, and the devil deal, angel deal and Planetarium
-  chances. Along
-  the top: the floor, its curses and the run's clock.
-- **Map:** the floor's map, as much as you've uncovered, with your trinkets
-  and pocket items underneath.
+**The header** is on every tab:
+
+- Your active item and its charge (a Battery's extra charge fills the bar a
+  second time, in gold), hearts (including extra lives), coins, bombs and
+  keys, your stats, and the devil deal, angel deal and Planetarium chances.
+- The floor's name, its curses as icons, the run's clock (the wave in Greed
+  mode), and on a challenge, the challenge's icon.
+- Tap the challenge icon to see its name and goal; tap a curse's icon to see
+  the curse's name. The strip closes when you tap it again, tap another tab,
+  or after 6 seconds.
+
+**The tabs:**
+
+- **Map:** the floor's map, as much as you've uncovered. Rooms show small
+  marks for what's still lying in them, as you last saw it: pedestal items
+  as their own pictures (or "?" under Curse of the Blind), and one icon each
+  for chests, trinkets, cards and runes, pills, hearts, batteries, keys,
+  bombs, coins, and slot machines or beggars not yet paid off. Under the
+  map: your trinkets and pocket items. Needs mod 0.4.0 for the marks.
 - **Items** ("My Stuff!"): everything you've picked up, in order. Tap one
-  for its description.
+  for its card, with its pickup line and room icons for the item pools it
+  can come from (treasure, shop, boss, devil, angel, secret, library, curse,
+  planetarium, ultra secret). Tap the card for the full description.
 - **Room:** the items in the room you're in. As in the game, an item you
   haven't collected on this save yet isn't named or described.
 - **Switching tabs:** tap a tab or swipe sideways. The game's Map button
   (Select) jumps to the Map; otherwise the tabs stay where you put them.
-- **When you die,** Isaac's ghost shows on every tab.
-- **Screen care:** the picture shifts very slightly over time, to protect the
-  screen. Brightness and sleep are the Thor's own settings.
-- **Between runs:** a welcome page in the style of the game's title screen
-  up top, with a line from Isaac about what's going on (starting up, how the
-  last run ended, or a problem and what to do about it), and **Settings**
-  (hiding the game's HUD, room backgrounds, and the language of the
-  banners up top), **Help** (what Schoolbag needs) and **About**.
 
-## Installing (once released)
+**Backgrounds:** the page sits on the floor you're on, with its own look for
+each floor (Cellar to Home, the mirror world's Downpour and Dross included).
+Special rooms (shop, secret room, arcade, library, sacrifice room, devil
+room, angel room, Isaac's room, barren room, dice room, Planetarium, I AM
+ERROR) show their own floor, and a curse room shows the floor under a red
+tint. Backgrounds fade when you walk into a room. The **Backgrounds**
+setting turns them off.
+
+**More:**
+
+- **Characters:** Jacob & Esau (a header row for each brother, and a split
+  My Stuff!), what's in Tainted Cain's Bag of Crafting, and hearts of every
+  kind, shields and extra lives.
+- **When you die,** Isaac's ghost shows on every tab, with a drawing from
+  the game's loading screens.
+- **Screen care:** the picture shifts very slightly over time, to protect the
+  screen. The app has no brightness or dim setting: brightness and sleep are
+  the Thor's own.
+- **Between runs:** a welcome page in the style of the game's title screen
+  up top, with one of the game's loading-screen drawings and a line from
+  Isaac about what's going on (starting up, how the last run ended, or a
+  problem and what to do about it), and **Settings**, **Help** (what
+  Schoolbag needs) and **About**.
+- **Settings:** **Hide the game's HUD** (on by default), **Backgrounds** (on
+  by default), and **Banner language** (Automatic follows the Thor's;
+  English, Spanish, German, French, Russian, Japanese, Korean and Simplified
+  Chinese).
+
+**On the top screen,** while the game's HUD is hidden, the mod draws the
+banners itself: the name of a floor, item, trinket, card or pill in the
+game's ink, with an item's, trinket's or card's description under it in
+white with a dark outline, and an active curse's name on a paper strip under
+the floor name. The boss health bar is drawn too.
+
+## Installing
 
 1. **Mod:** subscribe to Schoolbag on the Steam Workshop. On the Thor,
-   GameNative installs it for you.
+   GameNative installs and syncs it.
 2. **Launch option:** add `--luadebug`. In GameNative, it goes in the game
    container's Exec Arguments; in Steam on a PC, right-click the game →
    Properties → Launch Options. Without it, the mod only shows "Schoolbag is
    offline" at the top of the screen.
-3. **App:** add this repo to Obtainium and install the latest release.
-   Obtainium will let you know when there's an update.
-4. **Bottom screen:** on the Thor, long-press Schoolbag's icon and set
-   **Screen Launch** to the bottom screen.
+3. **App:** download the APK from this repo's GitHub Releases and install it,
+   or add the repo to Obtainium, which also tells you when there's an update.
+4. **Bottom screen:** in Cocoon, make Schoolbag Isaac's companion app, so it
+   opens down here with the game.
 5. **Play:** start a run. The app connects by itself, and shows its
    welcome page while Isaac starts up (it takes a minute or two).
+
+The same three steps are on the app's **Help** page.
 
 Good to know:
 
@@ -74,45 +117,68 @@ Good to know:
   hidden when Schoolbag needs it back.
 - Opening the app doesn't take the controller away from the game. If the
   app ever says **"Tap the top screen to play"**, tap the top screen once.
+- Keep the app and the mod on the same middle number (0.4.x with 0.4.x).
+  With an older mod, the app still works, but the Map has no marks.
 
 ## Status
 
-Schoolbag is still being tested on the Thor, and the mod isn't public on the
-Workshop yet.
+**Schoolbag 0.4.0 is out** (Dec 4 2026): app 0.4.0 on GitHub Releases and mod
+0.4.0 on the Steam Workshop. It's the first release with the map marks, the
+backgrounds, the item pool icons, the challenge and curse strips and the
+loading drawings, and these have had limited testing on a real Thor so far.
+If something looks wrong, please report it.
 
-- **Mod 0.3.4:** on the Steam Workshop, private while testing.
-- **App 0.3.0:** released (Dec 4 2026).
+The mod is tested against a stand-in for the game's API (see `tests/`), and
+was tested in the real game on the Thor up to 0.3.1.
 
 What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Roadmap
 
 **Next**
+- **The map's odd spots:** on a Burning Basement some rooms drew apart from
+  the rest and a treasure room didn't show. The mod only sends rooms the game
+  has displayed, and the app draws each from its grid index, so the cause
+  isn't known; it may be the game's own look (a Compass shows special rooms
+  without the rooms between). To tell, capture `/watch` -> **Copy state** on
+  that floor, with a photo of the game's own minimap.
+- **Reference captures:** stills or short clips of the game next to
+  Schoolbag, to check timing and behaviour.
 - The Boss Rush and Hush countdowns, transformations, and what killed you.
-- Finishing the testing on the Thor, starting with Jacob & Esau's top-screen
-  corners: their position at other HUD Offset values, the second active's
+- **Finishing the testing on the Thor:** the 0.4.0 features (checklist in
+  [`docs/thor-checklist-0.4.0.md`](docs/thor-checklist-0.4.0.md)), banners,
+  boss bar, the Bag of Crafting and death, and Jacob & Esau's top-screen
+  corners (their position at other HUD Offset values, the second active's
   spot, eternal and gold hearts, where extra lives and shields sit, a third
-  row of hearts, and drawing under the pause menu.
-- Jacob & Esau, later: hearts flashing when hit, the full-charge flash,
+  row of hearts, and drawing under the pause menu).
+- **Jacob & Esau, later:** hearts flashing when hit, the full-charge flash,
   battery overcharge in the twins' corners; the stat-change flashes, lives
   count and pocket swap animation in the twin header rows; and the same
   layout for Tainted Forgotten and Tainted Lazarus, if it feels necessary.
 
 **Parked** (on hold, with the work kept)
 - **Pill tracker:** a page of all 13 pill colours, each named once you've
-  identified it in the run, so nothing is spoiled.
-- **Co-op on the bottom screen:** showing more than one player at once.
-
-**Later**
-- **A background that follows the run:** the bottom screen sits on the
-  Basement's floor today. It would change with the floor you're on, from the
-  Caves to the Womb and beyond.
+  identified it in the run, so nothing is spoiled. Designed as a "Pills" tag
+  on the Items tab; the mod already sends the data (`players[].pills`).
+- **Co-op on the bottom screen:** the mod already sends every player, but
+  how to show several at once isn't designed. Local co-op on a handheld is
+  unusual.
+- **A blood stain on the welcome page** for Hard and Greedier, as in the
+  game's character select. Without REPENTOGON, mods only see the difficulty
+  during a run, so it could only show after such a run.
 
 **To revisit**
 - **Tainted Cain's crafting preview** on the bottom screen, so the game's
-  HUD can stay hidden while his bag is full.
-- **D Infinity:** the app shows the plain D Infinity, not the die it's set
-  to.
+  HUD can stay hidden while his bag is full. Needs the game's mod API to let
+  mods read the bag's result, or a calculation that's reliable on Repentance+.
+- **D Infinity's selected die:** the app shows the plain D Infinity, not the
+  die it's set to. The game keeps the choice in the item's hidden value
+  (`VarData`), which mods can't read without REPENTOGON. The likely way: the
+  mod follows the drop button while D Infinity is held (a best guess, saved
+  with the run, marked "not sure" when it can't be certain), as it does for
+  the Bag of Crafting. Needs first: a photo of the game's HUD on two
+  different dice (which pictures it uses, and where the cycle starts), and,
+  if the game has its own D Infinity pictures, those from the extraction.
 
 ## Technical details
 
@@ -182,7 +248,7 @@ Taps on the bottom screen leave the controller with the game. If taps ever
 start taking the controller (a Thor update could change how this works),
 set the Thor's **Focus Mode** to keep focus on the top screen.
 
-If the app opens on the top screen (without Screen Launch set), it moves
+If the app opens on the top screen (opened by hand, say), it moves
 itself to the bottom one.
 
 ### The bottom screen
@@ -203,51 +269,31 @@ itself to the bottom one.
 - **Along the top:** in Greed mode, the wave instead of the clock. Extra
   lives show with the hearts.
 - **Screen care:** the picture creeps a pixel at a time, up to 8 pixels
-  from the middle. The app doesn't dim the screen or set its brightness:
-  use the Thor's own brightness and sleep controls.
+  from the middle. The app doesn't dim the screen or set its brightness
+  (use the Thor's own brightness and sleep controls); it only keeps the
+  screen on during a run and for 5 minutes after it. While the game is on
+  its pause menu, the app reads the mod twice a second instead of ten
+  times, and nothing dims.
+- **Backgrounds:** a special room's look is picked from the room's type; any
+  other room uses the floor's look, from the room's backdrop (which the mod
+  sends from 0.4.0; before that, from the floor and its path). Looks and the
+  fade are cached per look. The design is in
+  [`docs/backgrounds.md`](docs/backgrounds.md).
+- **Map marks:** the mod records what's lying in each room while you're in
+  it, per floor and per world (the mirror world has its own), and sends it
+  as `map.rooms[].left`. The design is in
+  [`docs/leftovers.md`](docs/leftovers.md).
 - **The welcome page:** Isaac's lines are written in the game's own hand
   lettering, letters cut from its menus and unlock papers, and never repeat
-  until each has shown. A pencil line marks the entry you opened last, and
+  until each has shown. The loading-screen drawings come from a
+  shuffled deck (57 on the welcome page, 14 on the death page) that's kept
+  across restarts, so each shows before any repeats; see
+  [`docs/loading-drawings.md`](docs/loading-drawings.md). A pencil line marks the entry you opened last, and
   a run starting closes whichever is open. **Help** lists the three things
   Schoolbag needs: the Workshop mod, `--luadebug`, and Schoolbag as Isaac's
   companion app in Cocoon.
 - **About** shows the version, and how fast the app is drawing and reading
   the mod, for testing.
-
-### Roadmap notes
-
-- **Jacob & Esau** is built (app 0.3.0, mod 0.3.4): the bottom screen shows
-  both brothers, and while the game's HUD is hidden the mod draws their
-  active items, charge bars and hearts on the top screen where the game
-  puts them. To check on the Thor: the corners at other HUD Offset values,
-  the second active's spot, eternal hearts, and drawing under the pause menu.
-  Later: hearts flashing when hit, the full-charge flash, battery
-  overcharge, and the same layout for Tainted Forgotten and Lazarus.
-- **Testing:** the mod is tested against a stand-in for the game's API (see
-  `tests/`), and was tested in the real game on the Thor up to 0.3.1. Still
-  to do on the Thor: banners, boss bar, characters, Jacob & Esau, the Bag of
-  Crafting, death, and the 0.3.0 test builds.
-- **Pill tracker:** designed, as a "Pills" tag on the Items tab opening the
-  page. The mod already sends the data (`players[].pills`, tested against
-  the stand-in). Needs more thought before it's built.
-- **Co-op:** the mod already sends every player. How the app shows several
-  people at once isn't designed yet. Local co-op on a handheld is unusual.
-- **A background that follows the run:** the game has its own floor art for
-  every chapter, and the mod already sends the floor and its path. Still to
-  design: which part of each floor's art to use, and how it changes over
-  (when the next floor's data arrives, or with a transition of its own).
-- **Tainted Cain's crafting preview:** revisit if the game's mod API ever
-  lets mods read the bag's result, or a calculation that's reliable on
-  Repentance+ turns up.
-- **D Infinity's selected die:** the game's HUD shows the die D Infinity is
-  set to, with that die's charge bar. The game keeps the choice in the
-  item's hidden value (`VarData`), which mods can't read without
-  REPENTOGON. The likely way: the mod follows the drop button while D
-  Infinity is held (a best guess, saved with the run, marked "not sure" when
-  it can't be certain), as it does for the Bag of Crafting. Needs first: a
-  photo of the game's HUD on two different dice (which pictures it uses, and
-  where the cycle starts), and, if the game has its own D Infinity pictures,
-  those from the extraction on the PC.
 
 ## For developers
 
@@ -255,15 +301,25 @@ itself to the bottom one.
 app/                    the Android app (Java): core/ draws the HUD, the rest is the
                         Android side; dev/ renders a frame to a PNG on a computer
 docs/protocol.md        what the mod sends (protocol 1)
+docs/                   also the designs for the map marks (leftovers.md), backgrounds,
+                        the loading drawings, REPENTOGON, and the Thor test checklist
+CHANGELOG.md            what changed in each version (Keep a Changelog)
 mod/schoolbag/          the Workshop mod: main.lua + metadata.xml, and resources/ with
                         animation files for the boss bar and the banners' longer paper
                         strip (they point at the game's own images)
 tools/make_bossbar_anm2.py  writes the boss bar's animation file
 tools/make_paper_anm2.py    writes the paper strip's animation file
 tools/artbundle/        builds the app's art bundle from the game's extracted files
-                        (the bundle is game art: it lives in a private repo)
+                        (the bundle is game art: it lives in a private repo);
+                        build_bundle.py runs it, and cut_*.py scripts cut the
+                        welcome page, drawings (cut_drawings), pool icons
+                        (cut_pools), backgrounds (cut_backdrops), challenge goals
+                        (cut_goals), twins, intro and scribbles
 tools/draw_preview.py   draws the Workshop image, mod/preview.png
 tools/draw_icon.py      draws the app icon's layers into app/icon/
+tools/draw_icon_options.py  mock-up round for a new icon (four options, drawn in code)
+tools/workshop_vdf.py   writes what steamcmd sends to update the Workshop item
+tools/steam_login.sh    saves the Steam login the Mod workflow uses
 tools/mock_server.py    a fake mod with scenarios, for building the app without the game
 tests/                  runs the real mod against a stubbed game API, and checks the fake
 ```
@@ -285,7 +341,16 @@ lua5.3 tests/check_bag.lua       # tracking what goes into the Bag of Crafting
 lua5.3 tests/check_net.lua       # never blocking the game, keep-alive, UDP, timing
 lua5.3 tests/check_collection.lua  # reading the save's collection
 lua5.3 tests/check_twins.lua     # Jacob & Esau's corners drawn on the main screen
+lua5.3 tests/check_deals.lua     # the devil and angel deal chances
+lua5.3 tests/check_leftovers.lua # remembering what's left in each room
+lua5.3 tests/check_backdrop.lua  # the room's backdrop sent for the app's backgrounds
+python3 tests/check_workshop.py  # the file the Workshop upload is built from
 ```
+
+The app's own checks run off the device too (`Render`, `LineCheck`,
+`WelcomeCheck`, `CardCheck`, `MapMarksCheck`, `DrawingsCheck`, and
+`BackdropsCheck`, `PoolsCheck`, `ChallengeCheck`, `DeathCheck`, `SwapCheck` in
+`app/dev/`); [`app/README.md`](app/README.md) says how to run them.
 
 `check_banners.lua` also checks that every card's line stays on its paper
 strip: with `SCHOOLBAG_GAME` (a folder of the game's unpacked resources, with
@@ -307,14 +372,32 @@ state, to paste into a chat or an issue. `/state` is the raw data. The game's
 `log.txt` also shows lines starting with `[Schoolbag]`.
 
 **Versions and releases:** the version is `versionName` in `app/build.gradle`
-and `VERSION` in `mod/schoolbag/main.lua` (also in its `metadata.xml`). From
-0.3 on, the app and the mod share the middle number. The first change after a
-release raises the version. Every push to `main` that touches `app/` makes a
-test build, a pre-release that replaces the one before ("Schoolbag 0.3.0 test
-16"). To release: write the version's section in `CHANGELOG.md`, then run the
-App workflow (Actions tab) with the task `release`; it publishes "Schoolbag
-X.Y" (tag `vX.Y.Z`) from `main` with that section as its notes and removes the
-test builds toward it.
+and `VERSION` in `mod/schoolbag/main.lua` (also in its `metadata.xml`). The app
+and the mod share the middle number. The first change after a release raises
+the version, and a push that leaves a released version unchanged fails the App
+workflow ("already out").
+
+- **App:** every push to `main` that touches `app/` makes a test build, a
+  pre-release that replaces the one before ("Schoolbag 0.4.0 test 16");
+  Obtainium skips pre-releases unless told to include them. To release:
+  write the version's section in `CHANGELOG.md`, then run the App workflow
+  (Actions tab) with the task `release`; it publishes "Schoolbag X.Y" (tag
+  `vX.Y.Z`) from `main` with that section as its notes and removes the test
+  builds toward it. The workflow reads the game's art from the private
+  `schoolbag-art` repo, so it never lands here; new art is pushed there
+  before any app change that uses it.
+- **Mod:** every push to `main` that touches `mod/schoolbag/` runs the mod's
+  tests and, if they pass, uploads the mod to its Workshop item (the Mod
+  workflow, with a saved steamcmd login). GameNative then updates it on the
+  Thor like any subscribed mod. The upload never changes the item's
+  visibility.
+- **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) follows
+  [Keep a Changelog](https://keepachangelog.com/): one `## X.Y.Z` section per
+  version, with `### App` and `### Mod X.Y.Z` blocks of Added, Changed,
+  Removed and Fixed. Its bullets are written for players, and become the
+  release notes and the Workshop change note. `CLAUDE.md` has the rules.
+- **Locals:** `mod/schoolbag/main.lua` is at Lua's limit of 200 locals in its
+  main chunk, so new mod code goes inside a function of its own.
 
 ## Credits and game art
 
