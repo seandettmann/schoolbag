@@ -29,10 +29,10 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 ### T2 Leftovers: mod `done` (Dec 4; Thor checks pending, see `docs/leftovers.md` section 3)
 - **Agent:** schoolbag-builder (high). Mod 0.4.0, new protocol field, Lua tests in `tests/`.
 
-### T3 Leftovers: app `done, Render R1-R5 pending` (Dec 4; needs a session with the art bundle)
+### T3 Leftovers: app `done` (Dec 4; Render R1-R5 run against the art bundle, R5 byte-identical to 0.3.0; marks in thin/wide rooms are small, judge on the Thor)
 - **Agent:** schoolbag-builder (high). Map tab drawing, `tools/mock_server.py` scenario, Render check.
 
-### T4 Leftovers: verify `open` (Render R1-R5 and the Thor checklist)
+### T4 Leftovers: verify `open` (Thor checklist only; Render done)
 - **Agent:** schoolbag-verifier.
 
 ### T5 Active item too close to the top-left `open` (D3)
