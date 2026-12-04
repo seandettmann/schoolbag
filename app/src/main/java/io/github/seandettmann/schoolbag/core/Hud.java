@@ -303,18 +303,18 @@ public final class Hud {
      */
     void itemCard(int id, String nameCode, boolean blind, boolean unknown, boolean open, String back, Runnable toggle, String head) {
         float x0 = CARD_X0, cy = CARD_MID;
-        // the pools the item is in, as a row of the game's room icons under the text; never for an
-        // item the player doesn't know (hidden by Curse of the Blind, or not in the collection)
+        // the pools the item is in, as a block of the game's room icons at the strip's right end; never
+        // for an item the player doesn't know (hidden by Curse of the Blind, or not in the collection)
         List<String> pools = blind || unknown ? new ArrayList<String>() : GameData.itemPools(p, id);
-        float[] row = poolRowSize(p, pools);
-        float poolExtra = pools.isEmpty() ? 0 : POOL_GAP_ABOVE + row[1];
+        float[] block = poolBlockSize(p, pools);
+        float bx = poolBlockX(block[0]);
         if (blind) p.sprite("c_question", x0, cy - 64, 4, 1f);
         else itemCell("items", id, x0, cy - 64, 4, 1f);
         String name = blind || unknown ? "???" : w.text(nameCode);
         String quote = blind ? "Curse of the Blind hides this one"
                 : unknown ? "Not in your collection yet" : w.quote("collectibles", id);
-        float tx = x0 + 128 + 32, tw = CARD_X1 - tx;
-        float top = cy - (70 + 64 + poolExtra) / 2f;
+        float tx = x0 + 128 + 32, tw = (pools.isEmpty() ? CARD_X1 : bx - POOL_GAP_LEFT) - tx;
+        float top = cy - (70 + 64) / 2f;
         int[] hs = head == null ? null : p.size(head);
         float headRoom = hs == null ? 0 : hs[0] * HEAD_ZOOM + 16;
         String shown = fit(Face.TITLE, 64, name, tw - headRoom);
@@ -327,29 +327,41 @@ public final class Hud {
             text(Face.SMALL, qs, 64, fit(Face.SMALL, qs, quote, tw), tx, top + 70 + (58 - qs) / 2f, INK);
         }
         if (!pools.isEmpty()) {
-            float x = tx, y = top + 70 + 64 + POOL_GAP_ABOVE;
-            for (String r : pools) {
-                p.sprite(r, x, y, POOL_ZOOM, 1f);
-                x += p.size(r)[0] * POOL_ZOOM + POOL_GAP;
+            float by = cy - block[1] / 2f;
+            for (int i = 0; i < pools.size(); i++) {
+                String r = pools.get(i);
+                int[] s = p.size(r);
+                float cx = bx + (i % POOL_COLS) * (block[2] + POOL_GAP), cyy = by + (i / POOL_COLS) * (block[3] + POOL_GAP);
+                // each icon centred in its cell
+                p.sprite(r, cx + (block[2] - s[0] * POOL_ZOOM) / 2f, cyy + (block[3] - s[1] * POOL_ZOOM) / 2f, POOL_ZOOM, 1f);
             }
         }
         if (!blind && !unknown) ui.hit(MX + x0 - 6, MY + cy - 112, CARD_X1 - x0 + 12, 224, toggle);
     }
 
-    // The pool icons under the card's text (T17): the game's room icons at 4x like the card's item
-    // picture, 8 apart, a row of up to ten. The text moves up to make room for the row.
-    static final int POOL_ZOOM = 4;
-    static final float POOL_GAP = 8, POOL_GAP_ABOVE = 10;
+    // The pool icons at the right end of the card's strip (T17; moved from under the text in 0.4.2): the
+    // game's room icons at 4x like the card's item picture, 8 apart, two to a row, the block centred on the
+    // strip's height. The text keeps the room to its left.
+    static final int POOL_ZOOM = 4, POOL_COLS = 2;
+    static final float POOL_GAP = 8, POOL_GAP_LEFT = 16, POOL_INSET = 28;
 
-    /** The row's {width, height}: {0, 0} for none. */
-    static float[] poolRowSize(Painter p, List<String> regions) {
-        float w = 0, h = 0;
+    /** The block's {width, height, cell width, cell height}: all zero for none. */
+    static float[] poolBlockSize(Painter p, List<String> regions) {
+        float cw = 0, ch = 0;
         for (String r : regions) {
             int[] s = p.size(r);
-            w += (w > 0 ? POOL_GAP : 0) + s[0] * POOL_ZOOM;
-            h = Math.max(h, s[1] * POOL_ZOOM);
+            cw = Math.max(cw, s[0] * POOL_ZOOM);
+            ch = Math.max(ch, s[1] * POOL_ZOOM);
         }
-        return new float[]{w, h};
+        int n = regions.size();
+        if (n == 0) return new float[]{0, 0, 0, 0};
+        int cols = Math.min(n, POOL_COLS), rows = (n + POOL_COLS - 1) / POOL_COLS;
+        return new float[]{cols * cw + (cols - 1) * POOL_GAP, rows * ch + (rows - 1) * POOL_GAP, cw, ch};
+    }
+
+    /** Where the block's left edge is: its right edge POOL_INSET inside the strip's right end. */
+    static float poolBlockX(float blockWidth) {
+        return CARD_X1 - POOL_INSET - blockWidth;
     }
 
     // the Items and Room grids: 7 items a row at 3x, 120 apart, three rows in view,

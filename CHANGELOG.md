@@ -4,6 +4,18 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.4.2
+
+Released December 4, 2026.
+
+Needs the Schoolbag mod 0.4.0 (Workshop); nothing changed in the mod.
+
+### App
+
+#### Changed
+
+- The room icons for an item's pools now sit in a block at the right end of the item card instead of in a row under its name.
+
 ## 0.4.1
 
 Released December 4, 2026.

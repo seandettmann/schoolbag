@@ -50,7 +50,7 @@ T12 challenge icon tap (needs your decision), T13 map misalignment / missing tre
 
 ## Added after the first draft
 - [ ] T12: tap the challenge icon (challenge run) or a floor-curse icon: the bottom strip shows its name and goal (curse: name and icon), centred; closes on tapping the icon again, the strip, a tab change, or after 6 s; icons easy to hit with a thumb; ja/ko/zh boss names render; the 40 pt gap looks right.
-- [ ] T17: Items strip shows pool icons (up to 4 seen on real items) under the pickup line; blind/unknown items show none; Room tab strip also shows them for visible items; icons read well at 4x.
+- [ ] T17: Items strip shows pool icons (up to 4 seen on real items) in a block at the right end of the strip (0.4.2; two to a row); blind/unknown items show none; Room tab strip also shows them for visible items; icons read well at 4x.
 - [ ] T16: doodles are option A (fewer, larger).
 
 ## T19 room backdrops (new)
