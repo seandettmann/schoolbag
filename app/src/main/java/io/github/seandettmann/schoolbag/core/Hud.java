@@ -300,13 +300,18 @@ public final class Hud {
      */
     void itemCard(int id, String nameCode, boolean blind, boolean unknown, boolean open, String back, Runnable toggle, String head) {
         float x0 = CARD_X0, cy = CARD_MID;
+        // the pools the item is in, as a row of the game's room icons under the text; never for an
+        // item the player doesn't know (hidden by Curse of the Blind, or not in the collection)
+        List<String> pools = blind || unknown ? new ArrayList<String>() : GameData.itemPools(p, id);
+        float[] row = poolRowSize(p, pools);
+        float poolExtra = pools.isEmpty() ? 0 : POOL_GAP_ABOVE + row[1];
         if (blind) p.sprite("c_question", x0, cy - 64, 4, 1f);
         else itemCell("items", id, x0, cy - 64, 4, 1f);
         String name = blind || unknown ? "???" : w.text(nameCode);
         String quote = blind ? "Curse of the Blind hides this one"
                 : unknown ? "Not in your collection yet" : w.quote("collectibles", id);
         float tx = x0 + 128 + 32, tw = CARD_X1 - tx;
-        float top = cy - (70 + 64) / 2f;
+        float top = cy - (70 + 64 + poolExtra) / 2f;
         int[] hs = head == null ? null : p.size(head);
         float headRoom = hs == null ? 0 : hs[0] * HEAD_ZOOM + 16;
         String shown = fit(Face.TITLE, 64, name, tw - headRoom);
@@ -318,7 +323,30 @@ public final class Hud {
             float qs = p.width(Face.SMALL, 58, quote) <= tw ? 58 : p.width(Face.SMALL, 52, quote) <= tw ? 52 : 46;
             text(Face.SMALL, qs, 64, fit(Face.SMALL, qs, quote, tw), tx, top + 70 + (58 - qs) / 2f, INK);
         }
+        if (!pools.isEmpty()) {
+            float x = tx, y = top + 70 + 64 + POOL_GAP_ABOVE;
+            for (String r : pools) {
+                p.sprite(r, x, y, POOL_ZOOM, 1f);
+                x += p.size(r)[0] * POOL_ZOOM + POOL_GAP;
+            }
+        }
         if (!blind && !unknown) ui.hit(MX + x0 - 6, MY + cy - 112, CARD_X1 - x0 + 12, 224, toggle);
+    }
+
+    // The pool icons under the card's text (T17): the game's room icons at 4x like the card's item
+    // picture, 8 apart, a row of up to ten. The text moves up to make room for the row.
+    static final int POOL_ZOOM = 4;
+    static final float POOL_GAP = 8, POOL_GAP_ABOVE = 10;
+
+    /** The row's {width, height}: {0, 0} for none. */
+    static float[] poolRowSize(Painter p, List<String> regions) {
+        float w = 0, h = 0;
+        for (String r : regions) {
+            int[] s = p.size(r);
+            w += (w > 0 ? POOL_GAP : 0) + s[0] * POOL_ZOOM;
+            h = Math.max(h, s[1] * POOL_ZOOM);
+        }
+        return new float[]{w, h};
     }
 
     // the Items and Room grids: 7 items a row at 3x, 120 apart, three rows in view,

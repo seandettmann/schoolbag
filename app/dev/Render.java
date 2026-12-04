@@ -32,9 +32,34 @@ import java.util.Map;
  *   sketches=0|A|B    the pencil sketches' density (T16 mock): 0 the current layout, A half as many and bigger, B a third
  *   challenge=<id>    a run on that challenge (the state's run.challenge)
  *   popup=challenge   the challenge pop-up open (tap on the header's challenge icon)
+ *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected;
+ *                     with blind=1 the Room tab with that item on a pedestal, hidden by Curse of the Blind, or
+ *                     with unknown=1 not in the collection yet
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
 public final class Render {
+    /** The item=<id> mock: see the class comment. */
+    @SuppressWarnings("unchecked")
+    static void pickItem(File art, Json.J state, int id, Map<String, String> opt, java.util.List<String> pos) throws Exception {
+        boolean hide = opt.containsKey("blind") || opt.containsKey("unknown");
+        Map<String, Object> it = new java.util.LinkedHashMap<>();
+        it.put("id", Double.valueOf(id));
+        Json.J data = Json.parse(new String(Files.readAllBytes(new File(art, "data/items.json").toPath()), "UTF-8"));
+        it.put("name", data.get("collectibles").get(String.valueOf(id)).get("name").str());
+        if (hide) {
+            Map<String, Object> room = (Map<String, Object>) state.get("room").raw();
+            if (opt.containsKey("blind")) it.put("blind", Boolean.TRUE); else it.put("known", Boolean.FALSE);
+            it.put("group", Double.valueOf(0));
+            room.put("pedestals", new java.util.ArrayList<Object>(java.util.Collections.singletonList(it)));
+            if (pos.isEmpty()) pos.add("room");
+            return;
+        }
+        java.util.List<Object> items = (java.util.List<Object>) state.get("players").at(0).get("items").raw();
+        items.removeIf(o -> ((Number) ((Map<String, Object>) o).get("id")).intValue() == id);
+        items.add(it); // the newest is the one selected
+        if (pos.isEmpty()) pos.add("items");
+    }
+
     @SuppressWarnings("unchecked")
     public static void main(String[] a) throws Exception {
         File art = new File(a[0]);
@@ -48,6 +73,7 @@ public final class Render {
         }
         if (opt.containsKey("sketches")) Hud.SKETCH_DENSITY = opt.get("sketches").charAt(0); // 0 (current), A or B
         if (state != null && opt.containsKey("challenge")) ((Map<String, Object>) state.get("run").raw()).put("challenge", Double.valueOf(opt.get("challenge")));
+        if (state != null && opt.containsKey("item")) pickItem(art, state, Integer.parseInt(opt.get("item")), opt, pos);
         long now = Long.parseLong(opt.getOrDefault("t", "1000"));
         Ui ui = new Ui();
         ui.appVersion = "0.1.0";

@@ -5,19 +5,21 @@ package io.github.seandettmann.schoolbag.core;
  * tools/artbundle/cut_goals.py from the game's own files), read once:
  * data/challenges.json, each challenge's goal icon (the game's Destination
  * icons), and data/killers.json, English names for monsters and bosses by
- * type and variant, for Isaac's lines that say what killed him.
+ * type and variant, for Isaac's lines that say what killed him; and
+ * data/pools.json (tools/artbundle/cut_pools.py), which of ten item pools an item is in.
  */
 final class GameData {
     private GameData() {}
 
     private static Painter loadedFor;
-    private static Json.J challenges = Json.J.NONE, killers = Json.J.NONE;
+    private static Json.J challenges = Json.J.NONE, killers = Json.J.NONE, pools = Json.J.NONE;
 
     private static void load(Painter p) {
         if (loadedFor == p) return;
         loadedFor = p;
         challenges = parse(p.data("data/challenges.json"));
         killers = parse(p.data("data/killers.json"));
+        pools = parse(p.data("data/pools.json"));
     }
 
     private static Json.J parse(String raw) {
@@ -80,5 +82,21 @@ final class GameData {
             if (n != null && !n.trim().isEmpty()) return n.trim();
         }
         return null;
+    }
+
+    /**
+     * The icons (pool_treasure, pool_shop...) of the pools an item is in, in the bundle's fixed order,
+     * for the ten pools that are also a room (T17); empty for an item in none of them, and for a bundle
+     * without data/pools.json or without the icon art. Only icons the bundle has are listed.
+     */
+    static java.util.List<String> itemPools(Painter p, int id) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (id <= 0) return out;
+        load(p);
+        for (Json.J name : pools.get(String.valueOf(id)).items()) {
+            String region = "pool_" + name.str("");
+            if (p.size(region) != null) out.add(region);
+        }
+        return out;
     }
 }

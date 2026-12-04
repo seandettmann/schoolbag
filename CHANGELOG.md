@@ -22,6 +22,11 @@ the app draws the map as before.
 - Death page: the ghost and "Isaac died..." are centred on the sheet by what
   shows of them (the same spot on all three tabs), and the page can centre any
   picture of any size the same way.
+- Items and Room strips: under an item's name and pickup line, a row of the
+  game's room icons (treasure, shop, boss, devil, angel, secret, library, curse,
+  planetarium, ultra secret) for the item pools it can come from. Items in none
+  of those pools, and items you don't know yet or that Curse of the Blind hides,
+  show no row. (Needs the art bundle rebuilt.)
 - The faint pencil doodles on the paper pages: about half as many, drawn larger.
 - Welcome and death pages: more pictures, the game's loading-screen drawings
   (needs the art bundle rebuilt). The welcome page now deals its picture from

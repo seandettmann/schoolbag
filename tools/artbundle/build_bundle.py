@@ -18,7 +18,7 @@ scribbles sheet by cut_scribbles.py and the intro sheet by cut_intro.py;
 folding those scripts in here, so the whole bundle comes from one extraction,
 is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
-data/killers.json from cut_goals.py, and the two twins' heads from
+data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, and the two twins' heads from
 cut_twins.py (given --characters), and the loading-screen drawings (docs/loading-drawings.md) from
 cut_drawings.py, all run at the end (each can also add to a
 bundle on its own).
@@ -205,6 +205,9 @@ def main():
     # the challenge goal icons, each challenge's goal, and killers' names (needs strings/en.json)
     import cut_goals
     cut_goals.add(a.ui, a.data, out)
+
+    import cut_pools
+    cut_pools.add(a.ui, a.data, out)
     # the loading-screen drawings for the welcome and death pages (docs/loading-drawings.md)
     import cut_drawings
     cut_drawings.add(a.ui, out)
