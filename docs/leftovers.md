@@ -2,6 +2,8 @@
 
 Designed Dec 4 2026 by schoolbag-architect for ticket T1. Mod 0.4.0 and app 0.4.0. No `protocol` bump.
 
+**Sean's answers (Dec 4):** yes to mirror world (only the current world's leftovers), yes to shop items on the map without shop pickups, yes to Curse of the Lost showing nothing; and machines show until paid off.
+
 ## 1. Decision
 
 While the player is in an on-map room, the mod scans its pickups on every game update and keeps the result as that room's record: what is still lying there. A room's record only changes while the player is inside it, so it always holds the last thing the player saw there, and taking, blowing up or re-rolling something shows up within one update. Records are kept per floor and per dimension (the mirror world has its own), saved with the run whenever one changes (on the next room change and on exit), and wiped when the floor changes.
@@ -24,12 +26,14 @@ They go out as one new field on rooms the map already sends: `map.rooms[].left`.
 | `keys` | Variant 30 | |
 | `bombs` | Variant 40 | Troll bombs: SubType 3, 5, 6 |
 | `coins` | Variant 20 (pickups, not their value) | |
+| `machines` | A slot entity (EntityType 6, `ENTITY_SLOT`) that still exists, of variant: slot machine 1, blood donation 2, fortune teller 3, beggar 4, devil beggar 5, shell game 6, key master 7, bomb bum 9, battery bum 13, hell game 15, crane game 16, rotten beggar 18. **Sean, Dec 4: machines show until they're paid off**, meaning until they break or the beggar leaves, which removes the entity. | Shop machines that never pay off: donation machine 8, restock machine 10, greed donation machine 11. Also left out: Mom's dressing table 12, confessional 17, Isaac 14. |
 
 Never recorded:
 - Anything that isn't a pedestal and has `Price ~= 0` (shop stock, devil-priced pickups).
 - Pickups whose sprite `IsPlaying("Collect")` (just taken, still animating).
 - Entities that are dead or no longer exist.
-- Poop pickups, trophies, beds, slot machines and beggars (whether one has anything left can't be known).
+- Poop pickups, trophies and beds.
+- Machines and beggars that have been paid off: the game removes them (or they stop being a slot entity), so the next scan drops them. T2 must check on the Thor that a broken machine really disappears from `FindByType(ENTITY_SLOT)`; if it leaves a husk, test its sprite state (`GetSprite():GetAnimation()`).
 
 ### 2.2 JSON (additive)
 
@@ -38,7 +42,7 @@ Never recorded:
 ```json
 { "index": 45, "shape": 1, "type": 4, "visited": true, "clear": true, "display": 5,
   "left": { "items": [ {"id": 118}, {"blind": true}, {"id": 33, "known": false, "group": 1} ],
-            "chests": 1, "coins": 3, "keys": 1 } }
+            "chests": 1, "coins": 3, "keys": 1, "machines": 1 } }
 ```
 
 - `items[]`: at most 8, in the order `roomInfo` uses (rows of 40 units, then x).
@@ -93,7 +97,7 @@ Never recorded:
 
 **Marks for a room**, in this order:
 1. One per entry in `items` (`p.picture("items", id, ...)`; blind uses `c_question`). `known: false` still shows the picture, as the Room tab does.
-2. One per kind present, in this order: chests, trinkets, cards, pills, hearts, batteries, keys, bombs, coins.
+2. One per kind present, in this order: machines, chests, trinkets, cards, pills, hearts, batteries, keys, bombs, coins.
 
 Counts are not drawn.
 
@@ -105,8 +109,9 @@ Counts are not drawn.
 - Otherwise: the type icon (display & 4) takes the first free slot; marks fill the rest; if they don't all fit, the last slot shows a "+" (two `Hud.INK` rects, about half the slot, thickness `max(2, ms/2)`).
 - Sizing: fit each mark's visible bounds (`regionBounds` / `pictureBounds`) to 80% of `min(slotW, slotH)`; integer zoom when it's 1 or more, otherwise the float. Centre it in its slot. Nothing leaves the room's box.
 
-**Icons:** `i-chest`, `i-trinket`, `i-card` (or `i-rune` if no card icon), `i-pill`, `i-heart`, `i-battery`, `i-key`, `i-bomb`, `i-coin`.
+**Icons:** `i-machine` (see below), `i-chest`, `i-trinket`, `i-card` (or `i-rune` if no card icon), `i-pill`, `i-heart`, `i-battery`, `i-key`, `i-bomb`, `i-coin`.
 - First step of T3: list the `i-*` names in the bundle's `regions.json` and map the kinds to the real names.
+- **`machines` has no known game minimap icon.** The art is the slot machines' sprites from the game's files (probably under `gfx/items/slots`, not yet in the art repo's `extraction/`; Sean would need to add them, or T3 finds them). Until then T3 draws machines with a plain fallback mark (a small ink coin-slot rectangle, drawn in code, like the gear) and notes it. Never put game art in this repo.
 - A kind with no game minimap icon is left out and noted in the PR. No new art is drawn; any new cut goes into `schoolbag-art` first.
 
 Unchanged: Room tab, strip, twins layout (it uses the same `rooms()`), mirror flip. No legend and no tap (taps go through the focus hand-back, so they aren't cheap).
@@ -163,7 +168,7 @@ Unchanged: Room tab, strip, twins layout (it uses the same `rooms()`), mirror fl
 
 1. **Mirror world:** the map shows only the leftovers of the world you're in; the normal world's reappear when you step back out. OK?
 2. **Shops:** items for sale show on the map; shop pickups (hearts, bombs...) don't. OK?
-3. **Not shown:** devil and angel rooms, crawlspaces and the black market aren't map cells; beggars and machines aren't shown.
+3. **Not shown:** devil and angel rooms, crawlspaces and the black market aren't map cells. **Decided (Sean, Dec 4):** machines and beggars do show, until paid off (they break or leave).
 4. **Curse of the Lost:** nothing is shown, as in the game. A text list could be a later ticket.
 5. **Readability:** at 4x (The Void) a slot is about 16 px. Needs the Thor check; a follow-up could drop pickup marks below some zoom.
 6. **Icons:** the game's minimap sheet probably has pickup icons (the bundle already has `i-rune`), but the exact names weren't confirmed. T3 checks first.
