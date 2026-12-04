@@ -21,7 +21,7 @@ the app draws the map as before.
   picture of any size the same way.
 - Welcome and death pages: more pictures, the game's loading-screen drawings
   (needs the art bundle rebuilt). The welcome page now deals its picture from
-  a shuffled deck of 60 (the four it had, and 56 drawings), the death page
+  a shuffled deck of 57 (the four it had, and 53 drawings), the death page
   from 14 (the ghost and 13 drawings), kept across restarts so every picture
   shows before any repeats; the four lines that go with their own picture
   still bring it. The drawings swap their two frames six times a second;
