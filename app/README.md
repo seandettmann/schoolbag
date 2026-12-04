@@ -15,7 +15,7 @@ libraries.
       javac -d /tmp/sb src/main/java/io/github/seandettmann/schoolbag/core/*.java dev/*.java
       java -cp /tmp/sb Render <art folder> <state.json or -> out.png [items|map|room] [main|language|help|about]
 
-  With no run (`-`), `welcome=<state> line=<n> pic=<picture> under=<entry>
+  With no run (`-`), `welcome=<state> line=<n> pic=<picture, or dr<N>> under=<entry>
   t=<ms> shift=<x>,<y> killer=<type>.<variant>` choose what the welcome page
   shows, and `lang=<code>` draws any page with the game's words in another
   language (see `Render.java`). Four checks run off the device too:
@@ -26,7 +26,11 @@ libraries.
   folder>` fits every card's name on the Map strip in every language.
   `...core.MapMarksCheck` (no art folder needed) checks the layout of the
   marks on the Map's rooms: their slots for every room shape, mirrored or
-  not, and that nothing is drawn outside its slot.
+  not, and that nothing is drawn outside its slot. `...core.DrawingsCheck
+  <art folder>` checks every welcome and death picture (both frames, shifted
+  0 and +-8) for clipping and centring, and that each page's deck shows them
+  all before any repeat. With a finished run's state, `pic=ghost` or `pic=dr<N>`
+  chooses the death page's picture.
 
   `../tools/mock_server.py` makes state files and serves the same data live.
 

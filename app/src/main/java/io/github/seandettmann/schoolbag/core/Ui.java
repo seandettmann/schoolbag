@@ -124,6 +124,22 @@ public final class Ui {
     /** The decks kept by saveDecks(). */
     public void loadDecks(String s) { decks = Lines.Decks.load(s, new Random()); }
 
+    // the pictures' decks (the welcome page's and the death page's), and which picture the death page shows
+    private Pictures.Decks pictureDecks;
+    /** The death page's picture ("ghost" or dr<N>), chosen when the death screen comes up; null while the run goes on. */
+    public String deathPic = null;
+
+    Pictures.Decks pictureDecks() {
+        if (pictureDecks == null) pictureDecks = new Pictures.Decks(new Random());
+        return pictureDecks;
+    }
+
+    /** The pictures' decks as text, to keep across restarts. */
+    public String savePictures() { return pictureDecks().save(); }
+
+    /** The decks kept by savePictures(). */
+    public void loadPictures(String s) { pictureDecks = Pictures.Decks.load(s, new Random()); }
+
     // the last stats seen, and when each changed (for the differences)
     final Map<String, Double> lastStats = new HashMap<>();
     final Map<String, double[]> changes = new HashMap<>(); // key -> {difference, at ms}

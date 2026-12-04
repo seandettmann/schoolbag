@@ -31,6 +31,12 @@ public final class DeathCheck {
         check("wide picture with a margin (120 x 40 at 7, 3)", new int[]{7, 3, 120, 40}, 3);
         check("tall and thin, offset (20 x 150 at 30, 12)", new int[]{30, 12, 20, 150}, 2);
         check("small at a bigger zoom (16 x 16 at 8, 8)", new int[]{8, 8, 16, 16}, 6);
+        // the loading-screen drawings: the biggest of 3x and 2x that fits (DEATH_MAX_W x DEATH_MAX_H), the ghost always 3x
+        expect("a 111 x 105 drawing (333 high at 3x) is drawn at 2x", TabMap.deathZoom("dr42", new int[]{0, 0, 111, 105}), 2);
+        expect("an 86 x 117 drawing (351 high at 3x) is drawn at 2x", TabMap.deathZoom("dr5", new int[]{0, 0, 86, 117}), 2);
+        expect("a 74 x 75 drawing is drawn at 3x", TabMap.deathZoom("dr7", new int[]{0, 0, 74, 75}), 3);
+        expect("a 136 x 41 drawing (408 wide at 3x) is drawn at 3x", TabMap.deathZoom("dr40", new int[]{0, 0, 136, 41}), 3);
+        expect("the ghost is drawn at 3x", TabMap.deathZoom("ghost", new int[]{0, 0, 59, 96}), 3);
         System.out.println(failures == 0 ? "all ok" : failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
     }

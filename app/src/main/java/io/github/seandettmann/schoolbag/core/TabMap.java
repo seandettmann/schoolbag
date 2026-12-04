@@ -184,10 +184,43 @@ final class TabMap {
             {"sc_drip1", 300, 28, 3, 0}, {"sc_s1", 40, 566, 3, 0}, {"sc_s12", 866, 300, 3, 0}, {"sc_moon", 690, 590, 3, 0},
             {"sc_s3", 30, 700, 3, 0}, {"sc_s7", 440, 806, 3, 0}, {"sc_blot", 624, 694, 3, 0}};
 
-    /** Whether a box on a sheet would sit under the death picture (the ghost, or who died). */
-    static boolean underGhost(float x, float y, float w, float h) {
-        return x < DEATH_CX + DEATH_HALF_W && x + w > DEATH_CX - DEATH_HALF_W
-                && y < DEATH_CY + DEATH_HALF_H && y + h > DEATH_CY - DEATH_HALF_H;
+    // the drawings from the loading screens are drawn at the biggest of these zooms that keeps them
+    // within DEATH_MAX_W x DEATH_MAX_H points; the ghost keeps its 3
+    static final int DEATH_ZOOM = 3;
+    static final float DEATH_MAX_W = 520, DEATH_MAX_H = 310;
+
+    /** The picture the death screen shows: the ghost or a drawing, from the deck, chosen when the screen came up. */
+    static String deathPic(Hud h) {
+        Ui ui = h.ui();
+        if (ui.deathPic == null) ui.deathPic = ui.pictureDecks().deal(Pictures.DEATH, Pictures.pool(h.p(), Pictures.DEATH), null);
+        return ui.deathPic;
+    }
+
+    /** The zoom a death picture is drawn at, given its drawn part's size. */
+    static int deathZoom(String pic, int[] bounds) {
+        if (!Pictures.drawing(pic)) return 3;
+        int z = DEATH_ZOOM;
+        while (z > 1 && (bounds[2] * z > DEATH_MAX_W || bounds[3] * z > DEATH_MAX_H)) z--;
+        return z;
+    }
+
+    /** The death picture's frames' drawn part ({x, y, w, h}), as deathBounds, or the ghost's box if the bundle has no art. */
+    static int[] deathBox(Painter p, String pic) {
+        int[] b = deathBounds(p, Pictures.region(pic, "_a"), Pictures.region(pic, "_b"));
+        return b == null ? new int[]{0, 0, 59, 96} : b;
+    }
+
+    /**
+     * Whether a box on a sheet would sit under the death picture (the ghost or a drawing) or its line:
+     * the room they take, and a little more, or at least the box the ghost always had.
+     */
+    static boolean underGhost(Hud h, float x, float y, float w, float hh) {
+        int[] b = deathBox(h.p(), deathPic(h));
+        int z = deathZoom(deathPic(h), b);
+        float halfW = Math.max(DEATH_HALF_W, b[2] * z / 2f + 17);
+        float halfH = Math.max(DEATH_HALF_H, (b[3] * z + DEATH_GAP + DEATH_INK_H) / 2f + 17);
+        return x < DEATH_CX + halfW && x + w > DEATH_CX - halfW
+                && y < DEATH_CY + halfH && y + hh > DEATH_CY - halfH;
     }
 
     /**
@@ -224,17 +257,29 @@ final class TabMap {
 
     /**
      * The death picture, on every tab's sheet while the game's death screen is
-     * up, at the same spot on each: the ghost bobbing, and who died.
+     * up, at the same spot on each, and who died. The picture is the ghost,
+     * bobbing, or one of the loading screens' drawings, which swap their two
+     * frames every 167 ms like the welcome page's and don't bob.
      */
     static void ghost(Hud h, Json.J player) {
         Painter p = h.p();
-        double t = (h.now() % 2400) / 2400.0;
-        float bob = (float) (-12 * (0.5 - 0.5 * Math.cos(2 * Math.PI * t)));
-        boolean a = (h.now() / 350) % 2 == 0;
-        h.ui().wake(h.now() + 66); // the ghost bobs
-        int[] b = deathBounds(p, "ghost_a", "ghost_b");
-        float[] at = deathLayout(b == null ? new int[]{0, 0, 59, 96} : b, 3);
-        p.sprite(a ? "ghost_a" : "ghost_b", at[0], at[1] + bob, 3, 1f);
+        String pic = deathPic(h);
+        boolean drawing = Pictures.drawing(pic);
+        float bob = 0;
+        boolean a;
+        if (drawing) {
+            a = (h.now() / Pages.PICTURE_MS) % 2 == 0;
+            h.ui().wake((h.now() / Pages.PICTURE_MS + 1) * Pages.PICTURE_MS);
+        } else {
+            double t = (h.now() % 2400) / 2400.0;
+            bob = (float) (-12 * (0.5 - 0.5 * Math.cos(2 * Math.PI * t)));
+            a = (h.now() / 350) % 2 == 0;
+            h.ui().wake(h.now() + 66); // the ghost bobs
+        }
+        int[] b = deathBox(p, pic);
+        int z = deathZoom(pic, b);
+        float[] at = deathLayout(b, z);
+        p.sprite(Pictures.region(pic, a ? "_a" : "_b"), at[0], at[1] + bob, z, 1f);
         String who = h.words().text(player.get("name").str());
         if (who.isEmpty()) who = "Isaac";
         h.centered(Face.TITLE, 64, 64, who + " died...", DEATH_CX - 480 + DEATH_LINE_DX, at[2], 960, Hud.INK);

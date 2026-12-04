@@ -1,0 +1,111 @@
+"""Cuts the game's loading-screen drawings for the welcome and death pages and
+adds them to an art bundle.
+
+    python3 tools/artbundle/cut_drawings.py --ui <extraction/gfx/ui> --bundle <art bundle> [--list docs/loading-drawings.md]
+
+The numbering, the file names and Sean's sort (welcome / death / both / cut) are
+in docs/loading-drawings.md; a cut drawing is left out. Each drawing is a pair of
+frames (X.png, X_2.png; numbers 57 to 76 are in greedmode/) that swap like the
+title screen's Press Start drawing.
+
+Adds to the bundle (replacing what an earlier run added):
+    sheets/drawings.png   one sheet with every frame
+    regions.json          dr<N>_a and dr<N>_b: the two frames of drawing N, in the
+                          menus' ink, both cut to the one box that holds the drawn
+                          part of both (so the frames swap without a jump, and the
+                          app centres a picture by what shows of it)
+    data/drawings.json    {"use": {"<N>": "welcome" | "death" | "both"}}
+
+Game art: the output goes in the private art repo, never here.
+"""
+import argparse, json, os, re
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+INK = (55, 43, 45)            # the main menu words' ink, as the welcome page's pictures
+FAINT = 32                    # the drawings' faintest halo (alpha 15, 31 of 255) is dropped: invisible, and it only widens the box
+
+
+def listing(path):
+    """[(number, frame 1 file, frame 2 file, use)] from the numbering doc, cut ones left out."""
+    out = []
+    for line in open(path, encoding='utf-8'):
+        m = re.match(r'\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*(\w+)\s*\|', line)
+        if m and m.group(4) in ('welcome', 'death', 'both'):
+            out.append((int(m.group(1)), m.group(2), m.group(3), m.group(4)))
+    return out
+
+
+def frame(path):
+    """One frame in the menus' ink, alpha kept (faint halo dropped)."""
+    a = np.array(Image.open(path).convert('RGBA'))
+    a[..., :3] = INK
+    a[a[..., 3] < FAINT] = 0
+    return a
+
+
+def drawings(loadimages, rows):
+    """{dr<N>_a / _b: image}, both frames of a drawing cut to the one box that holds both."""
+    out = {}
+    for n, f1, f2, use in rows:
+        a, b = (frame(os.path.join(loadimages, f)) for f in (f1, f2))
+        if a.shape != b.shape:
+            raise SystemExit('drawing %d: frames differ in size %s %s' % (n, a.shape, b.shape))
+        boxes = [Image.fromarray(x, 'RGBA').getbbox() for x in (a, b)]
+        if None in boxes:
+            raise SystemExit('drawing %d: a frame is empty' % n)
+        bb = (min(boxes[0][0], boxes[1][0]), min(boxes[0][1], boxes[1][1]),
+              max(boxes[0][2], boxes[1][2]), max(boxes[0][3], boxes[1][3]))
+        out['dr%d_a' % n] = Image.fromarray(a, 'RGBA').crop(bb)
+        out['dr%d_b' % n] = Image.fromarray(b, 'RGBA').crop(bb)
+    return out
+
+
+def pack(pieces, width=1024):
+    """Shelf-packs {name: image} into one sheet: the sheet and {name: [x, y, w, h]}.
+    A drawing's two frames are neighbours."""
+    order = sorted(pieces, key=lambda n: (-pieces[n].height, n))
+    pos, x, y, row = {}, 0, 0, 0
+    for n in order:
+        im = pieces[n]
+        if x + im.width > width:
+            x, y, row = 0, y + row + 1, 0
+        pos[n] = [x, y, im.width, im.height]
+        x += im.width + 1
+        row = max(row, im.height)
+    sheet = Image.new('RGBA', (width, y + row), (0, 0, 0, 0))
+    for n, im in pieces.items():
+        sheet.paste(im, tuple(pos[n][:2]))
+    return sheet, pos
+
+
+def add(ui, bundle, listfile=None):
+    rows = listing(listfile or os.path.join(HERE, '..', '..', 'docs', 'loading-drawings.md'))
+    pieces = drawings(os.path.join(ui, 'loadimages'), rows)
+    img, pos = pack(pieces)
+    os.makedirs(os.path.join(bundle, 'sheets'), exist_ok=True)
+    os.makedirs(os.path.join(bundle, 'data'), exist_ok=True)
+    img.save(os.path.join(bundle, 'sheets', 'drawings.png'), optimize=True)
+    rpath = os.path.join(bundle, 'regions.json')
+    regions = json.load(open(rpath)) if os.path.exists(rpath) else {}
+    regions = {k: v for k, v in regions.items() if not re.match(r'dr\d+_[ab]$', k)}
+    for n, p in pos.items():
+        regions[n] = ['drawings.png'] + p
+    json.dump(regions, open(rpath, 'w'))
+    json.dump({'use': {str(n): use for n, _, _, use in rows}}, open(os.path.join(bundle, 'data', 'drawings.json'), 'w'))
+    from collections import Counter
+    print('drawings sheet', img.size, len(rows), 'drawings', dict(Counter(u for _, _, _, u in rows)))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--ui', required=True, help='the extraction\'s gfx/ui folder')
+    ap.add_argument('--bundle', required=True, help='the art bundle to add to')
+    ap.add_argument('--list', help='the numbering doc (default: docs/loading-drawings.md)')
+    a = ap.parse_args()
+    add(a.ui, a.bundle, a.list)
+
+
+if __name__ == '__main__':
+    main()

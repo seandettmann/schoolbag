@@ -44,7 +44,9 @@ final class Pages {
     static final long HINT_MS = 3 * 60_000;
     // another mod answering on the port counts for this long
     static final long PORT_MS = 10_000;
-    static final String[] PICTURES = {"run", "star", "face", "poop"};
+    // the drawings (dr<N>, from the loading screens) are drawn at the biggest whole zoom up to this
+    // that fits beside the entries; the four little pictures at the page's own 4x
+    static final int DRAWING_ZOOM = 2;
     static final String[][] ENTRIES = {{"main", "SETTINGS"}, {"help", "HELP"}, {"about", "ABOUT"}};
     static final int WALL = 0xFFCCBEBB;
     // the ink of the game's main menu words (gamemenu.png, statsmenu.png: 55, 43, 45), which the pictures and
@@ -136,19 +138,13 @@ final class Pages {
             ui.welcomeLine = l;
             ui.welcomeState = state;
             ui.welcomeRows = null;
-            if (l != null && l.picture != null) ui.picture = l.picture;
-            else if (fresh || ui.picture == null) ui.picture = newPicture(ui.picture);
+            // a line tied to a picture shows that picture; any other line, the deck's next
+            if (l != null && l.picture != null) ui.picture = ui.pictureDecks().deal(Pictures.WELCOME, Pictures.pool(h.p(), Pictures.WELCOME), l.picture);
+            else if (fresh || ui.picture == null) ui.picture = ui.pictureDecks().deal(Pictures.WELCOME, Pictures.pool(h.p(), Pictures.WELCOME), null);
             if (state.equals(Lines.DEATH) || state.equals(Lines.WIN) || state.equals(Lines.SAVED)) ui.runEndShown = true;
             ui.welcomeFresh = false;
         }
         return ui.welcomeLine;
-    }
-
-    private static String newPicture(String not) {
-        Random r = new Random();
-        String p;
-        do { p = PICTURES[r.nextInt(PICTURES.length)]; } while (p.equals(not));
-        return p;
     }
 
     /**
@@ -206,7 +202,8 @@ final class Pages {
 
         // the entries, from the left margin (which follows the sheet's edge), spread down the sheet like
         // the game's menu; a little closer together under a line in two
-        int first = Math.max(y + 22, ENTRIES_FROM), aboveBottom = first;
+        int first = Math.max(y + 22, ENTRIES_FROM), aboveBottom = first, lineBottom = y;
+        int[][] words = new int[ENTRIES.length][]; // each entry's ink, in sheet pixels: left, top, right, bottom
         int step = Math.min(ENTRY_STEP, (LAST_ENTRY - first) / (ENTRIES.length - 1));
         for (int i = 0; i < ENTRIES.length; i++) {
             int by = first + i * step;
@@ -217,17 +214,42 @@ final class Pages {
             if (page.equals(ui.lastOpened)) underline(p, k, ex, by, w.width);
             ui.hit(sx(k, ex - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, () -> open(ui, page));
             if (i == ENTRIES.length - 2) aboveBottom = by + w.bottom;
+            words[i] = new int[]{ex, by + w.top, ex + w.width, by + w.bottom};
         }
 
         // the picture: right of the last entry, clear of the one above it, inside the margins
         // and above the sheet's torn bottom edge
         String frame = (h.now() / PICTURE_MS) % 2 == 0 ? "_a" : "_b";
-        String pic = "wel_" + (ui.picture == null ? "run" : ui.picture);
-        int[] ps = p.size(pic + "_a");
-        if (ps != null) {
+        String pic = ui.picture == null ? "run" : ui.picture;
+        int[] ps = p.size(Pictures.region(pic, "_a"));
+        if (ps != null && !Pictures.drawing(pic)) {
             int py = Math.min(Math.max(aboveBottom + 5, BACK_AT - ps[1]), PICTURE_FLOOR - ps[1]);
             int px = k.rightAt(py, py + ps[1]) - RIGHT - ps[0] - 2;
-            p.sprite(pic + frame, sx(k, px), sy(k, py), Z, 1f);
+            p.sprite(Pictures.region(pic, frame), sx(k, px), sy(k, py), Z, 1f);
+        } else if (ps != null) {
+            // a drawing from the loading screens (bigger than the little pictures): the biggest whole zoom
+            // that has room, at the bottom right; room is whatever the line and the entries left of it
+            // leave above, so a tall narrow drawing goes up beside the entries and a wide one sits lower
+            for (int z = DRAWING_ZOOM; z >= 1; z--) {
+                int w = (int) Math.ceil(ps[0] * z / (double) Z), hh = (int) Math.ceil(ps[1] * z / (double) Z);
+                int bottom = BACK_AT, px = 0, clear = 0;
+                boolean fits = false;
+                for (int round = 0; round < 4 && !fits; round++) {
+                    px = k.rightAt(bottom - hh, bottom) - RIGHT - w - 2;
+                    clear = lineBottom + 5;
+                    for (int[] e : words) if (e != null && e[2] + 6 > px && e[0] - 6 < px + w) clear = Math.max(clear, e[3] + 5);
+                    int want = Math.max(BACK_AT, clear + hh);
+                    if (want > PICTURE_FLOOR) break;
+                    fits = want == bottom;
+                    bottom = want;
+                }
+                if (!fits) continue;
+                int top = bottom - hh;
+                // the box is the drawn part of both frames (the bundle cuts them to one), so what shows is what's placed
+                p.sprite(Pictures.region(pic, frame), Math.round(sx(k, px) + (w * Z - ps[0] * z) / 2f),
+                        Math.round(sy(k, top) + (hh * Z - ps[1] * z) / 2f), z, 1f);
+                break;
+            }
         }
         ui.wake((h.now() / PICTURE_MS + 1) * PICTURE_MS);
     }

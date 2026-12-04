@@ -19,7 +19,8 @@ folding those scripts in here, so the whole bundle comes from one extraction,
 is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
 data/killers.json from cut_goals.py, and the two twins' heads from
-cut_twins.py (given --characters), all run at the end (each can also add to a
+cut_twins.py (given --characters), and the loading-screen drawings (docs/loading-drawings.md) from
+cut_drawings.py, all run at the end (each can also add to a
 bundle on its own).
 
 What comes out:
@@ -204,6 +205,9 @@ def main():
     # the challenge goal icons, each challenge's goal, and killers' names (needs strings/en.json)
     import cut_goals
     cut_goals.add(a.ui, a.data, out)
+    # the loading-screen drawings for the welcome and death pages (docs/loading-drawings.md)
+    import cut_drawings
+    cut_drawings.add(a.ui, out)
     # Jacob's and Esau's heads (Jacob & Esau's header rows, stats and My Stuff!)
     if a.characters:
         import cut_twins

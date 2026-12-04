@@ -45,7 +45,7 @@ public final class Hud {
     private final Words w;
     private final long now;
 
-    private Hud(Painter p, Ui ui, Words w, long now) {
+    Hud(Painter p, Ui ui, Words w, long now) {
         this.p = p; this.ui = ui; this.w = w; this.now = now;
     }
 
@@ -96,10 +96,12 @@ public final class Hud {
         boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
         if (!live) {
             // no run: the welcome page, or Settings, Help or About on its sheet
+            ui.deathPic = null;
             Pages.draw(this);
             return;
         }
         Json.J player = s.get("players").at(0);
+        if (!TabMap.dead(s)) ui.deathPic = null; // the next death deals a new picture
         twins = twins(s);
         TabMap.trackPocket(this, player);
         if (twins != null) headerTwins(s); else header(s, player);
@@ -359,7 +361,7 @@ public final class Hud {
             float x = ((Number) s[1]).floatValue(), y = ((Number) s[2]).floatValue();
             int zoom = ((Number) s[3]).intValue();
             float w = size[0] * zoom, h = size[1] * zoom;
-            if (dead && TabMap.underGhost(x, y, w, h)) continue;
+            if (dead && TabMap.underGhost(this, x, y, w, h)) continue;
             if (region.startsWith("sc_")) { p.sprite(region, x, y, zoom, SCRIBBLE); continue; }
             p.save();
             p.rotate(((Number) s[4]).floatValue(), x + w / 2f, y + h / 2f);

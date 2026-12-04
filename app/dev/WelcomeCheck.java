@@ -114,10 +114,13 @@ public final class WelcomeCheck {
         expect("killed by a fire: no line names it", namedFire, false);
         ui.runEnded("win", monstro); frame(p, ui);
         expect("a win keeps no killer", ui.killedBy.exists(), false);
-        int pics = 0;
+        // the pictures are dealt from a deck too (DrawingsCheck checks every one, both frames, shifted)
+        int pool = Pictures.pool(p, Pictures.WELCOME).size();
+        ui.loadPictures("");
         Set<String> pictures = new HashSet<>();
-        for (int i = 0; i < 40; i++) { ui.welcomeFresh = true; frame(p, ui); pictures.add(ui.picture); pics++; }
-        expect("the pictures: all four turn up", pictures.size(), 4);
+        ui.runEnded("saved");
+        for (int i = 0; i < pool; i++) { ui.welcomeFresh = true; frame(p, ui); pictures.add(ui.picture); }
+        expect("the pictures: all " + pool + " turn up, once each", pictures.size(), pool);
 
         // dark lines never follow each other within a deck
         int darkPairs = 0;

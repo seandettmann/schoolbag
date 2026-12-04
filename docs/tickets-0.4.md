@@ -114,3 +114,6 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 
 ### T21 Reference captures `needs evidence`
 - Claude can't watch video. For timing and behaviour checks, Sean supplies stills or short clips of the game and Schoolbag side by side; they go to schoolbag-verifier.
+
+## T22 Loading drawings for welcome and death (done; judge on Thor)
+Sean's sort in `docs/loading-drawings.md`. Welcome deck 60 (4 old + 56), death deck 14 (ghost + 13), shuffled and kept across restarts (`Pictures.java`, pref `pictureDecks`). Drawings swap frames every 167 ms; only the ghost bobs. Needs art repo files: `sheets/drawings.png`, `data/drawings.json`, `regions.json`. Judge on Thor: #23, #33, #34 draw at 1x (small); 2x vs the old 4x pictures; stray taps near entries; death 3x/2x.

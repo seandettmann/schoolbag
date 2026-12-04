@@ -53,6 +53,7 @@ public final class MainActivity extends Activity {
         // the welcome page: whether it's still the first time, and where each state's lines are dealt to
         view.ui.firstDone = prefs.getBoolean("firstDone", false);
         view.ui.loadDecks(prefs.getString("lineDecks", ""));
+        view.ui.loadPictures(prefs.getString("pictureDecks", ""));
         view.words = App.words(getAssets(), view.ui.language);
         view.onChange = this::settingsChanged;
         setContentView(view);
@@ -246,6 +247,7 @@ public final class MainActivity extends Activity {
             prefs.edit()
                     .putBoolean("firstDone", view.ui.firstDone)
                     .putString("lineDecks", view.ui.saveDecks())
+                    .putString("pictureDecks", view.ui.savePictures())
                     .apply();
         }
     }

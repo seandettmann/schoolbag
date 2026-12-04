@@ -19,6 +19,14 @@ the app draws the map as before.
 - Death page: the ghost and "Isaac died..." are centred on the sheet by what
   shows of them (the same spot on all three tabs), and the page can centre any
   picture of any size the same way.
+- Welcome and death pages: more pictures, the game's loading-screen drawings
+  (needs the art bundle rebuilt). The welcome page now deals its picture from
+  a shuffled deck of 60 (the four it had, and 56 drawings), the death page
+  from 14 (the ghost and 13 drawings), kept across restarts so every picture
+  shows before any repeats; the four lines that go with their own picture
+  still bring it. The drawings swap their two frames six times a second;
+  only the ghost bobs. They are drawn at 2x (the three widest at 1x on the
+  welcome page, 3x or 2x on the death page) and centred by what shows of them.
 - Leftovers on the map: each room the game shows on its map now has little
   marks for what's still lying in it, where the mod saw it last (the mod
   only looks while you're in the room). Items on pedestals show as their own
