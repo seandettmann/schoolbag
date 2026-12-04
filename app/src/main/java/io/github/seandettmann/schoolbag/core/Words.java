@@ -73,12 +73,4 @@ public final class Words {
     public java.util.List<Json.J> lines(int id) { return entry("collectibles", id).get("lines").items(); }
 
     public String cardQuote(int id) { return text(entry("cards", id).get("desc").str()); }
-
-    /** "+" good, "-" bad, "" neither, from the pill effect's class in pocketitems.xml. */
-    public String pillClass(int effect) {
-        String c = entry("pills", effect).get("class").str();
-        if (c.contains("+")) return "+";
-        if (c.contains("-")) return "-";
-        return "";
-    }
 }

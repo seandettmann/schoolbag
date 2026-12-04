@@ -9,6 +9,16 @@ The marks on the map need the Schoolbag mod 0.4.0 (Workshop); without it
 the app draws the map as before.
 
 **App**
+- Pills no longer say whether they are good or bad; a horse pill still says
+  "Horse pill" (it did not show before: the app was looking in the wrong place).
+- Welcome page: the running Isaac's second frame (arms and feet) and the
+  other pictures' frames were cut off at the edges of the first frame's box;
+  every frame now shows whole. (Needs the art bundle rebuilt.) The page's own
+  words, Settings, Help, About and the pencil lines use the game's main-menu
+  ink exactly.
+- Death page: the ghost and "Isaac died..." are centred on the sheet by what
+  shows of them (the same spot on all three tabs), and the page can centre any
+  picture of any size the same way.
 - Leftovers on the map: each room the game shows on its map now has little
   marks for what's still lying in it, where the mod saw it last (the mod
   only looks while you're in the room). Items on pedestals show as their own
@@ -33,7 +43,7 @@ the app draws the map as before.
   of the strip's paper (they sat a little high), and the words line up with
   the pictures beside them.
 - With two pocket items, the name of the one in use shows beside them (a
-  pill's good, bad or horse under it). Two of the same card or pill no longer
+  horse pill says so under it). Two of the same card or pill no longer
   glitch when they switch places.
 
 ## 0.3.0

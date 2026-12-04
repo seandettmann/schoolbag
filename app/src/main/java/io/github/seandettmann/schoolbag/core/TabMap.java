@@ -55,9 +55,14 @@ final class TabMap {
     static final int MAP_ZOOM = 14;
     // how far the sheet's centre moved down since the first layout, for the hidden-map picture
     static final float DOWN = (GROW - 22) * 1.5f;
-    // the death picture's top: the ghost and its line centred in the Items and Room tabs'
-    // sheets, and at the same spot on the Map's, so nothing moves when you switch tabs
-    static final float GHOST_TOP = 119;
+    // the death picture and its line, centred on the sheet by what shows of them: across the sheet's
+    // inked edges (art pixels 10 to 303 of paper_blank, at 3x), and down the Items and Room tabs' sheet
+    // (their outline 27 to 572), at the same spot on the Map's so nothing moves when you switch tabs.
+    // DEATH_GAP: from the picture's last drawn row to the line's ink; DEATH_INK_TOP/H: where the line's
+    // ink sits in its 64-point line box, and how tall it is
+    static final float DEATH_CX = 471, DEATH_CY = 300, DEATH_GAP = 39, DEATH_INK_TOP = 8, DEATH_INK_H = 40;
+    static final float DEATH_LINE_DX = 4; // the line ends in dots, whose empty space on the right shifts its ink left
+    static final float DEATH_HALF_W = 190, DEATH_HALF_H = 200; // what the sketches keep clear of, round the centre
 
     static void page(Painter p) {
         Hud.page(p, "paper_blank", GROW, GROW - Hud.EXTRA);
@@ -181,9 +186,35 @@ final class TabMap {
 
     /** Whether a box on a sheet would sit under the death picture (the ghost, or who died). */
     static boolean underGhost(float x, float y, float w, float h) {
-        boolean ghost = x < 588 && x + w > 381 && y < GHOST_TOP + 300 && y + h > GHOST_TOP - 22;
-        boolean line = x < 660 && x + w > 300 && y < GHOST_TOP + 376 && y + h > GHOST_TOP + 296;
-        return ghost || line;
+        return x < DEATH_CX + DEATH_HALF_W && x + w > DEATH_CX - DEATH_HALF_W
+                && y < DEATH_CY + DEATH_HALF_H && y + h > DEATH_CY - DEATH_HALF_H;
+    }
+
+    /**
+     * Where the death picture and its line go so that what shows of them is centred on the sheet,
+     * whatever the picture's size: the picture's drawn part (bounds: {x, y, w, h} in its own pixels,
+     * the union over its frames so none of them jumps) at a zoom, then the gap, then the line's ink,
+     * the whole group centred across DEATH_CX and down DEATH_CY.
+     * Returns {x, y of the picture's top-left, y of the line's box top}.
+     */
+    static float[] deathLayout(int[] bounds, float zoom) {
+        float picH = bounds[3] * zoom;
+        float top = DEATH_CY - (picH + DEATH_GAP + DEATH_INK_H) / 2f;
+        return new float[]{DEATH_CX - (bounds[0] + bounds[2] / 2f) * zoom, top - bounds[1] * zoom,
+                top + picH + DEATH_GAP - DEATH_INK_TOP};
+    }
+
+    /** The drawn part of all the frames of a picture together ({x, y, w, h}), or its whole box. */
+    static int[] deathBounds(Painter p, String... frames) {
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
+        for (String f : frames) {
+            int[] b = p.regionBounds(f);
+            if (b == null) { int[] sz = p.size(f); b = sz == null ? null : new int[]{0, 0, sz[0], sz[1]}; }
+            if (b == null) continue;
+            x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]);
+            x1 = Math.max(x1, b[0] + b[2]); y1 = Math.max(y1, b[1] + b[3]);
+        }
+        return x1 < x0 ? null : new int[]{x0, y0, x1 - x0, y1 - y0};
     }
 
     /** The run is over: the game's death screen is up. */
@@ -201,10 +232,12 @@ final class TabMap {
         float bob = (float) (-12 * (0.5 - 0.5 * Math.cos(2 * Math.PI * t)));
         boolean a = (h.now() / 350) % 2 == 0;
         h.ui().wake(h.now() + 66); // the ghost bobs
-        p.sprite(a ? "ghost_a" : "ghost_b", 391, GHOST_TOP + bob, 3, 1f);
+        int[] b = deathBounds(p, "ghost_a", "ghost_b");
+        float[] at = deathLayout(b == null ? new int[]{0, 0, 59, 96} : b, 3);
+        p.sprite(a ? "ghost_a" : "ghost_b", at[0], at[1] + bob, 3, 1f);
         String who = h.words().text(player.get("name").str());
         if (who.isEmpty()) who = "Isaac";
-        h.centered(Face.TITLE, 64, 64, who + " died...", 0, GHOST_TOP + 304, 960, Hud.INK);
+        h.centered(Face.TITLE, 64, 64, who + " died...", DEATH_CX - 480 + DEATH_LINE_DX, at[2], 960, Hud.INK);
     }
 
     // The strip under the map, between its torn edges, and the middle of its height.
@@ -224,7 +257,7 @@ final class TabMap {
      * 3x with no names; on the pocket's side the one you'll use next stays on
      * the very right with a pencil line under it, and the next one is dimmed to
      * its left. When they switch (the drop button) they slide past each other
-     * into their new places. A pill's good, bad or horse is under its name.
+     * into their new places. A horse pill says so under its name.
      * Tainted Cain's bag sits on the right, in two rows. No headings: the
      * pictures say which is which.
      */
@@ -271,17 +304,10 @@ final class TabMap {
         }
     }
 
-    /** A pill's note under its name: good, bad or horse ("Good horse pill"); "" for a card. */
+    /** A pill's note under its name: "Horse pill" for a horse pill, otherwise "" (no good/bad). */
     private static String pocketNote(Hud h, Json.J it) {
-        String note = "";
-        if (it.get("kind").str().equals("pill")) {
-            if (it.get("identified").bool()) {
-                String cls = h.words().pillClass(it.get("effect").integer());
-                note = cls.equals("+") ? "Good pill" : cls.equals("-") ? "Bad pill" : "";
-            }
-            if ((it.get("color").integer() & 2048) != 0) note = note.isEmpty() ? "Horse pill" : note.replace(" pill", " horse pill");
-        }
-        return note;
+        boolean horse = it.get("kind").str().equals("pill") && it.get("horse").bool(); // the mod sends the colour without the horse flag
+        return horse ? "Horse pill" : "";
     }
 
     /**

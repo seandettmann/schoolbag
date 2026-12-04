@@ -426,7 +426,7 @@ def title(ui):
 
 
 def pictures(ui):
-    """The loading pictures (white on nothing in loading.png) in ink, both frames cut to frame a's box."""
+    """The loading pictures (white on nothing in loading.png) in ink, both frames cut to the box that holds both."""
     src = Image.open(os.path.join(ui, 'loading.png')).convert('RGBA')
     def ink(im):
         out = Image.new('RGBA', im.size, tuple(int(v) for v in INK) + (255,))
@@ -436,7 +436,9 @@ def pictures(ui):
     for name, (x, y) in PICTURES.items():
         a = ink(src.crop((x, y, x + 64, y + 64)))
         b = ink(src.crop((x + 64, y, x + 128, y + 64)))
-        bb = a.getbbox()
+        # both frames cut to the box that holds both: frame b reaches past a's (the running Isaac's arms, the face's tears)
+        ba, bb_ = a.getbbox(), b.getbbox()
+        bb = (min(ba[0], bb_[0]), min(ba[1], bb_[1]), max(ba[2], bb_[2]), max(ba[3], bb_[3]))
         out['wel_%s_a' % name], out['wel_%s_b' % name] = a.crop(bb), b.crop(bb)
     return out
 

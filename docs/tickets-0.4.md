@@ -55,15 +55,15 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
   3. The swap animation also works when both items are the same.
 - **Acceptance:** Render of each; the swap check uses two identical cards.
 
-### T9 Pill notes: drop good/bad `open` (D2)
+### T9 Pill notes: drop good/bad `done` (Dec 4; needs the art repo change for T10) (D2)
 - **Agent:** schoolbag-mechanical. Horse pills keep saying they're horse pills.
 - **Acceptance:** `CardCheck`/Render still pass; no "Good"/"Bad" left in pill notes.
 
-### T10 Welcome screen: text colour and cut-off pictures `open`
+### T10 Welcome screen: text colour and cut-off pictures `done` (Dec 4; needs the art repo change for T10)
 - **Agent:** schoolbag-mechanical for the colour (match the game's menu ink); schoolbag-builder (medium) for the animated pictures cut off on the right.
 - **Acceptance:** `WelcomeCheck` passes; Render at the pixel-shift corners shows nothing clipped.
 
-### T11 Death screen: ghost and text off-centre `open`
+### T11 Death screen: ghost and text off-centre `done` (Dec 4; needs the art repo change for T10)
 - **Agent:** schoolbag-builder (medium).
 - **Acceptance:** Render of the death page, centred on the screen with the shift at its extremes.
 

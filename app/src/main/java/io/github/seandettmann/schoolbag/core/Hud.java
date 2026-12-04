@@ -209,6 +209,11 @@ public final class Hud {
 
     /** The same, each stroke slope points lower for every point across (the welcome page's lines slope). */
     static void pencil(Painter p, float x, float y, float w, float slope) {
+        pencil(p, x, y, w, slope, INK);
+    }
+
+    /** The same, in another ink (the welcome pages' menu ink). */
+    static void pencil(Painter p, float x, float y, float w, float slope, int INK) {
         if (w <= 96) {
             p.rect(x, y + 1, w * 0.35f, 4, INK);
             p.rect(x + w * 0.35f, y + slope * w * 0.35f, w * 0.4f, 4, INK);

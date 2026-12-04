@@ -47,6 +47,9 @@ final class Pages {
     static final String[] PICTURES = {"run", "star", "face", "poop"};
     static final String[][] ENTRIES = {{"main", "SETTINGS"}, {"help", "HELP"}, {"about", "ABOUT"}};
     static final int WALL = 0xFFCCBEBB;
+    // the ink of the game's main menu words (gamemenu.png, statsmenu.png: 55, 43, 45), which the pictures and
+    // most hand letters are cut from; the unlock papers' ink (Hud.INK, 54, 47, 45) is a hair different
+    static final int MENU_INK = 0xFF372B2D;
 
     // ---- shared ----
 
@@ -91,9 +94,9 @@ final class Pages {
     private static void plain(Hud h) {
         Painter p = h.p();
         p.rect(-12, -12, Hud.W + 24, Hud.H + 24, WALL);
-        h.centered(Face.TITLE, 96, 96, "Schoolbag", 0, 380, Hud.W, Hud.INK);
+        h.centered(Face.TITLE, 96, 96, "Schoolbag", 0, 380, Hud.W, MENU_INK);
         Lines.Line l = deal(h);
-        if (l != null) h.centered(Face.SMALL, 48, 56, l.text, 0, 500, Hud.W, Hud.INK);
+        if (l != null) h.centered(Face.SMALL, 48, 56, l.text, 0, 500, Hud.W, MENU_INK);
     }
 
     // ---- the welcome page ----
@@ -237,7 +240,7 @@ final class Pages {
 
     /** The app's pencil line under an entry (baseline by, width w), a little inside its ends, sloping with it. */
     private static void underline(Painter p, Hand.Kit k, int x, int by, int w) {
-        Hud.pencil(p, sx(k, x) + 4, sy(k, by + 3), w * Z - 8, SLOPE);
+        Hud.pencil(p, sx(k, x) + 4, sy(k, by + 3), w * Z - 8, SLOPE, MENU_INK);
     }
 
     // ---- Settings, Help and About: on the same sheet ----
@@ -276,7 +279,7 @@ final class Pages {
         Painter p = h.p();
         p.save();
         p.rotate(TILT, x, top);
-        h.text(f, size, lineHeight, s, x, top, Hud.INK);
+        h.text(f, size, lineHeight, s, x, top, MENU_INK);
         p.restore();
     }
 
@@ -304,13 +307,13 @@ final class Pages {
             float top = y + (rowH - ts) / 2f;
             p.save();
             p.rotate(TILT, x, top);
-            h.text(Face.TITLE, ts, ts, (String) r[0], x, top, Hud.INK);
+            h.text(Face.TITLE, ts, ts, (String) r[0], x, top, MENU_INK);
             if (r[1] instanceof Boolean) p.sprite((Boolean) r[1] ? "check_on" : "check_off", x + width - 57, y + (rowH - 51) / 2f, 3, 1f);
             else {
                 String v = (String) r[1];
                 Face f = Face.TITLE;
                 for (char c : v.toCharArray()) if (c > 0x2FF) f = Face.SYSTEM;
-                h.text(f, ts, ts, v, x + width - p.width(f, ts, v), top, Hud.INK);
+                h.text(f, ts, ts, v, x + width - p.width(f, ts, v), top, MENU_INK);
             }
             p.restore();
             ui.hit(x - 12, y, width + 24, rowH, (Runnable) r[2]);
@@ -333,10 +336,10 @@ final class Pages {
             Face f = i >= 5 ? Face.SYSTEM : Face.TITLE;
             p.save();
             p.rotate(TILT, rowX, rowTop);
-            h.text(f, ts, ts, LANG_NAMES[i], cx, rowTop, Hud.INK);
+            h.text(f, ts, ts, LANG_NAMES[i], cx, rowTop, MENU_INK);
             if (LANGS[i].equals(ui.language)) {
                 float lw = p.width(f, ts, LANG_NAMES[i]);
-                Hud.pencil(p, cx + 4, rowTop + ts * f.ascent + 6, lw - 8, 0);
+                Hud.pencil(p, cx + 4, rowTop + ts * f.ascent + 6, lw - 8, 0, MENU_INK);
             }
             p.restore();
             final String code = LANGS[i];
