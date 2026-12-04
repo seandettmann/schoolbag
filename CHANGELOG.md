@@ -3,6 +3,25 @@
 Each version's notes become its GitHub release's notes. From 0.3 on, the app
 and the mod share the version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.4.0
+
+The marks on the map need the Schoolbag mod 0.4.0 (Workshop); without it
+the app draws the map as before.
+
+**App**
+- Leftovers on the map: each room the game shows on its map now has little
+  marks for what's still lying in it, where the mod saw it last (the mod
+  only looks while you're in the room). Items on pedestals show as their own
+  pictures, a "?" for one hidden by Curse of the Blind; chests, trinkets,
+  cards and runes, pills, hearts, batteries, keys, bombs, coins and slot
+  machines or beggars not yet paid off show as one small icon each (no
+  counts). A room's box is split into four, with its type icon (treasure,
+  shop...) top left and the marks after it; an L-shaped room leaves its
+  missing corner empty, and a room with more than fit shows a "+" in its last
+  place. A small room with just one mark and no type icon draws it in the
+  middle. The marks flip with the rooms in the mirror world, and look the
+  same on Jacob & Esau's Map.
+
 ## 0.3.0
 
 Needs the Schoolbag mod 0.3.4 (Workshop).

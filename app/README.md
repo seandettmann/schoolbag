@@ -18,12 +18,15 @@ libraries.
   With no run (`-`), `welcome=<state> line=<n> pic=<picture> under=<entry>
   t=<ms> shift=<x>,<y> killer=<type>.<variant>` choose what the welcome page
   shows, and `lang=<code>` draws any page with the game's words in another
-  language (see `Render.java`). Three checks run off the device too:
+  language (see `Render.java`). Four checks run off the device too:
   `io.github.seandettmann.schoolbag.core.LineCheck <art folder>` writes every
   one of Isaac's lines in the hand lettering many times over and fails if
   one doesn't fit in two lines, `...core.WelcomeCheck <art folder>` walks
   the welcome page through an evening's states, and `...core.CardCheck <art
   folder>` fits every card's name on the Map strip in every language.
+  `...core.MapMarksCheck` (no art folder needed) checks the layout of the
+  marks on the Map's rooms: their slots for every room shape, mirrored or
+  not, and that nothing is drawn outside its slot.
 
   `../tools/mock_server.py` makes state files and serves the same data live.
 

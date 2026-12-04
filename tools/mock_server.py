@@ -58,6 +58,62 @@ def base_map():
     return {"hidden": False, "mirrored": False, "width": 13, "current": current, "rooms": rooms}
 
 
+def at(x, y, width=13):
+    """The map index of column x, row y."""
+    return y * width + x
+
+
+def put_left(m, x, y, left):
+    """Set `left` (what's still lying there, mod 0.4.0) on the room whose top-left cell is x, y."""
+    for r in m["rooms"]:
+        if r["index"] == at(x, y, m["width"]):
+            r["left"] = left
+            return
+    raise KeyError((x, y))
+
+
+def leftovers_map():
+    """The mock-up map with marks on its rooms: a treasure room (current) with one item, a shop
+    with two, a plain room with one item, a plain room with five kinds, and the boss room with an
+    item and a blind pedestal."""
+    m = base_map()
+    # the layout's columns start at 3 and rows at 2 (see base_map)
+    put_left(m, 7, 5, {"items": [{"id": 118}]})                                   # T, the current room
+    put_left(m, 4, 4, {"items": [{"id": 48}, {"id": 114, "group": 1}]})          # $, two items
+    put_left(m, 6, 3, {"items": [{"id": 45}]})                                    # plain: one item
+    put_left(m, 5, 4, {"chests": 1, "coins": 3, "keys": 1, "hearts": 2, "bombs": 1})  # plain: five kinds
+    put_left(m, 6, 2, {"items": [{"id": 118}, {"blind": True}]})                  # B: an item and a blind one
+    put_left(m, 6, 5, {"machines": 1})                                            # plain: one machine, no art needed
+    put_left(m, 6, 4, {"items": [{"id": 33, "known": False}]})                    # an item the save doesn't know
+    return m
+
+
+def big_map():
+    """A floor 13 columns wide (the app's zoom drops to 6): a row of 13 rooms with a 2x2 room and
+    three L shapes above it, each with marks, and a boss room on top."""
+    rooms = []
+
+    def room(x, y, shape, type_=1, display=1, left=None, visited=True):
+        r = {"index": at(x, y), "shape": shape, "type": type_, "visited": visited, "clear": visited, "display": display}
+        if left:
+            r["left"] = left
+        rooms.append(r)
+
+    kinds = ["machines", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins"]
+    for x in range(13):
+        # the bottom row (the current room is its middle one): one kind in most, so every mark shows up
+        room(x, 5, 1, 1, 1, {kinds[x % 10]: x + 1} if x in (0, 1, 2, 3, 4, 8, 9, 10, 11, 12) else None)
+    room(5, 3, 8, 1, 1, {"items": [{"id": 118}, {"id": 48}], "coins": 3, "keys": 1, "chests": 1})   # 2x2
+    room(8, 3, 9, 1, 1, {"items": [{"id": 114}], "hearts": 2, "machines": 1})                        # L, no top-left
+    room(2, 3, 11, 1, 1, {"chests": 1, "coins": 3, "keys": 1, "bombs": 1})                           # L, no bottom-left
+    room(10, 3, 10, 1, 1, {"items": [{"id": 45}, {"blind": True}], "pills": 2})                      # L, no top-right
+    room(6, 2, 1, 5, 5, {"items": [{"id": 118}, {"blind": True}]}, visited=False)                    # boss, not visited
+    room(6, 1, 1, 2, 5, {"items": [{"id": 105}]})                                                    # shop
+    room(4, 1, 6, 4, 5, {"items": [{"id": 48}], "trinkets": 1})                                      # wide 2x1 treasure room
+    room(11, 1, 4, 1, 1, {"cards": 1, "pills": 1})                                                   # tall 1x2
+    return {"hidden": False, "mirrored": False, "width": 13, "current": at(6, 5), "rooms": rooms}
+
+
 def base_player():
     return {
         "index": 0, "type": 0, "name": "Isaac",
@@ -236,6 +292,21 @@ def scenario(name):
         e["pockets"] = [{"slot": 0, "kind": "pill", "color": 5, "horse": False, "identified": True, "effect": 5}]
         e["items"] = [item(i) for i in RUN_ITEMS[6:12]]
         s["players"].append(e)
+    elif name == "leftovers":
+        # marks on the map: what's still lying in each room (map.rooms[].left)
+        s["map"] = leftovers_map()
+    elif name == "leftovers_big":
+        # a floor 13 columns wide (zoom 6) with a 2x2 room, L shapes, a wide and a tall room, with marks
+        s["map"] = big_map()
+    elif name == "leftovers_mirror":
+        # the same in Downpour II's mirror world: the rooms and their marks flip
+        s["floor"].update({"stage": 4, "stageType": 1, "name": "Downpour II", "curses": 0})
+        s["map"] = big_map()
+        s["map"]["mirrored"] = True
+    elif name == "leftovers_twins":
+        # Jacob & Esau: the Map has no strip and a bigger sheet; the marks are the same
+        s = scenario("jacobesau")
+        s["map"] = leftovers_map()
     elif name == "problems":
         # what /watch shows when a part of the mod failed and some game calls didn't answer
         s.pop("chances")
@@ -258,7 +329,8 @@ def scenario(name):
 SCENARIOS = ["normal", "notinrun", "offline", "paused", "lost", "unknown", "blind", "loading",
              "dead", "active0", "active1", "greed", "challenge", "shields", "shieldsall",
              "bossrush", "hush", "devil", "emptyroom", "newitem", "pills", "tcain",
-             "tbluebaby", "forgotten", "mirror", "jacobesau", "coop", "problems"]
+             "tbluebaby", "forgotten", "mirror", "jacobesau", "coop", "problems",
+             "leftovers", "leftovers_big", "leftovers_mirror", "leftovers_twins"]
 
 
 class Handler(BaseHTTPRequestHandler):

@@ -141,14 +141,16 @@ final class TabMap {
             int drawShape = shape;
             if (mirrored) {
                 x = cols - x - sw;
-                if (shape == 9) drawShape = 10; else if (shape == 10) drawShape = 9;
-                else if (shape == 11) drawShape = 12; else if (shape == 12) drawShape = 11;
+                drawShape = MapMarks.mirrorShape(shape);
             }
             String look = isCurrent ? "c" : r.get("visited").bool() ? "v" : "u";
             float rx = ox + x * 9 * ms, ry = oy + y * 8 * ms;
             p.sprite("m-" + look + drawShape, rx, ry, ms, 1f);
             String icon = icon(r.get("type").integer());
-            if (icon != null && (r.get("display").integer() & 4) != 0) {
+            boolean showIcon = icon != null && (r.get("display").integer() & 4) != 0;
+            // what's still lying in the room (the mod's `left`): marks on a 2x2 grid, the type icon among them
+            if (r.get("left").exists() && MapMarks.draw(p, r.get("left"), showIcon ? "i-" + icon : null, rx, ry, ms, shape, mirrored)) continue;
+            if (showIcon) {
                 // the icon's own pixels (the game's frames leave space round them),
                 // as big as fits well inside one cell, centred in the whole room
                 int[] b = p.regionBounds("i-" + icon);
