@@ -119,3 +119,8 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 Sean's sort in `docs/loading-drawings.md`. Welcome deck 57 (4 old + 53; #23, #33, #34 cut after Sean found them too small; strokes grown 1px so line weight matches the old pictures), death deck 14 (ghost + 13), shuffled and kept across restarts (`Pictures.java`, pref `pictureDecks`). Drawings swap frames every 167 ms; only the ghost bobs. Needs art repo files: `sheets/drawings.png`, `data/drawings.json`, `regions.json`. Judge on Thor: 2x vs the old 4x pictures; stray taps near entries; death 3x/2x.
 T22 follow-up: drawings are cut at half size into 2-pixel blocks (hard-edged, like the little pictures) and drawn at 4x on the welcome page and 6/4/2x on the death page; strokes grown 1px before the downscale (`cut_drawings.py --pixel 2 --embolden 1`).
 T22: the death ghost is cut through the same pixel-stepping (`ghost_a/_b` in drawings.png; atlas cut kept as `ghost0_*`), drawn at 6x.
+
+### T23 Blood splotch on the welcome page for Hard / Greedier `parked`
+- Sean, Dec 4: tabled for later. Idea: a blood stain on the welcome paper, as the game's character select menu shows (the Repentance patch notes mention that stain; that it appears for Hard and Greedier is Sean's recollection, not checked).
+- **Needs evidence:** the character select art (not in the art repo; the pause menu's blood splat is a different sheet) and a screenshot of Hard selected. Sean to confirm the stain shows for Hard and Greedier, not Normal or Greed.
+- **Limit:** vanilla Lua only sees `game.Difficulty` during a run, so the app can't see the menu selection without REPENTOGON. Fallback: show it after a Hard or Greedier run ends (the "between" and death welcome states).
