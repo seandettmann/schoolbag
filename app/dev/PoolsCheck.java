@@ -9,9 +9,10 @@ import java.util.Map;
 
 /**
  * Checks the item pool icons (T17), off the device: every pool name in data/pools.json has an icon
- * region in the bundle, every item's pools are in the fixed order, and the block of icons at the
- * strip's right end (two to a row; 0.4.2) stays on the strip and the screen at the pixel shift's
- * extremes (+-8 each way) and leaves the text a column wide enough.
+ * region in the bundle, every item's pools are in the fixed order, and for every item the block of
+ * icons at the strip's right end (a column for one or two, a triangle for three, 2 x 2 for four; 0.4.2)
+ * stays on the strip and the screen at the pixel shift's extremes (+-8 each way), keeps its icons
+ * apart and centred, and leaves the text a column wide enough.
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.PoolsCheck <art bundle>
  */
@@ -38,31 +39,51 @@ public final class PoolsCheck {
                 bad++; System.out.println("BAD item " + e.getKey() + ": GameData.itemPools differs");
             }
         }
-        // the biggest block: the most pools any item has (four in the data), at the strip's right end,
-        // with the text column left of it
-        int most = 0;
-        for (Map.Entry<String, Object> e : table.map().entrySet()) most = Math.max(most, new Json.J(e.getValue()).items().size());
-        for (int n : new int[]{most}) {
-            List<String> some = new ArrayList<>();
-            for (int i = 0; i < n; i++) some.add("pool_" + ORDER.get(i));
-            float[] blk = Hud.poolBlockSize(p, some);
-            float bx = Hud.poolBlockX(blk[0]), by = Hud.CARD_MID - blk[1] / 2f;
-            float tx = Hud.CARD_X0 + 128 + 32, tw = bx - Hud.POOL_GAP_LEFT - tx;
-            System.out.printf("%d items with pools; %d icons make a block %.0f x %.0f at x %.0f..%.0f, y %.0f..%.0f; text column %.0f wide%n",
-                    items, n, blk[0], blk[1], bx, bx + blk[0], by, by + blk[1], tw);
-            if (tw < 420) { bad++; System.out.println("BAD the text column is under 420 wide"); }
-            // the strip's torn bottom edge is at least ~20 above the page's bottom (page y 870), the top ~20 below the item picture's top
-            if (by + blk[1] > 870 - 20) { bad++; System.out.printf("BAD block reaches the strip's torn edge: bottom %.0f%n", by + blk[1]); }
-            if (blk[1] > 128) { bad++; System.out.printf("BAD block taller than the item picture: %.0f%n", blk[1]); }
-            for (int sx : new int[]{-8, 0, 8})
-                for (int sy : new int[]{-8, 0, 8}) {
-                    float l = Hud.MX + bx + sx, r = Hud.MX + bx + blk[0] + sx, t = Hud.MY + by + sy, b2 = Hud.MY + by + blk[1] + sy;
-                    if (l < 0 || r > Hud.W || t < 0 || b2 > Hud.H) {
-                        bad++;
-                        System.out.printf("BAD clipped at shift %d,%d: x %.0f..%.0f, y %.0f..%.0f of %d x %d%n", sx, sy, l, r, t, b2, Hud.W, Hud.H);
-                    }
+        // every item with pools, as the card draws it (Hud.poolSpots): the icons sit inside the strip and
+        // the screen at the pixel shift's extremes, none touches another, the text keeps a column wide
+        // enough, and three make a triangle with the third centred under the other two
+        int[] byCount = new int[6];
+        float narrowest = 1e9f;
+        for (Map.Entry<String, Object> e : table.map().entrySet()) {
+            List<String> pools = GameData.itemPools(p, Integer.parseInt(e.getKey()));
+            int n = pools.size();
+            byCount[Math.min(n, 5)]++;
+            float[] blk = Hud.poolBlockSize(p, pools);
+            float[][] at = Hud.poolSpots(p, pools, Hud.CARD_MID);
+            float tx = Hud.CARD_X0 + 128 + 32, tw = Hud.poolBlockX(blk[0]) - Hud.POOL_GAP_LEFT - tx;
+            narrowest = Math.min(narrowest, tw);
+            String who = "item " + e.getKey() + " (" + n + " pools)";
+            if (n < 1 || n > 4) { bad++; System.out.println("BAD " + who + ": not 1 to 4 pools"); continue; }
+            if (tw < 440) { bad++; System.out.printf("BAD %s: the text column is %.0f wide%n", who, tw); }
+            float minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f;
+            for (int i = 0; i < n; i++) {
+                int[] sz = p.size(pools.get(i));
+                float x0 = at[i][0], y0 = at[i][1], x1 = x0 + sz[0] * Hud.POOL_ZOOM, y1 = y0 + sz[1] * Hud.POOL_ZOOM;
+                minX = Math.min(minX, x0); maxX = Math.max(maxX, x1); minY = Math.min(minY, y0); maxY = Math.max(maxY, y1);
+                for (int j = 0; j < i; j++) {
+                    int[] sj = p.size(pools.get(j));
+                    float gx = Math.max(at[j][0] - x1, x0 - (at[j][0] + sj[0] * Hud.POOL_ZOOM));
+                    float gy = Math.max(at[j][1] - y1, y0 - (at[j][1] + sj[1] * Hud.POOL_ZOOM));
+                    if (Math.max(gx, gy) < 4) { bad++; System.out.printf("BAD %s: icons %d and %d are %.0f apart%n", who, j, i, Math.max(gx, gy)); }
                 }
+            }
+            // the strip: from the card's text end to its right end, and its torn edges (page y 600 to 850)
+            if (minX < tx + tw + Hud.POOL_GAP_LEFT - 0.5f || maxX > Hud.CARD_X1 - Hud.POOL_INSET + 0.5f) { bad++; System.out.printf("BAD %s: icons at x %.0f..%.0f leave their place%n", who, minX, maxX); }
+            if (minY < 610 || maxY > 850 - 20) { bad++; System.out.printf("BAD %s: icons at y %.0f..%.0f leave the strip%n", who, minY, maxY); }
+            // centred on the strip's height (within the rounding of odd icon sizes)
+            if (Math.abs((minY + maxY) / 2f - Hud.CARD_MID) > 2) { bad++; System.out.printf("BAD %s: block centre %.1f, not %.0f%n", who, (minY + maxY) / 2f, Hud.CARD_MID); }
+            // the triangle: the third icon's middle is the block's middle
+            if (n == 3 && Math.abs(at[2][0] + p.size(pools.get(2))[0] * Hud.POOL_ZOOM / 2f - (minX + maxX) / 2f) > 4) { bad++; System.out.println("BAD " + who + ": the third icon is not centred"); }
+            // a column: all one icon wide, in order down the strip
+            if (n <= 2) for (int i = 1; i < n; i++) if (at[i][1] <= at[i - 1][1]) { bad++; System.out.println("BAD " + who + ": the column is out of order"); }
+            for (int sx : new int[]{-8, 0, 8})
+                for (int sy : new int[]{-8, 0, 8})
+                    if (Hud.MX + minX + sx < 0 || Hud.MX + maxX + sx > Hud.W || Hud.MY + minY + sy < 0 || Hud.MY + maxY + sy > Hud.H) {
+                        bad++; System.out.printf("BAD %s clipped at shift %d,%d%n", who, sx, sy);
+                    }
         }
+        System.out.printf("%d items with pools: %d with one, %d with two, %d with three, %d with four; the narrowest text column is %.0f wide%n",
+                items, byCount[1], byCount[2], byCount[3], byCount[4], narrowest);
         int[] pic = p.size("pool_treasure");
         if (pic == null) { bad++; System.out.println("BAD no pool_treasure region"); }
         // an old bundle (no pools region) draws no row and no extra gap

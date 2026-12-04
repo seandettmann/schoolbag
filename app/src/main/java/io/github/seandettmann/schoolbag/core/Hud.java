@@ -326,24 +326,20 @@ public final class Hud {
             float qs = p.width(Face.SMALL, 58, quote) <= tw ? 58 : p.width(Face.SMALL, 52, quote) <= tw ? 52 : 46;
             text(Face.SMALL, qs, 64, fit(Face.SMALL, qs, quote, tw), tx, top + 70 + (58 - qs) / 2f, INK);
         }
-        if (!pools.isEmpty()) {
-            float by = cy - block[1] / 2f;
-            for (int i = 0; i < pools.size(); i++) {
-                String r = pools.get(i);
-                int[] s = p.size(r);
-                float cx = bx + (i % POOL_COLS) * (block[2] + POOL_GAP), cyy = by + (i / POOL_COLS) * (block[3] + POOL_GAP);
-                // each icon centred in its cell
-                p.sprite(r, cx + (block[2] - s[0] * POOL_ZOOM) / 2f, cyy + (block[3] - s[1] * POOL_ZOOM) / 2f, POOL_ZOOM, 1f);
-            }
-        }
+        float[][] spots = poolSpots(p, pools, cy);
+        for (int i = 0; i < spots.length; i++) p.sprite(pools.get(i), spots[i][0], spots[i][1], POOL_ZOOM, 1f);
         if (!blind && !unknown) ui.hit(MX + x0 - 6, MY + cy - 112, CARD_X1 - x0 + 12, 224, toggle);
     }
 
     // The pool icons at the right end of the card's strip (T17; moved from under the text in 0.4.2): the
-    // game's room icons at 4x like the card's item picture, 8 apart, two to a row, the block centred on the
-    // strip's height. The text keeps the room to its left.
-    static final int POOL_ZOOM = 4, POOL_COLS = 2;
+    // game's room icons at 4x like the card's item picture, 8 apart, centred on the strip's height. One or
+    // two stand in a column; three are a triangle (two over one, the third centred); four are 2 x 2. The
+    // text keeps the room to the block's left.
+    static final int POOL_ZOOM = 4;
     static final float POOL_GAP = 8, POOL_GAP_LEFT = 16, POOL_INSET = 28;
+
+    /** Icons across: one or two pools stand in a column, three or four take two across. */
+    static int poolCols(int n) { return n >= 3 ? 2 : 1; }
 
     /** The block's {width, height, cell width, cell height}: all zero for none. */
     static float[] poolBlockSize(Painter p, List<String> regions) {
@@ -355,13 +351,29 @@ public final class Hud {
         }
         int n = regions.size();
         if (n == 0) return new float[]{0, 0, 0, 0};
-        int cols = Math.min(n, POOL_COLS), rows = (n + POOL_COLS - 1) / POOL_COLS;
+        int cols = poolCols(n), rows = (n + cols - 1) / cols;
         return new float[]{cols * cw + (cols - 1) * POOL_GAP, rows * ch + (rows - 1) * POOL_GAP, cw, ch};
     }
 
     /** Where the block's left edge is: its right edge POOL_INSET inside the strip's right end. */
     static float poolBlockX(float blockWidth) {
         return CARD_X1 - POOL_INSET - blockWidth;
+    }
+
+    /** Each icon's top-left {x, y} for a strip centred at cy, each icon centred in its cell. */
+    static float[][] poolSpots(Painter p, List<String> pools, float cy) {
+        float[] block = poolBlockSize(p, pools);
+        float bx = poolBlockX(block[0]), by = cy - block[1] / 2f;
+        int cols = poolCols(pools.size());
+        float[][] out = new float[pools.size()][];
+        for (int i = 0; i < out.length; i++) {
+            int[] s = p.size(pools.get(i));
+            float cx = bx + (i % cols) * (block[2] + POOL_GAP), cyy = by + (i / cols) * (block[3] + POOL_GAP);
+            // the last of three is alone on its row: centred under the two
+            if (pools.size() == 3 && i == 2) cx = bx + (block[0] - block[2]) / 2f;
+            out[i] = new float[]{cx + (block[2] - s[0] * POOL_ZOOM) / 2f, cyy + (block[3] - s[1] * POOL_ZOOM) / 2f};
+        }
+        return out;
     }
 
     // the Items and Room grids: 7 items a row at 3x, 120 apart, three rows in view,

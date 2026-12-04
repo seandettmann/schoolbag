@@ -14,7 +14,7 @@ Needs the Schoolbag mod 0.4.0 (Workshop); nothing changed in the mod.
 
 #### Changed
 
-- The room icons for an item's pools now sit in a block at the right end of the item card instead of in a row under its name.
+- The room icons for an item's pools now sit at the right end of the item card instead of in a row under its name, in a column, or a triangle for three.
 
 ## 0.4.1
 
