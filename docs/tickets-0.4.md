@@ -19,17 +19,17 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 
 ## 0.4.0: room memory and bug fixes
 
-### T1 Leftovers: design `open`
+### T1 Leftovers: design `done` (spec: `docs/leftovers.md`, Dec 4)
 - **Agent:** schoolbag-architect (Opus high). Output: `docs/leftovers.md`.
 - **Why:** the map doesn't show what's left in other rooms. Sean's top priority.
 - **Known constraints:** protocol v1 `map.rooms[]` has no pickup info. The mod only knows rooms the player has been in (spoiler rule). It must remember each room's leftovers on leaving and persist them with the run, as the bag does. Additive field, no protocol bump. Lua's 200-locals limit applies.
 - **Spec must settle:** what counts as a leftover (pedestal items, chests, coins, bombs, keys, hearts, cards, pills, trinkets); item IDs versus kinds; blind and unknown items; shops and devil deals; things removed by other means; mirror world; what the map draws and how it stays readable.
 - **Acceptance:** a spec a Sonnet builder can implement without further design questions, with a `/watch` and Render check for each case.
 
-### T2 Leftovers: mod `blocked by T1`
+### T2 Leftovers: mod `open` (waiting on Sean's answers in `docs/leftovers.md` section 5)
 - **Agent:** schoolbag-builder (high). Mod 0.4.0, new protocol field, Lua tests in `tests/`.
 
-### T3 Leftovers: app `blocked by T1, T2`
+### T3 Leftovers: app `open` (the mock and Render work can start now; the Thor pass needs T2)
 - **Agent:** schoolbag-builder (high). Map tab drawing, `tools/mock_server.py` scenario, Render check.
 
 ### T4 Leftovers: verify `blocked by T2, T3`
