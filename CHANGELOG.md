@@ -21,6 +21,7 @@ the app draws the map as before.
   every frame now shows whole. (Needs the art bundle rebuilt.) The page's own
   words, Settings, Help, About and the pencil lines use the game's main-menu
   ink exactly.
+- Welcome page: a pencil fold-crease divider under the subtitle, as wide as its words.
 - Welcome, Settings, Language, Help and About pages: the wall is now the title screen's flat pale wall (the dark vignette is gone), and the wordmark, Isaac's line and the headings cut from the unlock papers are redrawn in the menu words' ink with their softened corners, so they weigh the same as SETTINGS and ABOUT. (Needs the art bundle rebuilt.)
 - Death page: the ghost and "Isaac died..." are centred on the sheet by what
   shows of them (the same spot on all three tabs), and the page can centre any

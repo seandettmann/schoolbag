@@ -25,7 +25,7 @@ import java.util.Map;
  *   seed=<n>          fixes the hand lettering's dice, so renders of one line match
  *   underrow=widest|last   W1 to W3 under a line in two: as wide as the widest row or the last
  *   anim=0|1|2        the wobbly fold line boils: still, or swaps its phase every 334 ms / 501 ms (t= picks the phase)
- *   crease=0..7       divider=3's fold: 0 the first mock, 1 to 4 for 3a (middle 64%), 3b (44%), 3c (wobble, deeper nicks), 3d (broken), 5 to 7 W1 to W3: the wobble in pencil strokes (W2 with nicks, W3 longer)
+ *   crease=0..8       divider=3's fold (8 is the default: the 3c crease as wide as the subtitle, no nicks): 0 the first mock, 1 to 4 for 3a (middle 64%), 3b (44%), 3c (wobble, deeper nicks), 3d (broken), 5 to 7 W1 to W3: the wobble in pencil strokes (W2 with nicks, W3 longer)
  *   doodle=0|1        divider=2's doodles: tears or a heart between dashes
  *   t=<ms>            the clock, for the picture's frame (167 to 333: its second frame)
  *   shift=<x>,<y>     the pixel shift, as HudView draws it (the frame is cut to the screen)

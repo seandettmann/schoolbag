@@ -51,9 +51,9 @@ final class Pages {
      * MOCK (Sean to pick): what separates the title and Isaac's line from the entries.
      * 0 today's layout; 1 a short pencil line under the line, a little more room; 2 a row of
      * little pencil doodles (DOODLE 0 tears, 1 a heart between dashes); 3 more room and a faint
-     * fold crease across the paper. Render's divider=0..3 and doodle=0|1 set them (Hud.divider).
+     * fold crease across the paper (CREASE 8, the default: the crease under the subtitle's width, no nicks). Render's divider=0..3 and doodle=0|1 set them (Hud.divider).
      */
-    static int DIVIDER = 0, DOODLE = 0, CREASE = 0;
+    static int DIVIDER = 3, DOODLE = 0, CREASE = 8;
     /** MOCK: the wobbly line boils: 0 still, 1 swaps its two phases every 2 picture frames (334 ms), 2 every 3 (501 ms). */
     static int CREASE_ANIM = 0;
     /** The hand lettering's dice (Render's seed=N fixes them so two renders of a page match). */
@@ -309,13 +309,18 @@ final class Pages {
             }
         } else if (DIVIDER == 3) {
             if (CREASE == 0) { oldFold(p, k, my); return; }
-            if (CREASE >= 5) { pencilFold(p, k, my, textW, textC); return; }
+            if (CREASE >= 5 && CREASE <= 7) { pencilFold(p, k, my, textW, textC); return; }
             // a fold: a faint dark line with a light one under it, inset from the paper's edges, a nick at each end.
             // CREASE 1 (3a) the middle 64%; 2 (3b) the middle 44%; 3 (3c) like 3a with a hand-folded wobble and
             // deeper nicks; 4 (3d) like 3b, broken in the middle where the paper catches the light
             int l0 = k.leftAt(my - 2, my + 3), r0 = k.rightAt(my - 2, my + 3);
             float inset = CREASE == 2 || CREASE == 4 ? 0.28f : 0.18f;
             int l = l0 + Math.round((r0 - l0) * inset), r = r0 - Math.round((r0 - l0) * inset);
+            // CREASE 8: the text's width (8% more each side, as W3), 4 inside the paper's edges, the 3c pair, no nicks
+            if (CREASE == 8) {
+                l = Math.max(l0 + 4, Math.round(textC - textW * 1.16f / 2));
+                r = Math.min(r0 - 4, Math.round(textC + textW * 1.16f / 2));
+            }
             int dark = (MENU_INK & 0xFFFFFF) | 0x59000000, light = 0x8CFFFFFF;
             int mid = (l + r) / 2;
             for (int x = l; x < r; x++) {
@@ -323,6 +328,7 @@ final class Pages {
                 p.rect(sx(k, x), sy(k, my + creaseDy(x - l)), Z, Z, dark);
                 p.rect(sx(k, x), sy(k, my + creaseDy(x - l) + 1), Z, Z, light);
             }
+            if (CREASE == 8) return;
             // the nicks: a wedge at each end of the line, tallest at the end, tapering in along it
             int deep = CREASE == 3 ? 4 : 3, nick = (MENU_INK & 0xFFFFFF) | 0x80000000;
             for (int i = 0; i < deep; i++) {
