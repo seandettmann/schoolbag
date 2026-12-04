@@ -81,9 +81,7 @@ Schoolbag is still being tested on the Thor, and the mod isn't public on the
 Workshop yet.
 
 - **Mod 0.3.4:** on the Steam Workshop, private while testing.
-- **App 0.3.0:** in testing; 0.2 is the latest release. Test builds are
-  pre-releases, which Obtainium skips unless you turn on "Include
-  prereleases".
+- **App 0.3.0:** released (Dec 4 2026).
 
 What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -91,7 +89,14 @@ What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 
 **Next**
 - The Boss Rush and Hush countdowns, transformations, and what killed you.
-- Finishing the testing on the Thor.
+- Finishing the testing on the Thor, starting with Jacob & Esau's top-screen
+  corners: their position at other HUD Offset values, the second active's
+  spot, eternal and gold hearts, where extra lives and shields sit, a third
+  row of hearts, and drawing under the pause menu.
+- Jacob & Esau, later: hearts flashing when hit, the full-charge flash,
+  battery overcharge in the twins' corners; the stat-change flashes, lives
+  count and pocket swap animation in the twin header rows; and the same
+  layout for Tainted Forgotten and Tainted Lazarus, if it feels necessary.
 
 **Parked** (on hold, with the work kept)
 - **Pill tracker:** a page of all 13 pill colours, each named once you've

@@ -5,7 +5,7 @@ and the mod share the version's middle number: app 0.3.x works with mod 0.3.x.
 
 ## 0.3.0
 
-Needs the Schoolbag mod 0.3.0 (Workshop).
+Needs the Schoolbag mod 0.3.4 (Workshop).
 
 **App**
 - The Map, Items and Room tabs have room round their labels: the labels are
