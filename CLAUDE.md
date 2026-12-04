@@ -26,3 +26,12 @@ The goal is verified work per unit of subscription usage, not the most capable m
 - `mod/schoolbag/main.lua` is at Lua's limit of 200 locals in its main chunk. New mod code goes inside a function of its own (see the Jacob & Esau `twins` block).
 - Protocol changes are additive. Bump `protocol` only for breaking changes. The mod never sends what the game hides from the player.
 - Push to a branch unless told otherwise. Pushes to `main` that touch `mod/schoolbag/` upload to the Workshop; pushes that touch `app/` build the APK.
+
+## Release notes
+
+- `CHANGELOG.md` follows Keep a Changelog. Write a change's bullet in the same commit that makes the change, under its version's section.
+- A version's heading is exactly `## X.Y.Z` (no date: the App workflow matches it with awk), then `Released <Month D, YYYY>.` and the "Needs the Schoolbag mod X (Workshop)" line.
+- Inside a version: `### App`, then one `### Mod X.Y.Z` block per mod version released with it, newest first. The Workshop change note is built from that mod block's bullets.
+- Each block has `#### Added`, `#### Changed`, `#### Removed` and `#### Fixed`; leave out empty ones. Changed is for behaviour that is neither new nor a fix.
+- One sentence per bullet, capital first, full stop last, about 25 words at most, plain language about what a player notices. No function or file names, protocol fields, ticket numbers, tests, "Sean" or "Claude". Name `--luadebug` and the like only where a player must act.
+- Check with `awk -v v="## 0.4.0" '$0 == v { on = 1; next } /^## / && on { exit } on' CHANGELOG.md` (it must print the whole section) and `python3 tests/check_workshop.py`.

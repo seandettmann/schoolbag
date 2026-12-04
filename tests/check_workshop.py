@@ -33,8 +33,11 @@ note = pairs.get("changenote", "")
 check(note.startswith(f"Schoolbag mod {meta['version']} (abc1234)"), "the change note names the version and commit")
 
 # the change note: CHANGELOG's bullets when the version has them, else the note
-check(workshop_vdf.changelog_notes("0.3.0")[:1] == ["Never makes the game wait on the app, and sends updates only when something changes."],
-      "CHANGELOG's wrapped bullets become one line each")
+check(workshop_vdf.changelog_notes("0.3.0")[:1] == ["Tells the app about the pause menu and the Map button."],
+      "CHANGELOG's bullets become one flat list, subsections in order")
+check(len(workshop_vdf.changelog_notes("0.4.0")) >= 5, "a Mod block with several subsections gives all its bullets")
+check(len(workshop_vdf.changelog_notes("0.3.4")) == 7 and not any(b.startswith("#") for b in workshop_vdf.changelog_notes("0.3.4")),
+      "the list stops at the next heading and has no headings in it")
 check(workshop_vdf.changelog_notes("9.9.9") == [], "no bullets for a version CHANGELOG doesn't have")
 check(workshop_vdf.change_note("9.9.9", "abc1234", "Fix it") == "Schoolbag mod 9.9.9 (abc1234): Fix it",
       "falls back to the commit's subject")

@@ -1,268 +1,215 @@
 # Changelog
 
-Each version's notes become its GitHub release's notes. From 0.3 on, the app
-and the mod share the version's middle number: app 0.3.x works with mod 0.3.x.
+What changed in each Schoolbag version, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
+version's middle number: app 0.3.x works with mod 0.3.x.
 
 ## 0.4.0
 
-The marks on the map need the Schoolbag mod 0.4.0 (Workshop); without it
-the app draws the map as before.
+Released December 4, 2026.
 
-**App**
-- New app icon: a hand-inked backpack on torn paper, with a star and a teardrop doodle.
-- Removed the Dim and Brightness settings: use the Thor's own brightness and sleep controls.
-- Challenge runs: tap the challenge icon in the header and the strip under the page shows the challenge's name and its goal (the game's goal icon and the boss's name, in the game's words). Tap the icon again, the strip or another tab to close it; it also closes by itself after 6 seconds.
-- Floor curses: tap a curse's icon in the header and the strip shows the curse's name the same way (the game's own name, in your language; the game has no description line for curses, so there is none).
-- Colours measured against the game's pause screen: the faint doodles are as light as the game's
-  (they were a little dark), and the dimmed tabs use the game's own darker paper tone.
-- Pills no longer say whether they are good or bad; a horse pill still says
-  "Horse pill" (it did not show before: the app was looking in the wrong place).
-- Welcome page: the running Isaac's second frame (arms and feet) and the
-  other pictures' frames were cut off at the edges of the first frame's box;
-  every frame now shows whole. (Needs the art bundle rebuilt.) The page's own
-  words, Settings, Help, About and the pencil lines use the game's main-menu
-  ink exactly.
-- Welcome page: a pencil fold-crease divider under the subtitle, as wide as its words.
-- Welcome, Settings, Language, Help and About pages: the wall is now the title screen's flat pale wall (the dark vignette is gone), and the wordmark, Isaac's line and the headings cut from the unlock papers are redrawn in the menu words' ink with their softened corners, so they weigh the same as SETTINGS and ABOUT (the unlock papers' big letters are also a pixel fatter, to the menu words' pen, so HELP no longer reads paler). (Needs the art bundle rebuilt.)
-- Death page: the ghost and "Isaac died..." are centred on the sheet by what
-  shows of them (the same spot on all three tabs), and the page can centre any
-  picture of any size the same way.
-- Items and Room strips: under an item's name and pickup line, a row of the
-  game's room icons (treasure, shop, boss, devil, angel, secret, library, curse,
-  planetarium, ultra secret) for the item pools it can come from. Items in none
-  of those pools, and items you don't know yet or that Curse of the Blind hides,
-  show no row. (Needs the art bundle rebuilt.)
-- The faint pencil doodles on the paper pages: about half as many, drawn larger.
-- Welcome and death pages: more pictures, the game's loading-screen drawings
-  (needs the art bundle rebuilt). The welcome page now deals its picture from
-  a shuffled deck of 57 (the four it had, and 53 drawings), the death page
-  from 14 (the ghost and 13 drawings), kept across restarts so every picture
-  shows before any repeats; the four lines that go with their own picture
-  still bring it. The drawings swap their two frames six times a second;
-  only the ghost bobs. They are drawn at 2x (the three widest at 1x on the
-  welcome page, 3x or 2x on the death page) and centred by what shows of them.
-- Leftovers on the map: each room the game shows on its map now has little
-  marks for what's still lying in it, where the mod saw it last (the mod
-  only looks while you're in the room). Items on pedestals show as their own
-  pictures, a "?" for one hidden by Curse of the Blind; chests, trinkets,
-  cards and runes, pills, hearts, batteries, keys, bombs, coins and slot
-  machines or beggars not yet paid off show as one small icon each (no
-  counts). A room's box is split into four, with its type icon (treasure,
-  shop...) top left and the marks after it; an L-shaped room leaves its
-  missing corner empty, and a room with more than fit shows a "+" in its last
-  place. A small room with just one mark and no type icon draws it in the
-  middle. The marks flip with the rooms in the mirror world, and look the
-  same on Jacob & Esau's Map.
-- The active item, its charge bar and the hearts sit a little further in from
-  the screen's top-left corner, so an item's outline no longer touches the
-  edges (a picture that fills its frame is nudged in as well). The Schoolbag's
-  second active moves with them.
-- The hearts stay in the same place whether you hold an active item or not
-  (its space stays free).
-- The Battery's extra charge shows on the active's bar: a second, gold fill
-  over the full bar, from the bottom up.
-- Map tab's strip: the trinkets, the pocket and their words sit in the middle
-  of the strip's paper (they sat a little high), and the words line up with
-  the pictures beside them.
-- With two pocket items, the name of the one in use shows beside them (a
-  horse pill says so under it). Two of the same card or pill no longer
-  glitch when they switch places.
-- Room backgrounds: in a shop, secret room, arcade, curse room, library,
-  sacrifice room, devil room, angel room, Isaac's room, the barren room, dice
-  room, planetarium or the I AM ERROR room, the floor behind the page takes
-  that room's own floor, fading over half a second when you walk in (no fade
-  when a run starts or continues). Other rooms keep the basement floor.
-  (Needs the art bundle rebuilt; with an older one every room keeps the
-  basement floor, the curse room tinted red.)
-- Settings: "Backgrounds" turns this off (on by default); off, every
-  room shows the basement floor and nothing fades.
-- Backgrounds follow the floor: the Cellar, Burning Basement, Downpour, Dross, Caves through Home each have their own floor behind the page, and the mirror world its own Downpour and Dross; special rooms keep their own looks, the curse room is the floor's under its red tint. (Needs the art bundle rebuilt.)
+Needs the Schoolbag mod 0.4.0 (Workshop) for the marks on the map; without it the app draws the map as before.
 
-**Mod 0.4.0**
-- The banners the mod draws while it hides the game's HUD show the game's
-  description line again, as the game's own do: an item's, trinket's, card's
-  or rune's description in white with a dark outline straight under the
-  name, no paper, and an active curse's name on a paper strip under the
-  floor name. Pills used show the name alone. (Reverses "name alone" of mod
-  0.3.2; `SchoolbagBannerLines = false` in the debug console goes back.)
-  The words come from the app's language setting; a line too wide for the
-  screen is written narrower.
-- `room.backdrop`: the game's backdrop id of the room the player is in (for
-  checking the app's special-room looks on the device; `/watch` shows it as
-  "(type T, backdrop B)"). Protocol stays 1.
+### App
+
+#### Added
+
+- Tapping the challenge icon in the header shows its name and goal (goal icon and boss name) in a strip under the page, and tapping a floor curse's icon shows the curse's name there, in the game's words.
+- The challenge and curse strip closes when you tap the icon, the strip or another tab, or by itself after 6 seconds.
+- Items and Room strips show room icons under the pickup line for the pools an item can come from (treasure, shop, boss, devil, angel, secret, library, curse, planetarium, ultra secret), but not for unknown items or ones Curse of the Blind hides.
+- Special rooms show their own floor behind the page: shop, secret room, arcade, library, sacrifice room, devil room, angel room, Isaac's room, barren room, dice room, planetarium and I AM ERROR room; the curse room shows the floor's background under a red tint.
+- Each floor has its own background: Cellar, Burning Basement, Downpour, Dross, Caves, Catacombs, Flooded Caves, Mines, Ashpit, Depths, Necropolis, Dank Depths, Mausoleum, Gehenna, Womb, Utero, Scarred Womb, Corpse, Blue Womb, Dark Room, Chest, Home, and a cooler look for the mirror world's Downpour and Dross.
+- Sheol and the Cathedral use the devil room and angel room looks, Greed Mode floors use the matching ordinary floors, and the Basement keeps its original look.
+- Backgrounds fade over half a second when you walk into a room, but not when a run starts or continues; a new Backgrounds setting, on by default, turns them off, and then every room shows the basement floor with no fade.
+- The welcome and death pages also show the game's loading-screen drawings, dealt from a shuffled deck (57 pictures on the welcome page, 14 on the death page) kept across restarts, so every picture shows before any repeats.
+- The drawings swap between two frames six times a second (only the ghost bobs), are redrawn in chunky pixels like the old pictures and centred by what shows of them; the four lines with their own picture still bring it.
+- The welcome page has a pencil fold-crease divider under the subtitle, as wide as its words.
+- Each room the game shows on the map has small marks for what is still lying in it, where the mod last saw it: pedestal items show as their own pictures, or a "?" when Curse of the Blind hides them.
+- Chests, trinkets, cards and runes, pills, hearts, batteries, keys, bombs, coins, and slot machines or beggars not yet paid off show as one small icon each, with no counts; the marks flip with the mirror world and look the same on Jacob & Esau's map.
+- A room's box is split into four with its type icon top left (an L-shaped room leaves its missing corner empty); a room with too many marks shows a "+" in its last place, and a small room with one mark and no type icon draws it in the middle.
+- The Battery's extra charge shows on the active item's bar as a second, gold fill over the full bar, from the bottom up.
+- With two pocket items, the name of the one in use shows beside them, and a horse pill says so under it; pills no longer say whether they are good or bad.
+
+#### Changed
+
+- The app has a new icon: a hand-inked backpack on torn paper, with a star and a teardrop doodle.
+- The faint pencil doodles on the paper pages are lighter, matching the game, about half as many and drawn larger, and the dimmed tabs use the game's darker paper tone.
+- The welcome page's own words, Settings, Help, About and the pencil lines use the game's main-menu ink exactly; the wordmark, Isaac's line and the headings are redrawn in it with softened corners, and the unlock papers' big letters are a pixel fatter, so HELP no longer reads paler.
+- The Welcome, Settings, Language, Help and About pages have the title screen's flat pale wall, without the dark vignette.
+- The death page centres the ghost and "Isaac died..." by what shows of them, at the same spot on all three tabs.
+- The active item, its charge bar, the hearts, the Schoolbag's second active item and any picture that fills its frame sit a little further in from the screen's top-left corner, so outlines no longer touch the edges, and the hearts stay in the same place whether or not you hold an active item.
+
+#### Removed
+
+- The Dim and Brightness settings are gone; use the Thor's own brightness and sleep controls.
+
+#### Fixed
+
+- The horse pill's name now shows, and two of the same card or pill no longer glitch when they switch places.
+- The running Isaac's second frame and the other welcome pictures' frames were cut off at the edges; every frame now shows whole.
+- The trinkets, the pocket and their words on the Map strip sit in the middle of the strip's paper, and the words line up with the pictures.
+
+### Mod 0.4.0
+
+#### Added
+
+- Reports which backdrop the current room uses, so the app's special-room looks can be checked on the device; the debug watch tool shows it as "(type T, backdrop B)".
+
+#### Changed
+
+- The banners drawn while the mod hides the game's HUD show the game's description line again, as the game's own do.
+- An item's, trinket's, card's or rune's description shows in white with a dark outline straight under the name, with no paper.
+- An active curse's name shows on a paper strip under the floor name; pills used show the name alone.
+- The banner words follow the app's language setting, and a line too wide for the screen is written narrower.
+- Setting `SchoolbagBannerLines = false` in the debug console goes back to names alone.
 
 ## 0.3.0
 
+Released December 4, 2026.
+
 Needs the Schoolbag mod 0.3.4 (Workshop).
 
-**App**
-- The Map, Items and Room tabs have room round their labels: the labels are
-  a size smaller and the scraps a little wider.
-- On a Curse of the Lost floor, "the map returns next floor" wraps onto two
-  lines instead of running off the page.
-- The tabs stay where they are when you switch: the open one is bright,
-  with a pencil line under its label, and the others are dimmed.
-- The strip under the map has your trinkets on the left and your pocket on
-  the right, where the game's HUD has them, each in at most half the strip.
-  One thing on a side shows at full size with its name beside it, towards
-  the middle (a pill's good, bad or horse under its name); two show
-  side by side at full size, without names. With two pocket items, the one
-  you'll use next stays on the very right with a pencil line under it, and
-  the next one is dimmed to its left; when you switch them, they slide past
-  each other into their new places.
-- On the Items and Room tabs, the card shows the item bigger, with just its
-  name and pickup line. Tap it for the full description, as before.
-- Between floors the Map tab keeps showing the map, instead of a loading
-  picture.
-- When you die, the ghost shows on all three tabs, not just the Map, at the
-  same spot on each, and the strips under them are left blank.
-- Each tab's page has its own set of the game's faint pencil sketches,
-  about seven a page, scattered over the whole sheet and each turned a
-  little, as if drawn by hand. The map and the items cover them where they
-  need the room; on the death page they stay clear of the ghost.
-- "My Stuff!" sits a little lower on the Items tab, clear of the paper's
-  top edge, with the items under it.
-- The Items and Room tabs both show 7 items a row at full size. Past three
-  rows (21 items), an arrow near the bottom of the page scrolls down a row
-  at a time, and points up at the end to go back to the top; a swipe up or
-  down on the page scrolls too. The Items tab shows the newest rows until
-  you scroll, and a Room with more than 7 pedestals now shows them all.
-- The selected item on the Items and Room tabs gets the same pencil line
-  under it as the pocket item in use, instead of a box. Items you can take
-  only one of get one pencil line under them all, with "Take one" under it,
-  instead of a loop round them.
-- Every paper scrap has some of the game's faint scribbles on it, cut from
-  its own menu papers: scratches, drips off a top edge, a little doodle here
-  and there. The pages, the strips under them and the tab scraps all have
-  some.
-- A welcome page whenever there's no run, made to look like the rest of the
-  game's title screen up top: its pale menu wall with doodles from the
-  game's own sketch sheets, and the Bestiary's sheet with SCHOOLBAG lettered
-  as on its unlock paper. Under the title, a line from Isaac, written in the
-  game's own hand lettering (letters cut from the menus and unlock papers),
-  for what's going on: Isaac starting up, between runs, after a death, a win
-  or a save and quit, the first time, or a problem with what to do about it
-  (the mod not answering, another mod on its port, the mod or the app out of
-  date, the controller). 101 lines, never the same twice until each has
-  shown. Then **Settings**, **Help** (the three things Schoolbag needs) and
-  **About**, with a pencil line under the one you opened last, and one of
-  the loading screen's little pictures, always moving. It replaces the
-  loading-screen intro, the waiting papers and the gear. The question about
-  the mod and `--luadebug` comes after three minutes, since Isaac takes a
-  minute or two to start. A run starting closes Settings, Help or About.
-  After a death, four of the lines say what killed Isaac ("MONSTRO GOT
-  ME."), in the game's own name for it, whenever it's a monster or a boss.
-- No more tapping the top screen when the game and Schoolbag start together:
-  Schoolbag hands the controller back to the game as soon as it opens,
-  through the system helper in the Thor's firmware. If that doesn't work,
-  it says "Tap the top screen to play", on the welcome page too.
-  Settings → About says how it went.
-- The tabs stay where you put them. **Follow the game** and **Show new
-  items** are gone: walking into a room, picking something up or pausing no
-  longer switches tabs. The game's Map button (Select) still brings up the
-  Map tab.
-- The Room tab shows an item you haven't collected on this save as its
-  picture with "???" and "Not in your collection yet", as the game does.
-- Easier to read on the Thor: every word is in ink (no more greys), the
-  small lettering is bigger (the Map strip's names, item numbers, pickup
-  lines), and the closed tabs and the stat and pickup icons are brighter. A
-  long name on the Map strip, or a long pickup line, steps down a size
-  before it's cut short; so does a name with a word too wide for its half
-  of the strip. With an item's full description open, its card shows how
-  to close it in place of the pickup line.
-- A tarot card's name keeps its number, as the game writes it, and the
-  number stays with its dash and the word after it when the name goes onto
-  two lines ("X - Wheel of" / "Fortune?").
-- The active item, its charge bar and the hearts are laid out as the game
-  lays them out, all at one size (the hearts' 5x): every item stands in the
-  same place, up against its bar and near the screen's edge, instead of
-  being blown up to fill the space. The hearts move closer, leaving more
-  room for the floor's name.
-- A fully charged active item (and a fully charged second one from the
-  Schoolbag) has a thin white outline round it, as in the game.
-- Jacob & Esau (needs mod 0.3.4 for the top screen): the header has a row
-  for each brother on every tab, with his head, trinkets, and pocket items
-  (the next one dimmed) and the first pocket item's name. Esau's head is
-  the co-op menu's Jacob recoloured with Esau's colours. The stats show
-  two columns under their heads, with speed and the devil, angel and
-  Planetarium chances once. My Stuff! splits into Jacob's items on the left
-  (4 across) and Esau's on the right (3 across), each numbered from 1, with
-  a pencil line between and a head over each side; an item's card shows
-  whose it is. The Map tab has no strip under it, so the map is taller.
-- On a challenge, the header shows its goal the way the game does: the
-  goal boss's icon (Mom's heel, Mom's Heart, Satan, Isaac, ???, Mega Satan
-  or Mother) first in the row, before the curses.
+### App
 
-**Mod 0.3.4**
-- Jacob & Esau: with the game's HUD hidden, the main screen still shows
-  both brothers' corners, laid out as the game does: Jacob's active item,
-  charge bar and hearts at the top left, Esau's at the bottom right with
-  his hearts mirrored. All of it is the game's own art. Hearts of every
-  kind, shields and extra lives show, and a second active item (from the
-  Schoolbag) is drawn half size tucked into the item's corner, with its own
-  small bar. An active that takes charges always shows its bar (empty at
-  0), and a fully charged one has the white outline. The corners follow the
-  game's HUD Offset setting and the screen's size. With "Hide the game's
-  HUD" off in the app, the mod draws nothing, as before.
+#### Added
 
-**Mod 0.3.3**
-- Sends the angel deal chance, so the stats column's angel row has a
-  number. The devil chance now matches the game's HUD too: the game splits
-  the chance of a deal between devil and angel, and Schoolbag showed all of
-  it as the devil's. /watch's "chances" line shows both.
+- A welcome page shows whenever there is no run, styled like the game's title screen, with its pale menu wall, the Bestiary's sheet with SCHOOLBAG lettered as on its unlock paper, and doodles from the game's sketch sheets, plus one of the loading screen's little pictures, always moving.
+- Under the title, a line from Isaac in the game's hand lettering says what is going on: starting up, between runs, after a death, a win, a save and quit, or the first time; it also covers problems and what to do, such as the mod not answering, another mod on its port, the mod or app out of date, or the controller.
+- There are 101 lines, and none repeats until each has shown; after a death, four of them say what killed Isaac ("MONSTRO GOT ME."), in the game's own name for it, whenever it was a monster or a boss.
+- The welcome page has Settings, Help (the three things Schoolbag needs) and About, with a pencil line under the one you opened last; a run starting closes them.
+- The question about the mod and `--luadebug` comes after three minutes, since Isaac takes a minute or two to start.
+- Schoolbag hands the controller back to the game as soon as it opens, through the system helper in the Thor's firmware; if that fails, the app says "Tap the top screen to play", on the welcome page too, and Settings → About says how it went.
+- Each tab's page has its own faint pencil sketches, about seven a page, each turned a little as if drawn by hand and kept clear of the map, the items and the death page's ghost; every paper scrap, including the strips and tab scraps, has some scribbles too.
+- The Items and Room tabs get an arrow near the bottom that scrolls down a row at a time past three rows (21 items) and points up at the end; a swipe up or down scrolls too.
+- The Room tab shows an item you have not collected on this save as its picture with "???" and "Not in your collection yet", as the game does.
+- A fully charged active item, and a fully charged second one from the Schoolbag, has a thin white outline round it, as in the game.
+- Jacob & Esau (the top screen needs mod 0.3.4): the header has a row for each brother on every tab, with his head, trinkets and pocket items (the next one dimmed) and the name of his first pocket item; Esau's head is the co-op menu's Jacob recoloured with Esau's colours.
+- The stats show two columns under their heads, with speed and the devil, angel and Planetarium chances shown once.
+- My Stuff! splits into Jacob's items on the left (4 across) and Esau's on the right (3 across), each numbered from 1, with a pencil line between and a head over each side; an item's card shows whose it is, and the Map tab has no strip, so the map is taller.
+- On a challenge, the header shows its goal the way the game does: the goal boss's icon first in the row, before the curses, which can be Mom's heel, Mom's Heart, Satan, Isaac, ???, Mega Satan or Mother.
 
-**Mod 0.3.2**
-- Banners show the name alone, on the ink: no paper strip with a pickup
-  line or curse under it, for items, cards, pills and floors. The
-  "Schoolbag is offline" banner keeps its strip, since its line is the fix.
+#### Changed
+
+- The Map, Items and Room tab labels are a size smaller on wider scraps; the open tab is bright with a pencil line under its label and the others are dimmed.
+- Tabs stay where you put them: walking into a room, picking something up or pausing no longer switches tabs, and the game's Map button (Select) still brings up the Map tab.
+- The strip under the map has your trinkets on the left and your pocket on the right, where the game's HUD has them, each in at most half the strip.
+- One thing on a side of the strip shows at full size with its name beside it, towards the middle, and a pill shows good, bad or horse under its name; two things on a side show side by side at full size, without names.
+- With two pocket items, the one you will use next stays on the very right with a pencil line under it, the next one is dimmed to its left, and switching them slides them past each other.
+- On the Items and Room tabs, the card shows the item bigger, with just its name and pickup line; tap it for the full description, which shows how to close it in place of the pickup line.
+- Between floors the Map tab keeps showing the map, and when you die the ghost shows on all three tabs at the same spot, with the strips under them left blank.
+- The Items and Room tabs both show 7 items a row at full size, "My Stuff!" sits a little lower, clear of the paper's top edge, and the Items tab shows the newest rows until you scroll.
+- The selected item gets the same pencil line under it as the pocket item in use, instead of a box, and items you can take only one of get one pencil line under them all with "Take one" under it, instead of a loop.
+- Every word is in ink, with no more greys; the small lettering (Map strip names, item numbers, pickup lines) is bigger, and the closed tabs and the stat and pickup icons are brighter.
+- A long name or pickup line on the Map strip steps down a size before it is cut short, as does a name with a word too wide for its half; a tarot card's name keeps its number, as the game writes it, with its dash and the next word when it goes onto two lines.
+- The active item, its charge bar and the hearts are laid out as the game lays them out, all at one size (the hearts' 5x); every active item stands in the same place, up against its bar near the screen's edge, and the hearts move closer, leaving more room for the floor's name.
+
+#### Removed
+
+- The loading-screen intro, the waiting papers and the gear are gone, replaced by the welcome page, and so are the **Follow the game** and **Show new items** settings.
+
+#### Fixed
+
+- On a Curse of the Lost floor, "the map returns next floor" wraps onto two lines instead of running off the page.
+- A Room with more than 7 pedestals now shows them all.
+
+### Mod 0.3.4
+
+#### Added
+
+- Jacob & Esau: with the game's HUD hidden, the main screen still shows both brothers' corners, laid out as the game does, all in the game's own art.
+- Jacob's active item, charge bar and hearts are at the top left, and Esau's at the bottom right with his hearts mirrored.
+- Hearts of every kind, shields and extra lives show.
+- A second active item from the Schoolbag is drawn at half size tucked into the item's corner, with its own small bar.
+- An active item that takes charges always shows its bar, empty at 0, and a fully charged one has the white outline.
+- The corners follow the game's HUD Offset setting and the screen's size.
+- With "Hide the game's HUD" off in the app, the mod draws nothing, as before.
+
+### Mod 0.3.3
+
+#### Added
+
+- The angel deal chance is sent, so the stats column's angel row has a number.
+
+#### Fixed
+
+- The devil chance now matches the game's HUD, which splits the chance of a deal between devil and angel (Schoolbag showed all of it as the devil's), and the debug watch tool's chances line shows both.
+
+### Mod 0.3.2
+
+#### Added
+
+- Reads your save's item collection (needs `--luadebug`), so the Room tab leaves out the name and description of items you have not collected, as the game's Item Descriptions do.
+- The game's log says which save slot was read; if the save cannot be found, everything is described as before, and the debug watch tool's collection line says where it looked.
+
+#### Changed
+
+- Banners show the name alone, on the ink, with no paper strip with a pickup line or curse under it, for items, cards, pills and floors.
+- The "Schoolbag is offline" banner keeps its strip, since its line is the fix.
+
+#### Fixed
+
 - The Map button (Select) is noticed again, on any controller.
-- Reads your save's item collection (with --luadebug, from the save file;
-  the game's log says which slot), so the Room tab can leave out the name
-  and description of items you haven't collected on that save, as the
-  game's own Item Descriptions do. If the save can't be found, everything is
-  described as before, and /watch's "collection" line says where it looked.
 
-**Mod 0.3.1**
-- A banner line too long for the paper strip under it gets a longer strip,
-  so the words stay on the paper. Nearly half the cards need one (the tarot
-  cards' lines especially), and some items and trinkets.
+### Mod 0.3.1
+
+#### Fixed
+
+- A banner line too long for the paper strip under it gets a longer strip, so the words stay on the paper; nearly half the cards needed it, the tarot cards' lines especially, and so did some items and trinkets.
+
+### Mod 0.3.0
+
+#### Added
+
+- Tells the app about the pause menu and the Map button.
+
+#### Changed
+
+- Never makes the game wait on the app, and sends updates only when something changes.
+- Builds its updates about twice as fast.
 
 ## 0.2.0
 
+Released November 26, 2026.
+
 Needs the Schoolbag mod 0.3.0 (Workshop).
 
-**App**
-- Tapping the bottom screen no longer takes the controller from the game.
-  Just after opening, tap the top screen once ("Tap the top screen to play").
-- Opens on the bottom screen even if launched on the top one.
-- The Room tab is back. With **Follow the game** on, the tabs switch by
-  themselves: Room in a room with items, Map on leaving it or on the Map
-  button, Items on the pause menu. **Show new items** shows a new item's card
-  for 4 seconds.
-- Swipe between tabs; a short buzz on taps; a resting thumb no longer counts
-  as a tap.
-- Uses much less power when nothing is happening: it only redraws when
-  something changes, and the screen can sleep after a run.
-- Screen care: a wider pixel shift, a **Brightness** setting (100/85/70%),
-  and dimming after 30 seconds on the pause menu.
+### App
 
-**Mod 0.3.0**
-- Never makes the game wait on the app, and sends updates only when
-  something changes.
-- Builds its updates about twice as fast.
-- Tells the app about the pause menu and the Map button.
+#### Added
+
+- The Room tab is back.
+- With **Follow the game** on, tabs switch by themselves: Room in a room with items, Map on leaving it or on the Map button, Items on the pause menu; **Show new items** shows a new item's card for 4 seconds.
+- Swipe between tabs, with a short buzz on taps.
+- A **Brightness** setting (100, 85 or 70 percent), and the screen dims after 30 seconds on the pause menu.
+
+#### Changed
+
+- Tapping the bottom screen no longer takes the controller from the game; just after opening, tap the top screen once ("Tap the top screen to play").
+- The app uses much less power when nothing is happening, because it only redraws when something changes and the screen can sleep after a run, and screen care uses a wider pixel shift.
+
+#### Fixed
+
+- The app opens on the bottom screen even if launched on the top one.
+- A resting thumb no longer counts as a tap.
 
 ## 0.1.0
 
+Released November 26, 2026.
+
 Needs the Schoolbag mod 0.2.2 (Workshop).
 
-**App**
-- First version of the bottom-screen HUD: hearts, pickups, stats, the
-  header, and the Map and Items tabs with the item card.
-- Pictures for every item, trinket, card, rune and soul stone.
-- Settings: hide the game's HUD, dimming, banner language, About.
+### App
 
-**Mod 0.2.2**
-- Shares your run with the app and hides the game's HUD while the app is
-  watching, drawing the game's banners and boss bar in its place.
+#### Added
+
+- First version of the bottom-screen HUD: hearts, pickups, stats, the header, and the Map and Items tabs with the item card.
+- Pictures for every item, trinket, card, rune and soul stone.
+- Settings: hide the game's HUD, dimming, banner language and About.
+
+### Mod 0.2.2
+
+#### Added
+
+- Shares your run with the app.
+- Hides the game's HUD while the app is watching, drawing the game's banners and boss bar in its place.
 - Shows "Schoolbag is offline" in the game when `--luadebug` is missing.

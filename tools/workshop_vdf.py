@@ -44,25 +44,26 @@ def metadata():
 
 
 def changelog_notes(version):
-    """The bullets under "**Mod <version>**" in CHANGELOG.md, one line each."""
+    """The bullets under "### Mod <version>" in CHANGELOG.md, one flat list.
+
+    Takes the bullets of every "####" subsection (Added, Changed...) of that
+    block, up to the next heading of level 1 to 3; wrapped lines are joined."""
     try:
         lines = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read().splitlines()
     except FileNotFoundError:
         return []
     try:
-        start = lines.index(f"**Mod {version}**") + 1
+        start = lines.index(f"### Mod {version}") + 1
     except ValueError:
         return []
     bullets = []
     for line in lines[start:]:
+        if re.match(r"#{1,3} ", line):
+            break
         if line.startswith("- "):
             bullets.append(line[2:].strip())
         elif line.startswith("  ") and line.strip() and bullets:
             bullets[-1] += " " + line.strip()
-        elif not line.strip() and not bullets:
-            continue
-        else:
-            break
     return bullets
 
 
