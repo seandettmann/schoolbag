@@ -57,14 +57,14 @@ T12 challenge icon tap (needs your decision), T13 map misalignment / missing tre
 - [ ] `/watch` shows "(type T, backdrop B)": note the pairs for shop, library, devil, angel, dice, sacrifice, planetarium, curse, secret, super secret, arcade, black market, ultra secret, Isaac's and Barren rooms (devil = 14 and angel = 15 are assumptions; black market and ultra secret use the normal floor for now).
 - [ ] Walking into each special room fades the backdrop over about half a second with no flash; moving between same-look rooms doesn't fade; continuing a run inside one shows it at once.
 - [ ] Hearts, stats and the floor name stay readable on every look (dice red icons, planetarium).
-- [ ] Settings "Room backgrounds": on by default; off shows today's brown floor everywhere immediately.
+- [ ] Settings "Backgrounds": on by default; off shows today's brown floor everywhere (floors included) immediately.
 - [ ] Library tile join (faint smudge), angel tiling, curse tint strength.
 - [ ] The Android drawing code (HudView/MainActivity) was never compiled here: build the APK first.
 
 ## Welcome page, Settings and screen (Dec 4)
 - [ ] Welcome page colours: wall, paper and ink match the game's title screen (no lighter or darker); Settings, Help and About too. Help may still read about two levels paler than Settings (its E/L/P letters come from other menu files).
 - [ ] Divider under the subtitle: a faint pencil fold crease as wide as the subtitle's words, no end nicks; try a short line ("THAT HURT.") and a two-row one (mod error text); nothing clips at the paper's edge, including with the pixel shift.
-- [ ] Settings has three rows only: Hide the game's HUD, Room backgrounds, Banner language. No Dim or Brightness rows anywhere; Help and About don't mention them.
+- [ ] Settings has three rows only: Hide the game's HUD, Backgrounds, Banner language. No Dim or Brightness rows anywhere; Help and About don't mention them.
 - [ ] Screen no longer dims when nothing changes, even after a long idle run; a first tap on an idle screen acts at once (it used to only wake the screen). Brightness and sleep are the Thor's own settings now.
 - [ ] Old saved Dim/Brightness values (from a 0.3.x install) cause no crash or odd behaviour.
 - [ ] Parked: T23 blood splotch for Hard/Greedier, not in this build.

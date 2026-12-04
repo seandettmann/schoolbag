@@ -73,8 +73,9 @@ the app draws the map as before.
   when a run starts or continues). Other rooms keep the basement floor.
   (Needs the art bundle rebuilt; with an older one every room keeps the
   basement floor, the curse room tinted red.)
-- Settings: "Room backgrounds" turns this off (on by default); off, every
+- Settings: "Backgrounds" turns this off (on by default); off, every
   room shows the basement floor and nothing fades.
+- Backgrounds follow the floor: the Cellar, Burning Basement, Downpour, Dross, Caves through Home each have their own floor behind the page, and the mirror world its own Downpour and Dross; special rooms keep their own looks, the curse room is the floor's under its red tint. (Needs the art bundle rebuilt.)
 
 **Mod 0.4.0**
 - The banners the mod draws while it hides the game's HUD show the game's

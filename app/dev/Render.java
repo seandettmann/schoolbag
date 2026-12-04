@@ -45,7 +45,12 @@ import java.util.Map;
  *                     with unknown=1 not in the collection yet
  *   roomtype=<n>      the room's type (room.type), for the backdrop: 2 shop, 3 error, 7 and 8 secret, 9 arcade, 10 curse,
  *                     12 library, 13 sacrifice, 14 devil, 15 angel, 18 isaac, 19 barren, 21 dice, 24 planetarium; others the default
- *   backdrop=0|1      Settings' Room backgrounds: 0 shows today's floor in every room (default 1)
+ *   backdrop=0|1      Settings' Backgrounds: 0 shows today's floor everywhere (default 1)
+ *   stage=<n>         the floor (floor.stage), for the floor's look (1 Basement ... 12 Void, 13 Home)
+ *   stagetype=<n>     floor.stageType (0 normal, 1 and 2 alternates, 4 and 5 the Repentance path)
+ *   greed=1           a Greed Mode run (run.difficulty 2)
+ *   mirrored=1        the mirror world (map.mirrored)
+ *   roombackdrop=<id>|none   the room's backdrop id (room.backdrop); none leaves it out (a mod before 0.4.0)
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
 public final class Render {
@@ -91,6 +96,14 @@ public final class Render {
         if (state != null && opt.containsKey("challenge")) ((Map<String, Object>) state.get("run").raw()).put("challenge", Double.valueOf(opt.get("challenge")));
         if (state != null && opt.containsKey("curses")) ((Map<String, Object>) state.get("floor").raw()).put("curses", Double.valueOf(opt.get("curses")));
         if (state != null && opt.containsKey("roomtype")) ((Map<String, Object>) state.get("room").raw()).put("type", Double.valueOf(opt.get("roomtype")));
+        if (state != null && opt.containsKey("stage")) ((Map<String, Object>) state.get("floor").raw()).put("stage", Double.valueOf(opt.get("stage")));
+        if (state != null && opt.containsKey("stagetype")) ((Map<String, Object>) state.get("floor").raw()).put("stageType", Double.valueOf(opt.get("stagetype")));
+        if (state != null && opt.containsKey("greed")) ((Map<String, Object>) state.get("run").raw()).put("difficulty", Double.valueOf(2));
+        if (state != null && opt.containsKey("mirrored")) ((Map<String, Object>) state.get("map").raw()).put("mirrored", Boolean.TRUE);
+        if (state != null && opt.containsKey("roombackdrop")) {
+            Map<String, Object> room = (Map<String, Object>) state.get("room").raw();
+            if ("none".equals(opt.get("roombackdrop"))) room.remove("backdrop"); else room.put("backdrop", Double.valueOf(opt.get("roombackdrop")));
+        }
         if (state != null && opt.containsKey("item")) pickItem(art, state, Integer.parseInt(opt.get("item")), opt, pos);
         long now = Long.parseLong(opt.getOrDefault("t", "1000"));
         Ui ui = new Ui();

@@ -309,7 +309,7 @@ Additive: apps that don't know `left` ignore it. `protocol` stays 1.
 |---|---|
 | `index` | The room's grid index (the same as `map.current`). |
 | `type` | `RoomType` number of the room the player is in. |
-| `backdrop` | (mod 0.4.0) The game's `BackdropType` id of the room the player is in (`Room:GetBackdropType()`). Additive; `protocol` stays 1. Only for the current room, read live and never saved; left out when the game doesn't answer. Not a spoiler: it is the look the player is standing in. Several room types share a backdrop id (ordinary Sheol and Cathedral rooms report 14 and 15 like devil and angel rooms), so pick a look by `type`. |
+| `backdrop` | (mod 0.4.0) The game's `BackdropType` id of the room the player is in (`Room:GetBackdropType()`). Additive; `protocol` stays 1. Only for the current room, read live and never saved; left out when the game doesn't answer. Not a spoiler: it is the look the player is standing in. Several room types share a backdrop id (ordinary Sheol and Cathedral rooms report 14 and 15 like devil and angel rooms), so pick a room's own look by `type`. The app also picks the floor's look from it for rooms without a look of their own (falling back to `floor.stage`/`stageType` when it is missing or not a floor id). |
 | `pedestals[].id`, `name` | The item on the pedestal. Left out when blind. Empty pedestals aren't listed. |
 | `pedestals[].blind` | `true` when the game shows a "?" instead of the item. |
 | `pedestals[].group` | "Choose one" group (`OptionsPickupIndex`); 0 = not part of a group. |

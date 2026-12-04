@@ -54,7 +54,7 @@ public final class Ui {
     public String lastOpened = null;
 
     public boolean hideHud = true;
-    /** Room backgrounds (T19c): a special room shows its own floor. Off: today's floor in every room. */
+    /** Backgrounds (T19c, T24b): a special room shows its own floor, any other room the floor's look. Off: today's floor everywhere. */
     public boolean roomBackdrops = true;
     public String language = "auto";
     /** Set when the language changes, so the app sends the mod the new words. */

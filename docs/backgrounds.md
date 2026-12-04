@@ -52,3 +52,12 @@ Devil = 14 and angel = 15; curse rooms report the floor's backdrop; the I AM ERR
 - Others: `bluewomb`, `darkroom`, `chest`, `home` (the hallway).
 - Mirror floors: `mirror_downpour`, `mirror_dross`, new mode `mirror`: the base look flipped left to right, 70% towards grey, channels x (0.82, 1.0, 1.30), rescaled to the base's mean.
 The sheet is now 640 x 1174, 131,931 bytes (was 96,048). The 12 older patches are pixel-identical (their sheet positions moved).
+
+## Phase 3: floor looks (app)
+`core/Backdrops.look` picks the look of the frame, after the existing guards (setting off, welcome/outdated, no run, no player, no room):
+1. A room type with its own look (shop, devil, angel, library, ...) wins: unchanged.
+2. Every type whose own look is DEFAULT (ordinary, treasure, boss, miniboss, challenge, boss rush, chest, crawlspace, black market, ultra secret) gets `floorLook`: `room.backdrop` through `lookOfBackdrop` (exact in the Void, Ascent, Home, Mines escape); if missing (mod < 0.4.0) or not a floor id (Mega Satan 18, alt-path entrance rooms 35-39, ...), `floor.stage` + `stageType` through `lookOfStage` (Greed when `run.difficulty >= 2`: stages 1-4 the four families, 5 devil, 6-7 shop). Alt-path entrance rooms therefore keep the current floor's look (no spoiler). The Void (stage 12) has no row of its own: it follows each room's backdrop and fades on each room change.
+3. `map.mirrored` turns `downpour`/`dross` into `mirror_downpour`/`mirror_dross` (invented look); other floors are unchanged.
+4. The curse room is `<floor look>/curse` (`CURSED`): the floor look plus the same CURSE_WASH rect. On the Basement (look DEFAULT) it stays the key `curse`, pixel-identical to before. Without the `bd_*` regions, any look draws today's tile (the wash still applies).
+The cache and cross-fade are keyed by the look string, so a new floor or the mirror fades over 500 ms and two rooms on one floor do not; HudView/Hud needed no change. The setting (pref key `roomBackdrops`, label "Backgrounds") off gives today's floor everywhere. Off-device: `Render stage= stagetype= greed=1 mirrored=1 roombackdrop=<id>|none`, `BackdropsCheck`.
+Unverified: the backdrop ids per floor in game (esp. 33/40-42, 34/43/44/48, 58, 59, Home 49-54), the mirror look's colour, legibility of hearts/stats on every floor, the Void's backdrops.

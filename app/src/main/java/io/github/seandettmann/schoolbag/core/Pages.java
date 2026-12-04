@@ -475,7 +475,7 @@ final class Pages {
         float x = b[0], y = b[1] + 8, width = b[2], rowH = 84, ts = 50;
         Object[][] rows = {
                 {"Hide the game’s HUD", ui.hideHud, (Runnable) () -> ui.hideHud = !ui.hideHud},
-                {"Room backgrounds", ui.roomBackdrops, (Runnable) () -> ui.roomBackdrops = !ui.roomBackdrops},
+                {"Backgrounds", ui.roomBackdrops, (Runnable) () -> ui.roomBackdrops = !ui.roomBackdrops},
                 {"Banner language", langName(ui.language), (Runnable) () -> ui.settings = "language"}};
         for (Object[] r : rows) {
             float top = y + (rowH - ts) / 2f;
