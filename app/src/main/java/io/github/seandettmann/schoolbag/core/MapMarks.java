@@ -27,11 +27,12 @@ final class MapMarks {
      * The art bundle's regions to try for each kind (first one it has), from the
      * game's minimap icons. The names are the spec's; they weren't checked against
      * regions.json when this was written (the bundle is private). A kind with none of
-     * them in the bundle gets a plain mark drawn in code (GLYPHS): always the case for
-     * machines, which have no game minimap icon.
+     * them in the bundle gets a plain mark drawn in code (GLYPHS). Checked against the art
+     * bundle's regions.json (Dec 4): every name here is in it; machines are the minimap's
+     * slot machine, i-slot.
      */
     static final String[][] REGIONS = {
-            {"i-machine"}, {"i-chest"}, {"i-trinket"}, {"i-card", "i-rune"}, {"i-pill"},
+            {"i-slot"}, {"i-chest"}, {"i-trinket"}, {"i-card", "i-rune"}, {"i-pill"},
             {"i-heart"}, {"i-battery"}, {"i-key"}, {"i-bomb"}, {"i-coin"}};
 
     /** Plain marks drawn in code in the ink colour ('#' is a pixel), for kinds the bundle has no icon for. */
@@ -128,18 +129,36 @@ final class MapMarks {
      * the page. `shape` is the room's RoomShape as the mod sends it; when the map is
      * mirrored the L shapes are turned over first, as the app draws them. An L shape has
      * no slot where its missing cell is.
+     *
+     * The slots lie inside the room's lit interior, away from its black outline: measured on
+     * the game's room pictures (m-v1 and the rest; MapMarksCheck checks them pixel by pixel).
+     * INTERIOR holds the lit box of each plain shape, in game pixels from the room's top-left,
+     * split in halves each way. A 2x2 room and the L shapes (8 to 12) have a lit box of 5 x 5
+     * to each cell instead, since their outline cuts into every cell's corner.
      */
+    static final int[][] INTERIOR = {null, {2, 7, 2, 7}, {2, 7, 2, 6}, {3, 6, 2, 7}, {2, 7, 2, 14}, {3, 6, 2, 14},
+            {2, 15, 2, 7}, {2, 15, 2, 6}};
+
     static float[][] slots(float rx, float ry, int ms, int shape, boolean mirrored) {
         int sw = cellsW(shape), sh = cellsH(shape);
         int[][] cells = TabMap.CELLS[mirrored ? mirrorShape(shape) : shape];
-        float hw = sw * 9 * ms / 2f, hh = sh * 8 * ms / 2f;
         List<float[]> out = new ArrayList<>();
         for (int qy = 0; qy < 2; qy++) {
             for (int qx = 0; qx < 2; qx++) {
                 int cx = qx * sw / 2, cy = qy * sh / 2; // the cell this quarter of the box lies in
                 boolean there = false;
                 for (int[] c : cells) if (c[0] == cx && c[1] == cy) there = true;
-                if (there) out.add(new float[]{rx + qx * hw, ry + qy * hh, hw, hh});
+                if (!there) continue;
+                float x0, x1, y0, y1;
+                if (shape >= 8) {
+                    x0 = 8 * cx + 2; x1 = 8 * cx + 7; y0 = 7 * cy + 2; y1 = 7 * cy + 7;
+                } else {
+                    int[] b = INTERIOR[shape];
+                    float mx = (b[0] + b[1]) / 2f, my = (b[2] + b[3]) / 2f;
+                    x0 = qx == 0 ? b[0] : mx; x1 = qx == 0 ? mx : b[1];
+                    y0 = qy == 0 ? b[2] : my; y1 = qy == 0 ? my : b[3];
+                }
+                out.add(new float[]{rx + x0 * ms, ry + y0 * ms, (x1 - x0) * ms, (y1 - y0) * ms});
             }
         }
         return out.toArray(new float[0][]);
@@ -185,7 +204,8 @@ final class MapMarks {
             // one mark in a small room with no icon: centred, at the size a type icon is drawn
             Mark m = marks.get(0);
             float z = fitZoom(9 * ms, 8 * ms, m.b[2], m.b[3], 0.62f);
-            m.draw(p, rx + (float) Math.floor((bw - m.b[2] * z) / 2), ry + (float) Math.floor((bh - m.b[3] * z) / 2), z);
+            // centred in the lit interior (x 2 to 7, y 2 to 7), so it never touches the outline
+            m.draw(p, rx + (float) Math.floor((9 * ms - m.b[2] * z) / 2), ry + (float) Math.floor((9 * ms - m.b[3] * z) / 2), z);
             return true;
         }
         float[][] slots = slots(rx, ry, ms, shape, mirrored);
@@ -212,11 +232,20 @@ final class MapMarks {
         else p.spritePart(region, b[0], b[1], b[2], b[3], x, y, z, 1f);
     }
 
-    // two ink bars, about half the slot, centred in it
+    // two bars, about half the slot, centred in it: light with a dark edge, so they read on the
+    // dark, grey and light rooms alike
     private static void plus(Painter p, float[] s, int ms) {
-        float arm = (float) Math.floor(Math.min(s[2], s[3]) / 2), t = Math.max(2f, ms / 2f);
-        float cx = s[0] + s[2] / 2f, cy = s[1] + s[3] / 2f;
-        p.rect((float) Math.floor(cx - arm / 2), (float) Math.floor(cy - t / 2), arm, t, Hud.INK);
-        p.rect((float) Math.floor(cx - t / 2), (float) Math.floor(cy - arm / 2), t, arm, Hud.INK);
+        float t = Math.max(2, Math.round(ms / 2f)), e = Math.max(1, (float) Math.floor(ms / 4f));
+        float arm = Math.max(t, (float) Math.floor(Math.min(s[2], s[3]) / 2)), w = arm + 2 * e;
+        // the whole sign (its dark edge too) inside the slot
+        float x0 = Math.max(s[0], Math.min((float) Math.floor(s[0] + s[2] / 2f - w / 2), s[0] + s[2] - w));
+        float y0 = Math.max(s[1], Math.min((float) Math.floor(s[1] + s[3] / 2f - w / 2), s[1] + s[3] - w));
+        float off = e + (float) Math.floor((arm - t) / 2);
+        p.rect(x0, y0 + off - e, w, t + 2 * e, EDGE);
+        p.rect(x0 + off - e, y0, t + 2 * e, w, EDGE);
+        p.rect(x0 + e, y0 + off, arm, t, Hud.HUDTEXT);
+        p.rect(x0 + off, y0 + e, t, arm, Hud.HUDTEXT);
     }
+
+    static final int EDGE = 0xFF050504;
 }
