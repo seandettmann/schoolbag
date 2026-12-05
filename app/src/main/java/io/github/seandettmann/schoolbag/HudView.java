@@ -18,7 +18,6 @@ import java.util.regex.Pattern;
 import io.github.seandettmann.schoolbag.core.Backdrops;
 import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
-import io.github.seandettmann.schoolbag.core.Style;
 import io.github.seandettmann.schoolbag.core.Ui;
 import io.github.seandettmann.schoolbag.core.Words;
 
@@ -44,6 +43,7 @@ final class HudView extends View implements Poller.Listener {
     static final long AWAKE_AFTER = 300_000;    // the screen kept on until 5 minutes after a run
     static final float TAP_SLOP = 30, SWIPE = 120; // view pixels
     static final long TAP_TIME = 500, SWIPE_TIME = 600;
+    static final long LONG_PRESS = 600;         // a press held this long without moving: Backgrounds, from the floor name
 
     // parts of the state that change without anything happening: the run clock, the mod's timing
     private static final Pattern NOISE = Pattern.compile("\"timeFrames\":[0-9.]+|\"perf\":\\{[^}]*\\}");
@@ -74,7 +74,7 @@ final class HudView extends View implements Poller.Listener {
     private final Backdrops.Fade fade = new Backdrops.Fade();
     private final Paint fadePaint = new Paint();
     private boolean snapBackdrop = true;   // the next frame shows its look at once (start, a run joined or begun)
-    private boolean backdropsOn = true;
+    private String bgKey = "";            // the Backgrounds settings the floor was last drawn for: a change shows at once
     private boolean awake = false;
     private long awakeUntil = 0;
     private final Runnable tick = this::onTick;
@@ -240,7 +240,7 @@ final class HudView extends View implements Poller.Listener {
         oy = (h - 1080 * scale) / 2f;
         shift = SHIFT[(int) ((now / SHIFT_EVERY) % SHIFT.length)];
         float x = ox + shift[0] * scale, y = oy + shift[1] * scale;
-        canvas.drawColor(Style.WALL_MEAN);
+        canvas.drawColor(Backdrops.fill(Backdrops.ground(ui)));
         drawFloor(canvas, x - MARGIN * scale, y - MARGIN * scale, now);
         painter.begin(canvas);
         canvas.save();
@@ -258,16 +258,16 @@ final class HudView extends View implements Poller.Listener {
     }
 
     /**
-     * The floor: the room's look, fading from the last one over half a second when the look changes
-     * (both layers at the same origin, never through black). No fade at the app's start, a run joined
-     * or begun, or when the setting changes; with the setting off it is always the default floor.
+     * The floor: the ground, look and wall doodle of Backdrops.key, fading from the last one over half a second
+     * when it changes (both layers at the same origin, never through black). No fade at the app's start, a run
+     * joined or begun, or when a Backgrounds setting changes.
      */
     private void drawFloor(Canvas canvas, float fx, float fy, long now) {
-        boolean on = ui.roomBackdrops;
-        String look = live() ? Backdrops.look(state, ui) : Backdrops.DEFAULT;
-        fade.set(look, now, snapBackdrop || on != backdropsOn || !live());
+        String settings = ui.backgroundsKey();
+        String look = Backdrops.key(live() ? state : null, ui);
+        fade.set(look, now, snapBackdrop || !settings.equals(bgKey) || !live());
         snapBackdrop = false;
-        backdropsOn = on;
+        bgKey = settings;
         String under = fade.previous(now);
         if (under != null) {
             canvas.drawBitmap(floor(under), fx, fy, null);
@@ -276,11 +276,11 @@ final class HudView extends View implements Poller.Listener {
         } else {
             canvas.drawBitmap(floor(fade.current()), fx, fy, null);
         }
-        // let go of the looks no longer showing
-        floors.keySet().removeIf(k -> !k.equals(fade.current()) && !k.equals(under) && !k.equals(Backdrops.DEFAULT));
+        // let go of the floors no longer showing
+        floors.keySet().removeIf(k -> !k.equals(fade.current()) && !k.equals(under));
     }
 
-    /** A look's floor, drawn once at the screen's scale. */
+    /** A key's floor (Backdrops.key), drawn once at the screen's scale. */
     private Bitmap floor(String look) {
         if (floorScale != scale) { floors.clear(); floorScale = scale; }
         Bitmap b = floors.get(look);
@@ -357,16 +357,19 @@ final class HudView extends View implements Poller.Listener {
         String before = settingsKey();
         String tabBefore = ui.tab;
         boolean acted = false;
-        if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy) && held < SWIPE_TIME
-                && live() && "none".equals(ui.settings) && ui.outdated == null) {
+        boolean run = live() && "none".equals(ui.settings) && ui.outdated == null && !ui.bgOverlay; // the page over the run keeps its swipes
+        if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy) && held < SWIPE_TIME && run) {
             ui.stepTab(dx < 0 ? 1 : -1); // a swipe left: the next tab
             acted = !ui.tab.equals(tabBefore);
-        } else if (Math.abs(dy) > SWIPE && Math.abs(dy) > 2 * Math.abs(dx) && held < SWIPE_TIME
-                && live() && "none".equals(ui.settings) && ui.outdated == null) {
+        } else if (Math.abs(dy) > SWIPE && Math.abs(dy) > 2 * Math.abs(dx) && held < SWIPE_TIME && run) {
             acted = ui.scroll(dy < 0 ? 1 : -1); // a swipe up: the rows further down
         } else if (Math.hypot(dx, dy) < TAP_SLOP && held < TAP_TIME) {
             float hx = (downX - ox) / scale - shift[0], hy = (downY - oy) / scale - shift[1];
             acted = ui.tap(hx, hy);
+        } else if (Math.hypot(dx, dy) < TAP_SLOP && held >= LONG_PRESS && live() && ui.outdated == null) {
+            // held in place: the header's floor name opens Backgrounds over the run (the targets are only there in a live frame)
+            float hx = (downX - ox) / scale - shift[0], hy = (downY - oy) / scale - shift[1];
+            acted = ui.longPress(hx, hy);
         }
         if (acted) {
             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -380,7 +383,7 @@ final class HudView extends View implements Poller.Listener {
     @Override public boolean performClick() { return super.performClick(); }
 
     String settingsKey() {
-        return ui.hideHud + "," + ui.roomBackdrops + "," + ui.language;
+        return ui.hideHud + "," + ui.language + "," + ui.backgroundsKey();
     }
 
     /**

@@ -15,6 +15,9 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
+import io.github.seandettmann.schoolbag.core.Backdrops;
+import io.github.seandettmann.schoolbag.core.Ui;
+
 /**
  * Schoolbag: a dual-screen companion for The Binding of Isaac. One full-screen
  * view; Cocoon (or the launcher) opens and closes it.
@@ -47,7 +50,7 @@ public final class MainActivity extends Activity {
         view = new HudView(this);
         view.ui.appVersion = BuildConfig.VERSION_NAME;
         view.ui.hideHud = prefs.getBoolean("hideHud", true);
-        view.ui.roomBackdrops = prefs.getBoolean("roomBackdrops", true);
+        loadBackgrounds(view.ui);
         view.ui.language = prefs.getString("language", "auto");
         // the welcome page: whether it's still the first time, and where each state's lines are dealt to
         view.ui.firstDone = prefs.getBoolean("firstDone", false);
@@ -56,6 +59,24 @@ public final class MainActivity extends Activity {
         view.words = App.words(getAssets(), view.ui.language);
         view.onChange = this::settingsChanged;
         setContentView(view);
+    }
+
+    /**
+     * Settings > Backgrounds from the preferences. Room looks start from the old "Backgrounds" switch
+     * (roomBackdrops, before 0.4.4) when there's no new value yet; a base or doodle name the app doesn't know
+     * (a newer app's) falls back to pale and off.
+     */
+    private void loadBackgrounds(Ui ui) {
+        String base = prefs.getString("bgBase", Backdrops.PALE);
+        ui.bgBase = Backdrops.BROWN.equals(base) || Backdrops.BASEMENT.equals(base) ? base : Backdrops.PALE;
+        ui.floorLooks = prefs.getBoolean("bgFloorLooks", false);
+        ui.roomLooks = prefs.contains("bgRoomLooks") ? prefs.getBoolean("bgRoomLooks", true) : prefs.getBoolean("roomBackdrops", true);
+        String doodles = prefs.getString("bgWallDoodles", "off");
+        ui.wallDoodles = "off";
+        for (String d : Backdrops.WALL_DOODLES) if (d.equals(doodles)) ui.wallDoodles = d;
+        ui.mapDoodles = prefs.getBoolean("bgMapDoodles", true);
+        ui.itemsDoodles = prefs.getBoolean("bgItemsDoodles", true);
+        ui.roomDoodles = prefs.getBoolean("bgRoomDoodles", true);
     }
 
     /**
@@ -99,7 +120,14 @@ public final class MainActivity extends Activity {
     private void settingsChanged() {
         prefs.edit()
                 .putBoolean("hideHud", view.ui.hideHud)
-                .putBoolean("roomBackdrops", view.ui.roomBackdrops)
+                .putString("bgBase", view.ui.bgBase)
+                .putBoolean("bgFloorLooks", view.ui.floorLooks)
+                .putBoolean("bgRoomLooks", view.ui.roomLooks)
+                .putString("bgWallDoodles", view.ui.wallDoodles)
+                .putBoolean("bgMapDoodles", view.ui.mapDoodles)
+                .putBoolean("bgItemsDoodles", view.ui.itemsDoodles)
+                .putBoolean("bgRoomDoodles", view.ui.roomDoodles)
+                .remove("roomBackdrops")
                 .putString("language", view.ui.language)
                 .apply();
         if (poller != null) poller.keepHud = !view.ui.hideHud;
