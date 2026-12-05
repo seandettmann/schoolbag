@@ -125,3 +125,46 @@ T22: the death ghost is cut through the same pixel-stepping (`ghost_a/_b` in dra
 - Sean, Dec 4: tabled for later. Idea: a blood stain on the welcome paper, as the game's character select menu shows (the Repentance patch notes mention that stain; that it appears for Hard and Greedier is Sean's recollection, not checked).
 - **Needs evidence:** the character select art (not in the art repo; the pause menu's blood splat is a different sheet) and a screenshot of Hard selected. Sean to confirm the stain shows for Hard and Greedier, not Normal or Greed.
 - **Limit:** vanilla Lua only sees `game.Difficulty` during a run, so the app can't see the menu selection without REPENTOGON. Fallback: show it after a Hard or Greedier run ends (the "between" and death welcome states).
+
+---
+
+## Screen matching: gamma, colour and HUD Offset (drafted Dec 5 2026)
+
+Why: Sean runs the game's Gamma at 150 (`Options.Gamma` runs 0.5 to 1.5) and sees the same colours differ between the Thor's two screens. He also asked whether the app can colour-correct for the Thor's panels.
+
+Findings (Dec 5 research, not yet tested on the Thor):
+- **Game side:** `Options.Gamma` is readable from Lua. The mod doesn't send it and the protocol has no gamma field. `Options.HUDOffset` is already read for Jacob & Esau's corners; its step sizes are guesses (see Requirements - Jacob & Esau in the Project).
+- **App side:** the Brightness setting is a black layer (100/85/70%), so it can only dim, never brighten to match a 1.5 gamma. Tab scraps and the stat and pickup icons are drawn at 85% on purpose (burn-in care), which also shifts their colours.
+- **Panels:** both AMOLED. Maker specs: top 650 nits and 152% sRGB, bottom 550 nits and 150% sRGB. No published measurements of the bottom panel. On paper they're close, so gamma and the app's own dimming are the likelier cause.
+- **Screenshots can't see panel differences.** They capture what the software drew, before the panel. They can show the game's gamma curve, not a panel's colour response. Panel differences need a by-eye match on the device.
+- **Unverified:** how AYN's Android 13 build handles wide-gamut colour for apps; whether the mod's own banners and corners get the game's gamma.
+
+### Decisions
+- **D5** Plan: read the game's gamma, then a by-eye "Match top screen" page; no built-in Thor profile from spec sheets. Assumed yes (Sean, Dec 5: "this sounds pretty slick").
+- **D6** Does Brightness stay as it is, or fold into the new page? Assumed fold in, keeping 100/85/70 as presets.
+
+### T24 Gamma: measure the curve `needs evidence`
+- **Agent:** schoolbag-architect (Opus high, read-only). Output: `docs/screen-match.md`.
+- **Needs from Sean:** Thor screenshots of the same known game art (the menu wall `CCBEBB`, the paper tan `C7B29A`, the pause screen's ink) at Gamma 100 and 150 (and 50 if easy), HUD on. A screenshot of the app at the same moment helps.
+- **Spec must settle:** the game's gamma formula, fitted from the screenshots and the known art values; whether the mod's banners and Jacob & Esau corners are affected too; how the app applies a curve to its `Style` colours and art (a lookup table built when the value changes, bitmaps remapped once, not every frame); what happens at Gamma 100.
+- **Acceptance:** a spec a Sonnet builder can follow, with a Render check showing the same swatch at 100 and 150.
+
+### T25 Gamma and HUD Offset: mod `open` (after T24)
+- **Agent:** schoolbag-builder (medium). New additive `/state` fields `options.gamma` and `options.hudOffset`; no protocol bump. New code goes inside a function of its own (200-locals limit). Lua tests in `tests/`; `/watch` shows both.
+- **Acceptance:** the Lua test passes with the stub; `/watch` shows both values; an older app ignores them.
+
+### T26 Gamma: app applies the curve `open` (after T24, T25)
+- **Agent:** schoolbag-builder (high). Reads `options.gamma`, applies T24's curve to `Style` colours and art, and does nothing when the field is absent. `Render` takes `gamma=`.
+- **Acceptance:** Render at `gamma=1.0` is byte-identical to today; at `gamma=1.5` the swatches match T24's measured colours; `StyleCheck` passes.
+
+### T27 "Match top screen" page in Settings `open` (after T26) (D6)
+- **Agent:** schoolbag-builder (high). A Settings page with a test card and sliders for gamma, saturation and brightness, plus the Brightness presets. The mod draws a reference swatch on the top screen while the page is open, the app draws the same swatch below, and Sean adjusts until they look the same. Saved in the app's settings.
+- **Acceptance:** Render of the page; saved values change every screen; reset puts everything back to today's look.
+
+### T28 HUD Offset: confirm the Jacob & Esau step sizes `needs evidence`
+- **Agent:** schoolbag-mechanical once the evidence is in (named constants, exact numbers).
+- **Needs from Sean:** one screenshot of Jacob & Esau at HUD Offset 0 and one at a middle setting. Also confirm in the mod's code that `Options.HUDOffset` (0 to 1, steps of 0.1) is converted to the 0 to 10 scale the measured points use.
+- **Acceptance:** the corners sit where the game's own HUD does at 0, 5 and 10.
+
+### T29 Screen match: verify `open` (after T26, T27)
+- **Agent:** schoolbag-verifier. Renders and Lua tests; Thor checklist step: Gamma 100 versus 150, screens agree after matching.
