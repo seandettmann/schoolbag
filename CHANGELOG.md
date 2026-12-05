@@ -18,6 +18,7 @@ Needs the Schoolbag mod 0.4.0 (Workshop); nothing changed in the mod.
 - The letters of Settings, Help and About now stand on a steady line instead of hopping up and down.
 - Text on the Settings and Language pages follows the sheet's tilt in whole pixels, so it stays sharp instead of blurring.
 - Every colour now comes from one shared set taken from the game's own menus; text looks the same as before.
+- The loading drawings and the ghost are all drawn with the same line weight, so the heavy ones no longer fill in their eyes and mouths.
 
 ## 0.4.3
 

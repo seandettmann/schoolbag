@@ -39,22 +39,47 @@ def listing(path):
 
 PIXEL = 2                     # source pixels per picture pixel: the drawings are drawn at this many times the zoom of their size
 THRESH = 100                  # a picture pixel is ink when this much of its source block is
-EMBOLDEN = 1                  # pixels the strokes grow by on every side (the old pictures' lines are heavier than the drawings')
+EMBOLDEN = 1                  # pixels the strokes grow by on every side; used only when STROKE is 0
+STROKE = 2.6                  # the one line weight, in picture pixels, every drawing is cut to (0: the fixed EMBOLDEN and THRESH above).
+                              # The game's little pictures are about 3.7; the drawings come out between 2.6 and 4.7 when cut alike
+                              # and the heavy ones fill in their eyes and mouths.
 
 
-def frame(path):
-    """One frame in the menus' ink, alpha kept (faint halo dropped, strokes grown by EMBOLDEN)."""
-    return steps(np.array(Image.open(path).convert('RGBA')))
+def stroke_width(alpha):
+    """Mean stroke width of a mask in picture pixels: twice its area over its perimeter."""
+    m = np.asarray(alpha) > 0
+    area = m.sum()
+    if not area:
+        return 0.0
+    p = np.pad(m, 1)
+    perim = (p[:, 1:] != p[:, :-1]).sum() + (p[1:, :] != p[:-1, :]).sum()
+    return 2.0 * area / perim
 
 
-def steps(a):
+def fit(a):
+    """(embolden, thresh) that cut this frame closest to STROKE. A drawing's two frames share the
+    frame-1 fit, so they swap without the line changing weight."""
+    if not STROKE:
+        return EMBOLDEN, THRESH
+    best = None
+    for emb in (0, 1):
+        for th in range(30, 230, 10):
+            w = stroke_width(steps(a, emb, th)[..., 3])
+            if w and (best is None or abs(w - STROKE) < best[0]):
+                best = (abs(w - STROKE), emb, th)
+    return best[1], best[2]
+
+
+def steps(a, embolden=None, thresh=None):
     """A frame's pixels in the menus' ink, faint halo dropped, strokes grown, hard-stepped."""
+    embolden = EMBOLDEN if embolden is None else embolden
+    thresh = THRESH if thresh is None else thresh
     a = a.copy()
     a[..., :3] = INK
     a[a[..., 3] < FAINT] = 0
-    if EMBOLDEN:
+    if embolden:
         from PIL import ImageFilter
-        al = Image.fromarray(a[..., 3]).filter(ImageFilter.MaxFilter(2 * EMBOLDEN + 1))
+        al = Image.fromarray(a[..., 3]).filter(ImageFilter.MaxFilter(2 * embolden + 1))
         pad = np.array(al)
         a = np.dstack([a[..., :3], pad])
     if PIXEL > 1:                                   # hard pixel steps like the game's little pictures
@@ -64,7 +89,7 @@ def steps(a):
         al = al.reshape(al.shape[0] // PIXEL, PIXEL, al.shape[1] // PIXEL, PIXEL).mean(axis=(1, 3))
         out = np.zeros(al.shape + (4,), np.uint8)
         out[..., :3] = INK
-        out[..., 3] = np.where(al >= THRESH, 255, 0)
+        out[..., 3] = np.where(al >= thresh, 255, 0)
         a = out
     return a
 
@@ -73,7 +98,9 @@ def drawings(loadimages, rows):
     """{dr<N>_a / _b: image}, both frames of a drawing cut to the one box that holds both."""
     out = {}
     for n, f1, f2, use in rows:
-        a, b = (frame(os.path.join(loadimages, f)) for f in (f1, f2))
+        src = [np.array(Image.open(os.path.join(loadimages, f)).convert('RGBA')) for f in (f1, f2)]
+        fitted = fit(src[0])
+        a, b = (steps(x, *fitted) for x in src)
         if a.shape != b.shape:
             raise SystemExit('drawing %d: frames differ in size %s %s' % (n, a.shape, b.shape))
         boxes = [Image.fromarray(x, 'RGBA').getbbox() for x in (a, b)]
@@ -99,7 +126,9 @@ def ghost(bundle):
         x, y, w, h = r[1:]
         out['ghost_' + f] = sheet.crop((x, y, x + w, y + h))
     if len(out) == 2:
-        both = {k: steps(np.array(im)) for k, im in out.items()}
+        src = {k: np.array(im) for k, im in out.items()}
+        fitted = fit(src['ghost_a'])
+        both = {k: steps(v, *fitted) for k, v in src.items()}
         boxes = [Image.fromarray(v, 'RGBA').getbbox() for v in both.values()]
         bb = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
         return {k: Image.fromarray(v, 'RGBA').crop(bb) for k, v in both.items()}
@@ -153,9 +182,10 @@ def main():
     ap.add_argument('--list', help='the numbering doc (default: docs/loading-drawings.md)')
     ap.add_argument('--pixel', type=int, default=PIXEL)
     ap.add_argument('--thresh', type=int, default=THRESH)
-    ap.add_argument('--embolden', type=int, default=EMBOLDEN, help='grow the strokes by this many pixels')
+    ap.add_argument('--embolden', type=int, default=EMBOLDEN, help='grow the strokes by this many pixels (with --stroke 0)')
+    ap.add_argument('--stroke', type=float, default=STROKE, help='line weight in picture pixels; 0 uses --embolden and --thresh')
     a = ap.parse_args()
-    globals()['EMBOLDEN'], globals()['PIXEL'], globals()['THRESH'] = a.embolden, a.pixel, a.thresh
+    globals()['EMBOLDEN'], globals()['PIXEL'], globals()['THRESH'], globals()['STROKE'] = a.embolden, a.pixel, a.thresh, a.stroke
     add(a.ui, a.bundle, a.list)
 
 
