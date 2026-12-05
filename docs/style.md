@@ -35,6 +35,6 @@ Accents (`HUD_TEXT`, `CURSE_WASH`, `GREED_GOLD`, `PLUS`, `MINUS`, `WHITE`, `HUD_
 
 `StyleCheck` (`java -cp <classes> io.github.seandettmann.schoolbag.core.StyleCheck app/src/main/java`, no art needed) fails on a colour literal outside `Style`, an ink under its contrast floor (4.5 on the wall for the inks, Greed gold and the stat numbers; line art and decoration keep the relaxed floors above) and a literal `Face` size off its grid. Greed gold is `5F4800` (4.8 on the wall), the stat numbers `1A5510` and `971A14` (5.0 and 4.6).
 
-## Exceptions
+## Text sizes at run time
 
-Sizes that are chosen at run time and not on the grid: the item-name and challenge-name ladders, the map cards' fit steps (and their notes at 0.8), and `Hud.BODY` (60), the card text. They fit by measuring; moving them to the grid would change how many rows a card needs, so they wait for a card layout pass. The About and Help headings are at 32 like the text under them: at 48 the version line runs off the paper.
+Card layout pass (0.4.4): item names are 60, else 40, else two lines at 40 (a handful of German, Spanish and Russian names; every name in the bundle fits), on `Face.TITLE`'s grid. Challenge names are 60 or 40 and boss names 48 or 32; the map's pocket names are 48, else 32 with their note at 32; the card text (`Hud.BODY`) is 64; item descriptions are 48. Every literal size is on its font's grid, and so is every step of every ladder. Anything chosen by measuring still has to end on a grid size. The About and Help headings are at 32 like the text under them: at 48 the version line runs off the paper.

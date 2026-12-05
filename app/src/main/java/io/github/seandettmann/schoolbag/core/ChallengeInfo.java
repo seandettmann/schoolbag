@@ -25,8 +25,8 @@ final class ChallengeInfo {
     static final float GAP = 40;                                      // between the name and the goal
     static final float ICON_GAP = 16;                                 // between the goal icon and the boss's name
     static final float ICON_ZOOM = 3;
-    static final float[] NAME_SIZES = {64, 56, 48, 40};               // 64/56/48 as the spec; 40 only if all else fails
-    static final float[] BOSS_SIZES = {50, 46, 42, 38};
+    static final float[] NAME_SIZES = {60, 40};                       // on the title font's grid; 40 only if all else fails
+    static final float[] BOSS_SIZES = {48, 32};                       // on the small font's grid
 
     /** What it says and how it's laid out, so the checks measure exactly what's drawn. */
     static final class Layout {
@@ -92,12 +92,12 @@ final class ChallengeInfo {
         l.groupW = noBoss ? iw : iw + ICON_GAP + l.bossWidest;
         l.nameW = WIDTH - GAP - l.groupW;
 
-        // then the name: one line at 64, 56 or 48, else two lines at the biggest size that fits the height
+        // then the name: one line at 60, else two lines at the biggest size that fits the height
         l.name = Arrays.asList(name);
         l.nameSize = NAME_SIZES[NAME_SIZES.length - 1];
         boolean done = false;
         for (float s : NAME_SIZES) {
-            if (s == NAME_SIZES[3]) break;
+            if (s == NAME_SIZES[NAME_SIZES.length - 1]) break;
             if (p.width(l.nameFace, s, name) <= l.nameW) { l.nameSize = s; done = true; break; }
         }
         if (!done) {

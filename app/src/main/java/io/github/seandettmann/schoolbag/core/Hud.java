@@ -30,7 +30,7 @@ public final class Hud {
     // text sizes, a step up from the mock-ups after the first look on the Thor
     static final float LINE = 54;      // the header's line
     static final float NAME = 72;      // an item's name on its card
-    static final float BODY = 60;      // the small hand lettering on cards and strips
+    static final float BODY = 64;      // the small hand lettering on cards and strips
     static final float DETAIL = 48;    // an item's full description
     // parts that are the same every run (tab scraps, stat and pickup icons):
     // full strength since Nov 27 2026 (Sean), for legibility; they were at 85% so
@@ -313,18 +313,23 @@ public final class Hud {
         float top = cy - (70 + 64) / 2f;
         int[] hs = head == null ? null : p.size(head);
         float headRoom = hs == null ? 0 : hs[0] * HEAD_ZOOM + 16;
-        // the name is never cut short (Dec 4 2026): 64 if it fits beside the pool icons, else the largest
-        // of the steps below that does; the lowest is far enough down for the widest name in any language
-        float ns = 64;
-        for (float step : NAME_SIZES) if (p.width(Face.TITLE, ns, name) > tw - headRoom) ns = step;
-        String shown = fit(Face.TITLE, ns, name, tw - headRoom);
-        text(Face.TITLE, ns, 70, shown, tx, top + (64 - ns) / 2f, Style.INK_1);
-        if (hs != null) p.sprite(head, tx + p.width(Face.TITLE, ns, shown) + 16, top + 35 - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
-        if (open) text(Face.SMALL, 48, 64, fit(Face.SMALL, 48, back, tw), tx, top + 70, Style.INK_1);
+        // the name is never cut short (Dec 4 2026) and stays on the font's grid: 60 if it fits beside the
+        // pool icons, else 40, else (a handful of German, Spanish and Russian names) two lines at 40
+        float room = tw - headRoom, ns = p.width(Face.TITLE, 60, name) <= room ? 60 : 40;
+        List<String> nameLines = p.width(Face.TITLE, ns, name) <= room ? java.util.Collections.singletonList(name)
+                : wrap(Face.TITLE, 40, name, room);
+        float nameH = nameLines.size() > 1 ? NAME_LEAD * nameLines.size() + 4 : 70;
+        top = cy - (nameH + 64) / 2f;
+        for (int i = 0; i < nameLines.size() && i < 2; i++)
+            text(Face.TITLE, ns, NAME_LEAD, nameLines.get(i), tx, top + i * NAME_LEAD + (nameLines.size() > 1 ? 0 : (64 - ns) / 2f), Style.INK_1);
+        String shown = nameLines.get(Math.min(nameLines.size(), 2) - 1);
+        float shownY = top + (nameLines.size() > 1 ? NAME_LEAD : 0);
+        if (hs != null) p.sprite(head, tx + p.width(Face.TITLE, ns, shown) + 16, shownY + 35 - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
+        if (open) text(Face.SMALL, 48, 64, fit(Face.SMALL, 48, back, tw), tx, top + nameH, Style.INK_1);
         else {
             // three of the font's pixels, or two for a long one (cut short past that)
             float qs = p.width(Face.SMALL, 48, quote) <= tw ? 48 : 32;
-            text(Face.SMALL, qs, 64, fit(Face.SMALL, qs, quote, tw), tx, top + 70 + (58 - qs) / 2f, Style.INK_1);
+            text(Face.SMALL, qs, 64, fit(Face.SMALL, qs, quote, tw), tx, top + nameH + (58 - qs) / 2f, Style.INK_1);
         }
         float[][] spots = poolSpots(p, pools, cy);
         for (int i = 0; i < spots.length; i++) p.sprite(pools.get(i), spots[i][0], spots[i][1], POOL_ZOOM, 1f);
@@ -336,7 +341,7 @@ public final class Hud {
     // two stand in a column; three are a triangle (two over one, the third centred); four are 2 x 2. The
     // text keeps the room to the block's left.
     /** The sizes the card's name steps down through when it doesn't fit (PoolsCheck keeps the last one enough). */
-    static final float[] NAME_SIZES = {56, 48, 42, 36};
+    static final float NAME_LEAD = 44;   // a two-line name at 40
     static final int POOL_ZOOM = 4;
     static final float POOL_GAP = 8, POOL_GAP_LEFT = 16, POOL_INSET = 28;
 

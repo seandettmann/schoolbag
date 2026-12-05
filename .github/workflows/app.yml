@@ -63,6 +63,13 @@ jobs:
             echo "kind=test" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Style check
+        # colours stay in Style, inks keep their contrast, text sizes stay on the fonts' grids (docs/style.md); needs no art
+        run: |
+          mkdir -p /tmp/stylecheck
+          javac -d /tmp/stylecheck app/src/main/java/io/github/seandettmann/schoolbag/core/Style.java app/dev/StyleCheck.java
+          java -cp /tmp/stylecheck io.github.seandettmann.schoolbag.core.StyleCheck app/src/main/java
+
       - name: Art (private repo)
         uses: actions/checkout@v4
         with:

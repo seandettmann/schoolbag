@@ -19,7 +19,7 @@ Needs the Schoolbag mod 0.4.0 (Workshop); nothing changed in the mod.
 - Text on the Settings and Language pages follows the sheet's tilt in whole pixels, so it stays sharp instead of blurring.
 - Every colour now comes from one shared set taken from the game's own menus; text looks the same as before.
 - The loading drawings and the ghost are all drawn with the same line weight, so the heavy ones no longer fill in their eyes and mouths.
-- Numbers, item descriptions and Settings text are now set at whole steps of the game's font, so they look crisper.
+- Item and card names, numbers, descriptions and Settings text are now set at whole steps of the game's font, so they look crisper.
 - Greed Mode's gold and the green and red stat changes are darker, so they are easier to read on the wall.
 
 ## 0.4.3

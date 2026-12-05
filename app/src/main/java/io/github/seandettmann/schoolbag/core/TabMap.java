@@ -501,7 +501,7 @@ final class TabMap {
     private static void nameLines(Hud h, String name, String note, int color, float x, float width, float cy, boolean mirrored) {
         boolean hasNote = note != null && !note.isEmpty();
         Fit f = fit(h.p(), name, hasNote, width);
-        float size = f.size, lead = Math.round(size * 1.1f), noteSize = Math.round(size * 0.8f);
+        float size = f.size, lead = Math.round(size * 1.1f), noteSize = NOTE;
         List<String> lines = f.lines;
         int n = Math.min(lines.size(), 2);
         float total = n * lead + (hasNote ? noteSize + 4 : 0);
@@ -518,7 +518,10 @@ final class TabMap {
         }
     }
 
-    /** A name's size on the strip (54, stepping down to 48 or 40) and its lines at that size. */
+    /** The note under a name, two of the font's pixels. */
+    static final float NOTE = 32;
+
+    /** A name's size on the strip (48, stepping down to 32) and its lines at that size. */
     static final class Fit {
         final float size;
         final List<String> lines;
@@ -528,14 +531,14 @@ final class TabMap {
     /**
      * The biggest size at which a name takes at most two lines, none wider than
      * the room it has, and, with a pill's note under it, at most 136 points; at
-     * 40 whatever comes out.
+     * 32 whatever comes out.
      */
     static Fit fit(Painter p, String name, boolean hasNote, float width) {
-        float size = 54;
+        float size = 48;
         List<String> lines = null;
-        for (float s : new float[] {54, 48, 40}) {
+        for (float s : new float[] {48, 32}) {
             size = s;
-            float lead = Math.round(s * 1.1f), noteSize = Math.round(s * 0.8f);
+            float lead = Math.round(s * 1.1f), noteSize = NOTE;
             lines = Hud.wrap(p, Face.SMALL, s, words(name, true), width);
             // a card's number and dash with a word too long for them (VIII - Справедливость?): break after the dash
             if (tooWide(p, s, lines, width)) lines = Hud.wrap(p, Face.SMALL, s, words(name, false), width);
