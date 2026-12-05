@@ -1,6 +1,6 @@
 # Settings > Backgrounds (design, Dec 5 2026)
 
-Architect spec plus Sean's decisions. App 0.4.4 (unreleased): bullets go under `## 0.4.4`, no version bump. Art repo: `schoolbag-art` (private; never put game art here).
+Architect spec plus Sean's decisions. App 0.4.4 (released Dec 5 2026): bullets went under `## 0.4.4`, no version bump. Art repo: `schoolbag-art` (private; never put game art here).
 
 ## Sean's decisions (Dec 5)
 - Base colour, three choices: **Pale** (today's wall, default), **Brown** = flat `0xFF1D1410`, **Basement** = flat `0xFF3F231D` (mean of `floor_basement`, luma 42.6). Both browns are flat, no texture.

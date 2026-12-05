@@ -58,12 +58,16 @@ The game's own HUD comes back by itself:
 - **Switching tabs:** tap a tab or swipe sideways. The game's Map button
   (Select) jumps to the Map; otherwise the tabs stay where you put them.
 
-**Backgrounds:** the page sits on the welcome page's pale wall on every floor. Special rooms (shop, secret
+**Backgrounds:** by default the page sits on the welcome page's pale wall on every floor. Special rooms (shop, secret
 room, arcade, library, sacrifice room, devil room, angel room, Isaac's room,
 barren room, dice room, Planetarium, I AM ERROR) show their own floor,
 softened to match the wall, and a curse room shows the wall under a pale rose
-tint. Backgrounds fade when you walk into a room. The **Backgrounds** setting
-turns the special rooms' floors off.
+tint. Backgrounds fade when you walk into a room. **Settings > Backgrounds**
+lets you mix them: the base colour (the pale wall, a dark brown, or the
+Basement's brown), the floors' own dark looks, the special rooms' looks, a
+pencil-doodle layer on the wall, and the pencil sketches on the Map, Items
+and Room pages, each on its own. In a run, hold the floor name to open the
+page over the game and see the changes at once.
 
 **More:**
 
@@ -80,8 +84,8 @@ turns the special rooms' floors off.
   Isaac about what's going on (starting up, how the last run ended, or a
   problem and what to do about it), and **Settings**, **Help** (what
   Schoolbag needs) and **About**.
-- **Settings:** **Hide the game's HUD** (on by default), **Backgrounds** (on
-  by default), and **Banner language** (Automatic follows the Thor's;
+- **Settings:** **Hide the game's HUD** (on by default), **Backgrounds** (a
+  page of its own, see above), and **Banner language** (Automatic follows the Thor's;
   English, Spanish, German, French, Russian, Japanese, Korean and Simplified
   Chinese).
 
@@ -121,11 +125,11 @@ Good to know:
 
 ## Status
 
-**Schoolbag 0.4.0 is out** (Dec 4 2026): app 0.4.0 on GitHub Releases and mod
-0.4.0 on the Steam Workshop. It's the first release with the map marks, the
-backgrounds, the item pool icons, the challenge and curse strips and the
-loading drawings, and these have had limited testing on a real Thor so far.
-If something looks wrong, please report it.
+**Schoolbag 0.4.4 is out** (Dec 5 2026): the app on GitHub Releases, working
+with mod 0.4.0 on the Steam Workshop (nothing changed in the mod). Since 0.4.0
+it has added the sharper welcome text and drawings, bigger item names, and
+Settings > Backgrounds, and these have had limited testing on a real Thor so
+far. If something looks wrong, please report it.
 
 The mod is tested against a stand-in for the game's API (see `tests/`), and
 was tested in the real game on the Thor up to 0.3.1.
@@ -144,7 +148,8 @@ What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 - **Reference captures:** stills or short clips of the game next to
   Schoolbag, to check timing and behaviour.
 - The Boss Rush and Hush countdowns, transformations, and what killed you.
-- **Finishing the testing on the Thor:** the 0.4.0 features (checklist in
+- **Finishing the testing on the Thor:** the 0.4.4 backgrounds page (hold the
+  floor name, the dark looks, the wall doodles) and the 0.4.0 features (checklist in
   [`docs/thor-checklist-0.4.0.md`](docs/thor-checklist-0.4.0.md)), banners,
   boss bar, the Bag of Crafting and death, and Jacob & Esau's top-screen
   corners (their position at other HUD Offset values, the second active's
@@ -273,8 +278,9 @@ itself to the bottom one.
   screen on during a run and for 5 minutes after it. While the game is on
   its pause menu, the app reads the mod twice a second instead of ten
   times, and nothing dims.
-- **Backgrounds:** every floor and ordinary room is the one pale wall; a special room's tinted floor is
-  picked from the room's type. Looks and the fade are cached per look. Pencil
+- **Backgrounds:** one ground per run, set by Settings > Backgrounds (pale wall, or a flat brown
+  with light text), with the floors' dark looks and the special rooms' looks on top, picked from the
+  room's type and the floor's backdrop. Looks and the fade are cached per look. Pencil
   sketches are clipped to the page's paper (`Painter.layer`). The design is in
   [`docs/backgrounds.md`](docs/backgrounds.md).
 - **Map marks:** the mod records what's lying in each room while you're in
