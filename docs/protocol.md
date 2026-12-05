@@ -278,7 +278,7 @@ The mod never sends what the game is hiding from the player:
 | `mirrored` | `true` in the mirror world (Downpour II / Dross II). The app flips the map left to right, as the game does. |
 | `width` | Grid width (13). Room `index` = `y * width + x`. |
 | `current` | Grid index of the room the player is in. |
-| `rooms[].index` | The room's grid index (top-left cell for big rooms). |
+| `rooms[].index` | The room's grid index: the box's top-left cell for big rooms, except the L missing its top-left (shape 9), whose index is its top-right cell, as the game gives it (seen Dec 5 2026). |
 | `rooms[].shape` | `RoomShape` number (1 = 1×1, 8 = 2×2, 9–12 = L shapes…). |
 | `rooms[].type` | `RoomType` number (1 normal, 2 shop, 4 treasure, 5 boss…). |
 | `rooms[].display` | The game's minimap flags: 1 shown, 2 shadow, 4 icon shown. |

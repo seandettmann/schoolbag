@@ -94,7 +94,8 @@ def big_map():
     rooms = []
 
     def room(x, y, shape, type_=1, display=1, left=None, visited=True):
-        r = {"index": at(x, y), "shape": shape, "type": type_, "visited": visited, "clear": visited, "display": display}
+        # the game's index for the L missing its top-left is its top-right cell
+        r = {"index": at(x + 1 if shape == 9 else x, y), "shape": shape, "type": type_, "visited": visited, "clear": visited, "display": display}
         if left:
             r["left"] = left
         rooms.append(r)

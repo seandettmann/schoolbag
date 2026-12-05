@@ -121,6 +121,24 @@ public final class MapMarksCheck {
         expect("room pictures measured", rooms, 72);
     }
 
+    /**
+     * Basement II as the Thor sent it (Dec 5 2026): the L missing its top-left (index 59, shape 9)
+     * and the L missing its bottom-right (47, shape 12) share a cell if the index is taken as the box's
+     * top-left for both. No two rooms may cover one cell, and the L must sit over rooms 84 and 85.
+     */
+    static void overlaps() {
+        int[][] rooms = {{82, 2}, {86, 1}, {96, 1}, {84, 1}, {83, 1}, {85, 1}, {98, 1}, {59, 9}, {47, 12}};
+        Set<Integer> seen = new HashSet<>();
+        boolean clash = false;
+        for (int[] r : rooms) {
+            int idx = TabMap.origin(r[0], r[1]);
+            for (int[] c : TabMap.CELLS[r[1]]) clash |= !seen.add(idx % 13 + c[0] + (idx / 13 + c[1]) * 13);
+        }
+        expect("Basement II: no two rooms cover the same cell", clash, false);
+        expect("  the L missing its top-left covers the cells over rooms 84 and 85",
+                seen.containsAll(Arrays.asList(5 + 5 * 13 + 1, 5 + 5 * 13 + 2)), true);
+    }
+
     public static void main(String[] a) throws Exception {
         // ---- slots: where a room's marks can go (inside the lit interior: x 2 to 8, y 2 to 7 a cell)
         expect("1x1 room, ms 14: four slots inside the interior", str(MapMarks.slots(100, 200, 14, 1, false)),
@@ -248,6 +266,8 @@ public final class MapMarksCheck {
                 expect("Map tab with marks draws (mirrored " + mirrored + ")", e.toString(), "no exception");
             }
         }
+
+        overlaps();
 
         if (a.length > 0) interiors(new java.io.File(a[0]));
         System.out.println(checks + " checks, " + failures + " failed");

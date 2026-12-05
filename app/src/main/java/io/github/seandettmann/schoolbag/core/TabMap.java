@@ -12,6 +12,15 @@ final class TabMap {
             {{0, 0}, {1, 0}, {0, 1}, {1, 1}}, {{1, 0}, {0, 1}, {1, 1}}, {{0, 0}, {0, 1}, {1, 1}},
             {{0, 0}, {1, 0}, {1, 1}}, {{0, 0}, {1, 0}, {0, 1}}};
 
+    /**
+     * The grid index of a room's 2x2 box's top-left cell, from the index the mod sends. The game
+     * gives a room its first existing cell, which is the box's top-left for every shape but
+     * the L missing its top-left (9): that one's index is the top-right cell, a step right.
+     */
+    static int origin(int idx, int shape) {
+        return shape == 9 ? idx - 1 : idx;
+    }
+
     // RoomType -> the game's minimap icon
     static String icon(int type) {
         switch (type) {
@@ -115,7 +124,7 @@ final class TabMap {
         if (rooms.isEmpty()) return null;
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
         for (Json.J r : rooms) {
-            int idx = r.get("index").integer(), shape = shape(r);
+            int shape = shape(r), idx = origin(r.get("index").integer(), shape);
             for (int[] c : CELLS[shape]) {
                 int x = idx % width + c[0], y = idx / width + c[1];
                 minX = Math.min(minX, x); maxX = Math.max(maxX, x);
@@ -133,7 +142,7 @@ final class TabMap {
         // a dark block under every cell a room covers (the game's outline fills the
         // pixel its big-room art stops short of)
         for (Json.J r : rooms) {
-            int idx = r.get("index").integer(), shape = shape(r);
+            int shape = shape(r), idx = origin(r.get("index").integer(), shape);
             for (int[] c : CELLS[shape]) {
                 int x = idx % width + c[0] - minX, y = idx / width + c[1] - minY;
                 if (mirrored) x = cols - 1 - x;
@@ -141,7 +150,7 @@ final class TabMap {
             }
         }
         for (Json.J r : rooms) {
-            int idx = r.get("index").integer(), shape = shape(r);
+            int shape = shape(r), idx = origin(r.get("index").integer(), shape);
             int sw = (shape >= 6 ? 2 : 1), sh = (shape == 4 || shape == 5 || shape >= 8) ? 2 : 1;
             boolean isCurrent = false;
             for (int[] c : CELLS[shape]) if (idx + c[0] + c[1] * width == current) isCurrent = true;

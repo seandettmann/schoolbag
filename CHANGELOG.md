@@ -4,6 +4,18 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.4.3
+
+Released December 5, 2026.
+
+Needs the Schoolbag mod 0.4.0 (Workshop); nothing changed in the mod.
+
+### App
+
+#### Fixed
+
+- On the Map, the L-shaped room that lacks its top-left corner is no longer drawn one cell too far right, on top of its neighbour.
+
 ## 0.4.2
 
 Released December 4, 2026.
