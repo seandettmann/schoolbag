@@ -20,7 +20,7 @@ is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
 data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, and the two twins' heads from
 cut_twins.py (given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), and the loading-screen drawings (docs/loading-drawings.md) from
-cut_drawings.py, all run at the end (each can also add to a
+cut_drawings.py, and the wall doodles from cut_walldoodles.py, all run at the end (each can also add to a
 bundle on its own).
 
 What comes out:
@@ -220,7 +220,10 @@ def main():
     if a.backdrop:
         import cut_backdrops
         cut_backdrops.add(a.backdrop, out)
-        regions = json.load(open(os.path.join(out, 'regions.json')))
+    # the wall doodles Settings > Backgrounds can draw (docs/backgrounds-settings.md)
+    import cut_walldoodles
+    cut_walldoodles.add(a.ui, out)
+    regions = json.load(open(os.path.join(out, 'regions.json')))
     print(len(regions), 'regions,', len(data['collectibles']), 'items,', len(data['trinkets']), 'trinkets,',
           {c: len(w) for c, w in words.items()}, 'words')
 

@@ -3,8 +3,10 @@
     python3 tools/artbundle/cut_backdrops.py --backdrop <extraction/gfx/backdrop> --out <art bundle>
 
 Adds to the bundle (replacing what an earlier run added):
-    sheets/backdrops.png   every look's floor patch, packed on one RGB sheet
-    regions.json           bd_<look> for each look in LOOKS (nothing else is touched)
+    sheets/backdrops.png   the 12 room looks, tinted, and the quiet wall, packed on one RGB sheet
+    sheets/backdrops_dark.png  the same 12 room looks untinted plus the 24 FLOOR_LOOKS, as cut
+    regions.json           bd_<look> for each look in LOOKS and bd_wall, and bdd_<look> for each look
+                           in LOOKS and FLOOR_LOOKS (nothing else is touched)
 
 The HUD tiles a look's patch at 3x behind the page, so each patch has to join
 itself without a seam: every patch is checked, as cut, for that and for staying
@@ -58,6 +60,38 @@ LOOKS = [
     ('arcade',      (9,),    '0e_arcade.png',             'blend', FLOOR, 1.0),
     ('isaac',       (18,),   '0c_isaacsroom.png',         'blend', FLOOR, 0.50),
     ('barren',      (19,),   '0d_barrenroom.png',         'blend', FLOOR, 0.62),
+]
+
+
+# The floors' own dark looks (v0.4.0's 24, copied verbatim; Settings > Backgrounds, docs/backgrounds-settings.md).
+# They serve no room type: the app picks them by the floor's backdrop. They share make() and the checks with
+# LOOKS, but are only packed on the dark sheet. Their factor is min(1, floor(42 / raw mean * 100) / 100):
+# a mean of about 42, never brightened.
+FLOOR_LOOKS = [
+    ('cellar',      (),      '02_cellar.png',             'blend', FLOOR, 0.50),
+    ('burning',     (),      '13_the burning basement.png', 'blend', FLOOR, 0.73),
+    ('downpour',    (),      '01x_downpour.png',          'blend', FLOOR, 0.42),
+    ('dross',       (),      '02x_dross.png',             'blend', FLOOR, 0.79),
+    ('mirror_downpour', (),  'downpour',                  'mirror', None, 1.0),
+    ('mirror_dross', (),     'dross',                     'mirror', None, 1.0),
+    ('caves',       (),      '03_caves.png',              'blend', FLOOR, 0.68),
+    ('catacombs',   (),      '04_catacombs.png',          'blend', FLOOR, 0.82),
+    ('flooded',     (),      '14_the drowned caves.png',  'blend', FLOOR, 0.91),
+    ('mines',       (),      '03x_mines.png',             'blend', FLOOR, 0.98),
+    ('ashpit',      (),      '04x_ashpit.png',            'blend', FLOOR, 0.81),
+    ('depths',      (),      '05_depths.png',             'blend', FLOOR, 1.0),
+    ('necropolis',  (),      '06_necropolis.png',         'blend', FLOOR, 1.0),
+    ('dank',        (),      '15_the dank depths.png',    'blend', FLOOR, 1.0),
+    ('mausoleum',   (),      '05x_mausoleum.png',         'blend', FLOOR, 0.92),
+    ('gehenna',     (),      '06x_gehenna.png',           'blend', FLOOR, 1.0),
+    ('womb',        (),      '07_the womb.png',           'blend', FLOOR, 1.0),
+    ('utero',       (),      '08_utero.png',              'blend', FLOOR, 1.0),
+    ('scarred',     (),      '16_the scarred womb.png',   'blend', FLOOR, 0.31),
+    ('corpse',      (),      '07x_corpse.png',            'blend', FLOOR, 0.60),
+    ('bluewomb',    (),      '18_blue womb.png',          'blend', FLOOR, 0.58),
+    ('darkroom',    (),      '12_darkroom.png',           'blend', DARKROOM, 1.0),
+    ('chest',       (),      '11_chest.png',              'blend', FLOOR, 0.70),
+    ('home',        (),      '0fx_hallway.png',           'blend', FLOOR, 0.62),
 ]
 
 
@@ -194,25 +228,10 @@ def png_size(im):
     return len(b.getvalue())
 
 
-def add(backdrop, bundle, report=None):
-    patches, made = [], {}
-    for l in LOOKS:
-        made[l[0]] = make(backdrop, l, made)
-        patches.append((l, made[l[0]]))
-    for l, p in patches:
-        lum = luma(p)
-        assert lum <= MAX_LUMA, '%s is too bright for the HUD: %.1f' % (l[0], lum)
-        if l[3] != 'once':
-            hs, vs, st = seams(p)
-            assert max(hs, vs) <= MAX_SEAM and st <= MAX_STEP, '%s shows a seam when tiled: %.2f %.2f, step %.1f' % (l[0], hs, vs, st)
-    patches = [(l, tint(p, l[0])) for l, p in patches]
-    for l, p in patches:
-        lum = luma(p)
-        assert MIN_TINT_LUMA <= lum <= MAX_TINT_LUMA, '%s tinted to %.1f, outside the quiet wall\'s tones' % (l[0], lum)
-    patches.append((('wall', (), None, 'wall', None, 1.0), wall()))
-    # shelf packing, tallest first, on a sheet 640 wide
+def pack(patches, sw=640):
+    """Shelf packing, tallest first, on a sheet sw wide: (sheet, {name: (x, y)})."""
     order = sorted(patches, key=lambda lp: (-lp[1].height, lp[0][0]))
-    sw, x, y, rowh, pos = 640, 0, 0, 0, {}
+    x, y, rowh, pos = 0, 0, 0, {}
     for l, p in order:
         if x + p.width > sw:
             x, y, rowh = 0, y + rowh, 0
@@ -222,18 +241,47 @@ def add(backdrop, bundle, report=None):
     sheet = Image.new('RGB', (sw, y + rowh), (0, 0, 0))
     for l, p in patches:
         sheet.paste(p, pos[l[0]])
+    return sheet, pos
+
+
+def add(backdrop, bundle, report=None):
+    patches, made = [], {}
+    for l in LOOKS + FLOOR_LOOKS:
+        made[l[0]] = make(backdrop, l, made)
+        patches.append((l, made[l[0]]))
+    for l, p in patches:
+        lum = luma(p)
+        assert lum <= MAX_LUMA, '%s is too bright for the HUD: %.1f' % (l[0], lum)
+        if l[3] != 'once':
+            hs, vs, st = seams(p)
+            assert max(hs, vs) <= MAX_SEAM and st <= MAX_STEP, '%s shows a seam when tiled: %.2f %.2f, step %.1f' % (l[0], hs, vs, st)
+    dark = patches                    # the 12 room looks as cut, and the 24 floor looks
+    patches = [(l, tint(p, l[0])) for l, p in patches[:len(LOOKS)]]
+    for l, p in patches:
+        lum = luma(p)
+        assert MIN_TINT_LUMA <= lum <= MAX_TINT_LUMA, '%s tinted to %.1f, outside the quiet wall\'s tones' % (l[0], lum)
+    patches.append((('wall', (), None, 'wall', None, 1.0), wall()))
+    sheet, pos = pack(patches)
     os.makedirs(os.path.join(bundle, 'sheets'), exist_ok=True)
     sheet.save(os.path.join(bundle, 'sheets', 'backdrops.png'), optimize=True)
+    dsheet, dpos = pack(dark)
+    dsheet.save(os.path.join(bundle, 'sheets', 'backdrops_dark.png'), optimize=True)
     rpath = os.path.join(bundle, 'regions.json')
     regions = json.load(open(rpath)) if os.path.exists(rpath) else {}
-    regions = {k: v for k, v in regions.items() if not k.startswith('bd_')}
+    new = {}
     for l, p in patches:
-        regions['bd_' + l[0]] = ['backdrops.png', pos[l[0]][0], pos[l[0]][1], p.width, p.height]
+        new['bd_' + l[0]] = ['backdrops.png', pos[l[0]][0], pos[l[0]][1], p.width, p.height]
+    for l, p in dark:
+        new['bdd_' + l[0]] = ['backdrops_dark.png', dpos[l[0]][0], dpos[l[0]][1], p.width, p.height]
+    # drop what an earlier run added and this one doesn't; a key that stays keeps its place in the file
+    regions = {k: v for k, v in regions.items() if not k.startswith(('bd_', 'bdd_')) or k in new}
+    regions.update(new)
     json.dump(regions, open(rpath, 'w'))
     if report is not None:
         report.extend(patches)
-    print('backdrops: %d looks on a %d x %d sheet (%d bytes)' % (len(patches), sheet.width, sheet.height,
-          os.path.getsize(os.path.join(bundle, 'sheets', 'backdrops.png'))))
+    print('backdrops: %d looks on a %d x %d sheet (%d bytes), %d dark looks on a %d x %d sheet (%d bytes)' % (
+          len(patches), sheet.width, sheet.height, os.path.getsize(os.path.join(bundle, 'sheets', 'backdrops.png')),
+          len(dark), dsheet.width, dsheet.height, os.path.getsize(os.path.join(bundle, 'sheets', 'backdrops_dark.png'))))
 
 
 def main():
