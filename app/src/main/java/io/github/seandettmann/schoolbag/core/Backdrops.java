@@ -95,10 +95,17 @@ public final class Backdrops {
     }
 
     /** The look of the floor the player is on: the room's backdrop first, else the stage row; the mirror world's downpour and dross. */
-    public static String floorLook(Json.J s) {
+    public static String floorLook(Json.J s) { return floorLook(s, false); }
+
+    /**
+     * The same; with plainFloor a special room's own backdrop (the shop's, the devil's, the angel's) is not read as
+     * the floor's: the floor look is then the stage's, so the floor looks alone never show a room's art.
+     */
+    static String floorLook(Json.J s, boolean plainFloor) {
         String f = null;
         Json.J room = s.get("room");
         if (room.exists() && room.get("backdrop").exists()) f = lookOfBackdrop(room.get("backdrop").integer());
+        if (plainFloor && isRoomLook(f)) f = null;
         if (f == null) {
             Json.J floor = s.get("floor");
             boolean greed = s.get("run").get("difficulty").integer() >= 2;
@@ -110,6 +117,12 @@ public final class Backdrops {
             else if ("dross".equals(f)) f = "mirror_dross";
         }
         return DEFAULT.equals(f) ? "basement" : f;
+    }
+
+    private static boolean isRoomLook(String look) {
+        if (look == null) return false;
+        for (String l : LOOKS) if (l.equals(look)) return true;
+        return false;
     }
 
     /** The look for a room type: DEFAULT for every type without one (black market, ultra secret, ordinary rooms). */
@@ -156,7 +169,7 @@ public final class Backdrops {
         boolean roomLooks = ui == null || ui.roomLooks, floorLooks = ui != null && ui.floorLooks;
         String t = lookOfType(room.get("type").integer());
         if (roomLooks && !DEFAULT.equals(t) && !"curse".equals(t)) return t;
-        String f = floorLooks ? floorLook(s) : DEFAULT;
+        String f = floorLooks ? floorLook(s, !roomLooks) : DEFAULT;
         if (roomLooks && "curse".equals(t)) return DEFAULT.equals(f) ? "curse" : f + CURSED;
         return f;
     }
