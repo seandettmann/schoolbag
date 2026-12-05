@@ -226,8 +226,7 @@ final class Hand {
         /**
          * A line of text at a size, sloping down by slope pixels per pixel
          * across; gap is the room between letters (gapMin to gapMax, at random),
-         * space a space's width. Each letter stands on the line, a pixel up or
-         * down now and then; commas hang below it, dashes sit mid-height, and an
+         * space a space's width. Each letter stands on the line; commas hang below it, dashes sit mid-height, and an
          * apostrophe is the comma raised to the letters' tops. Null if a
          * character isn't in the kit.
          */
@@ -241,13 +240,12 @@ final class Hand {
                 boolean apostrophe = c == '\'';
                 Letter l = pick(apostrophe ? ',' : c, tier);
                 if (l == null) return null;
-                int jitter = Character.isLetter(c) ? new int[]{0, 0, 0, 1, -1}[rng.nextInt(5)] : 0;
                 int dy = Math.round(slope * x);
                 int y;
                 if (apostrophe) y = -target(tier) + dy;
                 else if (c == ',') y = -l.h + 3 + dy;
                 else if (c == '-') y = -5 - l.h / 2 + dy;
-                else y = -l.h + dy + jitter;
+                else y = -l.h + dy;
                 out.glyphs.add(new Glyph(l.region, x, y));
                 out.top = Math.min(out.top, y);
                 out.bottom = Math.max(out.bottom, y + l.h);

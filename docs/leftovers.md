@@ -106,7 +106,7 @@ Counts are not drawn.
 **Layout:**
 - No marks: unchanged.
 - 1x1 room, no type icon, exactly one mark: draw it centred at today's icon size.
-- Otherwise: the type icon (display & 4) takes the first free slot; marks fill the rest; if they don't all fit, the last slot shows a "+" (two `Hud.INK` rects, about half the slot, thickness `max(2, ms/2)`).
+- Otherwise: the type icon (display & 4) takes the first free slot; marks fill the rest; if they don't all fit, the last slot shows a "+" (two `Style.INK_1` rects, about half the slot, thickness `max(2, ms/2)`).
 - Sizing: fit each mark's visible bounds (`regionBounds` / `pictureBounds`) to 80% of `min(slotW, slotH)`; integer zoom when it's 1 or more, otherwise the float. Centre it in its slot. Nothing leaves the room's box.
 
 **Icons:** `i-machine` (see below), `i-chest`, `i-trinket`, `i-card` (or `i-rune` if no card icon), `i-pill`, `i-heart`, `i-battery`, `i-key`, `i-bomb`, `i-coin`.

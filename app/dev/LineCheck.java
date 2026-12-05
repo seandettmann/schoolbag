@@ -7,39 +7,38 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Checks every one of Isaac's lines against the hand lettering, off the device:
- * that the kit has every character, and that each line fits on the welcome
- * sheet in at most two lines at its size (Pages.LINE_Z), however its letters
- * fall (many seeds each).
+ * Checks every one of Isaac's lines against the welcome sheet, off the device:
+ * that each fits in at most two rows of the game's font at its size (Pages.SUB),
+ * for MONSTRO and for the longest names the app can give a killer.
  *
- *   java -cp <classes> io.github.seandettmann.schoolbag.core.LineCheck <art bundle> [seeds]
+ *   java -cp <classes> io.github.seandettmann.schoolbag.core.LineCheck <art bundle>
  */
 public final class LineCheck {
     public static void main(String[] a) throws Exception {
         File art = new File(a[0]);
-        int seeds = a.length > 1 ? Integer.parseInt(a[1]) : 50;
         Painter p = new Sizes(art);
         Hand.Kit k = Hand.kit(p);
         if (k == null) throw new IllegalStateException("no data/welcome.json in " + art);
-        int[] lb = Pages.lineBox(p, k);
-        lb[1] = lb[1] * Pages.Z / Pages.LINE_Z; // the line's width in its own letters' pixels
+        float avail = Pages.lineBox(p, k)[1] * Pages.Z;
+        String[] killers = {"MONSTRO", "CONSTANT STONE SHOOTER", "BRIMSTONE DEATH'S HEAD", "HEADLESS HORSEMAN'S HEAD"};
         int bad = 0, two = 0;
         for (Lines.Line l : Lines.ALL) {
-            String text = l.text.replace("{KILLER}", "MONSTRO");
-            int most = 0, widest = 0;
-            for (int s = 0; s < seeds; s++) {
-                List<Hand.Line> rows = Hand.fit(k, new java.util.Random(s), text, Hand.SMALL, Pages.SLOPE, lb[1]);
-                if (rows == null) { most = -1; break; }
+            int most = 0;
+            float widest = 0;
+            for (String killer : killers) {
+                if (!l.text.contains("{KILLER}") && killer != killers[0]) continue;
+                String text = l.text.replace("{KILLER}", killer);
+                List<String> rows = Hud.wrap(p, Face.SMALL, Pages.SUB, java.util.Arrays.asList(text.split(" ")), avail);
                 most = Math.max(most, rows.size());
-                for (Hand.Line r : rows) widest = Math.max(widest, r.width);
+                for (String r : rows) widest = Math.max(widest, p.width(Face.SMALL, Pages.SUB, r));
             }
-            boolean ok = most > 0 && most <= 2 && widest <= lb[1];
+            boolean ok = most > 0 && most <= 2 && widest <= avail;
             if (!ok) bad++;
             if (most == 2) two++;
-            System.out.printf("%-4s %-10s %d line%s, widest %3d of %d  %s%n", ok ? "ok" : "BAD", l.state,
-                    most, most == 1 ? " " : "s", widest, lb[1], text);
+            System.out.printf("%-4s %-10s %d row%s, widest %4.0f of %.0f  %s%n", ok ? "ok" : "BAD", l.state,
+                    most, most == 1 ? " " : "s", widest, avail, l.text);
         }
-        System.out.println(Lines.ALL.length + " lines, " + two + " on two lines, " + bad + " that don't fit");
+        System.out.println(Lines.ALL.length + " lines, " + two + " on two rows, " + bad + " that don't fit");
         if (bad > 0) System.exit(1);
     }
 
@@ -69,7 +68,20 @@ public final class LineCheck {
         @Override public int[] pictureBounds(String kind, int id) { return null; }
         @Override public void rect(float x, float y, float w, float h, int argb) {}
         @Override public void text(Face face, float size, String s, float x, float baseline, int argb) {}
-        @Override public float width(Face face, float size, String s) { return 0; }
+        private final Map<Face, java.awt.Font> fonts = new HashMap<>();
+
+        @Override public float width(Face face, float size, String s) {
+            try {
+                java.awt.Font f = fonts.get(face);
+                if (f == null) {
+                    f = face.file == null ? new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 10)
+                            : java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, new File(art, face.file));
+                    fonts.put(face, f);
+                }
+                return (float) f.deriveFont(size).getStringBounds(s,
+                        new java.awt.font.FontRenderContext(null, true, true)).getWidth();
+            } catch (Exception e) { throw new RuntimeException(e); }
+        }
         @Override public void save() {}
         @Override public void restore() {}
         @Override public void translate(float dx, float dy) {}

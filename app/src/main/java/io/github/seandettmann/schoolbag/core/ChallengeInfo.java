@@ -171,7 +171,7 @@ final class ChallengeInfo {
         // the name, on the left
         float top = cy - l.name.size() * l.nameLead / 2f;
         for (String line : l.name) {
-            h.text(l.nameFace, l.nameSize, l.nameLead, line, l.nameX, top, Hud.INK);
+            h.text(l.nameFace, l.nameSize, l.nameLead, line, l.nameX, top, Style.INK_1);
             top += l.nameLead;
         }
         // on the right: the icon (a challenge's goal, or the curse's own), then the boss's name
@@ -181,7 +181,7 @@ final class ChallengeInfo {
         float tx = ix + (icon == null ? 0 : icon[0] * ICON_ZOOM) + ICON_GAP;
         float by = cy - l.boss.size() * l.bossLead / 2f + TabMap.STRIP_TEXT_DY;
         for (String line : l.boss) {
-            h.text(l.bossFace, l.bossSize, l.bossLead, line, tx, by, Hud.INK);
+            h.text(l.bossFace, l.bossSize, l.bossLead, line, tx, by, Style.INK_1);
             by += l.bossLead;
         }
         // a tap on the strip closes it (the strip's own taps are not drawn while this shows)

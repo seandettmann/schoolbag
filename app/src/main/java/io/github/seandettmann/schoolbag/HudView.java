@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 import io.github.seandettmann.schoolbag.core.Backdrops;
 import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
+import io.github.seandettmann.schoolbag.core.Style;
 import io.github.seandettmann.schoolbag.core.Ui;
 import io.github.seandettmann.schoolbag.core.Words;
 
@@ -239,7 +240,7 @@ final class HudView extends View implements Poller.Listener {
         oy = (h - 1080 * scale) / 2f;
         shift = SHIFT[(int) ((now / SHIFT_EVERY) % SHIFT.length)];
         float x = ox + shift[0] * scale, y = oy + shift[1] * scale;
-        canvas.drawColor(Backdrops.FLOOR);
+        canvas.drawColor(Style.WALL_MEAN);
         drawFloor(canvas, x - MARGIN * scale, y - MARGIN * scale, now);
         painter.begin(canvas);
         canvas.save();

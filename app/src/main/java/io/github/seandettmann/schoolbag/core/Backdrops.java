@@ -10,9 +10,6 @@ public final class Backdrops {
     private Backdrops() {}
 
     public static final String DEFAULT = "default";
-    public static final int FLOOR = 0xFFC4B4AA;   // the wall's mean colour: what shows if the bundle has no bd_wall
-    /** The curse room has no art of its own: the wall under a pale rose wash. */
-    static final int CURSE_WASH = 0x509A3A55;
     /** The planetarium's art is one piece, drawn once and scaled to cover the page. */
     static final String COVER = "planetarium";
     static final int COVER_W = 370, COVER_H = 326;
@@ -54,12 +51,12 @@ public final class Backdrops {
 
     /** Fills the box with the wall, then the look's art over it (the wall alone when the look has none or the bundle lacks it). */
     public static void draw(Painter p, String look, float x, float y, float w, float h) {
-        p.rect(x, y, w, h, FLOOR);
+        p.rect(x, y, w, h, Style.WALL_MEAN);
         String region = "bd_" + look;
         int[] size = DEFAULT.equals(look) || "curse".equals(look) ? null : p.size(region);
         if (size == null) {
             if (p.size("bd_wall") != null) p.sprite("bd_wall", x, y, 4, 1f);   // 316 x 276 game pixels at 4x: the box
-            if ("curse".equals(look)) p.rect(x, y, w, h, CURSE_WASH);
+            if ("curse".equals(look)) p.rect(x, y, w, h, Style.CURSE_WASH);
         } else if (COVER.equals(look)) {
             float zoom = Math.max(w / size[0], h / size[1]);
             p.sprite(region, x + (w - size[0] * zoom) / 2f, y + (h - size[1] * zoom) / 2f, zoom, 1f);

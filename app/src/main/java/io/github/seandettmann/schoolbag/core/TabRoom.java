@@ -35,7 +35,7 @@ final class TabRoom {
         int type = room.get("type").integer();
         String typeName = name(type);
         if (typeName == null) {
-            h.text(Face.TITLE, 64, 64, "In the Room", 84, 58, Hud.INK);
+            h.text(Face.TITLE, 64, 64, "In the Room", 84, 58, Style.INK_1);
         } else {
             String icon = TabMap.icon(type);
             float x = 84;
@@ -43,7 +43,7 @@ final class TabRoom {
                 p.sprite("i-" + icon, x - 18, 58 + (64 - 64) / 2f, 4, 1f);
                 x += 64 - 18 - 14 + 18;
             }
-            h.text(Face.TITLE, 64, 64, typeName, x, 58, Hud.INK);
+            h.text(Face.TITLE, 64, 64, typeName, x, 58, Style.INK_1);
         }
         List<Json.J> peds = room.get("pedestals").items();
         // a new room: select the first item
@@ -51,7 +51,7 @@ final class TabRoom {
         if (idx != ui.roomIndexSeen) { ui.roomIndexSeen = idx; ui.roomSel = 0; ui.roomRow = 0; ui.roomDetail = false; }
         if (peds.isEmpty()) {
             p.sprite("doodle_006", 391, 140, 3, 1f);
-            h.centered(Face.SMALL, Hud.BODY, Hud.BODY, "Nothing to pick up in here.", 96, 434, 768, Hud.INK);
+            h.centered(Face.SMALL, Hud.BODY, Hud.BODY, "Nothing to pick up in here.", 96, 434, 768, Style.INK_1);
             return;
         }
         if (ui.roomSel >= peds.size()) ui.roomSel = 0;
@@ -83,7 +83,7 @@ final class TabRoom {
             float lw = (g1 - g0) * Hud.GRID_STEP_X + 96, ly = 146 + (row0 - first) * Hud.GRID_STEP_Y + GROUP_LINE;
             Hud.pencil(p, lx, ly, lw);
             // "Take one" under the line, unless another row of items is there
-            if (rows == 1) h.centered(Face.SMALL, 48, 48, "Take one", lx, ly + 14, lw, Hud.INK);
+            if (rows == 1) h.centered(Face.SMALL, 48, 48, "Take one", lx, ly + 14, lw, Style.INK_1);
         }
         for (int i = from; i < to; i++) {
             Json.J ped = peds.get(i);
@@ -94,7 +94,7 @@ final class TabRoom {
             else h.itemCell("items", ped.get("id").integer(), x, y, 3, 1f);
             // the selected one: a pencil line under it, as under the pocket item in use
             if (i == ui.roomSel) h.underItem("items", ped.get("id").integer(), blindOne, x, y);
-            h.text(Face.SMALL, 50, 50, String.valueOf(i + 1), x + 4, y + 94, Hud.INK);
+            h.text(Face.SMALL, 50, 50, String.valueOf(i + 1), x + 4, y + 94, Style.INK_1);
             final int index = i;
             ui.hit(Hud.MX + x - 12, Hud.MY + y - 5, 120, 127, () -> { ui.roomSel = index; ui.roomDetail = false; });
         }

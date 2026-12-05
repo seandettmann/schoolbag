@@ -14,11 +14,7 @@ import java.util.Locale;
  */
 public final class Hud {
     static final int W = 1240, H = 1080;
-    // every word on paper is in INK (no greys since Nov 27 2026, for legibility)
-    // HUDTEXT is for the few words over a dark box (with a black outline); WALLTEXT and WALLTEXT2 are for
-    // everything on the quiet wall (Dec 4 2026): dark ink, no outline (outlined() leaves it out for dark colours)
-    static final int INK = 0xFF362F2D, HUDTEXT = 0xFFF5F0EA, WALLTEXT = INK, WALLTEXT2 = 0xFF4A403C,
-            CURSETEXT = 0xFFE6CCF7, BLACK = 0xFF000000, PAPER = 0xFFC7B29A;
+    // colours and stroke weights live in Style (the look, in one place)
     // the main page's box: its top-left, and how many game pixels taller every
     // page is than its art (the room the one-line header gave back)
     static final int MX = 272, MY = 190, EXTRA = 18;
@@ -129,8 +125,8 @@ public final class Hud {
         String t = "Tap the top screen to play";
         float tw = p.width(Face.TITLE, 64, t);
         float x = (W - tw) / 2f - 40, y = 470;
-        p.rect(x, y, tw + 80, 120, 0xE0000000);
-        outlined(Face.TITLE, 64, 64, t, x + 40, y + 28, HUDTEXT, 4);
+        p.rect(x, y, tw + 80, 120, Style.HUD_BOX);
+        outlined(Face.TITLE, 64, 64, t, x + 40, y + 28, Style.HUD_TEXT, 4);
         ui.wake(ui.focusNoteUntil);
     }
 
@@ -151,7 +147,7 @@ public final class Hud {
         float b = f.baseline(top, size, lineHeight);
         float[][] offs = {{o, o}, {-o, 0}, {o, 0}, {0, -o}, {0, o}};
         boolean light = ((color >> 16 & 255) + (color >> 8 & 255) + (color & 255)) > 384;
-        if (light) for (float[] d : offs) p.text(f, size, s, x + d[0], b + d[1], BLACK);
+        if (light) for (float[] d : offs) p.text(f, size, s, x + d[0], b + d[1], Style.BLACK);
         p.text(f, size, s, x, b, color);
     }
 
@@ -218,15 +214,15 @@ public final class Hud {
 
     /** The same, each stroke slope points lower for every point across (the welcome page's lines slope). */
     static void pencil(Painter p, float x, float y, float w, float slope) {
-        pencil(p, x, y, w, slope, INK);
+        pencil(p, x, y, w, slope, Style.INK_1);
     }
 
     /** The same, in another ink (the welcome pages' menu ink). */
-    static void pencil(Painter p, float x, float y, float w, float slope, int INK) {
+    static void pencil(Painter p, float x, float y, float w, float slope, int ink) {
         if (w <= 96) {
-            p.rect(x, y + 1, w * 0.35f, 4, INK);
-            p.rect(x + w * 0.35f, y + slope * w * 0.35f, w * 0.4f, 4, INK);
-            p.rect(x + w * 0.75f, y + 2 + slope * w * 0.75f, w * 0.25f, 4, INK);
+            p.rect(x, y + 1, w * 0.35f, 4, ink);
+            p.rect(x + w * 0.35f, y + slope * w * 0.35f, w * 0.4f, 4, ink);
+            p.rect(x + w * 0.75f, y + 2 + slope * w * 0.75f, w * 0.25f, 4, ink);
             return;
         }
         float[] len = {1.1f, 0.85f, 1.05f, 0.9f, 1.15f, 0.95f}, dy = {1, 0, 2, 1, 0, 2};
@@ -236,7 +232,7 @@ public final class Hud {
         float sx = x;
         for (int i = 0; i < n; i++) {
             float sw = w * len[i % len.length] / sum;
-            p.rect(sx, y + dy[i % dy.length] + slope * (sx - x), sw, 4, INK);
+            p.rect(sx, y + dy[i % dy.length] + slope * (sx - x), sw, 4, ink);
             sx += sw;
         }
     }
@@ -250,7 +246,7 @@ public final class Hud {
         float sy = y;
         for (int i = 0; i < n; i++) {
             float sh = h * len[i % len.length] / sum;
-            p.rect(x + dx[i % dx.length], sy, 4, sh, INK);
+            p.rect(x + dx[i % dx.length], sy, 4, sh, Style.INK_1);
             sy += sh;
         }
     }
@@ -322,13 +318,13 @@ public final class Hud {
         float ns = 64;
         for (float step : NAME_SIZES) if (p.width(Face.TITLE, ns, name) > tw - headRoom) ns = step;
         String shown = fit(Face.TITLE, ns, name, tw - headRoom);
-        text(Face.TITLE, ns, 70, shown, tx, top + (64 - ns) / 2f, INK);
+        text(Face.TITLE, ns, 70, shown, tx, top + (64 - ns) / 2f, Style.INK_1);
         if (hs != null) p.sprite(head, tx + p.width(Face.TITLE, ns, shown) + 16, top + 35 - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
-        if (open) text(Face.SMALL, 50, 64, fit(Face.SMALL, 50, back, tw), tx, top + 70, INK);
+        if (open) text(Face.SMALL, 50, 64, fit(Face.SMALL, 50, back, tw), tx, top + 70, Style.INK_1);
         else {
             // as big as fits on one line: 58, or 52 or 46 for a long one (cut short past that)
             float qs = p.width(Face.SMALL, 58, quote) <= tw ? 58 : p.width(Face.SMALL, 52, quote) <= tw ? 52 : 46;
-            text(Face.SMALL, qs, 64, fit(Face.SMALL, qs, quote, tw), tx, top + 70 + (58 - qs) / 2f, INK);
+            text(Face.SMALL, qs, 64, fit(Face.SMALL, qs, quote, tw), tx, top + 70 + (58 - qs) / 2f, Style.INK_1);
         }
         float[][] spots = poolSpots(p, pools, cy);
         for (int i = 0; i < spots.length; i++) p.sprite(pools.get(i), spots[i][0], spots[i][1], POOL_ZOOM, 1f);
@@ -462,14 +458,8 @@ public final class Hud {
      */
     public static char SKETCH_DENSITY = 'A';
 
-    /** MOCK for Sean's pick: the welcome page's divider (0 today, 1 pencil line, 2 doodles, 3 fold) and V2's doodle (0 tears, 1 heart). */
-    public static void divider(int divider, int doodle) { Pages.DIVIDER = divider; Pages.DOODLE = doodle; }
-    /** MOCK: divider 3's fold, 0 the first mock, 1 to 4 for 3a to 3d. */
-    public static void crease(int crease) { Pages.CREASE = crease; }
-    /** MOCK: whether the wobbly crease boils (0 no, 1 every 334 ms, 2 every 501 ms). */
+    /** Fixes the welcome page's hand lettering dice (Render's seed=N). */
     public static void seed(long seed) { Pages.RNG = new java.util.Random(seed); }
-    public static void underLast(boolean b) { Pages.UNDER_LAST = b; }
-    public static void creaseAnim(int anim) { Pages.CREASE_ANIM = anim; }
     // {keep every Nth, then the zoom a sketch of zoom 1, 2 is drawn at}
     private static final int[] DENSITY_A = {2, 0, 2, 3};
     private static final int[] DENSITY_B = {3, 0, 3, 4};
@@ -479,7 +469,7 @@ public final class Hud {
      * scratches, drips and little doodles one tone darker than the paper, about
      * this much ink on our tan.
      */
-    static final float SCRIBBLE = 0.167f; // T14: the game's doodles are B09C87 on C7B29A = 16.7% of INK
+    static final float SCRIBBLE = 0.167f; // T14: the game's doodles are B09C87 on C7B29A = 16.7% of Style.INK_1
 
     /**
      * Scribbles on a scrap (the "sc_" pieces, cut from the game's menu papers):
@@ -502,7 +492,7 @@ public final class Hud {
         float y = top;
         for (String line : lines) {
             for (String l : wrap(Face.SMALL, DETAIL, line, 800)) {
-                text(Face.SMALL, DETAIL, 54, l, 72, y, INK);
+                text(Face.SMALL, DETAIL, 54, l, 72, y, Style.INK_1);
                 y += 54;
             }
             y += 10;
@@ -576,7 +566,7 @@ public final class Hud {
         if (lives > 0 && !dead) {
             float lx = heartsX + row1 * 60 + 22;
             String t = "x" + lives + (player.get("livesMaybe").bool() ? "?" : "");
-            outlined(Face.NUMBER, 52, 52, t, lx, HEARTS_Y + 14, WALLTEXT, 4);
+            outlined(Face.NUMBER, 52, 52, t, lx, HEARTS_Y + 14, Style.INK_1, 4);
             left = Math.max(left, lx + p.width(Face.NUMBER, 52, t));
         }
         headerRight(s, left + 24);
@@ -652,11 +642,10 @@ public final class Hud {
     private void chargedOutline(String kind, int id, float x, float y, float zoom, boolean trim) {
         for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
-                if (dx != 0 || dy != 0) p.silhouette(kind, id, x + dx * zoom, y + dy * zoom, zoom, 0xFFFFFFFF, trim);
+                if (dx != 0 || dy != 0) p.silhouette(kind, id, x + dx * zoom, y + dy * zoom, zoom, Style.WHITE, trim);
     }
 
     /** Added to the green fill to make The Battery's gold: red on top of the shading. */
-    static final int BATTERY_ADD = 0xFF0000;
 
     /** The game's charge bar (ui_chargebar), filled to charge / maxCharge, with its notches. */
     void charge(Json.J active, float x, float y, float zoom) {
@@ -671,7 +660,7 @@ public final class Hud {
         int extra = Math.min(max, active.get("battery").integer());
         if (extra > 0 && cur >= max) {
             int cutB = bot - Math.round((bot - top) * (float) extra / max);
-            p.spritePartAdd("bar-BarFull", 0, cutB, 16, 32 - cutB, x, y + cutB * zoom, zoom, 1f, BATTERY_ADD);
+            p.spritePartAdd("bar-BarFull", 0, cutB, 16, 32 - cutB, x, y + cutB * zoom, zoom, 1f, Style.BATTERY_ADD);
         }
         if (p.size("bar-BarOverlay" + max) != null) p.sprite("bar-BarOverlay" + max, x, y, zoom, 1f);
     }
@@ -695,7 +684,7 @@ public final class Hud {
         if (s.get("map").get("mirrored").bool()) items.add(new Object[]{"icon3", "i-mirrorroom"});
         if (greed) {
             int wave = floor.get("greedWave").integer(), waves = floor.get("greedWaves").integer();
-            items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", 0xFF8A6A00});
+            items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", Style.GREED_GOLD});
             items.add(new Object[]{"sprite", "lvl_greed", 4f, -12f});
             items.add(new Object[]{"num", "Wave " + wave + "/" + waves});
         } else {
@@ -740,10 +729,10 @@ public final class Hud {
             Object[] it = items[i];
             switch ((String) it[0]) {
                 case "text":
-                    outlined(Face.SMALL, LINE, LINE, (String) it[1], x, top, it.length > 2 ? (Integer) it[2] : WALLTEXT2, 3);
+                    outlined(Face.SMALL, LINE, LINE, (String) it[1], x, top, it.length > 2 ? (Integer) it[2] : Style.INK_2, 3);
                     break;
                 case "num":
-                    outlined(Face.NUMBER, 39, 39, (String) it[1], x, top + (LINE - 39) / 2f, WALLTEXT2, 3);
+                    outlined(Face.NUMBER, 39, 39, (String) it[1], x, top + (LINE - 39) / 2f, Style.INK_2, 3);
                     break;
                 case "sprite":
                     p.sprite((String) it[1], x + (Float) it[2], top + (LINE - spriteH((String) it[1], 2)) / 2f, 2, 1f);
@@ -829,7 +818,7 @@ public final class Hud {
             }
             if (!name.isEmpty() && room > 40) {
                 String cut = fit(Face.SMALL, size, name, room);
-                outlined(Face.SMALL, size, size, cut, x, cy - size / 2f, WALLTEXT, 3);
+                outlined(Face.SMALL, size, size, cut, x, cy - size / 2f, Style.INK_1, 3);
                 end = x + p.width(Face.SMALL, size, cut);
             }
         }
@@ -869,14 +858,14 @@ public final class Hud {
                 for (int k = 0; k < 2; k++) {
                     Json.J v = tw[k].get("stats").get(key);
                     String value = !v.exists() ? "-" : String.format(Locale.ROOT, "%.2f", v.num());
-                    outlined(Face.NUMBER, 40, 40, value, cols[k], y + (TW_ROW - 40) / 2f, WALLTEXT, 3);
+                    outlined(Face.NUMBER, 40, 40, value, cols[k], y + (TW_ROW - 40) / 2f, Style.INK_1, 3);
                 }
                 continue;
             }
             Json.J v = chance ? ch.get(key) : tw[0].get("stats").get(key); // speed: the game shows it once
             String value = !v.exists() ? "-" : chance ? Math.round(v.num() * 100) + "%" : String.format(Locale.ROOT, "%.2f", v.num());
             float tx = cols[0];
-            outlined(Face.NUMBER, 44, 44, value, tx, y + (TW_ROW - 44) / 2f, WALLTEXT, 4);
+            outlined(Face.NUMBER, 44, 44, value, tx, y + (TW_ROW - 44) / 2f, Style.INK_1, 4);
             // the difference beside a stat that just changed, green up, red down
             if (v.exists()) {
                 double nowV = chance ? Math.round(v.num() * 100) : Math.round(v.num() * 100) / 100.0;
@@ -889,7 +878,7 @@ public final class Hud {
                     String d = chance ? (c[0] > 0 ? "+" : "") + Math.round(c[0]) + "%" : String.format(Locale.ROOT, "%+.2f", c[0]);
                     float dx = tx + p.width(Face.NUMBER, 44, value) + 20 - 8;
                     float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
-                    int col = c[0] > 0 ? 0xFF2E7D1F : 0xFFB3261E;
+                    int col = c[0] > 0 ? Style.PLUS : Style.MINUS;
                     int alpha = Math.round(a * 255);
                     outlined(Face.NUMBER, 30, 30, d, dx, y + (TW_ROW - 30) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
                     ui.wake(this.now - c[1] < 2000 ? (long) c[1] + 2000 : this.now + 50);
@@ -925,7 +914,7 @@ public final class Hud {
             p.restore();
             String t = rows.get(i)[1];
             float fs = t.length() > 2 ? 52 : 65;
-            text(Face.NUMBER, fs, fs, t, x0 + 34 + 48 + 16, ry + (56 - fs) / 2f, INK);
+            text(Face.NUMBER, fs, fs, t, x0 + 34 + 48 + 16, ry + (56 - fs) / 2f, Style.INK_1);
         }
         if (poops) {
             Json.J q = player.get("poops").get("queue");
@@ -969,7 +958,7 @@ public final class Hud {
             p.sprite(rows[i][0], 30, y + (rowH - 64) / 2f, 4, 1f);
             p.restore();
             float tx = 30 + 64 + 20;
-            outlined(Face.NUMBER, 52, 52, value, tx, y + (rowH - 52) / 2f, WALLTEXT, 4);
+            outlined(Face.NUMBER, 52, 52, value, tx, y + (rowH - 52) / 2f, Style.INK_1, 4);
             // the difference beside a stat that just changed, green up, red down
             if (v.exists()) {
                 double now = chance ? Math.round(v.num() * 100) : Math.round(v.num() * 100) / 100.0;
@@ -982,7 +971,7 @@ public final class Hud {
                     String d = chance ? (c[0] > 0 ? "+" : "") + Math.round(c[0]) + "%" : String.format(Locale.ROOT, "%+.2f", c[0]);
                     float dx = tx + p.width(Face.NUMBER, 52, value) + 20 - 8;
                     float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
-                    int col = c[0] > 0 ? 0xFF2E7D1F : 0xFFB3261E;
+                    int col = c[0] > 0 ? Style.PLUS : Style.MINUS;
                     int alpha = Math.round(a * 255);
                     outlined(Face.NUMBER, 30, 30, d, dx, y + (rowH - 30) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
                     // full for 2 s, then a half-second fade
@@ -1025,7 +1014,7 @@ public final class Hud {
             p.spritePart(art, from, 0, size[0] - from, size[1], x + keep * 2, y, 2, 1f);
             scribbles(p, (Object[][]) tab[8], x, y);
             float ty = y + (h - TAB_TEXT) / 2f + dy - TAB_LIFT;
-            centered(Face.SMALL, TAB_TEXT, TAB_TEXT, (String) tab[1], x, ty, w, INK);
+            centered(Face.SMALL, TAB_TEXT, TAB_TEXT, (String) tab[1], x, ty, w, Style.INK_1);
             if (active) {
                 // a little uneven, like the game's doodles, and a little inside the word's
                 // ends, so it stays clear of the scrap's torn edges

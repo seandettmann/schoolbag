@@ -70,7 +70,7 @@ final class MapMarks {
                         if (row.charAt(c) != '#') { c++; continue; }
                         int e = c;
                         while (e < row.length() && row.charAt(e) == '#') e++;
-                        p.rect(x + c * z, y + r * z, (e - c) * z, z, Hud.INK);
+                        p.rect(x + c * z, y + r * z, (e - c) * z, z, Style.INK_1);
                         c = e;
                     }
                 }
@@ -241,11 +241,10 @@ final class MapMarks {
         float x0 = Math.max(s[0], Math.min((float) Math.floor(s[0] + s[2] / 2f - w / 2), s[0] + s[2] - w));
         float y0 = Math.max(s[1], Math.min((float) Math.floor(s[1] + s[3] / 2f - w / 2), s[1] + s[3] - w));
         float off = e + (float) Math.floor((arm - t) / 2);
-        p.rect(x0, y0 + off - e, w, t + 2 * e, EDGE);
-        p.rect(x0 + off - e, y0, t + 2 * e, w, EDGE);
-        p.rect(x0 + e, y0 + off, arm, t, Hud.HUDTEXT);
-        p.rect(x0 + off, y0 + e, t, arm, Hud.HUDTEXT);
+        p.rect(x0, y0 + off - e, w, t + 2 * e, Style.BLACK);
+        p.rect(x0 + off - e, y0, t + 2 * e, w, Style.BLACK);
+        p.rect(x0 + e, y0 + off, arm, t, Style.HUD_TEXT);
+        p.rect(x0 + off, y0 + e, t, arm, Style.HUD_TEXT);
     }
 
-    static final int EDGE = 0xFF050504;
 }

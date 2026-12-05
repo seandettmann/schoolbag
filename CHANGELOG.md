@@ -4,6 +4,21 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.4.4
+
+Released December 5, 2026.
+
+Needs the Schoolbag mod 0.4.0 (Workshop); nothing changed in the mod.
+
+### App
+
+#### Changed
+
+- Isaac's line on the welcome page is now in the game's own font, stepping down with the sheet, so it no longer looks jagged.
+- The letters of Settings, Help and About now stand on a steady line instead of hopping up and down.
+- Text on the Settings and Language pages follows the sheet's tilt in whole pixels, so it stays sharp instead of blurring.
+- Every colour now comes from one shared set taken from the game's own menus; text looks the same as before.
+
 ## 0.4.3
 
 Released December 5, 2026.

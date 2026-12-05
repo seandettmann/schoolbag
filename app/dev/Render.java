@@ -21,12 +21,7 @@ import java.util.Map;
  *   line=<n>          that state's line n (from 0); otherwise the first
  *   pic=<picture>     run, star, face, poop or dr<N> (a loading-screen drawing, N from docs/loading-drawings.md)
  *   under=<entry>     the pencil line under main (Settings), help or about
- *   divider=0|1|2|3   MOCK: what separates the title and line from the entries (0 today, 1 pencil line, 2 doodles, 3 fold)
  *   seed=<n>          fixes the hand lettering's dice, so renders of one line match
- *   underrow=widest|last   W1 to W3 under a line in two: as wide as the widest row or the last
- *   anim=0|1|2        the wobbly fold line boils: still, or swaps its phase every 334 ms / 501 ms (t= picks the phase)
- *   crease=0..8       divider=3's fold (8 is the default: the 3c crease as wide as the subtitle, no nicks): 0 the first mock, 1 to 4 for 3a (middle 64%), 3b (44%), 3c (wobble, deeper nicks), 3d (broken), 5 to 7 W1 to W3: the wobble in pencil strokes (W2 with nicks, W3 longer)
- *   doodle=0|1        divider=2's doodles: tears or a heart between dashes
  *   t=<ms>            the clock, for the picture's frame (167 to 333: its second frame)
  *   shift=<x>,<y>     the pixel shift, as HudView draws it (the frame is cut to the screen)
  *   killer=<type>.<variant>[.<subtype>]   what killed Isaac (the mod's death.killer), for the
@@ -87,11 +82,7 @@ public final class Render {
             if (eq > 0) opt.put(a[i].substring(0, eq), a[i].substring(eq + 1));
             else pos.add(a[i]);
         }
-        if (opt.containsKey("divider")) Hud.divider(Integer.parseInt(opt.get("divider")), Integer.parseInt(opt.getOrDefault("doodle", "0")));
         if (opt.containsKey("seed")) Hud.seed(Long.parseLong(opt.get("seed")));
-        if (opt.containsKey("underrow")) Hud.underLast("last".equals(opt.get("underrow")));
-        if (opt.containsKey("anim")) Hud.creaseAnim(Integer.parseInt(opt.get("anim")));
-        if (opt.containsKey("crease")) Hud.crease(Integer.parseInt(opt.get("crease")));
         if (opt.containsKey("sketches")) Hud.SKETCH_DENSITY = opt.get("sketches").charAt(0); // 0 (current), A or B
         if (state != null && opt.containsKey("challenge")) ((Map<String, Object>) state.get("run").raw()).put("challenge", Double.valueOf(opt.get("challenge")));
         if (state != null && opt.containsKey("curses")) ((Map<String, Object>) state.get("floor").raw()).put("curses", Double.valueOf(opt.get("curses")));

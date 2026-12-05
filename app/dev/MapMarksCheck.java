@@ -67,8 +67,8 @@ public final class MapMarksCheck {
         }
         @Override public void sprite(String r, float x, float y, float z, float a) { calls.add("sprite " + r); }
         @Override public void rect(float x, float y, float w, float h, int argb) {
-            if (argb == Hud.INK) { boxes.add(new float[]{x, y, w, h}); calls.add("ink"); }
-            if (argb == MapMarks.EDGE || argb == Hud.HUDTEXT) { boxes.add(new float[]{x, y, w, h}); calls.add("plus"); }
+            if (argb == Style.INK_1) { boxes.add(new float[]{x, y, w, h}); calls.add("ink"); }
+            if (argb == Style.BLACK || argb == Style.HUD_TEXT) { boxes.add(new float[]{x, y, w, h}); calls.add("plus"); }
         }
         @Override public void tile(String r, float x, float y, float w, float h, float z) {}
         @Override public String data(String path) { return null; }

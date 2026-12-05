@@ -101,10 +101,9 @@ public final class Ui {
     public String killer = null;
     /** The first time ever: no answer from the mod yet, and Help not opened. Kept across restarts. */
     public boolean firstDone = false;
-    // the state, line and picture showing, the line's letters, and the decks of lines
+    // the state, line and picture showing, and the decks of lines
     String welcomeState = null;
     Lines.Line welcomeLine = null;
-    java.util.List<Hand.Line> welcomeRows = null;
     String picture = null;
     private Lines.Decks decks;
 
@@ -122,7 +121,6 @@ public final class Ui {
         java.util.List<Lines.Line> ls = Lines.of(state);
         welcomeState = state;
         welcomeLine = ls.get(Math.floorMod(i, ls.size()));
-        welcomeRows = null;
         this.picture = welcomeLine.picture != null ? welcomeLine.picture : picture;
         welcomeFresh = false;
     }

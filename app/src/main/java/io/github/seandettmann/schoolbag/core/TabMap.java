@@ -107,7 +107,7 @@ final class TabMap {
             // wrapped: at today's text size the Curse of the Lost line is wider than the page
             List<String> lines = h.wrap(Face.SMALL, Hud.BODY, why, 740);
             for (int i = 0; i < lines.size() && i < 2; i++)
-                h.centered(Face.SMALL, Hud.BODY, Hud.BODY, lines.get(i), 64, 352 + down + i * 64, 832, Hud.INK);
+                h.centered(Face.SMALL, Hud.BODY, Hud.BODY, lines.get(i), 64, 352 + down + i * 64, 832, Style.INK_1);
         } else {
             rooms(h, map, tw);
         }
@@ -146,7 +146,7 @@ final class TabMap {
             for (int[] c : CELLS[shape]) {
                 int x = idx % width + c[0] - minX, y = idx / width + c[1] - minY;
                 if (mirrored) x = cols - 1 - x;
-                p.rect(ox + x * 9 * ms, oy + y * 8 * ms, 9 * ms, 8 * ms, 0xFF050504);
+                p.rect(ox + x * 9 * ms, oy + y * 8 * ms, 9 * ms, 8 * ms, Style.BLACK);
             }
         }
         for (Json.J r : rooms) {
@@ -303,7 +303,7 @@ final class TabMap {
         p.sprite(Pictures.region(pic, a ? "_a" : "_b"), at[0], at[1] + bob, z, 1f);
         String who = h.words().text(player.get("name").str());
         if (who.isEmpty()) who = "Isaac";
-        h.centered(Face.TITLE, 64, 64, who + " died...", DEATH_CX - 480 + DEATH_LINE_DX, at[2], 960, Hud.INK);
+        h.centered(Face.TITLE, 64, 64, who + " died...", DEATH_CX - 480 + DEATH_LINE_DX, at[2], 960, Style.INK_1);
     }
 
     // The strip under the map, between its torn edges, and the middle of its height.
@@ -335,13 +335,13 @@ final class TabMap {
         // the trinkets, from the left
         List<Json.J> trinkets = player.get("trinkets").items();
         if (trinkets.isEmpty()) {
-            h.text(Face.SMALL, 50, 54, "No trinkets", STRIP_X0, cy - 27 + STRIP_TEXT_DY, Hud.INK);
+            h.text(Face.SMALL, 50, 54, "No trinkets", STRIP_X0, cy - 27 + STRIP_TEXT_DY, Style.INK_1);
         } else if (trinkets.size() == 1) {
             Json.J t = trinkets.get(0);
             float pw = trinket(h, t.get("id").integer(), STRIP_X0, cy, false);
             String name = w.text(t.get("name").str()) + (t.get("golden").bool() ? " (gold)" : "");
             float tx = STRIP_X0 + pw + 16;
-            nameLines(h, name, null, Hud.INK, tx, STRIP_HALF - 12 - tx, cy, false);
+            nameLines(h, name, null, Style.INK_1, tx, STRIP_HALF - 12 - tx, cy, false);
         } else {
             float pw = trinket(h, trinkets.get(0).get("id").integer(), STRIP_X0, cy, false);
             trinket(h, trinkets.get(1).get("id").integer(), STRIP_X0 + pw + gap, cy, false);
@@ -359,12 +359,12 @@ final class TabMap {
             }
         } else if (pockets.isEmpty()) {
             String t = "Empty pocket";
-            h.text(Face.SMALL, 50, 54, t, STRIP_X1 - p.width(Face.SMALL, 50, t), cy - 27 + STRIP_TEXT_DY, Hud.INK);
+            h.text(Face.SMALL, 50, 54, t, STRIP_X1 - p.width(Face.SMALL, 50, t), cy - 27 + STRIP_TEXT_DY, Style.INK_1);
         } else if (pockets.size() == 1) {
             Json.J it = pockets.get(0);
             pocket(h, it, STRIP_X1 - 48, cy, 1f);
             float tr = STRIP_X1 - 48 - 16;
-            nameLines(h, pocketName(h, player, it), pocketNote(h, it), Hud.INK, tr, tr - (STRIP_HALF + 12), cy, true); // every word in ink (Sean, Nov 27 2026)
+            nameLines(h, pocketName(h, player, it), pocketNote(h, it), Style.INK_1, tr, tr - (STRIP_HALF + 12), cy, true); // every word in ink (Sean, Nov 27 2026)
         } else {
             twoPockets(h, player, pockets, cy, gap);
         }
@@ -454,7 +454,7 @@ final class TabMap {
         Hud.pencil(p, lx, ly, 52);
         // the name of the one in use, to the left of the dimmed one (T8); the next one keeps just its picture
         float tr = left - 16;
-        nameLines(h, pocketName(h, player, pockets.get(0)), pocketNote(h, pockets.get(0)), Hud.INK, tr, tr - (STRIP_HALF + 12), cy, true);
+        nameLines(h, pocketName(h, player, pockets.get(0)), pocketNote(h, pockets.get(0)), Style.INK_1, tr, tr - (STRIP_HALF + 12), cy, true);
     }
 
     /** A trinket at 3x (trimmed), its left at x (or its right, mirrored), centred on cy; returns its width. */
@@ -514,7 +514,7 @@ final class TabMap {
         }
         if (hasNote) {
             String l = h.fit(Face.SMALL, noteSize, note, width);
-            h.text(Face.SMALL, noteSize, noteSize + 4, l, mirrored ? x - h.p().width(Face.SMALL, noteSize, l) : x, y, Hud.INK);
+            h.text(Face.SMALL, noteSize, noteSize + 4, l, mirrored ? x - h.p().width(Face.SMALL, noteSize, l) : x, y, Style.INK_1);
         }
     }
 
