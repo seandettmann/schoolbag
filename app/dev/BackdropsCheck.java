@@ -217,6 +217,12 @@ public final class BackdropsCheck {
                 + ",\"stageType\":" + stageType + "},\"room\":{\"type\":" + roomType + "}}";
     }
 
+    /** A run state whose room has this type and the game's backdrop id (a shop is type 2 on backdrop 20, and so on). */
+    static String runBackdrop(int stage, int stageType, int roomType, int backdrop) {
+        return "{\"inRun\":true,\"players\":[{}],\"map\":{\"mirrored\":false},\"floor\":{\"stage\":" + stage
+                + ",\"stageType\":" + stageType + "},\"room\":{\"type\":" + roomType + ",\"backdrop\":" + backdrop + "}}";
+    }
+
     static Ui settings(String base, boolean floorLooks, boolean roomLooks, String doodles) {
         Ui ui = new Ui();
         ui.bgBase = base; ui.floorLooks = floorLooks; ui.roomLooks = roomLooks; ui.wallDoodles = doodles;
@@ -235,6 +241,16 @@ public final class BackdropsCheck {
         is(Backdrops.key(Json.parse(basement), settings("pale", true, true, "off")), "brown:basement", "floor looks on turn the pale base to brown: a Basement room");
         is(Backdrops.key(Json.parse(run(3, 0, 10, false)), settings("pale", true, true, "off")), "brown:caves/curse", "floor looks, a curse room on the Caves");
         is(Backdrops.key(Json.parse(run(3, 0, 2, false)), settings("basement", true, false, "off")), "basement:caves", "basement base, floor looks only, a shop on the Caves");
+        // floor looks on, room looks off: a special room's own backdrop (shop 20, devil 14, angel 15) never shows; the floor's does
+        int[][] special = {{2, 20}, {14, 14}, {15, 15}};
+        for (int[] sp : special) {
+            String st = runBackdrop(3, 0, sp[0], sp[1]);
+            is(Backdrops.key(Json.parse(st), settings("pale", true, false, "off")), "brown:caves", "floor on, room off, type " + sp[0] + " on backdrop " + sp[1] + " on the Caves");
+            is(Backdrops.key(Json.parse(st), settings("basement", true, false, "off")), "basement:caves", "the same on the basement base, type " + sp[0]);
+            check(!Backdrops.key(Json.parse(st), settings("brown", true, false, "off")).matches(".*:(shop|devil|angel)"), "no room look in the key, type " + sp[0]);
+        }
+        is(Backdrops.key(Json.parse(runBackdrop(3, 0, 2, 20)), settings("pale", true, true, "off")), "brown:shop", "room looks on: the shop's own look, as before");
+        is(Backdrops.key(Json.parse(runBackdrop(3, 0, 1, 4)), settings("pale", true, false, "off")), "brown:caves", "an ordinary floor backdrop still gives its floor look");
         is(Backdrops.key(Json.parse(run(1, 4, 1, true)), settings("brown", true, true, "off")), "brown:mirror_downpour", "the mirror world's Downpour");
         is(Backdrops.key(Json.parse(run(2, 1, 1, true)), settings("brown", true, true, "off")), "brown:cellar", "the mirror world's Cellar has no mirror look");
         is(Backdrops.key(Json.parse(basement), settings("pale", false, true, "scatter")), "pale:default+scatter", "a wall doodle adds its name");
@@ -542,6 +558,21 @@ public final class BackdropsCheck {
         String tab = ui.tab;
         ui.tap(back.x + back.w + 300, back.y - 20);
         check(tab.equals(ui.tab) && ui.bgOverlay, "a tap on the blank sheet changes nothing");
+        // a tap outside the sheet's box (the run's tabs, the header) never reaches the run behind it
+        String stepTab = ui.tab;
+        int hitsBefore = ui.hits.size();
+        float[] away = {20, 20, 620, 1050, 1200, 560, 1200, 1050, 1150, 200, 1120, 120, 710, 30}; // the last three: the third tab, its top edge, the header icon
+        for (int i = 0; i < away.length; i += 2) {
+            ui.tap(away[i], away[i + 1]);
+            check(stepTab.equals(ui.tab) && ui.bgOverlay && ui.hits.size() == hitsBefore, "a tap outside the sheet at " + away[i] + "," + away[i + 1] + " does nothing to the run");
+        }
+        for (Ui.Hit t : ui.hits.subList(0, ui.hits.size() - 10)) {
+            float tx = t.x + t.w / 2, ty = t.y + t.h / 2;
+            if (tx >= 144 && tx < 1104 && ty >= 100 && ty < 988) continue; // under the sheet
+            String before = ui.tab;
+            ui.tap(tx, ty);
+            check(before.equals(ui.tab) && ui.bgOverlay, "a run target outside the sheet (" + tx + "," + ty + ") is swallowed");
+        }
         // and a row changes the ground the run draws on
         ui.tap(ui.hits.get(ui.hits.size() - 8).x + 20, ui.hits.get(ui.hits.size() - 8).y + 20);
         check(!"pale".equals(ui.bgBase), "a row tapped over the run changes its field");
