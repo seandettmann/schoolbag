@@ -49,6 +49,38 @@ public final class Style {
     /** A stat that went up or down, over the wall (outlined): 5.0 / 4.4 and 4.6 / 4.0. */
     public static final int PLUS = 0xFF1A5510, MINUS = 0xFF971A14;
 
+    // ---- the dark grounds (Settings > Backgrounds; docs/style.md) ----
+
+    /** The flat dark brown of 0.4.0's floor, and the Basement's mean (the floor tile's colour, luma 42.6). */
+    public static final int BROWN = 0xFF1D1410, BROWN_BASEMENT = 0xFF3F231D;
+    /** Secondary words over a dark ground (the header's floor name and clock). */
+    public static final int HUD_DIM = 0xFFBDB0A2;
+    /** "Greed Mode" in the header over a dark ground. */
+    public static final int GREED_GOLD_DARK = 0xFFF2C94C;
+    /** A stat that went up or down, over a dark ground (outlined). The minus is lighter than 0.4.0's F0504A, which fails on the Basement brown. */
+    public static final int PLUS_DARK = 0xFF63D64A, MINUS_DARK = 0xFFFF6A60;
+    /** The curse room's wash over a dark ground. */
+    public static final int CURSE_WASH_DARK = 0x59180010;
+    /** Added to a wall doodle (drawn in INK_1) to bring it up to WALL's tone over a dark ground: INK_1 + this = WALL. */
+    public static final int DOODLE_LIGHT_ADD = 0x95938E;
+    /** How strong a wall doodle is over the pale wall, and over a dark ground. */
+    public static final float WALL_DOODLE_PALE = 0.13f, WALL_DOODLE_DARK = 0.12f;
+
+    /** The inks the header and stats use on a ground: main words, the header's line, Greed Mode, and a stat going up or down. */
+    public static final class Ground {
+        public final boolean dark;
+        public final int main, line, greed, plus, minus;
+
+        Ground(boolean dark, int main, int line, int greed, int plus, int minus) {
+            this.dark = dark; this.main = main; this.line = line; this.greed = greed; this.plus = plus; this.minus = minus;
+        }
+    }
+
+    public static final Ground ON_PALE = new Ground(false, INK_1, INK_2, GREED_GOLD, PLUS, MINUS);
+    public static final Ground ON_DARK = new Ground(true, HUD_TEXT, HUD_DIM, GREED_GOLD_DARK, PLUS_DARK, MINUS_DARK);
+
+    public static Ground onGround(boolean dark) { return dark ? ON_DARK : ON_PALE; }
+
     // ---- the welcome page's fold crease: ink and light, translucent ----
 
     public static final int CREASE_DARK = fade(INK_1, 0x59);

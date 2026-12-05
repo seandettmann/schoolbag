@@ -21,6 +21,20 @@ Every colour and stroke weight the app draws with lives in `core/Style.java`. A 
 
 Accents (`HUD_TEXT`, `CURSE_WASH`, `GREED_GOLD`, `PLUS`, `MINUS`, `WHITE`, `HUD_BOX`, `BLACK`) are named in `Style` too. A new colour is added there on purpose, with a reason.
 
+## Dark grounds (Settings > Backgrounds, 0.4.4)
+
+The page is dark when the base colour is Brown or Basement, or the floor looks are on (`Backdrops.dark(ui)`). Text on the ground (the header's line, the hearts' lives, Greed Mode, the stats and their differences) then takes `Style.ON_DARK` in place of `Style.ON_PALE`; `Hud.g` is the set for the frame. Text on paper, scraps and dark boxes is the same on every ground. Every ink of `ON_DARK` has an rgb sum over 384 (`Hud.outlined` outlines those in black), every ink of `ON_PALE` is at most 384, and they hold at 4.5 against both browns and against grey 45 (the darkest the dark looks go).
+
+| Role (`Ground`) | On pale | On dark | On BROWN / BASEMENT / grey 45 |
+|---|---|---|---|
+| `main` (stats, lives, pocket name) | `INK_1` 372B2D | `HUD_TEXT` F5F0EA | 16.0 / 12.6 / 12.2 |
+| `line` (the header's floor name and clock) | `INK_2` 4A403C | `HUD_DIM` BDB0A2 | 8.5 / 6.7 / 6.5 |
+| `greed` ("Greed Mode") | `GREED_GOLD` 5F4800 | `GREED_GOLD_DARK` F2C94C | 11.4 / 9.0 / 8.7 |
+| `plus` (a stat went up) | `PLUS` 1A5510 | `PLUS_DARK` 63D64A | 9.7 / 7.7 / 7.4 |
+| `minus` (a stat went down) | `MINUS` 971A14 | `MINUS_DARK` FF6A60 | 6.5 / 5.1 / 4.9 |
+
+`BROWN` 1D1410 and `BROWN_BASEMENT` 3F231D (the mean of `floor_basement`, luma 42.6) are the flat grounds. 0.4.0's minus, F0504A, fails 4.5 on the Basement brown, so the dark minus is lighter. `CURSE_WASH_DARK` is the curse room's wash over a dark ground. Wall doodles are cut in `INK_1`: over the pale wall they are drawn as they are at `WALL_DOODLE_PALE` (13%); over a dark ground `DOODLE_LIGHT_ADD` is added to them (`INK_1` + it is exactly `WALL`) and they are drawn at `WALL_DOODLE_DARK` (12%), so they show as the wall's own tone.
+
 ## Stroke weight
 
 `Style.UNIT` is one game pixel at the app's 4x (4 points): the fine stroke used by pencil lines, creases and scribbles. Nothing is drawn at a fractional width.
@@ -33,7 +47,7 @@ Accents (`HUD_TEXT`, `CURSE_WASH`, `GREED_GOLD`, `PLUS`, `MINUS`, `WHITE`, `HUD_
 
 ## Checks
 
-`StyleCheck` (`java -cp <classes> io.github.seandettmann.schoolbag.core.StyleCheck app/src/main/java`, no art needed) fails on a colour literal outside `Style`, an ink under its contrast floor (4.5 on the wall for the inks, Greed gold and the stat numbers; line art and decoration keep the relaxed floors above) and a literal `Face` size off its grid. Greed gold is `5F4800` (4.8 on the wall), the stat numbers `1A5510` and `971A14` (5.0 and 4.6).
+`StyleCheck` (`java -cp <classes> io.github.seandettmann.schoolbag.core.StyleCheck app/src/main/java`, no art needed) fails on a colour literal outside `Style`, an ink under its contrast floor (4.5 on the wall for the inks, Greed gold and the stat numbers; line art and decoration keep the relaxed floors above; every `ON_DARK` ink 4.5 on both browns and grey 45, with its rgb sum over 384 and every `ON_PALE` ink's at most 384) and a literal `Face` size off its grid. Greed gold is `5F4800` (4.8 on the wall), the stat numbers `1A5510` and `971A14` (5.0 and 4.6).
 
 ## Text sizes at run time
 
