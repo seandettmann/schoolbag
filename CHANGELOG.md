@@ -12,6 +12,10 @@ Needs the Schoolbag mod 0.4.0 (Workshop); nothing changed in the mod.
 
 ### App
 
+#### Added
+
+- Settings has a new Backgrounds page for the wall colour, floor and room looks and doodles, opened in a run by holding the floor name.
+
 #### Changed
 
 - Isaac's line on the welcome page is now in the game's own font, stepping down with the sheet, so it no longer looks jagged.
