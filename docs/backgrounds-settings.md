@@ -10,6 +10,9 @@ Architect spec plus Sean's decisions. App 0.4.4 (unreleased): bullets go under `
 - **Map / Items / Room doodles**: three independent toggles (on by default). Off hides the whole table: pencil sketches and `sc_` scribbles; tab scraps' own scribbles stay.
 - **Floor looks make everything dark**: `dark = base != pale || floorLooks`. Text style depends only on that, never on the room.
 - **In-run access**: long-press the floor name during a run opens the Backgrounds page over the run; changes show live behind it. Menu route (Settings > Backgrounds) also works.
+- **Floor looks on, Room looks off (Dec 5, 2)**: a special room (shop, devil, angel) shows the current floor's plain floor look, never its own art; the room's backdrop id is not read as the floor's when it is a room-look id.
+- **Overlay taps (Dec 5, 2)**: while the in-run Backgrounds sheet is up, taps outside its box are swallowed, not passed to the run.
+- **Long press (Dec 5, 2)**: fires when the 600 ms hold elapses with the finger still down (not on lift), only on the floor name or Greed target; a tap, a swipe, a move past the slop or a second finger never fires it, and the lift after it fired does nothing.
 - Defaults reproduce the 0.4.4 look exactly (pale, floor looks off, room looks on, wall doodles off, tab doodles on).
 
 ## (a) Model
