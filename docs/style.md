@@ -31,6 +31,10 @@ Accents (`HUD_TEXT`, `CURSE_WASH`, `GREED_GOLD`, `PLUS`, `MINUS`, `WHITE`, `HUD_
 - Everything else is the game's font (`Face`), at whole multiples of its pixel grid where it fits: Team Meat 16 at 16, 32, 48, 64; Team Meat 20 at 20, 40, 60, 80; Tempesta at 13, 26, 39, 52. Isaac's line on the welcome page is `Face.SMALL` at 48, three of its pixels.
 - On the sheet, text follows the sheet's slope in whole sheet pixels (`Pages.stepped`), never by rotating: rotation blurs pixel art.
 
-## Still open
+## Checks
 
-Sizes in use that are off the grid (30, 38, 40, 44, 46, 50, 54, 56, 60, 70, 72 and the item-name steps), the contrast of Greed gold and the green and red stat numbers, and a check that fails the build on a colour literal outside `Style`.
+`StyleCheck` (`java -cp <classes> io.github.seandettmann.schoolbag.core.StyleCheck app/src/main/java`, no art needed) fails on a colour literal outside `Style`, an ink under its contrast floor (4.5 on the wall for the inks, Greed gold and the stat numbers; line art and decoration keep the relaxed floors above) and a literal `Face` size off its grid. Greed gold is `5F4800` (4.8 on the wall), the stat numbers `1A5510` and `971A14` (5.0 and 4.6).
+
+## Exceptions
+
+Sizes that are chosen at run time and not on the grid: the item-name and challenge-name ladders, the map cards' fit steps (and their notes at 0.8), and `Hud.BODY` (60), the card text. They fit by measuring; moving them to the grid would change how many rows a card needs, so they wait for a card layout pass. The About and Help headings are at 32 like the text under them: at 48 the version line runs off the paper.

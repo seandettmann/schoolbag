@@ -303,7 +303,7 @@ final class TabMap {
         p.sprite(Pictures.region(pic, a ? "_a" : "_b"), at[0], at[1] + bob, z, 1f);
         String who = h.words().text(player.get("name").str());
         if (who.isEmpty()) who = "Isaac";
-        h.centered(Face.TITLE, 64, 64, who + " died...", DEATH_CX - 480 + DEATH_LINE_DX, at[2], 960, Style.INK_1);
+        h.centered(Face.TITLE, 60, 64, who + " died...", DEATH_CX - 480 + DEATH_LINE_DX, at[2], 960, Style.INK_1);
     }
 
     // The strip under the map, between its torn edges, and the middle of its height.
@@ -335,7 +335,7 @@ final class TabMap {
         // the trinkets, from the left
         List<Json.J> trinkets = player.get("trinkets").items();
         if (trinkets.isEmpty()) {
-            h.text(Face.SMALL, 50, 54, "No trinkets", STRIP_X0, cy - 27 + STRIP_TEXT_DY, Style.INK_1);
+            h.text(Face.SMALL, 48, 54, "No trinkets", STRIP_X0, cy - 27 + STRIP_TEXT_DY, Style.INK_1);
         } else if (trinkets.size() == 1) {
             Json.J t = trinkets.get(0);
             float pw = trinket(h, t.get("id").integer(), STRIP_X0, cy, false);
@@ -359,7 +359,7 @@ final class TabMap {
             }
         } else if (pockets.isEmpty()) {
             String t = "Empty pocket";
-            h.text(Face.SMALL, 50, 54, t, STRIP_X1 - p.width(Face.SMALL, 50, t), cy - 27 + STRIP_TEXT_DY, Style.INK_1);
+            h.text(Face.SMALL, 48, 54, t, STRIP_X1 - p.width(Face.SMALL, 48, t), cy - 27 + STRIP_TEXT_DY, Style.INK_1);
         } else if (pockets.size() == 1) {
             Json.J it = pockets.get(0);
             pocket(h, it, STRIP_X1 - 48, cy, 1f);

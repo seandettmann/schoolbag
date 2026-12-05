@@ -35,7 +35,7 @@ final class TabRoom {
         int type = room.get("type").integer();
         String typeName = name(type);
         if (typeName == null) {
-            h.text(Face.TITLE, 64, 64, "In the Room", 84, 58, Style.INK_1);
+            h.text(Face.TITLE, 60, 64, "In the Room", 84, 58, Style.INK_1);
         } else {
             String icon = TabMap.icon(type);
             float x = 84;
@@ -43,7 +43,7 @@ final class TabRoom {
                 p.sprite("i-" + icon, x - 18, 58 + (64 - 64) / 2f, 4, 1f);
                 x += 64 - 18 - 14 + 18;
             }
-            h.text(Face.TITLE, 64, 64, typeName, x, 58, Style.INK_1);
+            h.text(Face.TITLE, 60, 64, typeName, x, 58, Style.INK_1);
         }
         List<Json.J> peds = room.get("pedestals").items();
         // a new room: select the first item
@@ -94,7 +94,7 @@ final class TabRoom {
             else h.itemCell("items", ped.get("id").integer(), x, y, 3, 1f);
             // the selected one: a pencil line under it, as under the pocket item in use
             if (i == ui.roomSel) h.underItem("items", ped.get("id").integer(), blindOne, x, y);
-            h.text(Face.SMALL, 50, 50, String.valueOf(i + 1), x + 4, y + 94, Style.INK_1);
+            h.text(Face.SMALL, 48, 50, String.valueOf(i + 1), x + 4, y + 94, Style.INK_1);
             final int index = i;
             ui.hit(Hud.MX + x - 12, Hud.MY + y - 5, 120, 127, () -> { ui.roomSel = index; ui.roomDetail = false; });
         }

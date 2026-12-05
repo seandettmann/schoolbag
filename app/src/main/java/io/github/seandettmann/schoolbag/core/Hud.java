@@ -31,7 +31,7 @@ public final class Hud {
     static final float LINE = 54;      // the header's line
     static final float NAME = 72;      // an item's name on its card
     static final float BODY = 60;      // the small hand lettering on cards and strips
-    static final float DETAIL = 46;    // an item's full description
+    static final float DETAIL = 48;    // an item's full description
     // parts that are the same every run (tab scraps, stat and pickup icons):
     // full strength since Nov 27 2026 (Sean), for legibility; they were at 85% so
     // they'd wear the OLED no faster than what changes, and the pixel shift still
@@ -123,10 +123,10 @@ public final class Hud {
     /** "Tap the top screen to play", over the page, when a tap here took the controller. */
     private void focusNote() {
         String t = "Tap the top screen to play";
-        float tw = p.width(Face.TITLE, 64, t);
+        float tw = p.width(Face.TITLE, 60, t);
         float x = (W - tw) / 2f - 40, y = 470;
         p.rect(x, y, tw + 80, 120, Style.HUD_BOX);
-        outlined(Face.TITLE, 64, 64, t, x + 40, y + 28, Style.HUD_TEXT, 4);
+        outlined(Face.TITLE, 60, 64, t, x + 40, y + 28, Style.HUD_TEXT, 4);
         ui.wake(ui.focusNoteUntil);
     }
 
@@ -220,9 +220,9 @@ public final class Hud {
     /** The same, in another ink (the welcome pages' menu ink). */
     static void pencil(Painter p, float x, float y, float w, float slope, int ink) {
         if (w <= 96) {
-            p.rect(x, y + 1, w * 0.35f, 4, ink);
-            p.rect(x + w * 0.35f, y + slope * w * 0.35f, w * 0.4f, 4, ink);
-            p.rect(x + w * 0.75f, y + 2 + slope * w * 0.75f, w * 0.25f, 4, ink);
+            p.rect(x, y + 1, w * 0.35f, Style.UNIT, ink);
+            p.rect(x + w * 0.35f, y + slope * w * 0.35f, w * 0.4f, Style.UNIT, ink);
+            p.rect(x + w * 0.75f, y + 2 + slope * w * 0.75f, w * 0.25f, Style.UNIT, ink);
             return;
         }
         float[] len = {1.1f, 0.85f, 1.05f, 0.9f, 1.15f, 0.95f}, dy = {1, 0, 2, 1, 0, 2};
@@ -232,7 +232,7 @@ public final class Hud {
         float sx = x;
         for (int i = 0; i < n; i++) {
             float sw = w * len[i % len.length] / sum;
-            p.rect(sx, y + dy[i % dy.length] + slope * (sx - x), sw, 4, ink);
+            p.rect(sx, y + dy[i % dy.length] + slope * (sx - x), sw, Style.UNIT, ink);
             sx += sw;
         }
     }
@@ -246,7 +246,7 @@ public final class Hud {
         float sy = y;
         for (int i = 0; i < n; i++) {
             float sh = h * len[i % len.length] / sum;
-            p.rect(x + dx[i % dx.length], sy, 4, sh, Style.INK_1);
+            p.rect(x + dx[i % dx.length], sy, Style.UNIT, sh, Style.INK_1);
             sy += sh;
         }
     }
@@ -320,10 +320,10 @@ public final class Hud {
         String shown = fit(Face.TITLE, ns, name, tw - headRoom);
         text(Face.TITLE, ns, 70, shown, tx, top + (64 - ns) / 2f, Style.INK_1);
         if (hs != null) p.sprite(head, tx + p.width(Face.TITLE, ns, shown) + 16, top + 35 - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
-        if (open) text(Face.SMALL, 50, 64, fit(Face.SMALL, 50, back, tw), tx, top + 70, Style.INK_1);
+        if (open) text(Face.SMALL, 48, 64, fit(Face.SMALL, 48, back, tw), tx, top + 70, Style.INK_1);
         else {
-            // as big as fits on one line: 58, or 52 or 46 for a long one (cut short past that)
-            float qs = p.width(Face.SMALL, 58, quote) <= tw ? 58 : p.width(Face.SMALL, 52, quote) <= tw ? 52 : 46;
+            // three of the font's pixels, or two for a long one (cut short past that)
+            float qs = p.width(Face.SMALL, 48, quote) <= tw ? 48 : 32;
             text(Face.SMALL, qs, 64, fit(Face.SMALL, qs, quote, tw), tx, top + 70 + (58 - qs) / 2f, Style.INK_1);
         }
         float[][] spots = poolSpots(p, pools, cy);
@@ -858,14 +858,14 @@ public final class Hud {
                 for (int k = 0; k < 2; k++) {
                     Json.J v = tw[k].get("stats").get(key);
                     String value = !v.exists() ? "-" : String.format(Locale.ROOT, "%.2f", v.num());
-                    outlined(Face.NUMBER, 40, 40, value, cols[k], y + (TW_ROW - 40) / 2f, Style.INK_1, 3);
+                    outlined(Face.NUMBER, 39, 39, value, cols[k], y + (TW_ROW - 39) / 2f, Style.INK_1, 3);
                 }
                 continue;
             }
             Json.J v = chance ? ch.get(key) : tw[0].get("stats").get(key); // speed: the game shows it once
             String value = !v.exists() ? "-" : chance ? Math.round(v.num() * 100) + "%" : String.format(Locale.ROOT, "%.2f", v.num());
             float tx = cols[0];
-            outlined(Face.NUMBER, 44, 44, value, tx, y + (TW_ROW - 44) / 2f, Style.INK_1, 4);
+            outlined(Face.NUMBER, 39, 44, value, tx, y + (TW_ROW - 39) / 2f, Style.INK_1, 4);
             // the difference beside a stat that just changed, green up, red down
             if (v.exists()) {
                 double nowV = chance ? Math.round(v.num() * 100) : Math.round(v.num() * 100) / 100.0;
@@ -876,11 +876,11 @@ public final class Hud {
                 if (fresh) ui.changes.remove(key);
                 else if (c != null && this.now - c[1] < 2500) {
                     String d = chance ? (c[0] > 0 ? "+" : "") + Math.round(c[0]) + "%" : String.format(Locale.ROOT, "%+.2f", c[0]);
-                    float dx = tx + p.width(Face.NUMBER, 44, value) + 20 - 8;
+                    float dx = tx + p.width(Face.NUMBER, 39, value) + 20 - 8;
                     float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
                     int col = c[0] > 0 ? Style.PLUS : Style.MINUS;
                     int alpha = Math.round(a * 255);
-                    outlined(Face.NUMBER, 30, 30, d, dx, y + (TW_ROW - 30) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
+                    outlined(Face.NUMBER, 26, 26, d, dx, y + (TW_ROW - 26) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
                     ui.wake(this.now - c[1] < 2000 ? (long) c[1] + 2000 : this.now + 50);
                 }
             }
@@ -973,7 +973,7 @@ public final class Hud {
                     float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
                     int col = c[0] > 0 ? Style.PLUS : Style.MINUS;
                     int alpha = Math.round(a * 255);
-                    outlined(Face.NUMBER, 30, 30, d, dx, y + (rowH - 30) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
+                    outlined(Face.NUMBER, 26, 26, d, dx, y + (rowH - 26) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
                     // full for 2 s, then a half-second fade
                     ui.wake(this.now - c[1] < 2000 ? (long) c[1] + 2000 : this.now + 50);
                 }

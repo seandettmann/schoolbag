@@ -102,7 +102,7 @@ final class Pages {
     private static void plain(Hud h) {
         Painter p = h.p();
         p.rect(-12, -12, Hud.W + 24, Hud.H + 24, Style.WALL);
-        h.centered(Face.TITLE, 96, 96, "Schoolbag", 0, 380, Hud.W, Style.INK_1);
+        h.centered(Face.TITLE, 100, 100, "Schoolbag", 0, 380, Hud.W, Style.INK_1);
         Lines.Line l = deal(h);
         if (l != null) h.centered(Face.SMALL, 48, 56, l.text, 0, 500, Hud.W, Style.INK_1);
     }
@@ -391,7 +391,7 @@ final class Pages {
         Ui ui = h.ui();
         float[] b = body(k, title(h, k, "LANGUAGE"));
         float x = b[0], y = b[1], width = b[2];
-        tilted(h, Face.SMALL, 40, 44, "For the banners the mod draws up top", x, y);
+        tilted(h, Face.SMALL, 32, 36, "For the banners the mod draws up top", x, y);
         y += 44 + 18;
         float colW = width / 2f, rowH = 76, ts = 52;
         for (int i = 0; i < LANGS.length; i++) {
@@ -446,15 +446,15 @@ final class Pages {
         Ui ui = h.ui();
         float[] b = body(k, title(h, k, "ABOUT"));
         float x = b[0], y = b[1], width = b[2];
-        tilted(h, Face.SMALL, 40, 44, "Schoolbag app " + ui.appVersion + " · mod "
+        tilted(h, Face.SMALL, 32, 36, "Schoolbag app " + ui.appVersion + " · mod "
                 + (ui.modVersion.isEmpty() ? "?" : ui.modVersion) + " · GPL-3.0", x, y);
         y += 44 + 10;
         String[] lines = {"An unofficial, fan-made dual-screen companion. Game art and words © Edmund McMillen and Nicalis.",
                 "Inspired by isaac-hud and the Eden Duo emulator’s companion for The Binding of Isaac.",
                 "Made with AI, using Claude by Anthropic."};
         for (String l : lines) {
-            for (String part : h.wrap(Face.SMALL, 35, l, width)) {
-                tilted(h, Face.SMALL, 35, 38, part, x, y);
+            for (String part : h.wrap(Face.SMALL, 32, l, width)) {
+                tilted(h, Face.SMALL, 32, 36, part, x, y);
                 y += 38;
             }
             y += 6;
@@ -464,8 +464,8 @@ final class Pages {
         ui.wake(h.now() + 1000);
         y += 4;
         for (String l : speedLines(ui)) {
-            for (String part : h.wrap(Face.SMALL, 30, l, width)) {
-                tilted(h, Face.SMALL, 30, 32, part, x, y);
+            for (String part : h.wrap(Face.SMALL, 32, l, width)) {
+                tilted(h, Face.SMALL, 32, 36, part, x, y);
                 y += 32;
             }
         }

@@ -44,8 +44,10 @@ public final class Style {
     public static final int CURSE_WASH = 0x509A3A55;
     /** Added to The Battery's charge bar for its second, golden fill (rgb, clamped). */
     public static final int BATTERY_ADD = 0xFF0000;
-    public static final int GREED_GOLD = 0xFF8A6A00;
-    public static final int PLUS = 0xFF2E7D1F, MINUS = 0xFFB3261E;
+    /** "Greed Mode" in the header, over the wall: 4.8 / 4.3. */
+    public static final int GREED_GOLD = 0xFF5F4800;
+    /** A stat that went up or down, over the wall (outlined): 5.0 / 4.4 and 4.6 / 4.0. */
+    public static final int PLUS = 0xFF1A5510, MINUS = 0xFF971A14;
 
     // ---- the welcome page's fold crease: ink and light, translucent ----
 

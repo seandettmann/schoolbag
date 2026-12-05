@@ -150,7 +150,7 @@ final class TabItems {
             }
             String name = h.words().text(tw[k].get("name").str());
             if (name.isEmpty()) name = fallback[k];
-            h.text(Face.TITLE, 46, 46, name, x, 82 - 23, Style.INK_1);
+            h.text(Face.TITLE, 40, 40, name, x, 82 - 20, Style.INK_1);
         }
     }
 
@@ -179,8 +179,8 @@ final class TabItems {
             for (float[] d : offs) p.text(Face.SMALL, fs, t, tx + d[0], base + d[1], Style.PAPER);
             p.text(Face.SMALL, fs, t, tx, base, Style.INK_1);
         }
-        if (zoom == 3) h.text(Face.SMALL, 50, 50, String.valueOf(i + 1), x + 4, y + 94, Style.INK_1);
-        else h.text(Face.SMALL, 38, 38, String.valueOf(i + 1), x + 2, y + 62, Style.INK_1);
+        if (zoom == 3) h.text(Face.SMALL, 48, 50, String.valueOf(i + 1), x + 4, y + 94, Style.INK_1);
+        else h.text(Face.SMALL, 32, 32, String.valueOf(i + 1), x + 2, y + 62, Style.INK_1);
         final int index = i;
         // the whole cell, gaps included (120 x 126 at 3x, 80 x 96 at 2x)
         ui.hit(Hud.MX + x - (zoom == 3 ? 12 : 8), Hud.MY + y - 5, zoom == 3 ? 120 : 80, zoom == 3 ? 126 : 96, () -> {
