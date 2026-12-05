@@ -94,7 +94,7 @@ final class TabMap {
         Painter p = h.p();
         boolean tw = h.twins() != null;
         if (tw) pageTwins(p); else page(p);
-        h.sketches(SKETCHES, dead(s), tw ? () -> pageTwins(p) : () -> page(p));
+        h.sketches("map", SKETCHES, dead(s), tw ? () -> pageTwins(p) : () -> page(p));
         Json.J map = s.get("map");
         // between floors the map stays as it was until the next floor's arrives
         if (dead(s)) {

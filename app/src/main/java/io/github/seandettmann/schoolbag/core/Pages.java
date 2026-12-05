@@ -66,7 +66,9 @@ final class Pages {
     static float sy(Hand.Kit k, float y) { return (k.sheetY - k.margin + y) * Z; }
 
     // the entries' and pages' titles, lettered once and the same every time
-    private static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "BACK", "LANGUAGE"};
+    // BACKGROUNDS goes last, so the others' letters are the same dice as before; it is the one title with its letters
+    // closer (a gap of 1), to fit the sheet's width in the big hand (the medium hand's B, O and U are scrawls)
+    private static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "BACK", "LANGUAGE", "BACKGROUNDS"};
     private static Map<String, Hand.Line> words;
     private static Hand.Kit wordsKit;
 
@@ -75,7 +77,7 @@ final class Pages {
             wordsKit = k;
             words = new HashMap<>();
             Hand.Writer w = new Hand.Writer(k, 11);
-            for (String s : WORDS) words.put(s, w.line(s, Hand.BIG, SLOPE));
+            for (String s : WORDS) words.put(s, s.equals("BACKGROUNDS") ? w.line(s, Hand.BIG, SLOPE, 1, 1, 8) : w.line(s, Hand.BIG, SLOPE));
         }
         return words.get(text);
     }
@@ -92,6 +94,7 @@ final class Pages {
         switch (ui.settings) {
             case "main": settings(h, k); break;
             case "language": language(h, k); break;
+            case "backgrounds": backgrounds(h, k); break;
             case "help": help(h, k); break;
             case "about": about(h, k); break;
             default: home(h, k);
@@ -303,13 +306,14 @@ final class Pages {
         return ty + w.height();
     }
 
-    /** BACK, in the entries' place at the bottom left: to the welcome page, or to Settings. */
+    /** BACK, in the entries' place at the bottom left: to the welcome page, or to Settings (or, with to null, closes the page over the run). */
     private static void back(Hud h, Hand.Kit k, String to) {
         Ui ui = h.ui();
         int ex = k.leftAt(BACK_AT - 20, BACK_AT) + LEFT;
         Hand.Line w = word(k, "BACK");
         Hand.draw(h.p(), w, sx(k, ex), sy(k, BACK_AT), Z);
         ui.hit(sx(k, ex - 12), sy(k, BACK_AT - 26), (w.width + 36) * Z, 34 * Z, () -> {
+            if (to == null) { ui.bgOverlay = false; return; }
             ui.settings = to;
             if ("none".equals(to)) ui.welcomeFresh = true;
         });
@@ -360,15 +364,33 @@ final class Pages {
         return LANG_NAMES[0];
     }
 
+    static final String[] BASE_NAMES = {"Pale", "Brown", "Basement"};
+    private static final String[] BASES = {Backdrops.PALE, Backdrops.BROWN, Backdrops.BASEMENT};
+
+    /** The name of a base colour (Pale for anything unknown). */
+    static String baseName(String base) {
+        for (int i = 0; i < BASES.length; i++) if (BASES[i].equals(base)) return BASE_NAMES[i];
+        return BASE_NAMES[0];
+    }
+
     private static void settings(Hud h, Hand.Kit k) {
-        Painter p = h.p();
         Ui ui = h.ui();
         float[] b = body(k, title(h, k, "SETTINGS"));
-        float x = b[0], y = b[1] + 8, width = b[2], rowH = 84, ts = 50;
         Object[][] rows = {
                 {"Hide the game’s HUD", ui.hideHud, (Runnable) () -> ui.hideHud = !ui.hideHud},
-                {"Backgrounds", ui.roomBackdrops, (Runnable) () -> ui.roomBackdrops = !ui.roomBackdrops},
+                {"Backgrounds", baseName(ui.bgBase), (Runnable) () -> ui.settings = "backgrounds"},
                 {"Banner language", langName(ui.language), (Runnable) () -> ui.settings = "language"}};
+        rows(h, rows, b[0], b[1] + 8, b[2], 84, 50);
+        back(h, k, "none");
+    }
+
+    /**
+     * Settings' rows on the sheet: {label, value, tap}, the value a Boolean (a check box) or a String (words at
+     * the right), each rowH tall from y, the text ts big, on the sheet's slope.
+     */
+    private static void rows(Hud h, Object[][] rows, float x, float y, float width, float rowH, float ts) {
+        Painter p = h.p();
+        Ui ui = h.ui();
         for (Object[] r : rows) {
             float top = y + (rowH - ts) / 2f;
             stepped(h, Face.TITLE, ts, ts, (String) r[0], x, top, Style.INK_1);
@@ -383,7 +405,60 @@ final class Pages {
             ui.hit(x - 12, y, width + 24, rowH, (Runnable) r[2]);
             y += rowH;
         }
-        back(h, k, "none");
+    }
+
+    /** The next of a list after the current one (the first for anything not in it). */
+    private static String next(String[] list, String cur) {
+        for (int i = 0; i < list.length; i++) if (list[i].equals(cur)) return list[(i + 1) % list.length];
+        return list[0];
+    }
+
+    /** The wall doodle layers to cycle through: Off, then each whose art the bundle has. */
+    static String[] doodleChoices(Painter p) {
+        List<String> out = new ArrayList<>();
+        out.add("off");
+        for (String d : Backdrops.WALL_DOODLES) if (p.size("wd_" + d) != null) out.add(d);
+        return out.toArray(new String[0]);
+    }
+
+    private static String doodleName(String d) {
+        return d.isEmpty() ? d : Character.toUpperCase(d.charAt(0)) + d.substring(1);
+    }
+
+    /** Settings > Backgrounds: the ground, the looks, the wall doodles and the tabs' doodles (docs/backgrounds-settings.md). */
+    private static void backgrounds(Hud h, Hand.Kit k) {
+        Ui ui = h.ui();
+        float[] b = body(k, title(h, k, "BACKGROUNDS"));
+        String[] doodles = doodleChoices(h.p());
+        Object[][] rows = {
+                {"Base colour", baseName(ui.bgBase), (Runnable) () -> ui.bgBase = next(BASES, ui.bgBase)},
+                {"Floor looks", ui.floorLooks, (Runnable) () -> ui.floorLooks = !ui.floorLooks},
+                {"Room looks", ui.roomLooks, (Runnable) () -> ui.roomLooks = !ui.roomLooks},
+                {"Wall doodles", doodleName(ui.wallDoodles), (Runnable) () -> ui.wallDoodles = next(doodles, ui.wallDoodles)},
+                {"Map doodles", ui.mapDoodles, (Runnable) () -> ui.mapDoodles = !ui.mapDoodles},
+                {"Items doodles", ui.itemsDoodles, (Runnable) () -> ui.itemsDoodles = !ui.itemsDoodles},
+                {"Room doodles", ui.roomDoodles, (Runnable) () -> ui.roomDoodles = !ui.roomDoodles}};
+        rows(h, rows, b[0], b[1] + 8, b[2], 60, 40);
+        back(h, k, ui.bgOverlay ? null : "main");
+    }
+
+    /**
+     * The Backgrounds page over a run (a long press on the header's floor name): the sheet alone, cut from the
+     * welcome wall by its box, so the run's own ground and header stay in view round it and change as the rows
+     * are tapped. Taps on the sheet's blank stay on the sheet. Without the welcome art it closes at once.
+     */
+    static void overlay(Hud h) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        Hand.Kit k = Hand.kit(p);
+        if (k == null) { ui.bgOverlay = false; return; }
+        float x = sx(k, 0), y = sy(k, 0), w = k.sheetW * Z, ht = k.sheetH * Z;
+        p.save();
+        p.clip(x, y, w, ht);
+        p.sprite("wel_bg", -k.margin * Z, -k.margin * Z, Z, 1f);
+        p.restore();
+        ui.hit(x, y, w, ht, () -> {});
+        backgrounds(h, k);
     }
 
     private static void language(Hud h, Hand.Kit k) {

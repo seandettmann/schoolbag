@@ -26,7 +26,7 @@ final class TabRoom {
         Words w = h.words();
         Hud.page(p, "paper_blank", Hud.EXTRA, 0);
         Json.J room = s.get("room");
-        h.sketches(SKETCHES, TabMap.dead(s), () -> Hud.page(p, "paper_blank", Hud.EXTRA, 0));
+        h.sketches("room", SKETCHES, TabMap.dead(s), () -> Hud.page(p, "paper_blank", Hud.EXTRA, 0));
         if (TabMap.dead(s)) {
             // the run is over: the death picture, and the strip left blank
             TabMap.ghost(h, player);
@@ -65,7 +65,7 @@ final class TabRoom {
                     "Tap here again for the room", () -> ui.roomDetail = !ui.roomDetail);
             return;
         }
-        h.sketches(WITH_ITEMS, false, () -> Hud.page(p, "paper_blank", Hud.EXTRA, 0));
+        h.sketches("room", WITH_ITEMS, false, () -> Hud.page(p, "paper_blank", Hud.EXTRA, 0));
         // items that share an options group: a pencil line under them all (under their
         // numbers), "Take one" under it
         int g0 = -1, g1 = -1, group = 0;

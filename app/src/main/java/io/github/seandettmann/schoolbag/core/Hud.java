@@ -43,8 +43,12 @@ public final class Hud {
     private final Words w;
     private final long now;
 
+    /** The inks on this frame's ground: the dark ones when a dark base or the floor looks are on. */
+    final Style.Ground g;
+
     Hud(Painter p, Ui ui, Words w, long now) {
         this.p = p; this.ui = ui; this.w = w; this.now = now;
+        this.g = Style.onGround(Backdrops.dark(ui));
     }
 
     /** Draws one frame. state is the last answer from the mod, or null if there's none. */
@@ -58,6 +62,7 @@ public final class Hud {
      */
     public static void draw(Painter p, Json.J state, Ui ui, Words words, long nowMs, boolean background) {
         ui.hits.clear();
+        ui.holds.clear();
         ui.gridRows = 0;
         ui.wakeAt = Long.MAX_VALUE;
         Hud h = new Hud(p, ui, words, nowMs);
@@ -91,9 +96,10 @@ public final class Hud {
 
     private void frame(Json.J s) {
         boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
-        if (background) Backdrops.draw(p, live ? Backdrops.look(s, ui) : Backdrops.DEFAULT, 0, 0, W, H);
+        if (background) Backdrops.draw(p, Backdrops.key(live ? s : null, ui), 0, 0, W, H);
         if (!live) {
             ui.closeInfo();
+            ui.bgOverlay = false;
             // no run: the welcome page, or Settings, Help or About on its sheet
             ui.deathPic = null;
             Pages.draw(this);
@@ -118,6 +124,7 @@ public final class Hud {
         }
         if (infoUp) ChallengeInfo.draw(this, s, challenge); // in the page's coordinates, over the strip
         p.restore();
+        if (ui.bgOverlay) Pages.overlay(this); // the Backgrounds page over the run (a long press on the floor name)
     }
 
     /** "Tap the top screen to play", over the page, when a tap here took the controller. */
@@ -417,9 +424,11 @@ public final class Hud {
      * content, so the map or the items cover them where they need the room. On
      * the death page, any under the ghost or its line are left out. Scribbles
      * ("sc_" pieces: scratches, drips, little doodles) go in the same tables, but
-     * a little darker and unturned, as the game's own papers have them.
+     * a little darker and unturned, as the game's own papers have them. The tab's setting in Settings >
+     * Backgrounds turns the whole table off (the scribbles on the tab scraps are not in it).
      */
-    void sketches(Object[][] table, boolean dead, Runnable paper) {
+    void sketches(String tab, Object[][] table, boolean dead, Runnable paper) {
+        if (!ui.doodles(tab)) return; // Settings > Backgrounds: this tab's doodles are off
         p.layer();
         sketchesIn(table, dead);
         p.mask(true);
@@ -571,7 +580,7 @@ public final class Hud {
         if (lives > 0 && !dead) {
             float lx = heartsX + row1 * 60 + 22;
             String t = "x" + lives + (player.get("livesMaybe").bool() ? "?" : "");
-            outlined(Face.NUMBER, 52, 52, t, lx, HEARTS_Y + 14, Style.INK_1, 4);
+            outlined(Face.NUMBER, 52, 52, t, lx, HEARTS_Y + 14, g.main, 4);
             left = Math.max(left, lx + p.width(Face.NUMBER, 52, t));
         }
         headerRight(s, left + 24);
@@ -689,16 +698,19 @@ public final class Hud {
         if (s.get("map").get("mirrored").bool()) items.add(new Object[]{"icon3", "i-mirrorroom"});
         if (greed) {
             int wave = floor.get("greedWave").integer(), waves = floor.get("greedWaves").integer();
-            items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", Style.GREED_GOLD});
+            items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", g.greed, HOLD});
             items.add(new Object[]{"sprite", "lvl_greed", 4f, -12f});
             items.add(new Object[]{"num", "Wave " + wave + "/" + waves});
         } else {
-            items.add(new Object[]{"text", Floors.name(w, floor, s.get("map").get("mirrored").bool())});
+            items.add(new Object[]{"text", Floors.name(w, floor, s.get("map").get("mirrored").bool()), g.line, HOLD});
             items.add(new Object[]{"sprite", "lvl_clock", 4f, -16f});
             items.add(new Object[]{"num", clock(run.get("timeFrames").lng())});
         }
         flexRight(W - 24, 18, left, items.toArray(new Object[0][]), 14);
     }
+
+    /** Marks the header's floor name (or Greed Mode) as the long-press target that opens Backgrounds over the run. */
+    private static final Object HOLD = "hold";
 
     /**
      * A right-aligned row of the header's pieces, vertically centred in the line,
@@ -734,10 +746,12 @@ public final class Hud {
             Object[] it = items[i];
             switch ((String) it[0]) {
                 case "text":
-                    outlined(Face.SMALL, LINE, LINE, (String) it[1], x, top, it.length > 2 ? (Integer) it[2] : Style.INK_2, 3);
+                    outlined(Face.SMALL, LINE, LINE, (String) it[1], x, top, it.length > 2 ? (Integer) it[2] : g.line, 3);
+                    // the floor name (or Greed Mode): a long press opens Backgrounds over the run
+                    if (it.length > 3 && widths[i] > 0) ui.hold(x - 16, top - 12, widths[i] + 32, LINE + 24, () -> ui.bgOverlay = true);
                     break;
                 case "num":
-                    outlined(Face.NUMBER, 39, 39, (String) it[1], x, top + (LINE - 39) / 2f, Style.INK_2, 3);
+                    outlined(Face.NUMBER, 39, 39, (String) it[1], x, top + (LINE - 39) / 2f, g.line, 3);
                     break;
                 case "sprite":
                     p.sprite((String) it[1], x + (Float) it[2], top + (LINE - spriteH((String) it[1], 2)) / 2f, 2, 1f);
@@ -823,7 +837,7 @@ public final class Hud {
             }
             if (!name.isEmpty() && room > 40) {
                 String cut = fit(Face.SMALL, size, name, room);
-                outlined(Face.SMALL, size, size, cut, x, cy - size / 2f, Style.INK_1, 3);
+                outlined(Face.SMALL, size, size, cut, x, cy - size / 2f, g.main, 3);
                 end = x + p.width(Face.SMALL, size, cut);
             }
         }
@@ -863,14 +877,14 @@ public final class Hud {
                 for (int k = 0; k < 2; k++) {
                     Json.J v = tw[k].get("stats").get(key);
                     String value = !v.exists() ? "-" : String.format(Locale.ROOT, "%.2f", v.num());
-                    outlined(Face.NUMBER, 39, 39, value, cols[k], y + (TW_ROW - 39) / 2f, Style.INK_1, 3);
+                    outlined(Face.NUMBER, 39, 39, value, cols[k], y + (TW_ROW - 39) / 2f, g.main, 3);
                 }
                 continue;
             }
             Json.J v = chance ? ch.get(key) : tw[0].get("stats").get(key); // speed: the game shows it once
             String value = !v.exists() ? "-" : chance ? Math.round(v.num() * 100) + "%" : String.format(Locale.ROOT, "%.2f", v.num());
             float tx = cols[0];
-            outlined(Face.NUMBER, 39, 44, value, tx, y + (TW_ROW - 39) / 2f, Style.INK_1, 4);
+            outlined(Face.NUMBER, 39, 44, value, tx, y + (TW_ROW - 39) / 2f, g.main, 4);
             // the difference beside a stat that just changed, green up, red down
             if (v.exists()) {
                 double nowV = chance ? Math.round(v.num() * 100) : Math.round(v.num() * 100) / 100.0;
@@ -883,7 +897,7 @@ public final class Hud {
                     String d = chance ? (c[0] > 0 ? "+" : "") + Math.round(c[0]) + "%" : String.format(Locale.ROOT, "%+.2f", c[0]);
                     float dx = tx + p.width(Face.NUMBER, 39, value) + 20 - 8;
                     float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
-                    int col = c[0] > 0 ? Style.PLUS : Style.MINUS;
+                    int col = c[0] > 0 ? g.plus : g.minus;
                     int alpha = Math.round(a * 255);
                     outlined(Face.NUMBER, 26, 26, d, dx, y + (TW_ROW - 26) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
                     ui.wake(this.now - c[1] < 2000 ? (long) c[1] + 2000 : this.now + 50);
@@ -963,7 +977,7 @@ public final class Hud {
             p.sprite(rows[i][0], 30, y + (rowH - 64) / 2f, 4, 1f);
             p.restore();
             float tx = 30 + 64 + 20;
-            outlined(Face.NUMBER, 52, 52, value, tx, y + (rowH - 52) / 2f, Style.INK_1, 4);
+            outlined(Face.NUMBER, 52, 52, value, tx, y + (rowH - 52) / 2f, g.main, 4);
             // the difference beside a stat that just changed, green up, red down
             if (v.exists()) {
                 double now = chance ? Math.round(v.num() * 100) : Math.round(v.num() * 100) / 100.0;
@@ -976,7 +990,7 @@ public final class Hud {
                     String d = chance ? (c[0] > 0 ? "+" : "") + Math.round(c[0]) + "%" : String.format(Locale.ROOT, "%+.2f", c[0]);
                     float dx = tx + p.width(Face.NUMBER, 52, value) + 20 - 8;
                     float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
-                    int col = c[0] > 0 ? Style.PLUS : Style.MINUS;
+                    int col = c[0] > 0 ? g.plus : g.minus;
                     int alpha = Math.round(a * 255);
                     outlined(Face.NUMBER, 26, 26, d, dx, y + (rowH - 26) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
                     // full for 2 s, then a half-second fade

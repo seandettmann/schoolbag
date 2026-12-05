@@ -54,8 +54,34 @@ public final class Ui {
     public String lastOpened = null;
 
     public boolean hideHud = true;
-    /** Backgrounds (T19c, T24b): a special room shows its own floor, any other room the floor's look. Off: today's floor everywhere. */
-    public boolean roomBackdrops = true;
+    // Settings > Backgrounds (docs/backgrounds-settings.md); the defaults are the 0.4.4 look: the pale wall, room looks on
+    /** The wall's base colour: "pale" (the menu wall), "brown" or "basement" (flat). */
+    public String bgBase = "pale";
+    /** The 24 dark per-floor looks (and the Basement's tile) on every room; on makes the page dark whatever the base. */
+    public boolean floorLooks = false;
+    /** The 12 special-room looks. */
+    public boolean roomLooks = true;
+    /** The wall doodle layer: "off" or one of Backdrops.WALL_DOODLES. */
+    public String wallDoodles = "off";
+    /** The pencil sketches and scribbles on the Map, Items and Room tabs' pages. */
+    public boolean mapDoodles = true, itemsDoodles = true, roomDoodles = true;
+    /** The Backgrounds page is open over the run (a long press on the header's floor name); not kept. */
+    public boolean bgOverlay = false;
+
+    /** The tab's sketches are on (anything but map, items and room: always). */
+    public boolean doodles(String tab) {
+        switch (tab) {
+            case "map": return mapDoodles;
+            case "items": return itemsDoodles;
+            case "room": return roomDoodles;
+            default: return true;
+        }
+    }
+
+    /** All seven Backgrounds settings as one string: when it changes, the floor snaps to its new look. */
+    public String backgroundsKey() {
+        return bgBase + "," + floorLooks + "," + roomLooks + "," + wallDoodles + "," + mapDoodles + "," + itemsDoodles + "," + roomDoodles;
+    }
     public String language = "auto";
     /** Set when the language changes, so the app sends the mod the new words. */
     public boolean languageChanged = false;
@@ -223,6 +249,8 @@ public final class Ui {
 
     /** Tap targets from the last frame drawn. */
     public final List<Hit> hits = new ArrayList<>();
+    /** Long-press targets from the last frame drawn (a press held on the header's floor name opens Backgrounds). */
+    public final List<Hit> holds = new ArrayList<>();
 
     public static final class Hit {
         public final float x, y, w, h;
@@ -237,10 +265,19 @@ public final class Ui {
         hits.add(new Hit(x, y, w, h, action));
     }
 
+    void hold(float x, float y, float w, float h, Runnable action) {
+        holds.add(new Hit(x, y, w, h, action));
+    }
+
     /** Runs whatever is under a tap (in HUD points). True if something was there. */
-    public boolean tap(float x, float y) {
-        for (int i = hits.size() - 1; i >= 0; i--) {
-            Hit t = hits.get(i);
+    public boolean tap(float x, float y) { return run(hits, x, y); }
+
+    /** Runs whatever is under a long press (in HUD points). True if something was there. */
+    public boolean longPress(float x, float y) { return run(holds, x, y); }
+
+    private static boolean run(List<Hit> list, float x, float y) {
+        for (int i = list.size() - 1; i >= 0; i--) {
+            Hit t = list.get(i);
             if (x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h) {
                 t.action.run();
                 return true;

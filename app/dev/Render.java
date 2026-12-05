@@ -40,7 +40,12 @@ import java.util.Map;
  *                     with unknown=1 not in the collection yet
  *   roomtype=<n>      the room's type (room.type), for the backdrop: 2 shop, 3 error, 7 and 8 secret, 9 arcade, 10 curse,
  *                     12 library, 13 sacrifice, 14 devil, 15 angel, 18 isaac, 19 barren, 21 dice, 24 planetarium; others the default
- *   backdrop=0|1      Settings' Backgrounds: 0 shows today's floor everywhere (default 1)
+ *   base=pale|brown|basement   Settings > Backgrounds' base colour (default pale)
+ *   floorlooks=0|1    the 24 dark floor looks on every room (default 0; makes the page dark)
+ *   roomlooks=0|1     the 12 special-room looks (default 1); backdrop=0 is the old name for both looks off
+ *   walldoodles=off|title|empty|scatter   the wall doodle layer (default off)
+ *   mapdoodles=0|1  itemsdoodles=0|1  roomdoodles=0|1   each tab's pencil sketches and scribbles (default 1)
+ *   overlay=1         the Backgrounds page open over the run (the long press on the floor name)
  *   stage=<n>         the floor (floor.stage), for the floor's look (1 Basement ... 12 Void, 13 Home)
  *   stagetype=<n>     floor.stageType (0 normal, 1 and 2 alternates, 4 and 5 the Repentance path)
  *   greed=1           a Greed Mode run (run.difficulty 2)
@@ -69,6 +74,12 @@ public final class Render {
         items.removeIf(o -> ((Number) ((Map<String, Object>) o).get("id")).intValue() == id);
         items.add(it); // the newest is the one selected
         if (pos.isEmpty()) pos.add("items");
+    }
+
+    /** A 0/1 option. */
+    static boolean flag(Map<String, String> opt, String key, boolean dflt) {
+        String v = opt.get(key);
+        return v == null ? dflt : !"0".equals(v);
     }
 
     @SuppressWarnings("unchecked")
@@ -101,7 +112,16 @@ public final class Render {
         ui.appVersion = "0.1.0";
         ui.openedAt = now;
         ui.firstDone = true;
-        ui.roomBackdrops = !"0".equals(opt.get("backdrop"));
+        // Settings > Backgrounds; backdrop=0 is the old name for both looks off
+        boolean looksOff = "0".equals(opt.get("backdrop"));
+        ui.bgBase = opt.getOrDefault("base", "pale");
+        ui.floorLooks = flag(opt, "floorlooks", false);
+        ui.roomLooks = !looksOff && flag(opt, "roomlooks", true);
+        ui.wallDoodles = opt.getOrDefault("walldoodles", "off");
+        ui.mapDoodles = flag(opt, "mapdoodles", true);
+        ui.itemsDoodles = flag(opt, "itemsdoodles", true);
+        ui.roomDoodles = flag(opt, "roomdoodles", true);
+        ui.bgOverlay = flag(opt, "overlay", false);
         if (pos.size() > 0) ui.tab = pos.get(0);
         if (pos.size() > 1 && !pos.get(1).equals("-")) ui.settings = pos.get(1);
         if (pos.size() > 3 && pos.get(3).equals("open")) { ui.detail = true; ui.roomDetail = true; } // the item card opened
