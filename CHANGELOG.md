@@ -4,6 +4,18 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.4.5
+
+Released December 5, 2026.
+
+Needs the Schoolbag mod 0.4.1 (Workshop).
+
+### Mod 0.4.1
+
+#### Added
+
+- A hidden test card for comparing the two screens' colours can be switched on from the game's debug console.
+
 ## 0.4.4
 
 Released December 5, 2026.
