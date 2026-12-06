@@ -10,6 +10,12 @@ Released December 5, 2026.
 
 Needs the Schoolbag mod 0.4.1 (Workshop).
 
+### App
+
+#### Added
+
+- A hidden test card for comparing the two screens' colours opens when you tap the version line on the About page three times.
+
 ### Mod 0.4.1
 
 #### Added

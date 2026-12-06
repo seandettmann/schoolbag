@@ -46,10 +46,14 @@ public final class Ui {
 
     /**
      * The welcome page's page open: "none" (the page itself), "main" (Settings),
-     * "language" (Settings' banner language), "help" or "about". Only outside a
+     * "language" (Settings' banner language), "help", "about" or "testcard" (hidden, from About). Only outside a
      * run: a run starting closes it.
      */
     public String settings = "none";
+    /** About's version line tapped this many times in a row (the third opens the hidden test card), and when last. */
+    public int aboutTaps;
+    public long aboutTapAt;
+
     /** The welcome page's entry opened last ("main", "help" or "about"): the pencil line goes under it. */
     public String lastOpened = null;
 

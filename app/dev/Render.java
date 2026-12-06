@@ -15,6 +15,7 @@ import java.util.Map;
  * Renders one HUD frame to a PNG, off the device:
  *   java -cp <classes> Render <art bundle> <state.json or -> <out.png> [tab] [settings page] [speed] [open] [key=value...]
  *
+ * The hidden test card needs no art: ... - testcard (state "-", tab, then the page "testcard").
  * With no run (state "-"), the welcome page; key=value pairs choose what it shows:
  *   welcome=<state>   starting, first, no_answer, port, mod_old, app_old, controller,
  *                     between, death, win or saved
