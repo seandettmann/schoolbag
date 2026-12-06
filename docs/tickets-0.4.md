@@ -141,7 +141,7 @@ Findings (Dec 5 research, not yet tested on the Thor):
 
 ### Decisions
 - **D5** Plan: read the game's gamma, then a by-eye "Match top screen" page; no built-in Thor profile from spec sheets. Assumed yes (Sean, Dec 5: "this sounds pretty slick").
-- **D6** Does Brightness stay as it is, or fold into the new page? Assumed fold in, keeping 100/85/70 as presets.
+- **D6** Resolved Dec 5: the Brightness setting no longer exists in the app (since Nov 27), so there is nothing to fold into the new page.
 
 ### T30 Test card: mod `open` (do before T24)
 - **Agent:** schoolbag-builder (medium). A debug global (like `SchoolbagBannerPaper`), `SchoolbagTestCard = true` in the game's console, makes the mod draw a test card on the main screen while a run is going: swatches of the game's own colours (the menu wall `CCBEBB`, paper tan `C7B29A`, paper shadow/mid/light, ink `372B2D`, grey `726C69`, black, white) and a grey ramp of 16 steps from black to white. New code goes inside a function of its own (200-locals limit). Setting it back to false (or ending the run) removes it.
@@ -158,8 +158,8 @@ Findings (Dec 5 research, not yet tested on the Thor):
 - **App:** the hidden test page gets a switch ("Top screen card: on / off") that calls the endpoint over HTTP and shows the state from `/state`. While there's no run, the switch is greyed with "Start a run first". The switch doesn't change what the page draws. `tools/mock_server.py` serves the endpoint.
 - **Acceptance:** Lua test passes (flag on, off, junk value, the state field); `/watch` shows it; Render of the page in both states; `StyleCheck` passes; an older app ignores `testCard`.
 
-### T33 Test card: the mod draws the swatches too bright and too blue `open` (found Dec 5)
-- **Agent:** schoolbag-builder (medium; escalate to architect after two failed attempts).
+### T33 Test card: the mod draws the swatches too bright and too blue `parked` (Dec 5: not needed now; the pause screen is the top-screen reference, see T27)
+- **Agent:** schoolbag-builder (medium; escalate to architect after two failed attempts), only if the card is wanted again.
 - **Evidence:** undoing the gamma on Sean's Gamma 150 and Gamma 50 screenshots gives identical results, so the game's curve is exact and the error is in the mod's drawing. The card draws, per channel, about `drawn = raw * k - 4` with `k` of roughly 1.18 (red), 1.13 (green) and 1.31 (blue), clipped at 255. Examples (raw -> drawn): grey step 136 -> (156, 149, 176); `CCBEBB` -> (230, 210, 246); ink `372B2D` -> (56, 46, 56); `726C69` -> (128, 119, 138); black and white are exact. Ramp steps 238 and 255 both clip to white.
 - **Likely cause:** the T30 trick (tint multiplied to black, colour offset carrying the value) doesn't give exact RGB in the game. The offset may be scaled, or the paper patch isn't opaque or black after the multiply.
 - **Fix:** find a drawing method that gives the exact colour (check the game's `Color` offset behaviour, a different source image, or `SetColor` on a solid sprite); a per-channel pre-distortion (`offset = (raw + 4) / k`) is the fallback. Keep `docs/test-card.md` the shared table.
@@ -188,8 +188,8 @@ Findings (Dec 5 research, not yet tested on the Thor):
 - **Acceptance:** Render at `gamma=1.0` is byte-identical to today; at `gamma=1.5` the swatches match T24's measured colours; `StyleCheck` passes.
 
 ### T27 "Match top screen" page in Settings `open` (after T26) (D6)
-- **Agent:** schoolbag-builder (high). A Settings page with a test card and sliders for gamma, saturation and brightness, plus the Brightness presets. The mod draws a reference swatch on the top screen while the page is open, the app draws the same swatch below, and Sean adjusts until they look the same. Saved in the app's settings.
-- **Acceptance:** Render of the page; saved values change every screen; reset puts everything back to today's look.
+- **Agent:** schoolbag-builder (high). A Settings page with sliders for gamma offset, saturation and brightness that adjust only what's left after T26 (panel differences). The top-screen reference is the paused game itself: its pause paper and ink are the game's own art, with known values. The page shows the same colours as swatches (paper `C3B39D`-ish tan and ink `362F2D`, from `docs/test-card.md` / the pause screen, passed through the same gamma as T26), and Sean pauses the game and adjusts until the two screens look alike. Saved in the app's settings. No mod drawing.
+- **Acceptance:** Render of the page; saved values change every screen; reset puts everything back to the T26 look.
 
 ### T28 HUD Offset: confirm the Jacob & Esau step sizes `needs evidence`
 - **Agent:** schoolbag-mechanical once the evidence is in (named constants, exact numbers).
