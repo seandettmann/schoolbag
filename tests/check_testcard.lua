@@ -16,7 +16,7 @@ local calls = {}
 Vector = function(x, y) return { X = x, Y = y } end
 KColor = function(r, g, b, a) return { r, g, b, a } end
 Color = function(r, g, b, a, ro, go, bo) return { r = r, g = g, b = b, a = a, ro = ro or 0, go = go or 0, bo = bo or 0 } end
-Options = { HUDOffset = 10 }
+Options = { HUDOffset = 1.0 }
 Isaac.GetScreenWidth = function() return 426.67 end
 Isaac.GetScreenHeight = function() return 240 end
 Isaac.GetTextWidth = function(s) return #s * 6 end

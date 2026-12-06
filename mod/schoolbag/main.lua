@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.4.3"
+local VERSION = "0.4.4"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -2708,7 +2708,7 @@ local TW = {
   esau = { item = { 375, 195 }, bar = { 375, 197 }, heart = { 356, 199 }, step = -12,
            small = { 391, 192 }, sbar = { 410, 193 } },
 }
--- how far each corner moves for each step of Options.HUDOffset (away from its corner)
+-- how far each corner moves for each step of the HUD Offset menu (0 to 10; the API gives 0 to 1), away from its corner
 local TW_OFFSET_UNIT = { jacob = { 2, 1.2 }, esau = { -1.6, -0.6 } }
 local TW_PER_ROW, TW_ROW_STEP = 6, 10
 local TW_BAR_TOP = { [32] = 3, [16] = 1 }   -- the fill's rows: where the bar's full, and its bottom (empty)
@@ -2865,8 +2865,10 @@ end
 
 -- How far a corner is from where it was measured, with the player's HUD Offset.
 local function hudShift(side)
+  -- Options.HUDOffset is 0 to 1; the menu, and the measured points, use 0 to 10
   local off = try(function() return Options.HUDOffset end)
-  if type(off) ~= "number" then off = TW_OFFSET end
+  if type(off) ~= "number" or off ~= off then off = TW_OFFSET
+  else off = math.max(0, math.min(TW_OFFSET, math.floor(off * 100 + 0.5) / 10)) end
   local u = TW_OFFSET_UNIT[side]
   return u[1] * (off - TW_OFFSET), u[2] * (off - TW_OFFSET)
 end

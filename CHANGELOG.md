@@ -8,7 +8,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 5, 2026.
 
-Needs the Schoolbag mod 0.4.3 (Workshop).
+Needs the Schoolbag mod 0.4.4 (Workshop).
 
 ### App
 
@@ -17,6 +17,12 @@ Needs the Schoolbag mod 0.4.3 (Workshop).
 - A hidden test card for comparing the two screens' colours opens when you tap the version line on the About page three times.
 - The test card page has a switch that shows the same card on the top screen, so no debug console is needed.
 - The bottom screen's colours now follow the game's gamma setting.
+
+### Mod 0.4.4
+
+#### Fixed
+
+- The Jacob & Esau hearts and items now follow the game's HUD Offset setting correctly.
 
 ### Mod 0.4.3
 

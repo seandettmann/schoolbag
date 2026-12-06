@@ -19,7 +19,7 @@ local calls = {}
 Vector = function(x, y) return { X = x, Y = y } end
 KColor = function(r, g, b, a) return { r, g, b, a } end
 Color = function(r, g, b, a, ro, go, bo) return { r = r, g = g, b = b, a = a, ro = ro or 0, go = go or 0, bo = bo or 0 } end
-Options = { HUDOffset = 10 }
+Options = { HUDOffset = 1.0 }
 SCREEN_W, SCREEN_H = 426.67, 240
 Isaac.GetScreenWidth = function() return SCREEN_W end
 Isaac.GetScreenHeight = function() return SCREEN_H end
@@ -143,12 +143,32 @@ for _, x in ipairs(c) do if x.text then lives = x end end
 check(lives and lives.text == "x1", "Jacob has an extra life: x1 (Esau has none)")
 
 print("HUD Offset and screen size")
-Options.HUDOffset = 0
+Options.HUDOffset = 0.0
 c = frame()
 jh, eh = heartsOf(c, "jacob"), heartsOf(c, "esau")
 check(near(jh[1].x, 48) and near(jh[1].y, 18), "HUD Offset 0: Jacob's corner moves to the top-left")
 check(near(eh[1].x, 364 + 16) and near(eh[1].y, 207 + 6), "and Esau's to the bottom-right")
-Options.HUDOffset = 10
+-- the API gives 0 to 1; the menu's 0 to 10 is that times ten
+Options.HUDOffset = 0.5
+c = frame()
+jh, eh = heartsOf(c, "jacob"), heartsOf(c, "esau")
+check(near(jh[1].x, 58) and near(jh[1].y, 24), "HUD Offset 0.5 (menu 5): Jacob is 5 steps from the top value")
+check(near(eh[1].x, 364 + 8) and near(eh[1].y, 207 + 3), "and Esau too")
+Options.HUDOffset = 0.49999991059303 -- what the game reports for menu 5
+c = frame()
+jh = heartsOf(c, "jacob")
+check(near(jh[1].x, 58), "the game's own 0.4999999 counts as menu 5")
+Options.HUDOffset = 7 -- out of range clamps to menu 10
+c = frame()
+jh = heartsOf(c, "jacob")
+check(near(jh[1].x, 68), "a value above 1 clamps to no shift")
+local keep = Options
+Options = nil
+c = frame()
+jh = heartsOf(c, "jacob")
+check(near(jh[1].x, 68), "no Options at all: no shift")
+Options = keep
+Options.HUDOffset = 1.0
 SCREEN_W, SCREEN_H = 480, 270
 c = frame()
 eh = heartsOf(c, "esau")
