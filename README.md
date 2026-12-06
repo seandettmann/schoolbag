@@ -127,11 +127,13 @@ Good to know:
 
 ## Status
 
-**Schoolbag 0.4.4 is out** (Dec 5 2026): the app on GitHub Releases, working
-with mod 0.4.0 on the Steam Workshop (nothing changed in the mod). Since 0.4.0
-it has added the sharper welcome text and drawings, bigger item names, and
-Settings > Backgrounds, and these have had limited testing on a real Thor so
-far. If something looks wrong, please report it.
+**Schoolbag 0.4.5 is out** (Dec 6 2026): the app on GitHub Releases, working
+with mod 0.4.5 on the Steam Workshop (which keeps Jacob & Esau's hearts and
+items on the top screen while the game is paused). Since 0.4.0 it has added
+the sharper welcome text and drawings, bigger item names, one Backgrounds
+setting (Pale, Dirt or Dynamic) in Settings, and a map that matches the game's
+own, and these have had limited testing on a real Thor so far. If something
+looks wrong, please report it.
 
 The mod is tested against a stand-in for the game's API (see `tests/`), and
 was tested in the real game on the Thor up to 0.3.1.
