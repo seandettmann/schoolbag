@@ -35,6 +35,6 @@ Designed Dec 6 2026 by schoolbag-architect, from Sean's decision D8: Select (the
 ## 4. Tickets
 T38a (builder, high): TabMap layout, roomOf, trackRoom, followDiffers, rooms(), the Hud.frame call, Ui fields, Render options, MapZoomCheck and workflow line. T38b (builder, medium): `Ui.mapButton`, the HudView lines, the tap if approved, mock_server changes, CHANGELOG bullet. T38c (verifier): the Render list and Thor steps. Push T38a and T38b in one push.
 
-## 5. Questions and risks (Sean's answers, Dec 6: see the tickets file)
+## 5. Questions and risks (Sean's answers, Dec 6: Q1 zoom 14; Q2 ignore the press on small floors, no cue; Q3 Select only, no tap toggle)
 Q1 zoom 14 or 12 (recommended 14). Q2 Select on a floor where both views look the same: ignore the press (recommended; no on-screen cue) or switch anyway with a small magnifier mark. Q3 tapping the map also toggles (recommended yes; a tap takes the controller from the game like tapping a tab). Reset on a new run only (not per floor). A room just past the cut can leave a sliver of outline, accepted (the game's minimap does the same). T37 changed the same function (`rooms()`): fetch first.
 Housekeeping: the `big_map` docstring in `tools/mock_server.py` says zoom 6; that floor now fits at 7.

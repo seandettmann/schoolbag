@@ -114,14 +114,13 @@ final class TabMap {
         if (!dead(s) && !tw && !h.infoUp()) strip(h, player); // after a death the strip is left blank; Jacob & Esau's trinkets and pockets are in the header
     }
 
-    /** Draws the rooms; returns the map's box {x, y, w, h}. */
-    private static float[] rooms(Hud h, Json.J map, boolean twins) {
-        Painter p = h.p();
-        int width = Math.max(1, map.get("width").integer(13));
-        int current = map.get("current").integer(-1);
-        boolean mirrored = map.get("mirrored").bool();
-        List<Json.J> rooms = map.get("rooms").items();
-        if (rooms.isEmpty()) return null;
+    // the map area full view fits into, across (down it is centreY +- areaH / 2, which depends on the page)
+    static final float AX0 = MAP_CX - MAP_W / 2, AX1 = MAP_CX + MAP_W / 2;
+    // the zoom of the follow view (Select on the Map tab): 4x for a 1x1 room's slot, whole pictures at 1x (docs/map-zoom.md)
+    static final int FOLLOW_ZOOM = MAP_ZOOM;
+
+    /** The floor's box in grid cells: {minX, minY, cols, rows}. */
+    static int[] box(List<Json.J> rooms, int width) {
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
         for (Json.J r : rooms) {
             int shape = shape(r), idx = origin(r.get("index").integer(), shape);
@@ -131,17 +130,108 @@ final class TabMap {
                 minY = Math.min(minY, y); maxY = Math.max(maxY, y);
             }
         }
-        int cols = maxX - minX + 1, rows = maxY - minY + 1;
+        return new int[]{minX, minY, maxX - minX + 1, maxY - minY + 1};
+    }
+
+    /**
+     * Where the rooms go: {ms, ox, oy}, the zoom and the top-left of the floor's box, for a floor of
+     * cols x rows cells. Full view fits the whole floor to the sheet. Follow view is at least FOLLOW_ZOOM,
+     * centred on `centre` (cells from the box's top-left, as drawn; null: the box's middle), each axis kept
+     * inside the map area; an axis that fits is centred as full view centres it.
+     */
+    static float[] layout(int cols, int rows, boolean twins, boolean follow, float[] centre) {
+        float areaH = twins ? TWIN_H : MAP_H, cy = twins ? TWIN_CY : MAP_CY;
         int ms = 3;
-        float areaH = twins ? TWIN_H : MAP_H, centreY = twins ? TWIN_CY : MAP_CY;
         for (int c = MAP_ZOOM; c >= 3; c--) {
             if ((cols * 8 + 1) * c <= MAP_W && (rows * 7 + 1) * c <= areaH) { ms = c; break; }
         }
+        if (follow) ms = Math.max(FOLLOW_ZOOM, ms);
+        float mapW = (cols * 8 + 1) * ms, mapH = (rows * 7 + 1) * ms;
+        float ox, oy;
+        if (!follow || mapW <= MAP_W) {
+            ox = (float) Math.floor(MAP_CX - mapW / 2);
+        } else {
+            float mid = centre == null ? cols / 2f : centre[0];
+            ox = (float) Math.floor(Math.max(AX1 - mapW, Math.min(AX0, MAP_CX - (mid * 8 + 0.5f) * ms)));
+        }
+        if (!follow || mapH <= areaH) {
+            oy = (float) Math.floor(cy - mapH / 2);
+        } else {
+            float mid = centre == null ? rows / 2f : centre[1];
+            oy = (float) Math.floor(Math.max(cy + areaH / 2 - mapH, Math.min(cy - areaH / 2, cy - (mid * 7 + 0.5f) * ms)));
+        }
+        return new float[]{ms, ox, oy};
+    }
+
+    /** The room whose cells cover a grid cell (the test isCurrent uses), or null. */
+    static Json.J roomOf(List<Json.J> rooms, int width, int cell) {
+        for (Json.J r : rooms) {
+            int shape = shape(r), idx = origin(r.get("index").integer(), shape);
+            for (int[] c : CELLS[shape]) if (idx + c[0] + c[1] * width == cell) return r;
+        }
+        return null;
+    }
+
+    /** The middle of a room's whole box as drawn, in cells from the floor box's top-left. */
+    static float[] centreOf(Json.J r, int width, int minX, int minY, int cols, boolean mirrored) {
+        int shape = shape(r), idx = origin(r.get("index").integer(), shape);
+        int sw = (shape >= 6 ? 2 : 1), sh = (shape == 4 || shape == 5 || shape >= 8) ? 2 : 1;
+        int x = idx % width - minX, y = idx / width - minY;
+        if (mirrored) x = cols - x - sw;
+        return new float[]{x + sw / 2f, y + sh / 2f};
+    }
+
+    /**
+     * Every frame: remembers the last room on the map the player stood in, so the follow view stays on
+     * it while the current room is off the map (devil, angel, crawlspace, Black Market).
+     */
+    static void trackRoom(Ui ui, Json.J s) {
+        Json.J map = s.get("map");
+        int current = map.get("current").integer(-1);
+        if (current < 0) return;
+        if (roomOf(map.get("rooms").items(), Math.max(1, map.get("width").integer(13)), current) != null) ui.followRoom = current;
+    }
+
+    /**
+     * Whether follow view looks different from full view on this floor: not when the whole floor already
+     * fits at the follow zoom (6 x 5 cells, 6 x 7 for Jacob & Esau). The centre makes no difference to that.
+     */
+    static boolean followDiffers(Json.J s) {
+        Json.J map = s.get("map");
+        List<Json.J> rooms = map.get("rooms").items();
+        if (rooms.isEmpty()) return false;
+        int[] b = box(rooms, Math.max(1, map.get("width").integer(13)));
+        boolean tw = Hud.twins(s) != null;
+        return !java.util.Arrays.equals(layout(b[2], b[3], tw, false, null), layout(b[2], b[3], tw, true, null));
+    }
+
+    /** Draws the rooms; returns the map's box {x, y, w, h}. */
+    private static float[] rooms(Hud h, Json.J map, boolean twins) {
+        Painter p = h.p();
+        int width = Math.max(1, map.get("width").integer(13));
+        int current = map.get("current").integer(-1);
+        boolean mirrored = map.get("mirrored").bool();
+        List<Json.J> rooms = map.get("rooms").items();
+        if (rooms.isEmpty()) return null;
+        int[] box = box(rooms, width);
+        int minX = box[0], minY = box[1], cols = box[2], rows = box[3];
+        float areaH = twins ? TWIN_H : MAP_H, centreY = twins ? TWIN_CY : MAP_CY;
+        Ui ui = h.ui();
+        float[] centre = null;
+        if (ui.mapFollow) {
+            Json.J followed = roomOf(rooms, width, current);
+            if (followed == null) followed = roomOf(rooms, width, ui.followRoom);
+            if (followed != null) centre = centreOf(followed, width, minX, minY, cols, mirrored);
+        }
+        float[] lay = layout(cols, rows, twins, ui.mapFollow, centre);
+        int ms = (int) lay[0];
         // the game's rooms are 9 x 8 pixels with their outline included, a cell apart 8 x 7: neighbours
         // share one outline pixel (a 2x2 room's picture is 17 x 15), so the group has one thin seam
         // and no block is needed under the rooms
         float mapW = (cols * 8 + 1) * ms, mapH = (rows * 7 + 1) * ms;
-        float ox = (float) Math.floor(MAP_CX - mapW / 2), oy = (float) Math.floor(centreY - mapH / 2);
+        float ox = lay[1], oy = lay[2];
+        // follow view: the rooms are cut at the edges of the map area (the full view already fits in it)
+        if (ui.mapFollow) { p.save(); p.clip(AX0, centreY - areaH / 2, MAP_W, areaH); }
         for (Json.J r : rooms) {
             int shape = shape(r), idx = origin(r.get("index").integer(), shape);
             int sw = (shape >= 6 ? 2 : 1), sh = (shape == 4 || shape == 5 || shape >= 8) ? 2 : 1;
@@ -171,6 +261,7 @@ final class TabMap {
                 }
             }
         }
+        if (ui.mapFollow) p.restore();
         return new float[]{ox, oy, mapW, mapH};
     }
 

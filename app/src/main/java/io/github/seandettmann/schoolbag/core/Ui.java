@@ -226,6 +226,27 @@ public final class Ui {
     public String pocket0 = "", pocket1 = "", swapFrom0 = "", swapFrom1 = "";
     public long pocketSwapAt = Long.MIN_VALUE;
 
+    /**
+     * The Map tab's follow view (Select while the Map is open: zoomed on the room you're in; docs/map-zoom.md),
+     * and the grid index of the last room on the map the player stood in (-1: none yet). Both start over with a run.
+     */
+    public boolean mapFollow = false;
+    public int followRoom = -1;
+
+    /**
+     * The game's Map button (Select) was pressed. On another tab it opens the Map in the view last used; with
+     * the Map already showing its rooms, it switches between the whole floor and the close-up on the room
+     * you're in, unless they look the same (a small floor). Over Backgrounds or the test card page, it only
+     * makes the Map the tab.
+     */
+    public void mapButton(Json.J s) {
+        boolean onMap = "map".equals(tab) && !bgOverlay && "none".equals(settings);
+        Json.J map = s.get("map");
+        boolean roomsShow = !TabMap.dead(s) && !map.get("hidden").bool() && map.get("rooms").items().size() > 0;
+        if (onMap && roomsShow && TabMap.followDiffers(s)) mapFollow = !mapFollow;
+        tab = "map";
+    }
+
     /** The first row of 7 in view on the Items tab (-1: the newest rows) and on the Room tab. */
     public int itemsRow = -1, roomRow = 0;
     // the grid on the tab last drawn: how many rows it has, and the first in view

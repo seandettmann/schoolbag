@@ -25,8 +25,8 @@ public final class Hud {
     // the torn edges
     static final float TAB_TEXT = 64, TAB_GAP = 6;
     static final int TAB_WIDEN = 6;
-    // the labels sit this much above the middle of their scraps, to leave room for the open tab's line
-    static final float TAB_LIFT = 8;
+    // the labels' hand lettering (Hand's big letters) is drawn at this zoom; the bitmap font is the fallback
+    static final float TAB_HAND_ZOOM = 2;
     // text sizes, a step up from the mock-ups after the first look on the Thor
     static final float LINE = 54;      // the header's line
     static final float NAME = 72;      // an item's name on its card
@@ -113,6 +113,7 @@ public final class Hud {
         int challenge = s.get("run").get("challenge").integer();
         infoUp = ChallengeInfo.update(this, s, challenge, TabMap.dead(s));
         TabMap.trackPocket(this, player);
+        TabMap.trackRoom(ui, s);
         if (twins != null) headerTwins(s); else header(s, player);
         pickups(player);
         if (twins != null) statsTwins(s, twins); else stats(s, player);
@@ -1009,8 +1010,36 @@ public final class Hud {
      * plain band out of its middle (keep the first columns, carry on from a
      * later one), so all three fit between the hearts and the page's edge.
      */
+    private final java.util.Map<String, Hand.Line> tabWords = new java.util.HashMap<>();
+    private Hand.Kit tabWordsKit;
+
+    /** A tab's label, in the game's hand lettering when the art has it, otherwise in the bitmap font. */
+    private void tabLabel(String label, float x, float y, float w, float h) {
+        Hand.Kit k = Hand.kit(p);
+        String word = label.toUpperCase(java.util.Locale.ROOT);
+        String tier = Hand.BIG;
+        if (k != null) {
+            if (tabWordsKit != k) { tabWordsKit = k; tabWords.clear(); }
+            Hand.Line line = tabWords.get(tier + word);
+            if (line == null && new Hand.Writer(k, 0).can(word, tier)) {
+                // one writer for all the labels, so a repeated letter changes drawing; lettered once, the same every time
+                line = new Hand.Writer(k, 40 + word.hashCode()).line(word, tier, 0);
+                tabWords.put(tier + word, line);
+            }
+            if (line != null && line.glyphs.size() > 0) {
+                float z = TAB_HAND_ZOOM;
+                float baseline = y + h / 2f - (line.top + line.bottom) * z / 2f;
+                Hand.draw(p, line, x + (w - line.width * z) / 2f, baseline, z);
+                return;
+            }
+        }
+        float size = TAB_TEXT;
+        float ty = y + (h - size) / 2f;
+        centered(Face.SMALL, size, size, label, x, ty, w, Style.INK_1);
+    }
+
     private void tabs() {
-        // key, label, art, tilt, label nudge, art height, columns kept, carry on from, scribbles
+        // key, label, art, tilt, (unused), art height, columns kept, carry on from, scribbles
         Object[][] t = {
                 {"map", "Map", "tab_map", -1.5f, 2f, 112f, 68, 90, new Object[][]{{"sc_s3", 160, 18, 2}}},
                 // the Items scrap came with scratches of its own
@@ -1023,9 +1052,8 @@ public final class Hud {
             int[] size = p.size(art);
             if (size == null) continue;
             int keep = (Integer) tab[6] + TAB_WIDEN, from = (Integer) tab[7];
-            float w = (keep + size[0] - from) * 2, h = (Float) tab[5], dy = (Float) tab[4];
-            // every scrap stays where it is; the open one is bright, with a pencil
-            // line under its label, and the others are dimmed
+            float w = (keep + size[0] - from) * 2, h = (Float) tab[5];
+            // every scrap stays where it is; the open one is bright and the others are dimmed
             boolean active = key.equals(ui.tab);
             float y = TABS_Y;
             p.save();
@@ -1034,15 +1062,7 @@ public final class Hud {
             p.spritePart(art, 0, 0, keep, size[1], x, y, 2, 1f);
             p.spritePart(art, from, 0, size[0] - from, size[1], x + keep * 2, y, 2, 1f);
             scribbles(p, (Object[][]) tab[8], x, y);
-            float ty = y + (h - TAB_TEXT) / 2f + dy - TAB_LIFT;
-            centered(Face.SMALL, TAB_TEXT, TAB_TEXT, (String) tab[1], x, ty, w, Style.INK_1);
-            if (active) {
-                // a little uneven, like the game's doodles, and a little inside the word's
-                // ends, so it stays clear of the scrap's torn edges
-                float lw = p.width(Face.SMALL, TAB_TEXT, (String) tab[1]) - 8, lx = x + (w - lw) / 2f;
-                float ly = ty + TAB_TEXT * Face.SMALL.ascent + 1;
-                pencil(p, lx, ly, lw);
-            }
+            tabLabel((String) tab[1], x, y, w, h);
             p.restore();
             // the tap area reaches down into the page a little: easier to hit with a thumb
             ui.hit(x, y, w, h + 36, () -> ui.tab = key);

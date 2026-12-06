@@ -17,11 +17,13 @@ Needs the Schoolbag mod 0.4.4 (Workshop).
 - A hidden test card for comparing the two screens' colours opens when you tap the version line on the About page three times.
 - The test card page has a switch that shows the same card on the top screen, so no debug console is needed.
 - The bottom screen's colours now follow the game's gamma setting.
+- Pressing Select with the Map open zooms in on the room you're in; press it again to see the whole floor.
 
 #### Changed
 
 - Trinkets, pocket cards and pills under the map are drawn bigger, with larger names beside them.
 - Rooms on the map now sit tight together like the game's minimap, with thin seams between them instead of wide black gaps.
+- The Map, Items and Room tabs are lettered by hand like the game's pause menu, and the line under the open tab is gone.
 
 #### Removed
 

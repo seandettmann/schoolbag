@@ -7,6 +7,8 @@ tested without the game running.
     python3 tools/mock_server.py --host 0.0.0.0  # reachable from a phone/Thor on Wi-Fi
 
 Switch scenarios while it runs: GET /scenario/<name>. GET /scenarios lists them.
+Press the game's Map button (Select): GET /press/map. Put the player in a room: GET /current/<n>
+(a grid index, row * 13 + column; -1 is off the map, like a devil room).
 It speaks the same protocol as the real mod (docs/protocol.md). Only the
 standard library is used.
 """
@@ -90,7 +92,7 @@ def leftovers_map():
 
 
 def big_map():
-    """A floor 13 columns wide (the app's zoom drops to 6): a row of 13 rooms with a 2x2 room and
+    """A floor 13 columns wide (the app's zoom drops to 7): a row of 13 rooms with a 2x2 room and
     three L shapes above it, each with marks, and a boss room on top."""
     rooms = []
 
@@ -366,6 +368,8 @@ class Handler(BaseHTTPRequestHandler):
     started = time.time()
     strings = {}  # what the app sent with POST /strings
     test_card = False  # the hidden test card (GET /testcard?on=1 or 0), like the mod's
+    map_at = 0  # the Map button's last press (GET /press/map), in 60ths of a second, like the mod's input.mapAt
+    map_current = None  # GET /current/<n> overrides map.current (-1: off the map, like a devil room)
 
     def log_message(self, fmt, *args):  # keep the console quiet
         pass
@@ -391,6 +395,16 @@ class Handler(BaseHTTPRequestHandler):
             Handler.started = time.time()
             print(f"scenario: {name}")
             return self.send(200, name, "text/plain")
+        if path == "/press/map":
+            # the Map button (Select): input.mapAt moves to now, in the game's render frames
+            Handler.map_at = int(time.time() * 60)
+            return self.send(200, str(Handler.map_at), "text/plain")
+        if path.startswith("/current/"):
+            try:
+                Handler.map_current = int(path.split("/", 2)[2])
+            except ValueError:
+                return self.send(400, "expected a grid index, e.g. /current/71 (-1: off the map)", "text/plain")
+            return self.send(200, str(Handler.map_current), "text/plain")
         if path == "/scenarios":
             return self.send(200, json.dumps({"current": Handler.current, "all": SCENARIOS}))
         if Handler.current == "offline":
@@ -411,6 +425,10 @@ class Handler(BaseHTTPRequestHandler):
         if path != "/state":
             return self.send(404, "not found", "text/plain")
         state = scenario(Handler.current)
+        if Handler.map_current is not None and state.get("map"):
+            state["map"]["current"] = Handler.map_current
+        if state.get("inRun"):
+            state["input"] = {"mapAt": Handler.map_at}
         state["strings"] = len(Handler.strings)
         if Handler.test_card and state.get("inRun"):
             state["testCard"] = True  # additive, only sent when true, like the mod

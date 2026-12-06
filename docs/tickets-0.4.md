@@ -237,7 +237,7 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 - **Fix to try:** drop the per-cell block and draw black only on the seam pixels that big-room art leaves (the case the comment gives), or draw the block at the game's outline alpha; compare with the shot.
 - **Acceptance:** Render beside Sean's shot: corners chamfered, no black squares in them; L and big rooms have no gaps; `MapMarksCheck` passes.
 
-### T38 Map: follow zoom on Select `open` (D8; spec first)
+### T38 Map: follow zoom on Select `open` (D8; spec in docs/map-zoom.md; Sean's answers Dec 6: zoom 14, ignore Select on small floors, Select only (no tap); T38a, T38b, then T38c verifier)
 - **Agent:** schoolbag-architect (Opus high, read-only) writes the spec; builder implements.
 - **Evidence:** Sean: with most of a floor revealed the zoom drops to about 4 to 6 (`ms`; the floor is fitted to the sheet, `TabMap.rooms`), and several marks in one room can't be told apart. The marks' own size follows `ms` (`MapMarks.fitZoom`). Output: a spec in `docs/map-zoom.md` covering the options in D8, the thresholds (below which `ms` marks reduce to the top one plus "+"), and how it interacts with T36/T37.
 
@@ -246,7 +246,7 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 - **Scope:** the strip under the Map (`TabMap.strip`): trinkets at 3x and pocket items at 3x, names at 48 or 32; the Jacob & Esau header row (`Hud` rows at 3x). Raise pictures to 4x and names one font-grid step wherever the strip's height and half-width allow; keep the 4 x 2 trinket grid working. If it can't fit without taking height from the map sheet, stop and report the numbers instead of resizing the sheet.
 - **Acceptance:** Render of: no trinkets; one; four; eight; a long item name; a long pocket name; two pockets sliding; Jacob & Esau. Nothing overlaps or clips; `StyleCheck` passes (sizes on the font grid).
 
-### T40 Tab labels like the pause menu `open` (D9)
+### T40 Tab labels like the pause menu `open` (D9; Sean chose mock-up A, hand lettering at the big tier, Dec 6)
 - **Agent:** schoolbag-builder (medium; Render needed). `core/Hud.tabs()` draws the labels in `Face.SMALL` at `TAB_TEXT` 64, `Style.INK_1`, with a pencil line under the open tab. Goal: heavier, larger, closer to the game's pause-menu lettering. Try first: the app's hand-lettering kit (core/Hand, as used for the welcome entries; this reverses style decision 1 for the tab labels only; Sean asked for it), upper or mixed case as the kit allows, at the largest tier that fits each scrap without touching its torn edges. If the kit can't do it (missing letters, too wide), fall back to the bitmap font emboldened one pixel, or one grid step bigger. Remove the pencil line under the open tab and the label lift (`TAB_LIFT`) that made room for it. Keep the tap areas. `StyleCheck` and the word-ink check must pass. Acceptance: Render of the three tabs with each open (and the Jacob & Esau layout), a before and after side by side; labels inside their scraps in every language the labels exist in (check `Words`).
 
 ### T35b Re-cut the big K in the art bundle `done` (Dec 6; art commit 1ebf97a in schoolbag-art; app change in the working tree)

@@ -53,6 +53,9 @@ import java.util.Map;
  *   stagetype=<n>     floor.stageType (0 normal, 1 and 2 alternates, 4 and 5 the Repentance path)
  *   greed=1           a Greed Mode run (run.difficulty 2)
  *   mirrored=1        the mirror world (map.mirrored)
+ *   mapzoom=follow|full   the Map tab's view (Select): follow is zoomed on the current room (ui.mapFollow); default full
+ *   current=<n>       the room the player is in (map.current, a grid index; -1: off the map, as in a devil room)
+ *   followroom=<n>    the last room on the map the player stood in (ui.followRoom), which follow view stays on when current is off the map
  *   roombackdrop=<id>|none   the room's backdrop id (room.backdrop); none leaves it out (a mod before 0.4.0)
  *   gamma=<value>     the game's Options.Gamma (0.5 to 1.5; state.options.gamma): the finished frame goes through
  *                     out = in ^ (1 / gamma) on each channel, as the app does (T26); 1.0 or none changes nothing
@@ -107,6 +110,7 @@ public final class Render {
         if (state != null && opt.containsKey("stagetype")) ((Map<String, Object>) state.get("floor").raw()).put("stageType", Double.valueOf(opt.get("stagetype")));
         if (state != null && opt.containsKey("greed")) ((Map<String, Object>) state.get("run").raw()).put("difficulty", Double.valueOf(2));
         if (state != null && opt.containsKey("mirrored")) ((Map<String, Object>) state.get("map").raw()).put("mirrored", Boolean.TRUE);
+        if (state != null && opt.containsKey("current")) ((Map<String, Object>) state.get("map").raw()).put("current", Double.valueOf(opt.get("current")));
         if (state != null && opt.containsKey("roombackdrop")) {
             Map<String, Object> room = (Map<String, Object>) state.get("room").raw();
             if ("none".equals(opt.get("roombackdrop"))) room.remove("backdrop"); else room.put("backdrop", Double.valueOf(opt.get("roombackdrop")));
@@ -128,6 +132,8 @@ public final class Render {
         ui.itemsDoodles = flag(opt, "itemsdoodles", true);
         ui.roomDoodles = flag(opt, "roomdoodles", true);
         ui.bgOverlay = flag(opt, "overlay", false);
+        ui.mapFollow = "follow".equals(opt.get("mapzoom"));
+        if (opt.containsKey("followroom")) ui.followRoom = Integer.parseInt(opt.get("followroom"));
         if (pos.size() > 0) ui.tab = pos.get(0);
         if (pos.size() > 1 && !pos.get(1).equals("-")) ui.settings = pos.get(1);
         if (pos.size() > 3 && pos.get(3).equals("open")) { ui.detail = true; ui.roomDetail = true; } // the item card opened

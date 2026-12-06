@@ -77,6 +77,13 @@ jobs:
           javac -d /tmp/gammacheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/GammaCheck.java
           java -cp /tmp/gammacheck io.github.seandettmann.schoolbag.core.GammaCheck
 
+      - name: Map zoom check
+        # the Map tab's follow view: layout numbers, the current room, Select's effect; needs no art
+        run: |
+          mkdir -p /tmp/mapzoomcheck
+          javac -d /tmp/mapzoomcheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/MapZoomCheck.java
+          java -cp /tmp/mapzoomcheck io.github.seandettmann.schoolbag.core.MapZoomCheck
+
       - name: Art (private repo)
         uses: actions/checkout@v4
         with:
