@@ -206,3 +206,45 @@ Findings (Dec 5 research, not yet tested on the Thor):
 
 ### T29 Screen match: verify `open` (after T26, T27)
 - **Agent:** schoolbag-verifier. Renders and Lua tests; Thor checklist step: Gamma 100 versus 150, screens agree after matching.
+
+## Night of Dec 5 feedback (drafted Dec 6 2026)
+
+Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). App 0.4.5 is still unreleased, so no `versionName` bump; each change still gets its bullet under `## 0.4.5` in CHANGELOG.
+
+### Decisions needed
+- **D7** What do special rooms (boss, shop, treasure, secret, challenge, arcade, library, devil, angel and the rest that have a type icon) show when something is left in them? Sean's rule: leftovers never shrink or replace the type icon. Options: (a) the icon only, no marks; (b) the full-size icon plus one small corner badge when anything is left (marks come from zoom or tap, D8); (c) the full-size icon plus the marks in the empty corners of the room only if they fit at the current zoom. Shops always have items for sale, so (a) hides that and (c) clutters.
+- **D8** Map zoom and mark legibility (T38). Options: (a) keep fit-the-floor, but below a zoom threshold show at most one mark per room (the most valuable) plus the "+"; (b) add a follow-the-player zoom (fixed zoom about the current room, the rest off-sheet) with a tap to switch between Fit and Follow; (c) (a) plus a tap on a room that opens a card listing its leftovers large; (d) pinch or double-tap to zoom and drag to pan. Needs Sean's pick.
+- **D9** Text match to the pause menu (T40): which text, and how far to go (heavier weight, one size up, or more hand lettering). Needs Sean's pick.
+
+### T34 Welcome page: remove the pencil underline `open`
+- **Agent:** schoolbag-mechanical. `core/Pages.java`: remove the `underline(...)` call under the entry last opened (line ~219) and the `underline` method; drop `ui.lastOpened` and its assignment only if nothing else reads it (grep first).
+- **Acceptance:** `WelcomeCheck` and a Render of the welcome page after returning from Settings, Help and About show no pencil line; `StyleCheck` passes; CHANGELOG `### App` `#### Removed` bullet.
+
+### T35 "Back" loses the right edge of its K `open`
+- **Agent:** schoolbag-builder (medium; escalate to architect after two failed attempts).
+- **Evidence:** Sean's Thor screenshot: the K in BACK is cut off on its right side in the menus. Suspect `Hand.Line.width` (ink width) is narrower than the K's real right arm, or the draw clips to it. Find which, in `core/Hand.java` and `Pages.back`.
+- **Fix:** fix it for every hand-lettered word, not only BACK; the hit box (`w.width + 36`) follows.
+- **Acceptance:** Render of Settings, Help, About, Language and Backgrounds shows a whole K; a check in `WelcomeCheck` (or a new one wired into the App workflow) fails if any letter's ink falls outside its word's width, for every entry and title.
+
+### T36 Map: special rooms keep their full-size type icon `needs decision` (D7)
+- **Agent:** schoolbag-builder (medium). `TabMap.rooms` calls `MapMarks.draw`, which takes the type icon into a 2x2 slot and `continue`s; that is what shrinks the boss icon. Fix per D7. `MapMarksCheck` gets cases for a boss room, a shop and a treasure room with leftovers: the icon's size and position equal the no-leftovers case.
+- **Acceptance:** Render of a floor with leftovers in the boss room, shop and treasure room: icons identical in size and place to the same rooms without leftovers; `MapMarksCheck` passes.
+
+### T37 Map: soft room edges like the game's own minimap `needs evidence`
+- **Agent:** schoolbag-builder (medium; high if it touches the big-room seams).
+- **Needs from Sean:** one straight-on shot of the game's own minimap (top screen, Map Opacity at max, a floor with a few rooms, one L or big room) next to the app's map at the same moment.
+- **Likely cause (from Sean's photos):** `TabMap.rooms` first fills every cell a room covers with a full `Style.BLACK` rectangle (9 x 8 game pixels at `ms`), then draws the room sprite on it. The sprite has chamfered corners, so each corner shows a square black notch, and every gap between rooms is solid black. The game's minimap has no such block; its dark outline is the sprite's own.
+- **Fix to try:** drop the per-cell block and draw black only on the seam pixels that big-room art leaves (the case the comment gives), or draw the block at the game's outline alpha; compare with the shot.
+- **Acceptance:** Render beside Sean's shot: corners chamfered, no black squares in them; L and big rooms have no gaps; `MapMarksCheck` passes.
+
+### T38 Map: leftover marks stay legible when the floor is zoomed out `needs decision` (D8)
+- **Agent:** schoolbag-architect (Opus high, read-only) writes the spec; builder implements.
+- **Evidence:** Sean: with most of a floor revealed the zoom drops to about 4 to 6 (`ms`; the floor is fitted to the sheet, `TabMap.rooms`), and several marks in one room can't be told apart. The marks' own size follows `ms` (`MapMarks.fitZoom`). Output: a spec in `docs/map-zoom.md` covering the options in D8, the thresholds (below which `ms` marks reduce to the top one plus "+"), and how it interacts with T36/T37.
+
+### T39 Trinket and pocket pictures and text bigger `open`
+- **Agent:** schoolbag-builder (high; Render needed).
+- **Scope:** the strip under the Map (`TabMap.strip`): trinkets at 3x and pocket items at 3x, names at 48 or 32; the Jacob & Esau header row (`Hud` rows at 3x). Raise pictures to 4x and names one font-grid step wherever the strip's height and half-width allow; keep the 4 x 2 trinket grid working. If it can't fit without taking height from the map sheet, stop and report the numbers instead of resizing the sheet.
+- **Acceptance:** Render of: no trinkets; one; four; eight; a long item name; a long pocket name; two pockets sliding; Jacob & Esau. Nothing overlaps or clips; `StyleCheck` passes (sizes on the font grid).
+
+### T40 Text closer to the pause menu `needs decision` (D9)
+- **Agent:** schoolbag-architect for options, then builder. Not started.
