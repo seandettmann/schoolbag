@@ -265,7 +265,8 @@ final class MapMarks {
             out.add(centred(0, b[0], rx + c[0] * ms, ry + c[1] * ms, z, null));
         } else if (!l && n <= 3 && (wide || n == 2)) {
             int[] lit = INTERIOR[shape];
-            grid(out, b, new float[]{rx + lit[0] * ms, ry + lit[2] * ms, (lit[1] - lit[0]) * ms, (lit[3] - lit[2]) * ms}, ms);
+            // three in a 2x2 room are always two over one, whatever the marks' sizes; elsewhere the biggest zoom picks the columns
+            grid(out, b, new float[]{rx + lit[0] * ms, ry + lit[2] * ms, (lit[1] - lit[0]) * ms, (lit[3] - lit[2]) * ms}, ms, n == 3 && shape == 8 ? 2 : 0);
         } else {
             float[][] slots = slots(rx, ry, ms, shape, mirrored);
             if (l) slots = cornerFirst(slots, drawn);
@@ -324,20 +325,20 @@ final class MapMarks {
     /**
      * Marks in a grid centred in `box` ({x, y, w, h}): the number of columns and the whole-number zoom (or,
      * if none fits, the fraction) that make the marks biggest with one game pixel (ms) between them; a short
-     * last row is centred. Every cell is as big as the biggest mark, and each mark is centred in its cell.
+     * last row is centred. `forcedCols` (when above 0) fixes the number of columns. Every cell is as big as the biggest mark, and each mark is centred in its cell.
      */
-    static void grid(List<Put> out, int[][] b, float[] box, int ms) {
+    static void grid(List<Put> out, int[][] b, float[] box, int ms, int forcedCols) {
         int n = b.length, mw = 1, mh = 1;
         for (int[] m : b) { mw = Math.max(mw, m[2]); mh = Math.max(mh, m[3]); }
         int cols = 1;
         float z = 0, best = 0;
-        for (int c = 1; c <= n; c++) {
+        for (int c = forcedCols > 0 ? forcedCols : 1; c <= (forcedCols > 0 ? forcedCols : n); c++) {
             int r = (n + c - 1) / c;
             float f = Math.min((box[2] - (c - 1) * ms) / (c * mw), (box[3] - (r - 1) * ms) / (r * mh));
             float zz = f >= 1 ? (float) Math.floor(f) : f;
             int cells = c * r, have = cols * ((n + cols - 1) / cols);
             // the biggest zoom; of equal ones the grid with fewer cells, then the one with more room to spare
-            boolean better = c == 1 || zz > z + 1e-6f || (Math.abs(zz - z) <= 1e-6f && (cells < have || (cells == have && f > best)));
+            boolean better = c == (forcedCols > 0 ? forcedCols : 1) || zz > z + 1e-6f || (Math.abs(zz - z) <= 1e-6f && (cells < have || (cells == have && f > best)));
             if (better) { z = zz; best = f; cols = c; }
         }
         int rows = (n + cols - 1) / cols;

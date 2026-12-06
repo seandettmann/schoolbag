@@ -296,6 +296,16 @@ public final class MapMarksCheck {
         List<MapMarks.Put> three = MapMarks.place(new int[][]{icon[0], icon[0], icon[0]}, 0, 0, ms, 1, false);
         expect("three in a 1x1 room: two over one, centred", three.get(0).y == three.get(1).y && three.get(2).y > three.get(0).y
                 && Math.abs(three.get(2).cx - (three.get(0).cx + three.get(1).cx) / 2) < 0.01 && three.get(2).cx == 5 * ms, true);
+        // three marks of different sizes in a 2x2 room are still two over one, the third centred under them, at any zoom, mirrored or not
+        int[][] unequal = {{0, 0, 12, 9}, {0, 0, 7, 8}, {0, 0, 9, 12}};
+        for (int z : new int[]{3, 6, 14})
+            for (boolean mir : new boolean[]{false, true}) {
+                List<MapMarks.Put> u3 = MapMarks.place(unequal, 0, 0, z, 8, mir);
+                String w = "unequal marks in a 2x2 room, ms " + z + (mir ? " mirrored" : "");
+                expect(w + ": two over one", u3.size() == 3 && u3.get(0).cy == u3.get(1).cy && u3.get(2).cy > u3.get(0).cy && u3.get(0).cx < u3.get(1).cx, true);
+                expect(w + ": the third centred under the pair", Math.abs(u3.get(2).cx - (u3.get(0).cx + u3.get(1).cx) / 2) < 0.01, true);
+                expect(w + ": centred in the lit box", Math.abs((u3.get(0).cx + u3.get(1).cx) / 2 - 9 * z) < 0.01, true);
+            }
         // an L with two or more: the corner cell first, then the legs, top leg first
         int[][] elbow = {{9, 1, 1}, {10, 0, 1}, {11, 1, 0}, {12, 0, 0}}; // drawn shape, the corner cell
         for (int[] e : elbow) {
