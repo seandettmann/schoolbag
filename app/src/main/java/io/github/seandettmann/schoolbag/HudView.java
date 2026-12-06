@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.os.Build;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -66,12 +67,9 @@ final class HudView extends View implements Poller.Listener {
     private long lastMapAt = -1;
     private boolean paused = false;
 
-    // the game's gamma setting (state.options.gamma): when not 1.0 the frame is drawn off screen, run through
-    // the curve and then put on screen (T26); the bitmap and its pixels exist only while the curve is on
+    // the game's gamma setting (state.options.gamma): when not 1.0 the finished frame goes through the curve as
+    // a GPU RenderEffect on this view (T26, T26b); API 33+ only, below that the frame draws as at gamma 1.0
     private final Gamma gamma = new Gamma();
-    private Bitmap shot;
-    private Canvas shotCanvas;
-    private int[] shotPx;
 
     // drawing
     private float scale = 1, ox, oy;
@@ -146,7 +144,7 @@ final class HudView extends View implements Poller.Listener {
         }
         if (!sig.equals(signature)) { signature = sig; redraw = true; }
         // an older mod sends no options: no curve, as before
-        if (gamma.set(s.get("options").get("gamma").num(1))) redraw = true;
+        if (gamma.set(s.get("options").get("gamma").num(1))) { redraw = true; applyCurve(); }
 
         boolean inRun = s.get("inRun").bool();
         boolean wasInRun = state != null && state.get("inRun").bool();
@@ -243,26 +241,44 @@ final class HudView extends View implements Poller.Listener {
 
     private boolean live() { return state != null && state.get("inRun").bool(); }
 
+    /** Puts the game's gamma curve on this view as a GPU effect; below API 33 there is none. */
+    private void applyCurve() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        Curve33.set(this, gamma.active() ? 1f / gamma.value() : 0f);
+    }
+
+    /** Every API 33 type lives here, so HudView itself loads on API 29. */
+    @android.annotation.TargetApi(33)
+    private static final class Curve33 {
+        private static android.graphics.RuntimeShader shader;
+
+        static void set(View v, float invG) {
+            if (invG <= 0f) {
+                v.setRenderEffect(null);
+                return;
+            }
+            if (shader == null) {
+                shader = new android.graphics.RuntimeShader(
+                        "uniform shader content;\n"
+                        + "uniform float invG;\n"
+                        + "half4 main(float2 xy) {\n"
+                        + "    float4 c = float4(content.eval(xy));\n"
+                        + "    if (c.a <= 0.0) return half4(c);\n"
+                        + "    float3 rgb = pow(clamp(c.rgb / c.a, 0.0, 1.0), float3(invG));\n"
+                        + "    return half4(float4(rgb * c.a, c.a));\n"
+                        + "}\n");
+            }
+            shader.setFloatUniform("invG", invG);
+            v.setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content"));
+        }
+    }
+
     // ---- drawing ----
 
-    @Override protected void onDraw(Canvas viewCanvas) {
+    @Override protected void onDraw(Canvas canvas) {
         long t0 = System.nanoTime();
         long now = System.currentTimeMillis();
         int w = getWidth(), h = getHeight();
-        Canvas canvas = viewCanvas;
-        boolean curve = gamma.active() && w > 0 && h > 0;
-        if (curve) {
-            if (shot == null || shot.getWidth() != w || shot.getHeight() != h) {
-                shot = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                shotCanvas = new Canvas(shot);
-                shotPx = new int[w * h];
-            } else {
-                shot.eraseColor(0);
-            }
-            canvas = shotCanvas;
-        } else if (shot != null) {
-            shot = null; shotCanvas = null; shotPx = null; // the curve is off: give the memory back
-        }
         scale = Math.min(w / 1240f, h / 1080f);
         ox = (w - 1240 * scale) / 2f;
         oy = (h - 1080 * scale) / 2f;
@@ -276,14 +292,6 @@ final class HudView extends View implements Poller.Listener {
         canvas.scale(scale, scale);
         Hud.draw(painter, state, ui, words, now, false);
         canvas.restore();
-        if (curve) {
-            // the whole frame, floor and pixel shift included, through the game's curve (a per-pixel curve doesn't
-            // care where the shift put things), then onto the screen
-            shot.getPixels(shotPx, 0, w, 0, 0, w, h);
-            gamma.apply(shotPx, w * h);
-            shot.setPixels(shotPx, 0, w, 0, 0, w, h);
-            viewCanvas.drawBitmap(shot, 0, 0, null);
-        }
         Poller pl = poller;
         if (pl != null) pl.slow = paused;
         ui.viewW = w;
