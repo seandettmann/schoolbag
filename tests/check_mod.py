@@ -225,6 +225,22 @@ try:
     check(len(s["problems"]) == 1, "each problem is listed once")
     step("fixfloor")
 
+    print("the player's Gamma and HUD Offset (T25)")
+    s, _ = state()
+    check(s.get("options") == {"gamma": 1.0, "hudOffset": 0.0}, f"options carries both values as the game reports them: {s.get('options')}")
+    step("gamma150")
+    s, _ = state()
+    check(s.get("options") == {"gamma": 1.5, "hudOffset": 0.3}, f"a changed setting follows: {s.get('options')}")
+    step("nogamma")
+    s, _ = state()
+    check(s.get("options") == {"hudOffset": 0.3} and s["problems"].count("options.gamma can't be read") == 1,
+          f"a value that can't be read is left out and listed once: {s.get('options')} {s['problems']}")
+    step("nooptions")
+    s, _ = state()
+    check("options" not in s and s["problems"].count("options.gamma can't be read") == 1
+          and s["problems"].count("options.hudOffset can't be read") == 1,
+          f"with both missing, options is left out: {s['problems']}")
+
     print("reading without hiding the HUD")
     status, _, body = get("/state?hud=keep")
     check(status == 200 and json.loads(body)["inRun"] is True, "/state?hud=keep answers like /state")

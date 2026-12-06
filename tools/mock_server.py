@@ -330,6 +330,9 @@ def scenario(name):
         # Jacob & Esau: the Map has no strip and a bigger sheet; the marks are the same
         s = scenario("jacobesau")
         s["map"] = leftovers_map()
+    elif name == "gamma150":
+        # the player's Gamma set to 150 (the menu shows 50 to 150; the game reports 0.5 to 1.5)
+        s["options"] = {"gamma": 1.5, "hudOffset": 0.0}
     elif name == "problems":
         # what /watch shows when a part of the mod failed and some game calls didn't answer
         s.pop("chances")
@@ -352,7 +355,7 @@ def scenario(name):
 SCENARIOS = ["normal", "notinrun", "offline", "paused", "lost", "unknown", "blind", "loading",
              "dead", "active0", "active1", "greed", "challenge", "shields", "shieldsall",
              "bossrush", "hush", "devil", "emptyroom", "newitem", "pills", "tcain",
-             "tbluebaby", "forgotten", "mirror", "jacobesau", "coop", "problems",
+             "tbluebaby", "forgotten", "mirror", "jacobesau", "coop", "gamma150", "problems",
              "leftovers", "leftovers_big", "leftovers_mirror", "leftovers_twins",
              "active_key", "active_d100", "active_normal", "active_bag", "charge0", "charge_part", "charge_full",
              "charge_double", "charge_double_part", "pockets2cards", "pockets2same", "pockets0"]

@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.4.2"
+local VERSION = "0.4.3"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -1663,6 +1663,20 @@ local function buildState()
     strings = stringCount, -- 0 means the app should send POST /strings
     hudHidden = SchoolbagHudHidden == true, -- the mod is hiding the game's HUD
     testCard = SchoolbagTestCard == true or nil, -- the hidden test card is showing (only sent when true)
+    options = (function() -- the player's Gamma and HUD Offset, as the game reports them (T25)
+      local o = {}
+      for _, pair in ipairs({ { "gamma", "Gamma" }, { "hudOffset", "HUDOffset" } }) do
+        local key, name = pair[1], pair[2]
+        local ok, v = pcall(function() return Options[name] end)
+        if ok and type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge then
+          o[key] = v
+        else
+          problem("options." .. key .. " can't be read")
+        end
+      end
+      if next(o) == nil then return nil end
+      return o
+    end)(),
     problems = problems, -- parts of the mod that failed (for /watch and testing)
     misses = misses,     -- game calls that didn't answer (often fine)
     collection = collection.report(), -- how the save's item collection was read (for /watch)
@@ -1872,6 +1886,7 @@ function pct(v) { return v == null ? "?" : Math.round(v * 1000) / 10 + "%"; }
 function lines(s) {
   var out = ["mod " + (s.mod ? s.mod.version : "?") + "   time " + new Date().toLocaleTimeString() + "   in run: " + s.inRun +
     "   HUD hidden: " + s.hudHidden + "   test card: " + (s.testCard === true ? "on" : "off") + "   words: " + s.strings +
+    "   gamma: " + (s.options && s.options.gamma != null ? s.options.gamma : "?") + "   HUD offset: " + (s.options && s.options.hudOffset != null ? s.options.hudOffset : "?") +
     (s.humans > 1 ? "   CO-OP: " + s.humans + " people (the HUD stays on)" : "")];
   var pf = s.perf;
   out.push("speed: " + (pf ? pf.answers + " answers in " + pf.seconds + " s via " + pf.transport + ", " + pf.avgMs +

@@ -85,6 +85,9 @@ end
 function S.solo() W.extra = {} W.twin0 = nil W.playerType = 0 end
 function S.breakfloor() W.breakFloor = true end
 function S.fixfloor() W.breakFloor = false end
+function S.gamma150() Options.Gamma = 1.5 Options.HUDOffset = 0.3 end
+function S.nogamma() Options.Gamma = nil end
+function S.nooptions() Options = nil end
 function S.mirror() W.mirror = true end
 function S.unmirror() W.mirror = false end
 

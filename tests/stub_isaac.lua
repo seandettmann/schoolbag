@@ -125,6 +125,9 @@ LevelStateFlag = { STATE_EVIL_BUM_KILLED = 1, STATE_BUM_LEFT = 3, STATE_EVIL_BUM
 -- TrinketType: the mod has fallbacks
 -- PlayerForm intentionally left out: the mod must cope with a missing enum.
 
+-- the player's video options (the mod sends Gamma and HUDOffset as they are)
+Options = { Gamma = 1.0, HUDOffset = 0.0 }
+
 ----------------------------------------------------------------------------
 -- world state the test can change between requests
 ----------------------------------------------------------------------------

@@ -64,6 +64,18 @@ def validate(s):
     need(s, "strings", int, "state")  # how many of the game's words the app has sent
     if "hudHidden" in s and not isinstance(s["hudHidden"], bool):
         errs.append("state.hudHidden is not a bool")
+    if "options" in s:  # optional (mod 0.4.3): the game's Gamma and HUD Offset
+        o = s["options"]
+        if not isinstance(o, dict) or not o:
+            errs.append("state.options is not a non-empty object")
+        else:
+            for k in ("gamma", "hudOffset"):
+                if k in o and (isinstance(o[k], bool) or not isinstance(o[k], (int, float))):
+                    errs.append(f"state.options.{k} is not a number")
+            if "gamma" in o and isinstance(o["gamma"], (int, float)) and not 0.5 <= o["gamma"] <= 1.5:
+                errs.append("state.options.gamma is outside 0.5 to 1.5")
+            if "hudOffset" in o and isinstance(o["hudOffset"], (int, float)) and not 0 <= o["hudOffset"] <= 1:
+                errs.append("state.options.hudOffset is outside 0 to 1")
     if "testCard" in s and s["testCard"] is not True:
         errs.append("state.testCard is present but not true")
     # optional (mod 0.3.0): the pause menu, the Map button, the mod's own timing

@@ -8,7 +8,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 5, 2026.
 
-Needs the Schoolbag mod 0.4.2 (Workshop).
+Needs the Schoolbag mod 0.4.3 (Workshop).
 
 ### App
 
@@ -16,6 +16,12 @@ Needs the Schoolbag mod 0.4.2 (Workshop).
 
 - A hidden test card for comparing the two screens' colours opens when you tap the version line on the About page three times.
 - The test card page has a switch that shows the same card on the top screen, so no debug console is needed.
+
+### Mod 0.4.3
+
+#### Added
+
+- The Schoolbag app can now match the game's gamma setting.
 
 ### Mod 0.4.2
 

@@ -179,11 +179,11 @@ Findings (Dec 5 research, not yet tested on the Thor):
 - **Spec must settle:** the game's gamma formula, fitted from the screenshots and the known art values; whether the mod's banners and Jacob & Esau corners are affected too; how the app applies a curve to its `Style` colours and art (a lookup table built when the value changes, bitmaps remapped once, not every frame); what happens at Gamma 100.
 - **Acceptance:** a spec a Sonnet builder can follow, with a Render check showing the same swatch at 100 and 150.
 
-### T25 Gamma and HUD Offset: mod `open` (after T24)
+### T25 Gamma and HUD Offset: mod `done` (Dec 5; judge on the Thor)
 - **Agent:** schoolbag-builder (medium). New additive `/state` fields `options.gamma` and `options.hudOffset`; no protocol bump. New code goes inside a function of its own (200-locals limit). Lua tests in `tests/`; `/watch` shows both.
 - **Acceptance:** the Lua test passes with the stub; `/watch` shows both values; an older app ignores them.
 
-### T26 Gamma: app applies the curve `open` (after T24, T25)
+### T26 Gamma: app applies the curve `done` (Dec 5; judge on the Thor)
 - **Agent:** schoolbag-builder (high). Reads `options.gamma`, applies T24's curve to `Style` colours and art, and does nothing when the field is absent. `Render` takes `gamma=`.
 - **Acceptance:** Render at `gamma=1.0` is byte-identical to today; at `gamma=1.5` the swatches match T24's measured colours; `StyleCheck` passes.
 
