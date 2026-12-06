@@ -192,15 +192,15 @@ Findings (Dec 5 research, not yet tested on the Thor):
 - **Agent:** schoolbag-builder (medium). Single file: `HudView.java`.
 - **Diagnosis:** at game gamma 101+ the doodles on the paper went near-black. The off-screen software Bitmap path (`shot`/`shotCanvas`/`shotPx`) draws the `Hud.sketches` saveLayer + DST_IN group differently from the hardware canvas. The curve itself is not at fault: gamma 1.01 changes pixels by less than one level.
 - **Fix:** the frame draws on the normal hardware path again; `applyCurve()` sets a `RenderEffect` (AGSL, `c^(1/g)` on unpremultiplied colour) on the view when `options.gamma` changes. All API 33 types sit in the nested `Curve33`, since minSdk is 29. `core/Gamma`, `Render gamma=`, `GammaCheck`, `Hud.sketches` and the floor cache are unchanged.
-- **Acceptance:** `StyleCheck`, `GammaCheck` pass; Render at `gamma=1.0` unchanged; doodles stay visible at gamma 101+ on the Thor (not yet verified on device).
+- **Acceptance:** `StyleCheck`, `GammaCheck` pass; Render at `gamma=1.0` unchanged; doodles stay visible at gamma 101+ on the Thor (confirmed by Sean on the Thor, Dec 5: the wall doodles stay faint across the whole game gamma range after the GPU curve change).
 
 ### T27 "Match top screen" page in Settings `open` (after T26) (D6)
 - **Agent:** schoolbag-builder (high). A Settings page with sliders for gamma offset, saturation and brightness that adjust only what's left after T26 (panel differences). The top-screen reference is the paused game itself: its pause paper and ink are the game's own art, with known values. The page shows the same colours as swatches (paper `C3B39D`-ish tan and ink `362F2D`, from `docs/test-card.md` / the pause screen, passed through the same gamma as T26), and Sean pauses the game and adjusts until the two screens look alike. Saved in the app's settings. No mod drawing.
 - **Acceptance:** Render of the page; saved values change every screen; reset puts everything back to the T26 look.
 
-### T28 HUD Offset: confirm the Jacob & Esau step sizes `needs evidence`
+### T28 HUD Offset: confirm the Jacob & Esau step sizes `done` (Dec 5; corner placement on the Thor still pending)
 - **Agent:** schoolbag-mechanical once the evidence is in (named constants, exact numbers).
-- **Needs from Sean:** one screenshot of Jacob & Esau at HUD Offset 0 and one at a middle setting. Also confirm in the mod's code that `Options.HUDOffset` (0 to 1, steps of 0.1) is converted to the 0 to 10 scale the measured points use.
+- **Needs from Sean:** one screenshot of Jacob & Esau at HUD Offset 0 and one at a middle setting. Also confirm in the mod's code that `Options.HUDOffset` (0 to 1, steps of 0.1) is converted to the 0 to 10 scale the measured points use. **Done:** the API reports HUD Offset as 0..1 (menu 10 -> 1.0, 5 -> 0.49999991, 0 -> 0.0); fixed in mod 0.4.4. Per-notch step sizes measured from Sean's screenshots match `TW_OFFSET_UNIT` (Jacob 1.98/1.20, Esau -1.61/-0.61 view points).
 - **Acceptance:** the corners sit where the game's own HUD does at 0, 5 and 10.
 
 ### T29 Screen match: verify `open` (after T26, T27)

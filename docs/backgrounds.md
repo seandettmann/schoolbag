@@ -69,7 +69,7 @@ The dark brown floor and the 24 per-floor looks are gone (Sean found the page to
 - **Text:** the stats, hearts count, floor name, clock and the Jacob & Esau rows are dark ink with no outline (`Hud.outlined` draws the black outline only for light colours); Greed Mode and the plus and minus numbers use darker colours. The few words over a dark box keep the light text.
 - **Sketches:** `Hud.sketches` draws them in a `Painter.layer()` kept only where the page's own paper is, so nothing crosses the torn edge. Painters without layers (the checks' recorders) draw unclipped.
 - **Death and Curse of the Lost pages** are centred on the Map sheet's middle (`TabMap.DEATH_CY_MAP`, `DOWN`); Items and Room keep `DEATH_CY`.
-- Unverified on the Thor: legibility of the ink text on every special room's tint, the layer clipping on a real device (only the Desktop painter was run), and the curse room's rose.
+- Unverified on the Thor: legibility of the ink text on every special room's tint, and the curse room's rose.
 
 ## Settings > Backgrounds (0.4.4, Dec 5 2026)
 Design and Sean's decisions: `docs/backgrounds-settings.md`. What ships, and how it is checked:
