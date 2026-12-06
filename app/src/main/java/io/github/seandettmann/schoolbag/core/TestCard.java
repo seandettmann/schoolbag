@@ -55,5 +55,27 @@ final class TestCard {
         float bx = left, by = 940;
         h.text(Face.TITLE, 60, 64, "BACK", bx, by, Style.HUD_TEXT);
         ui.hit(bx - 12, by - 12, 280, 96, () -> ui.settings = "about");
+        topScreenSwitch(h, 400, by);
+    }
+
+    /**
+     * "Top screen card": a switch that shows this same card on the game's screen (the mod's /testcard, T32). It
+     * shows the state's testCard (ui.testCard: 1 on, 0 off); with no run (-1) it is greyed, the mod isn't
+     * listening, and says so. A tap asks for the opposite; the state answers a moment later and the switch follows.
+     */
+    static void topScreenSwitch(Hud h, float x, float y) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        boolean live = ui.testCard >= 0, on = ui.testCard == 1;
+        h.text(Face.TITLE, 40, 64, "Top screen card", x, y + 6, live ? Style.HUD_TEXT : Style.HUD_DIM);
+        float sx = x + 420, sw = 140, sh = 64, knob = 48;
+        p.rect(sx, y + 2, sw, sh, !live ? Style.INK_2 : on ? Style.PLUS_DARK : Style.INK_3);
+        p.rect(on ? sx + sw - knob - 8 : sx + 8, y + 10, knob, knob, live ? Style.HUD_TEXT : Style.INK_3);
+        h.text(Face.SMALL, 32, 36, !live ? "Start a run first" : on ? "on" : "off", sx + sw + 28, y + 16,
+                live ? Style.HUD_TEXT : Style.HUD_DIM);
+        if (live) ui.hit(sx - 12, y - 10, sw + 24, sh + 24, () -> {
+            Ui.TestCardSwitch s = ui.testCardSwitch;
+            if (s != null) s.set(!(ui.testCard == 1));
+        });
     }
 }

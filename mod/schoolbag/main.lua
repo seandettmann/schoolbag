@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.4.1"
+local VERSION = "0.4.2"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -1662,6 +1662,7 @@ local function buildState()
       frameMaxMs = perf.last.frameMaxMs, seconds = perf.last.seconds, transport = perf.transport } or nil,
     strings = stringCount, -- 0 means the app should send POST /strings
     hudHidden = SchoolbagHudHidden == true, -- the mod is hiding the game's HUD
+    testCard = SchoolbagTestCard == true or nil, -- the hidden test card is showing (only sent when true)
     problems = problems, -- parts of the mod that failed (for /watch and testing)
     misses = misses,     -- game calls that didn't answer (often fine)
     collection = collection.report(), -- how the save's item collection was read (for /watch)
@@ -1870,7 +1871,7 @@ function hearts(h) {
 function pct(v) { return v == null ? "?" : Math.round(v * 1000) / 10 + "%"; }
 function lines(s) {
   var out = ["mod " + (s.mod ? s.mod.version : "?") + "   time " + new Date().toLocaleTimeString() + "   in run: " + s.inRun +
-    "   HUD hidden: " + s.hudHidden + "   words: " + s.strings +
+    "   HUD hidden: " + s.hudHidden + "   test card: " + (s.testCard === true ? "on" : "off") + "   words: " + s.strings +
     (s.humans > 1 ? "   CO-OP: " + s.humans + " people (the HUD stays on)" : "")];
   var pf = s.perf;
   out.push("speed: " + (pf ? pf.answers + " answers in " + pf.seconds + " s via " + pf.transport + ", " + pf.avgMs +
@@ -2009,6 +2010,18 @@ tick();
 
 local lastPoll = nil -- Isaac.GetFrameCount() of the app's last /state request
 
+-- GET /testcard?on=1 or ?on=0 sets the hidden test card's flag (the same global the
+-- debug console sets, docs/test-card.md); anything else just reports. Answers on/off.
+function net.testCard(query)
+  local on = ("&" .. query):match("&on=([^&]*)")
+  if on == "1" then
+    SchoolbagTestCard = true
+  elseif on == "0" then
+    SchoolbagTestCard = false
+  end
+  return SchoolbagTestCard == true and "on" or "off"
+end
+
 function net.stateJson()
   return fast.encode(buildState())
 end
@@ -2049,6 +2062,9 @@ local function handle(c, req)
     end
   elseif path == "/health" then
     respond(c, "200 OK", "text/plain", "ok", close)
+  elseif path == "/testcard" then
+    -- not a /state read: leaves lastPoll (the game's HUD hiding) alone
+    respond(c, "200 OK", "text/plain", net.testCard(query), close)
   elseif path == "/watch" then
     respond(c, "200 OK", "text/html; charset=utf-8", WATCH_PAGE, close)
   else

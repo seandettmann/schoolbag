@@ -64,6 +64,8 @@ def validate(s):
     need(s, "strings", int, "state")  # how many of the game's words the app has sent
     if "hudHidden" in s and not isinstance(s["hudHidden"], bool):
         errs.append("state.hudHidden is not a bool")
+    if "testCard" in s and s["testCard"] is not True:
+        errs.append("state.testCard is present but not true")
     # optional (mod 0.3.0): the pause menu, the Map button, the mod's own timing
     if "pauseMenu" in s and not isinstance(s["pauseMenu"], bool):
         errs.append("state.pauseMenu is not a bool")

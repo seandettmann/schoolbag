@@ -6,8 +6,13 @@ one source for both. Hex values are the game's own colours.
 
 - The mod draws it on the main screen while a run is going and the debug global
   `SchoolbagTestCard` is `true` (set it in the game's debug console; set it back
-  to `false` to remove it). No protocol change.
-- The app shows it on a hidden page reached from About (T31).
+  to `false` to remove it), or `GET /testcard?on=1` / `?on=0` over HTTP, which sets
+  the same flag and answers `on` or `off` (no `on` just reports; it isn't a `/state`
+  read, so the game's HUD is left alone). `/state` carries `testCard: true` while it
+  shows, and `/watch` shows on or off. Additive, no protocol bump (T32).
+- The app shows it on a hidden page reached from About (T31). The page has a
+  "Top screen card" switch that calls `/testcard` (T32); greyed with "Start a run
+  first" while there is no run.
 
 ## Swatches
 

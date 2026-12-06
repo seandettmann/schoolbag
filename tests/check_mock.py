@@ -29,6 +29,14 @@ try:
     ok = urllib.request.urlopen(req).read() == b"ok 1" and json.load(urllib.request.urlopen(BASE + "/state"))["strings"] == 1
     print(("  ok   " if ok else "  FAIL ") + "POST /strings")
     bad += not ok
+    # the hidden test card's endpoint (T32): on, off, a junk value, and the state's testCard
+    def tc(q):
+        return urllib.request.urlopen(f"{BASE}/testcard{q}").read().decode()
+    st = lambda: json.load(urllib.request.urlopen(BASE + "/state"))
+    ok = (tc("") == "off" and tc("?on=1") == "on" and st().get("testCard") is True and not validate(st())
+          and tc("?on=junk") == "on" and tc("?on=0") == "off" and "testCard" not in st())
+    print(("  ok   " if ok else "  FAIL ") + "GET /testcard and the state's testCard")
+    bad += not ok
 finally:
     srv.terminate()
 print("ALL PASSED" if not bad else f"{bad} FAILED")

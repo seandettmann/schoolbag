@@ -18,6 +18,7 @@ device can reach it.
 | `GET /state` | The full state below, as JSON. Hides the game's HUD while the app keeps reading (below). |
 | `GET /state?hud=keep` | The same state, without hiding the game's HUD (the app's "Hide the game's HUD" setting turned off). If the HUD was hidden, it comes straight back. |
 | `GET /health` | `ok` (plain text). Cheap check that the mod is up. Doesn't hide the HUD. |
+| `GET /testcard?on=1`, `GET /testcard?on=0` | Switches the hidden test card on the main screen (`docs/test-card.md`) on or off, and answers `on` or `off` (plain text). With no `on`, or any other value, it changes nothing and just reports. Not a `/state` read: doesn't hide the HUD. Works only while a run is going, like every endpoint. |
 | `GET /watch` | A test page for a browser on the device: reads `/state` twice a second (so the HUD stays hidden, as with the app) and shows the values worth checking, plus `problems` and `misses`. Its **Copy state** button copies a plain-text report (the summary, problems, misses and the full state) to paste into a chat or an issue. For trying the mod before the app exists. |
 | `POST /strings` | The game's words, from the app (below). Answers `ok <count>`, or `400` if the body isn't a JSON object. |
 | anything else | `404`. |
@@ -225,6 +226,7 @@ The mod never sends what the game is hiding from the player:
 | `humans` | How many people are playing (one per controller). More than 1 is co-op, and the mod leaves the game's HUD on. |
 | `strings` | How many of the game's words the app has sent with `POST /strings`. 0 means send them. |
 | `hudHidden` | `true` while the mod is hiding the game's HUD. |
+| `testCard` | `true` while the hidden test card is showing on the main screen (`docs/test-card.md`). Left out when it isn't, so an older app never sees it. |
 | `collection` | How the save's item collection was read, once a run: `status` ("read", "save not found", "the game's log doesn't say which save", "no file access (--luadebug?)", or a file and why it couldn't be used), and once read `slot` (1–3), `cloud` (from the game's log), `path` and `items` (how many collected); `tried` lists where it looked. For /watch; the app only uses `pedestals[].known`. |
 | `problems` | For testing: parts of the mod that failed since the game started (a part of the state, a banner, the boss bar...), each once, at most 30. Empty when all is well. The app can ignore it. |
 | `misses` | For testing: game calls the mod tried that didn't answer, each once, at most 30. Often fine (not every call exists for every character or game version), but a surprise here is the first thing to check when a value is missing. The app can ignore it. |

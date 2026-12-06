@@ -124,5 +124,49 @@ check(#cards(frames(1)) > 0, "and back on, it draws again")
 fire(ModCallbacks.MC_PRE_GAME_EXIT, false)
 check(#cards(frames(1)) == 0, "ending the run removes it")
 
+print("the /testcard endpoint (over HTTP, as the app calls it)")
+local socket = require("socket")
+local json = require("json")
+SchoolbagTestCard = nil
+fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+frames(2)
+local function get(path)
+  local c = assert(socket.connect("127.0.0.1", 8089))
+  c:send("GET " .. path .. " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+  c:settimeout(0)
+  local buf = ""
+  for _ = 1, 200 do
+    frames(1)
+    local data, _, partial = c:receive(65536)
+    buf = buf .. (data or partial or "")
+    local he = buf:find("\r\n\r\n", 1, true)
+    if he then
+      local len = tonumber(buf:sub(1, he):lower():match("content%-length:%s*(%d+)"))
+      if len and #buf >= he + 3 + len then c:close(); return buf:sub(he + 4, he + 3 + len), buf end
+    end
+  end
+  c:close()
+  return nil, buf
+end
+check(get("/testcard") == "off" and SchoolbagTestCard == nil, "no parameter only reports (off)")
+check(get("/testcard?on=1") == "on" and SchoolbagTestCard == true, "on=1 turns it on")
+check(get("/testcard?on=banana") == "on" and SchoolbagTestCard == true, "a junk value changes nothing")
+check(get("/testcard?on=") == "on" and SchoolbagTestCard == true, "an empty value changes nothing")
+check(get("/testcard") == "on", "no parameter reports on")
+local st = json.decode(get("/state?hud=keep"))
+check(st.testCard == true, "/state carries testCard while it shows")
+check(#cards(frames(1)) == 25, "on through the endpoint draws the card")
+check(get("/testcard?x=1&on=0") == "off" and SchoolbagTestCard == false, "on=0 turns it off, among other parameters")
+check(get("/testcard?xon=1") == "off" and SchoolbagTestCard == false, "a parameter that only ends in on is not on")
+st = json.decode(get("/state?hud=keep"))
+check(st.testCard == nil, "/state leaves testCard out when it is off")
+check(#cards(frames(1)) == 0, "off through the endpoint draws nothing")
+frames(30)
+check(SchoolbagHudHidden ~= true, "the endpoint is not a /state read: the game's HUD stays")
+get("/state"); frames(30)
+check(SchoolbagHudHidden == true, "(control) a plain /state read does hide the HUD")
+local _, raw = get("/watch")
+check(raw and raw:find("test card: ", 1, true) ~= nil, "/watch shows the test card line")
+
 print(failures == 0 and "all ok" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)

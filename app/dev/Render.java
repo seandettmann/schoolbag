@@ -15,6 +15,8 @@ import java.util.Map;
  * Renders one HUD frame to a PNG, off the device:
  *   java -cp <classes> Render <art bundle> <state.json or -> <out.png> [tab] [settings page] [speed] [open] [key=value...]
  *
+ * The hidden test card's "Top screen card" switch follows the state (T32): with no run (state "-") it is greyed;
+ * with a run's state it is off, or on with testcard=on (the state's testCard); the page then draws over the run.
  * The hidden test card needs no art: ... - testcard (state "-", tab, then the page "testcard").
  * With no run (state "-"), the welcome page; key=value pairs choose what it shows:
  *   welcome=<state>   starting, first, no_answer, port, mod_old, app_old, controller,
@@ -107,6 +109,7 @@ public final class Render {
             Map<String, Object> room = (Map<String, Object>) state.get("room").raw();
             if ("none".equals(opt.get("roombackdrop"))) room.remove("backdrop"); else room.put("backdrop", Double.valueOf(opt.get("roombackdrop")));
         }
+        if (state != null && "on".equals(opt.get("testcard"))) ((Map<String, Object>) state.raw()).put("testCard", Boolean.TRUE); // the mod's test card showing (T32)
         if (state != null && opt.containsKey("item")) pickItem(art, state, Integer.parseInt(opt.get("item")), opt, pos);
         long now = Long.parseLong(opt.getOrDefault("t", "1000"));
         Ui ui = new Ui();

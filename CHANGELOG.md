@@ -8,13 +8,20 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 5, 2026.
 
-Needs the Schoolbag mod 0.4.1 (Workshop).
+Needs the Schoolbag mod 0.4.2 (Workshop).
 
 ### App
 
 #### Added
 
 - A hidden test card for comparing the two screens' colours opens when you tap the version line on the About page three times.
+- The test card page has a switch that shows the same card on the top screen, so no debug console is needed.
+
+### Mod 0.4.2
+
+#### Added
+
+- The hidden test card on the top screen can now be switched on and off from the Schoolbag app.
 
 ### Mod 0.4.1
 
