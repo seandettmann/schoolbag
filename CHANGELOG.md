@@ -24,6 +24,7 @@ Needs the Schoolbag mod 0.4.4 (Workshop).
 - Trinkets, pocket cards and pills under the map are drawn bigger, with larger names beside them.
 - Rooms on the map now sit tight together like the game's minimap, with thin seams between them instead of wide black gaps.
 - The Map, Items and Room tabs are lettered by hand like the game's pause menu, and the line under the open tab is gone.
+- Map rooms now use the game's charcoal outline, two pixels wide round the whole floor, and its lighter fills: the current room brightest, visited rooms lilac, unvisited rooms grey.
 
 #### Removed
 

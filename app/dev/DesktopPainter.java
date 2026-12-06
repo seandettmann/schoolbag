@@ -132,6 +132,24 @@ public final class DesktopPainter implements Painter {
         blit(sheet(regionSheet.get(region)), q[0] + sx, q[1] + sy, sw, sh, x, y, zoom, alpha);
     }
 
+    private final Map<String, BufferedImage> tinted = new HashMap<>();
+
+    @Override public void spriteTinted(String region, float x, float y, float zoom, float alpha, int outline, int fill, int shade) {
+        int[] q = regions.get(region);
+        if (q == null) { System.err.println("missing region " + region); return; }
+        BufferedImage img = sheet(regionSheet.get(region));
+        if (img == null) return;
+        String key = region + ":" + outline + ":" + fill + ":" + shade;
+        BufferedImage t = tinted.get(key);
+        if (t == null) {
+            int[] px = img.getRGB(q[0], q[1], q[2], q[3], null, 0, q[2]);
+            t = new BufferedImage(q[2], q[3], BufferedImage.TYPE_INT_ARGB);
+            t.setRGB(0, 0, q[2], q[3], io.github.seandettmann.schoolbag.core.Tint.map(px, outline, fill, shade), 0, q[2]);
+            tinted.put(key, t);
+        }
+        blit(t, 0, 0, q[2], q[3], x, y, zoom, alpha);
+    }
+
     @Override public void tile(String region, float x, float y, float w, float h, float zoom) {
         int[] q = regions.get(region);
         if (q == null) return;

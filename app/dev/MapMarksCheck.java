@@ -37,7 +37,7 @@ public final class MapMarksCheck {
     }
 
     /** A painter that records what is drawn, with the pickup icons there or not. */
-    static final class Rec implements Painter {
+    static class Rec implements Painter {
         final boolean haveIcons;
         final List<float[]> boxes = new ArrayList<>();   // {x, y, w, h} of everything the marks draw
         final List<String> calls = new ArrayList<>();
@@ -71,6 +71,7 @@ public final class MapMarksCheck {
         @Override public void sprite(String r, float x, float y, float z, float a) { calls.add("sprite " + r); }
         @Override public void rect(float x, float y, float w, float h, int argb) {
             if (argb == Style.INK_1) { boxes.add(new float[]{x, y, w, h}); calls.add("ink"); }
+            if (argb == Style.MAP_OUTLINE) { boxes.add(new float[]{x, y, w, h}); calls.add("badge"); }
             if (argb == Style.BLACK || argb == Style.HUD_TEXT) { boxes.add(new float[]{x, y, w, h}); calls.add("plus"); }
         }
         @Override public void tile(String r, float x, float y, float w, float h, float z) {}
@@ -83,6 +84,18 @@ public final class MapMarksCheck {
         @Override public void rotate(float d, float cx, float cy) {}
         @Override public void clip(float x, float y, float w, float h) {}
         @Override public void brightness(float f) {}
+    }
+
+    /** How many game pixels TabMap.ring draws for a group of rooms (a JSON list of {index, shape}) on a floor 13 wide. */
+    static int ringPixels(String rooms, int cols, int rows, boolean mirrored) {
+        int[] total = {0};
+        Rec p = new Rec(true) {
+            @Override public void rect(float x, float y, float w, float h, int argb) {
+                if (argb == Style.MAP_OUTLINE) total[0] += Math.round(w) * Math.round(h);
+            }
+        };
+        TabMap.ring(p, Json.parse(rooms).items(), 13, 0, 0, cols, rows, mirrored, 0, 0, 1);
+        return total[0];
     }
 
     static boolean inside(float[] b, float[] s) {
@@ -178,7 +191,7 @@ public final class MapMarksCheck {
                         String what = String.format("%s shape %d ms %d mirror %b", names[n], shape, ms, mirrored);
                         expect(what + ": drawn", MapMarks.draw(with, l, icons[n], rx, ry, ms, shape, mirrored), true);
                         expect(what + ": icon identical to the room without leftovers", Arrays.toString(with.boxes.get(0)), Arrays.toString(plain.boxes.get(0)));
-                        expect(what + ": icon then exactly one badge", with.calls.toString(), "[part " + icons[n] + ", plus]");
+                        expect(what + ": icon then exactly one badge", with.calls.toString(), "[part " + icons[n] + ", badge]");
                         float[] bd = with.boxes.get(1);
                         float[] lit = null;
                         for (float[] s : MapMarks.slots(rx, ry, ms, shape, mirrored)) if (inside(bd, s)) lit = s;
@@ -255,7 +268,7 @@ public final class MapMarksCheck {
                                     if (typeIcon) { // the icon as drawn with nothing left, plus one badge
                                         float[] ir = MapMarks.iconRect(new int[]{1, 1, 8, 8}, rx, ry, ms, shape);
                                         expect(String.format("shape %d ms %d mirror %b n %d: icon and one badge", shape, ms, mirrored, n),
-                                                p.calls.toString(), "[part i-treasureroom, plus]");
+                                                p.calls.toString(), "[part i-treasureroom, badge]");
                                         expect("  icon unmoved", Arrays.toString(p.boxes.get(0)), Arrays.toString(new float[]{ir[0], ir[1], ir[2], ir[3]}));
                                         continue;
                                     }
@@ -285,7 +298,7 @@ public final class MapMarksCheck {
                 Arrays.toString(one.boxes.get(0)), Arrays.toString(new float[]{100 + (float) Math.floor((126 - 63) / 2f), 100 + (float) Math.floor((126 - 54) / 2f), 63, 54}));
         Rec withIcon = new Rec(true);
         MapMarks.draw(withIcon, Json.parse("{\"items\":[{\"id\":118}]}"), "i-treasureroom", 100, 100, 14, 1, false);
-        expect("treasure icon and an item: the icon and one badge, no item picture", withIcon.calls.toString(), "[part i-treasureroom, plus]");
+        expect("treasure icon and an item: the icon and one badge, no item picture", withIcon.calls.toString(), "[part i-treasureroom, badge]");
         Rec five = new Rec(true);
         MapMarks.draw(five, Json.parse("{\"chests\":1,\"coins\":3,\"keys\":1,\"hearts\":2,\"bombs\":1}"), null, 100, 100, 14, 1, false);
         expect("five kinds: three marks and a plus (two ink bars)", five.calls.toString(), "[part i-chest, part i-heart, part i-key, plus, plus, plus, plus]");
@@ -307,6 +320,26 @@ public final class MapMarksCheck {
         expect("an empty left draws nothing", MapMarks.draw(new Rec(true), Json.parse("{}"), "i-shop", 0, 0, 3, 1, false), false);
 
         specialRooms();
+
+        // ---- the ring round the whole group (T42): one game pixel round everything drawn, outside corners stepped
+        expect("ring: a 1x1 room has 2 x (9 + 8) pixels round it (no corners)", ringPixels("[{\"index\":0,\"shape\":1}]", 1, 1, false), 34);
+        expect("ring: a 2x1 room, 2 x (17 + 8)", ringPixels("[{\"index\":0,\"shape\":6}]", 2, 1, false), 50);
+        expect("ring: two rooms side by side share the seam: 2 x (17 + 8)", ringPixels("[{\"index\":0,\"shape\":1},{\"index\":1,\"shape\":1}]", 2, 1, false), 50);
+        // an L is as long round as its 2 x 2 box (2 x (17 + 15) = 64), and its inside corner's pixel is one pixel for two edges
+        expect("ring: an L with its notch top-left: 64 less the inside corner's shared pixel", ringPixels("[{\"index\":1,\"shape\":9}]", 2, 2, false), 63);
+        expect("ring: the same L mirrored", ringPixels("[{\"index\":0,\"shape\":10}]", 2, 2, true), 63);
+
+        // ---- Tint: a room picture's black, light and shade tones become the outline, fill and shade (T42)
+        int[] sprite = {0xFF000000, 0xFF404040, 0xFF646464, 0, 0xFF1D1D1C, 0xFF2A2923};
+        int[] tinted = Tint.map(sprite, 0xFF3C3634, 0xFFC3B6DA, 0xFF7C748B);
+        expect("Tint: black becomes the outline", tinted[0], 0xFF3C3634);
+        expect("Tint: the darker tone becomes the shade", tinted[1], 0xFF7C748B);
+        expect("Tint: the lighter tone becomes the fill", tinted[2], 0xFFC3B6DA);
+        expect("Tint: see-through stays see-through", tinted[3], 0);
+        int[] dark = Tint.map(new int[]{0xFF1D1D1C, 0xFF2A2923}, 0xFF3C3634, 0xFFC3B6DA, 0xFF7C748B);
+        expect("Tint: a sprite of two near-black tones (an unvisited room) is told apart too", dark[0] == 0xFF7C748B && dark[1] == 0xFFC3B6DA, true);
+        expect("Tint: one tone is all fill", Tint.map(new int[]{0xFF646464, 0xFF646464}, 1, 0xFFC3B6DA, 2)[1], 0xFFC3B6DA);
+        expect("Style.scale keeps alpha and scales rgb", Style.scale(0xFFC3B6DA, 0.63f), 0xFF7B7389);
 
         // ---- the whole Map tab through Hud.draw
         String rooms = "[{\"index\":45,\"shape\":1,\"type\":4,\"visited\":true,\"clear\":true,\"display\":5,\"left\":{\"items\":[{\"id\":118}],\"coins\":3}},"

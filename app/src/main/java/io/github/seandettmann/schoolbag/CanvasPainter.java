@@ -23,6 +23,7 @@ import java.util.Map;
 import io.github.seandettmann.schoolbag.core.Face;
 import io.github.seandettmann.schoolbag.core.Json;
 import io.github.seandettmann.schoolbag.core.Painter;
+import io.github.seandettmann.schoolbag.core.Tint;
 
 /** Draws the HUD onto Android's Canvas from the art bundle in the app's assets. */
 final class CanvasPainter implements Painter {
@@ -134,6 +135,24 @@ final class CanvasPainter implements Painter {
         src.set(q[0] + sx, q[1] + sy, q[0] + sx + sw, q[1] + sy + sh);
         dst.set(x, y, x + sw * zoom, y + sh * zoom);
         canvas.drawBitmap(b, src, dst, added);
+    }
+
+    // a region recoloured by Tint.map, made the first time it is drawn in those colours
+    private final Map<String, Bitmap> tinted = new HashMap<>();
+
+    @Override public void spriteTinted(String region, float x, float y, float zoom, float alpha, int outline, int fill, int shade) {
+        int[] q = regions.get(region);
+        Bitmap b = q == null ? null : bitmap("sheets/" + regionSheet.get(region));
+        if (b == null) return;
+        String key = region + ":" + outline + ":" + fill + ":" + shade;
+        Bitmap t = tinted.get(key);
+        if (t == null) {
+            int[] px = new int[q[2] * q[3]];
+            b.getPixels(px, 0, q[2], q[0], q[1], q[2], q[3]);
+            t = Bitmap.createBitmap(Tint.map(px, outline, fill, shade), q[2], q[3], Bitmap.Config.ARGB_8888);
+            tinted.put(key, t);
+        }
+        blit(t, 0, 0, q[2], q[3], x, y, zoom, alpha);
     }
 
     @Override public void tile(String region, float x, float y, float w, float h, float zoom) {

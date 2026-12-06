@@ -207,7 +207,7 @@ final class MapMarks {
             float[] ir = iconRect(ib, rx, ry, ms, shape);
             p.spritePart(icon, ib[0], ib[1], ib[2], ib[3], ir[0], ir[1], ir[4], 1f);
             float[] bd = badge(rx, ry, ms, shape, mirrored, ir);
-            p.rect(bd[0], bd[1], bd[2], bd[3], Style.HUD_TEXT);
+            p.rect(bd[0], bd[1], bd[2], bd[3], Style.MAP_OUTLINE); // dark: the rooms' fills are light now
             return true;
         }
         float bw = sw * 9 * ms, bh = sh * 8 * ms;

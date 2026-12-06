@@ -23,6 +23,14 @@ public interface Painter {
         spritePart(region, sx, sy, sw, sh, x, y, zoom, alpha);
     }
 
+    /**
+     * A named region of three grey tones recoloured (Tint.map): its black in `outline`, its lighter
+     * tone in `fill`, its darker tone in `shade`. The map's rooms. Plain sprite by default.
+     */
+    default void spriteTinted(String region, float x, float y, float zoom, float alpha, int outline, int fill, int shade) {
+        sprite(region, x, y, zoom, alpha);
+    }
+
     /** A region repeated over a box, at a zoom (the floor behind everything). */
     void tile(String region, float x, float y, float w, float h, float zoom);
 

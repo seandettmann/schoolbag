@@ -21,6 +21,8 @@ Every colour and stroke weight the app draws with lives in `core/Style.java`. A 
 
 Accents (`HUD_TEXT`, `CURSE_WASH`, `GREED_GOLD`, `PLUS`, `MINUS`, `WHITE`, `HUD_BOX`, `BLACK`) are named in `Style` too. A new colour is added there on purpose, with a reason.
 
+The Map tab's rooms have their own tokens (Dec 6 2026, sampled from a photo of the game's minimap, to be judged on the Thor): `MAP_OUTLINE` 3C3634 (every outline pixel of the room pictures and the ring round the group), `MAP_CURRENT` EDDEFD, `MAP_VISITED` C3B6DA and `MAP_UNSEEN` 817881 (the fills), and `MAP_SHADE` 0.63 (the shade band along a room's top and left edge, as a share of its fill). The "something is left" badge on a type icon is drawn in `MAP_OUTLINE`, since white vanishes on the light fills.
+
 ## Dark grounds (Settings > Backgrounds, 0.4.4)
 
 The page is dark when the base colour is Brown or Basement, or the floor looks are on (`Backdrops.dark(ui)`). Text on the ground (the header's line, the hearts' lives, Greed Mode, the stats and their differences) then takes `Style.ON_DARK` in place of `Style.ON_PALE`; `Hud.g` is the set for the frame. Text on paper, scraps and dark boxes is the same on every ground. Every ink of `ON_DARK` has an rgb sum over 384 (`Hud.outlined` outlines those in black), every ink of `ON_PALE` is at most 384, and they hold at 4.5 against both browns and against grey 45 (the darkest the dark looks go).

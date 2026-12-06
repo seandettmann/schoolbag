@@ -51,6 +51,18 @@ public final class Style {
     /** A stat that went up or down, over the wall (outlined): 5.0 / 4.4 and 4.6 / 4.0. */
     public static final int PLUS = 0xFF1A5510, MINUS = 0xFF971A14;
 
+    // ---- the Map tab's rooms (the game's minimap) ----
+
+    /**
+     * The outline round every room and the whole group (the game's own is charcoal, not black), and the three
+     * fills: the room you are in (brightest), rooms visited, rooms seen but not visited. Sampled from a photo of
+     * the game (Dec 6 2026, TV tint included): starting values, to be judged on the Thor.
+     */
+    public static final int MAP_OUTLINE = 0xFF3C3634;
+    public static final int MAP_CURRENT = 0xFFEDDEFD, MAP_VISITED = 0xFFC3B6DA, MAP_UNSEEN = 0xFF817881;
+    /** A room's shade band (its top and left edge) as a share of its fill, as in the game's own room pictures. */
+    public static final float MAP_SHADE = 0.63f;
+
     // ---- the dark grounds (Settings > Backgrounds; docs/style.md) ----
 
     /** The flat dark brown of 0.4.0's floor, and the Basement's mean (the floor tile's colour, luma 42.6). */
@@ -92,6 +104,13 @@ public final class Style {
 
     /** One game pixel at the app's 4x: the fine stroke (pencil lines, creases, scribbles). */
     public static final int UNIT = 4;
+
+    /** A colour with its rgb scaled (a darker or lighter shade of it), alpha kept. */
+    public static int scale(int argb, float f) {
+        int r = Math.min(255, Math.round((argb >> 16 & 255) * f)), g = Math.min(255, Math.round((argb >> 8 & 255) * f)),
+                b = Math.min(255, Math.round((argb & 255) * f));
+        return (argb & 0xFF000000) | r << 16 | g << 8 | b;
+    }
 
     /** A colour with another alpha (0 to 255). */
     public static int fade(int argb, int alpha) {
