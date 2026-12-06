@@ -21,7 +21,7 @@ Every colour and stroke weight the app draws with lives in `core/Style.java`. A 
 
 Accents (`HUD_TEXT`, `CURSE_WASH`, `GREED_GOLD`, `PLUS`, `MINUS`, `WHITE`, `HUD_BOX`, `BLACK`) are named in `Style` too. A new colour is added there on purpose, with a reason.
 
-The Map tab's rooms have their own tokens (Dec 6 2026, sampled from a photo of the game's minimap, to be judged on the Thor): `MAP_OUTLINE` 3C3634 (every outline pixel of the room pictures and the ring round the group), `MAP_CURRENT` EDDEFD, `MAP_VISITED` C3B6DA and `MAP_UNSEEN` 817881 (the fills), and `MAP_SHADE` 0.63 (the shade band along a room's top and left edge, as a share of its fill). The "something is left" badge on a type icon is drawn in `MAP_OUTLINE`, since white vanishes on the light fills.
+The Map tab's rooms have their own tokens (Dec 6 2026, sampled from a photo of the game's minimap, to be judged on the Thor): `MAP_OUTLINE` 3C3634 (every outline pixel of the room pictures and the ring round the group), `MAP_CURRENT` EDDEFD, `MAP_VISITED` C3B6DA and `MAP_UNSEEN` 817881 (the fills), and `MAP_SHADE` 0.63 (the shade band along a room's top and left edge, as a share of its fill). The "something is left" badge on a type icon is `MAP_BADGE` (a red C4262E): white vanishes on the light fills, and a dark one runs into the outline beside it.
 
 ## Dark grounds (Settings > Backgrounds, 0.4.4)
 

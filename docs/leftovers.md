@@ -103,11 +103,15 @@ Counts are not drawn.
 
 **Slots.** Split the room's box (`bw x bh`) into 2x2 quadrants: top-left, top-right, bottom-left, bottom-right. For L shapes, skip the quadrant missing from `CELLS[drawShape]` (after the mirror swap).
 
-**Layout:**
-- No marks: unchanged.
-- 1x1 room, no type icon, exactly one mark: draw it centred at today's icon size.
-- Otherwise: the type icon (display & 4) takes the first free slot; marks fill the rest; if they don't all fit, the last slot shows a "+" (two `Style.INK_1` rects, about half the slot, thickness `max(2, ms/2)`).
-- Sizing: fit each mark's visible bounds (`regionBounds` / `pictureBounds`) to 80% of `min(slotW, slotH)`; integer zoom when it's 1 or more, otherwise the float. Centre it in its slot. Nothing leaves the room's box.
+**Layout** (0.4.5, T43, `MapMarks.place`; the first version of this section used the slots for every room):
+- No marks: unchanged. A room that shows a type icon: the icon as ever and one red badge (`Style.MAP_BADGE`) in its last corner; no grid.
+- The lit box of a room ends at column 8 (16 for a wide room), exclusive, so its centre is the bright fill's centre (the shade band along the left and top edge is not counted).
+- **One mark:** centred in the lit box at a type icon's size (62% of one cell: 4x at map zoom 6; in a 2x2 room 62% of the lit box, 6x). In an L, midway between its outer and inner corner: game pixel (12, 10.5) with the notch top-left, turned and mirrored for the others.
+- **2 or 3 marks in a 1x2, 2x1 or 2x2 room, or 2 in a 1x1 room:** the grid (columns by rows) with the biggest whole-number zoom, one game pixel between marks, centred in the lit box; of equal zooms the one with fewer cells. 3 in a 2x2 room is two over one, the third centred under them.
+- **3 in a 1x1 room:** two over one at the slot size, the third centred under them.
+- **An L with 2 or more:** the corner cell first (the one with both legs beside it), then the legs in reading order (top leg, then the left leg), each in its cell's slot; with 4 or more the last slot is the "+".
+- **Anything else** (4 or 6 marks in any other room): the 2x2 slots in reading order, a "+" in the last when they don't all fit (two light rects with a dark edge, about half the slot).
+- Sizing in a slot: fit each mark's visible bounds (`regionBounds` / `pictureBounds`) to 80% of `min(slotW, slotH)`; integer zoom when it's 1 or more, otherwise the float. Centre it in its slot. Nothing leaves the room's lit area.
 
 **Icons:** `i-machine` (see below), `i-chest`, `i-trinket`, `i-card` (or `i-rune` if no card icon), `i-pill`, `i-heart`, `i-battery`, `i-key`, `i-bomb`, `i-coin`.
 - First step of T3: list the `i-*` names in the bundle's `regions.json` and map the kinds to the real names.

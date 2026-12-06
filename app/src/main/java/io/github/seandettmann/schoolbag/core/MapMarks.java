@@ -8,13 +8,14 @@ import java.util.List;
  * still lying in a room (docs/leftovers.md). Pedestal items are drawn as their
  * own pictures, everything else as one small icon per kind (no counts).
  *
- * A room's box is split into 2x2 slots (top-left, top-right, bottom-left,
- * bottom-right; an L-shaped room has no slot in the cell it lacks). The room's
- * type icon takes the first slot, the marks fill the rest, and when they don't
- * all fit the last slot shows a "+". A small room with a single mark and no type
- * icon draws it centred, at the size a type icon has always had. A room that shows a type
- * icon never gets this grid: its icon is drawn as ever, full size and centred, and one small
- * badge (badge()) in its last corner says something is left.
+ * A room that shows a type icon never gets a grid: its icon is drawn as ever, full size and
+ * centred, and one small badge (badge()) in its last corner says something is left. Any other room
+ * places its marks by place(): one mark centred in the room's lit area (in an L, midway between its
+ * corners); 2 or 3 in a grid centred the same way, as big as a whole-number zoom allows with a game
+ * pixel between marks (3 in a 1x1 room: two over one at the slot size); an L's marks corner cell first,
+ * then its legs; otherwise the box is split into 2x2 slots (top-left, top-right, bottom-left, bottom-right;
+ * an L-shaped room has no slot in the cell it lacks), the marks fill them in order, and when they don't
+ * all fit the last slot shows a "+".
  *
  * The layout is plain arithmetic on purpose (slots, fill, fitZoom): MapMarksCheck
  * checks it off the device without the art bundle.
@@ -134,12 +135,15 @@ final class MapMarks {
      *
      * The slots lie inside the room's lit interior, away from its black outline: measured on
      * the game's room pictures (m-v1 and the rest; MapMarksCheck checks them pixel by pixel).
-     * INTERIOR holds the lit box of each plain shape, in game pixels from the room's top-left,
-     * split in halves each way. A 2x2 room and the L shapes (8 to 12) have a lit box of 5 x 5
-     * to each cell instead, since their outline cuts into every cell's corner.
+     * INTERIOR holds the lit box of each plain shape (and of a 2x2 room, shape 8), in game pixels from
+     * the room's top-left, split in halves each way: {x from, x to, y from, y to}, the ends exclusive. The
+     * bright fill covers columns 2 to 7 of a 9-wide room (2 to 15 of an 18-wide one) and the shade band
+     * lies along its left and top edge, so the box ends at column 8 (16): its centre is the fill's centre.
+     * A 2x2 room's slots and the L shapes' (8 to 12) are one to each cell, 6 x 5 game pixels, since the
+     * outline cuts into every cell's corner.
      */
-    static final int[][] INTERIOR = {null, {2, 7, 2, 7}, {2, 7, 2, 6}, {3, 6, 2, 7}, {2, 7, 2, 14}, {3, 6, 2, 14},
-            {2, 15, 2, 7}, {2, 15, 2, 6}};
+    static final int[][] INTERIOR = {null, {2, 8, 2, 7}, {2, 8, 2, 6}, {3, 7, 2, 7}, {2, 8, 2, 14}, {3, 7, 2, 14},
+            {2, 16, 2, 7}, {2, 16, 2, 6}, {2, 16, 2, 14}};
 
     static float[][] slots(float rx, float ry, int ms, int shape, boolean mirrored) {
         int sw = cellsW(shape), sh = cellsH(shape);
@@ -153,7 +157,7 @@ final class MapMarks {
                 if (!there) continue;
                 float x0, x1, y0, y1;
                 if (shape >= 8) {
-                    x0 = 8 * cx + 2; x1 = 8 * cx + 7; y0 = 7 * cy + 2; y1 = 7 * cy + 7;
+                    x0 = 8 * cx + 2; x1 = 8 * cx + 8; y0 = 7 * cy + 2; y1 = 7 * cy + 7;
                 } else {
                     int[] b = INTERIOR[shape];
                     float mx = (b[0] + b[1]) / 2f, my = (b[2] + b[3]) / 2f;
@@ -200,39 +204,151 @@ final class MapMarks {
         List<Mark> marks = marks(p, left);
         if (marks.isEmpty()) return false;
         int[] ib = icon == null ? null : p.regionBounds(icon);
-        int sw = cellsW(shape), sh = cellsH(shape);
         if (ib != null) {
             // a type icon is never shrunk or moved by what is left: it is drawn as with nothing left,
             // and one small badge in the room's last corner says there is something
             float[] ir = iconRect(ib, rx, ry, ms, shape);
             p.spritePart(icon, ib[0], ib[1], ib[2], ib[3], ir[0], ir[1], ir[4], 1f);
             float[] bd = badge(rx, ry, ms, shape, mirrored, ir);
-            p.rect(bd[0], bd[1], bd[2], bd[3], Style.MAP_OUTLINE); // dark: the rooms' fills are light now
+            p.rect(bd[0], bd[1], bd[2], bd[3], Style.MAP_BADGE); // red: white vanishes on the light fills, and a dark one runs into the outline beside it
             return true;
         }
-        float bw = sw * 9 * ms, bh = sh * 8 * ms;
-        if (sw == 1 && sh == 1 && ib == null && marks.size() == 1) {
-            // one mark in a small room with no icon: centred, at the size a type icon is drawn
-            Mark m = marks.get(0);
-            float z = fitZoom(9 * ms, 8 * ms, m.b[2], m.b[3], 0.62f);
-            // centred in the lit interior (x 2 to 7, y 2 to 7), so it never touches the outline
-            m.draw(p, rx + (float) Math.floor((9 * ms - m.b[2] * z) / 2), ry + (float) Math.floor((9 * ms - m.b[3] * z) / 2), z);
-            return true;
-        }
-        float[][] slots = slots(rx, ry, ms, shape, mirrored);
-        int[] put = fill(slots.length, ib != null, marks.size());
-        for (int i = 0; i < slots.length; i++) {
-            float[] s = slots[i];
-            if (put[i] == PLUS) {
-                plus(p, s, ms);
-            } else if (put[i] == ICON) {
-                inSlot(p, s, ib, icon, null);
-            } else if (put[i] >= 0) {
-                Mark m = marks.get(put[i]);
-                inSlot(p, s, m.b, null, m);
-            }
+        for (Put u : place(boundsOf(marks), rx, ry, ms, shape, mirrored)) {
+            if (u.mark < 0) plus(p, u.slot, ms);
+            else marks.get(u.mark).draw(p, u.x, u.y, u.z);
         }
         return true;
+    }
+
+    /** One thing the room's marks draw: mark number `mark` (or, at -1, the "+" in `slot`) at x, y, zoom z; cx, cy is where its centre is meant to be. */
+    static final class Put {
+        final int mark;
+        final float x, y, z, cx, cy;
+        final float[] slot; // {x, y, w, h}: the slot or box it is placed in
+
+        Put(int mark, float x, float y, float z, float cx, float cy, float[] slot) {
+            this.mark = mark; this.x = x; this.y = y; this.z = z; this.cx = cx; this.cy = cy; this.slot = slot;
+        }
+    }
+
+    static int[][] boundsOf(List<Mark> marks) {
+        int[][] out = new int[marks.size()][];
+        for (int i = 0; i < out.length; i++) out[i] = marks.get(i).b;
+        return out;
+    }
+
+    /**
+     * Where a room with no type icon puts its marks (their visible pixels b = {x, y, w, h}, in the room's
+     * order); rx, ry is the room's top-left on the page. Sean's picks (T43), by the shape the room is drawn in:
+     *  - one mark: centred in the room's lit area at the size a type icon has (62% of a cell; in a 2x2 room
+     *    62% of the lit area); in an L midway between its outer and its inner corner;
+     *  - 2 or 3 marks in a 1x2, 2x1 or 2x2 room, or 2 in a 1x1 room: the grid with the biggest whole-number
+     *    zoom that leaves one game pixel between marks, centred in the lit area;
+     *  - 3 in a 1x1 room: two over one, the third centred under them, at the slot size;
+     *  - 2 or more in an L: the corner cell first, then the legs in reading order, each in its cell's slot;
+     *  - anything else: the slots in reading order, a "+" in the last when they don't all fit.
+     */
+    static List<Put> place(int[][] b, float rx, float ry, int ms, int shape, boolean mirrored) {
+        List<Put> out = new ArrayList<>();
+        int n = b.length, drawn = mirrored ? mirrorShape(shape) : shape;
+        boolean l = shape >= 9, wide = shape >= 4 && shape <= 8;
+        if (n == 1) {
+            int[] lit = l ? null : INTERIOR[shape];
+            float z = shape == 8 ? fitZoom((lit[1] - lit[0]) * ms, (lit[3] - lit[2]) * ms, b[0][2], b[0][3], 0.62f)
+                    : fitZoom(9 * ms, 8 * ms, b[0][2], b[0][3], 0.62f);
+            // the narrow rooms (2, 3, 5, 7) have a lit box under 5 pixels across one way: never over their outline
+            if (!l && shape != 8) {
+                float cap = Math.min((lit[1] - lit[0]) * ms / (float) b[0][2], (lit[3] - lit[2]) * ms / (float) b[0][3]);
+                if (z > cap) z = cap >= 1 ? (float) Math.floor(cap) : cap;
+            }
+            float[] c = l ? elbowMid(drawn) : new float[]{(lit[0] + lit[1]) / 2f, (lit[2] + lit[3]) / 2f};
+            out.add(centred(0, b[0], rx + c[0] * ms, ry + c[1] * ms, z, null));
+        } else if (!l && n <= 3 && (wide || n == 2)) {
+            int[] lit = INTERIOR[shape];
+            grid(out, b, new float[]{rx + lit[0] * ms, ry + lit[2] * ms, (lit[1] - lit[0]) * ms, (lit[3] - lit[2]) * ms}, ms);
+        } else {
+            float[][] slots = slots(rx, ry, ms, shape, mirrored);
+            if (l) slots = cornerFirst(slots, drawn);
+            int[] put = fill(slots.length, false, n);
+            for (int i = 0; i < slots.length; i++) {
+                float[] s = slots[i];
+                if (shape <= 3 && n == 3 && i == 2) { // two over one: the third in the middle of the lit box, below
+                    int[] lit = INTERIOR[shape];
+                    s = new float[]{rx + (lit[0] + lit[1]) / 2f * ms - s[2] / 2, s[1], s[2], s[3]};
+                }
+                if (put[i] == PLUS) out.add(new Put(-1, 0, 0, 0, s[0] + s[2] / 2, s[1] + s[3] / 2, s));
+                else if (put[i] >= 0) {
+                    int[] m = b[put[i]];
+                    float z = fitZoom(s[2], s[3], m[2], m[3], 0.8f);
+                    out.add(new Put(put[i], s[0] + (float) Math.floor((s[2] - m[2] * z) / 2), s[1] + (float) Math.floor((s[3] - m[3] * z) / 2), z,
+                            s[0] + s[2] / 2, s[1] + s[3] / 2, s));
+                }
+            }
+        }
+        return out;
+    }
+
+    // mark i (visible pixels m) with its centre at cx, cy, whole pixels
+    private static Put centred(int i, int[] m, float cx, float cy, float z, float[] slot) {
+        return new Put(i, (float) Math.floor(cx - m[2] * z / 2), (float) Math.floor(cy - m[3] * z / 2), z, cx, cy, slot);
+    }
+
+    /**
+     * The point of an L room (drawn as `drawn`, 9 to 12) midway between its outer corner and its inner corner, in game
+     * pixels from the room's top-left: 12, 10.5 for the L with its notch top-left.
+     */
+    static float[] elbowMid(int drawn) {
+        float nx = drawn == 10 || drawn == 12 ? 16 : 0, ny = drawn == 11 || drawn == 12 ? 14 : 0; // the notch's corner of the 2 x 2 box
+        return new float[]{((16 - nx) + 8) / 2f, ((14 - ny) + 7) / 2f};
+    }
+
+    /** An L's slots (in reading order, as slots() gives them) with the corner cell, the one that has both legs beside it, first. */
+    static float[][] cornerFirst(float[][] slots, int drawn) {
+        // the cell opposite the missing one: 9 lacks top-left, 10 top-right, 11 bottom-left, 12 bottom-right
+        int ex = drawn == 9 || drawn == 11 ? 1 : 0, ey = drawn == 9 || drawn == 10 ? 1 : 0, at = 0, i = 0;
+        for (int[] c : cellsInReadingOrder(drawn)) { if (c[0] == ex && c[1] == ey) at = i; i++; }
+        float[][] out = new float[slots.length][];
+        out[0] = slots[at];
+        for (int k = 0, j = 1; k < slots.length; k++) if (k != at) out[j++] = slots[k];
+        return out;
+    }
+
+    private static List<int[]> cellsInReadingOrder(int drawn) {
+        List<int[]> cells = new ArrayList<>();
+        for (int qy = 0; qy < 2; qy++)
+            for (int qx = 0; qx < 2; qx++)
+                for (int[] c : TabMap.CELLS[drawn]) if (c[0] == qx && c[1] == qy) cells.add(c);
+        return cells;
+    }
+
+    /**
+     * Marks in a grid centred in `box` ({x, y, w, h}): the number of columns and the whole-number zoom (or,
+     * if none fits, the fraction) that make the marks biggest with one game pixel (ms) between them; a short
+     * last row is centred. Every cell is as big as the biggest mark, and each mark is centred in its cell.
+     */
+    static void grid(List<Put> out, int[][] b, float[] box, int ms) {
+        int n = b.length, mw = 1, mh = 1;
+        for (int[] m : b) { mw = Math.max(mw, m[2]); mh = Math.max(mh, m[3]); }
+        int cols = 1;
+        float z = 0, best = 0;
+        for (int c = 1; c <= n; c++) {
+            int r = (n + c - 1) / c;
+            float f = Math.min((box[2] - (c - 1) * ms) / (c * mw), (box[3] - (r - 1) * ms) / (r * mh));
+            float zz = f >= 1 ? (float) Math.floor(f) : f;
+            int cells = c * r, have = cols * ((n + cols - 1) / cols);
+            // the biggest zoom; of equal ones the grid with fewer cells, then the one with more room to spare
+            boolean better = c == 1 || zz > z + 1e-6f || (Math.abs(zz - z) <= 1e-6f && (cells < have || (cells == have && f > best)));
+            if (better) { z = zz; best = f; cols = c; }
+        }
+        int rows = (n + cols - 1) / cols;
+        z = Math.max(z, 0.1f);
+        float cw = mw * z, ch = mh * z, gw = cols * cw + (cols - 1) * ms, gh = rows * ch + (rows - 1) * ms;
+        float x0 = box[0] + (box[2] - gw) / 2, y0 = box[1] + (box[3] - gh) / 2;
+        for (int i = 0; i < n; i++) {
+            int rr = i / cols, cc = i % cols, inRow = Math.min(cols, n - rr * cols);
+            float cx = x0 + (cols - inRow) * (cw + ms) / 2 + cc * (cw + ms) + cw / 2, cy = y0 + rr * (ch + ms) + ch / 2;
+            out.add(centred(i, b[i], cx, cy, z, box));
+        }
     }
 
     /**
@@ -256,7 +372,8 @@ final class MapMarks {
      */
     static float[] badge(float rx, float ry, int ms, int shape, boolean mirrored, float[] icon) {
         float[][] s = slots(rx, ry, ms, shape, mirrored);
-        float[] last = s[s.length - 1];
+        float[] last = s[s.length - 1].clone();
+        last[2] -= ms; // the badge keeps a pixel in from the slot's right end: the room picture's last lit column there is cut at its corner
         float r = last[0] + last[2], b = last[1] + last[3];
         float[] out = null;
         for (int d = 2 * ms; d >= ms; d -= ms) {
@@ -272,14 +389,6 @@ final class MapMarks {
             if (!hit) return alt;
         }
         return out;
-    }
-
-    // a picture's visible pixels (b), as big as fits well inside the slot, centred in it
-    private static void inSlot(Painter p, float[] s, int[] b, String region, Mark m) {
-        float z = fitZoom(s[2], s[3], b[2], b[3], 0.8f);
-        float x = s[0] + (float) Math.floor((s[2] - b[2] * z) / 2), y = s[1] + (float) Math.floor((s[3] - b[3] * z) / 2);
-        if (m != null) m.draw(p, x, y, z);
-        else p.spritePart(region, b[0], b[1], b[2], b[3], x, y, z, 1f);
     }
 
     // two bars, about half the slot, centred in it: light with a dark edge, so they read on the

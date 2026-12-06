@@ -25,6 +25,9 @@ Needs the Schoolbag mod 0.4.4 (Workshop).
 - Rooms on the map now sit tight together like the game's minimap, with thin seams between them instead of wide black gaps.
 - The Map, Items and Room tabs are lettered by hand like the game's pause menu, and the line under the open tab is gone.
 - Map rooms now use the game's charcoal outline, two pixels wide round the whole floor, and its lighter fills: the current room brightest, visited rooms lilac, unvisited rooms grey.
+- Marks for what is left in a room now sit in the middle of its bright part, and a single mark is drawn bigger in large rooms.
+- Two or three marks in a larger room, or two in a small one, are drawn as big as fit with a pixel between them, and an L-shaped room fills its corner first.
+- The small marker on a special room that still has something in it is red now, so it shows on the lighter rooms.
 
 #### Removed
 
