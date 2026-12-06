@@ -158,7 +158,14 @@ Findings (Dec 5 research, not yet tested on the Thor):
 - **App:** the hidden test page gets a switch ("Top screen card: on / off") that calls the endpoint over HTTP and shows the state from `/state`. While there's no run, the switch is greyed with "Start a run first". The switch doesn't change what the page draws. `tools/mock_server.py` serves the endpoint.
 - **Acceptance:** Lua test passes (flag on, off, junk value, the state field); `/watch` shows it; Render of the page in both states; `StyleCheck` passes; an older app ignores `testCard`.
 
-### T24 Gamma: measure the curve `needs evidence`
+### T24 Gamma: measure the curve `partly done` (Dec 5, from Sean's paused-game screenshots at Gamma 100 and 150)
+- **Finding:** the game's gamma is a plain power curve on every channel, applied to the whole frame (room, paper and ink alike): `out = in ^ (1 / g)` with `g = Options.Gamma` (1.5 at the menu's 150). At Gamma 100 the picture is unchanged. Measured, 0 to 255 per channel (100 -> 150): pause paper (195, 179, 157) -> (213, 201, 184); ink (53, 47, 45) -> (90, 83, 81); the small left paper (212, 200, 179) -> (226, 217, 202). The formula predicts each of these within 1 step. The pause ink at 100 (`352F2D`) matches the art's `362F2D`, so 100 is identity.
+- **Still open:** the screenshots show the game's own art, so they don't say whether the mod's own drawing (banners, Jacob & Esau corners, the test card) gets the same curve (very likely, as a post-process, but not seen); the curve at Gamma 50 (0.5 to 1.5 is the range, so `c^2` expected); and how the app applies the curve to its colours and art. The bottom screen's values at the same moment (the app's test page, T31) are the other half.
+- **Agent:** schoolbag-architect for the remaining spec, or fold it straight into T26 now that the formula is known.
+
+(The original T24 text follows.)
+
+### T24 Gamma: measure the curve (original ticket)
 - **Agent:** schoolbag-architect (Opus high, read-only). Output: `docs/screen-match.md`.
 - **Needs from Sean:** with the test cards (T30, T31) in place, a screenshot of each screen showing the card at Gamma 100 and 150 (and 50 if easy). Without them, the same known game art (the menu wall `CCBEBB`, the paper tan `C7B29A`, the pause screen's ink) at those settings, HUD on.
 - **Spec must settle:** the game's gamma formula, fitted from the screenshots and the known art values; whether the mod's banners and Jacob & Esau corners are affected too; how the app applies a curve to its `Style` colours and art (a lookup table built when the value changes, bitmaps remapped once, not every frame); what happens at Gamma 100.
