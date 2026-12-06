@@ -21,6 +21,7 @@ Needs the Schoolbag mod 0.4.4 (Workshop).
 #### Changed
 
 - Trinkets, pocket cards and pills under the map are drawn bigger, with larger names beside them.
+- Rooms on the map now sit tight together like the game's minimap, with thin seams between them instead of wide black gaps.
 
 #### Removed
 

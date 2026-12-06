@@ -249,10 +249,13 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 ### T40 Text closer to the pause menu `needs decision` (D9)
 - **Agent:** schoolbag-architect for options, then builder. Not started.
 
-### T35b Re-cut the big K in the art bundle `open` (after T35; needs the art repo)
+### T35b Re-cut the big K in the art bundle `done` (Dec 6; art commit 1ebf97a in schoolbag-art; app change in the working tree)
 - **Agent:** schoolbag-builder (medium). T35 found the cause: the only big K (`hl_178`, 12x24 px in `sheets/welcome.png`) was cut with its right side missing, and 24 px tall against about 18 for the other big letters. The app skips it (`Hand.CLIPPED`) and BACK uses the small K, drawn with a slightly thinner pen.
 - **Fix:** re-cut the K in `tools/artbundle/cut_welcome.py` or `hand_picks.json` (its K picks are `bluebaby:UNLOCKED:5`, `pausescreen:KICK:0`, `thelost:UNLOCKED:5`), regenerate the art, push it to `schoolbag-art` **before** the app change, then remove `hl_178` from `Hand.CLIPPED` (the region id may change on regeneration).
 - **Acceptance:** Render of BACK uses a big K as thick as its neighbours; `CLIPPED` is empty. Also make `WordInkCheck` able to catch a mis-cut letter (for example, compare each letter's picture height and right-edge ink against its tier's other letters), since its width test can't see this bug.
 
 ### T41 Jacob & Esau header at 4x `needs decision`
 - T39 left the header pictures at 3x: at 4x row 1 clips the top and row 2 meets the coin and bomb box (about y=180). Options: move the coin box down, or grow the row step to about 105. Sean's call.
+
+### T37b Map: charcoal outline and corner pixels `needs decision` (after Sean judges T37 on the Thor)
+- The art's room sprites have a pure black outline and 3 opaque black pixels in each chamfered corner; the game's minimap looks charcoal, probably because the game draws it with transparency. Options: draw the map sprites with alpha below 1 (tints the fills), or add a colour-map call to `Painter` and `CanvasPainter` (not compilable in the sandbox; the App workflow is the compile). Try the alpha way first.

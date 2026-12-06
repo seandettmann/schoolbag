@@ -331,6 +331,7 @@
   }
  },
  "skip": [
+  "redkey:KEY:0",
   "harbingers:THEHORSEMENARELOOSE:17",
   "conquest:FORGOTTEN:5",
   "schoolbag:INTHE:2",

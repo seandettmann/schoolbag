@@ -60,7 +60,7 @@ final class TabMap {
     // no strip: the sheet grows into its space (and every size that follows the sheet follows it)
     static final int TWIN_GROW = 101;
     static final float TWIN_CY = 268 + TWIN_GROW * 1.5f, TWIN_H = 432 + TWIN_GROW * 3;
-    // the biggest zoom for the rooms (9 x 8 game pixels a cell): small floors fill the sheet
+    // the biggest zoom for the rooms (8 x 7 game pixels a cell, plus the outline's last pixel): small floors fill the sheet
     static final int MAP_ZOOM = 14;
     // how far the sheet's centre moved down since the first layout, for the hidden-map picture
     static final float DOWN = (GROW - 22) * 1.5f + 34;   // + 34: centred on the sheet (Dec 4 2026)
@@ -135,20 +135,13 @@ final class TabMap {
         int ms = 3;
         float areaH = twins ? TWIN_H : MAP_H, centreY = twins ? TWIN_CY : MAP_CY;
         for (int c = MAP_ZOOM; c >= 3; c--) {
-            if (cols * 9 * c <= MAP_W && rows * 8 * c <= areaH) { ms = c; break; }
+            if ((cols * 8 + 1) * c <= MAP_W && (rows * 7 + 1) * c <= areaH) { ms = c; break; }
         }
-        float mapW = cols * 9 * ms, mapH = rows * 8 * ms;
+        // the game's rooms are 9 x 8 pixels with their outline included, a cell apart 8 x 7: neighbours
+        // share one outline pixel (a 2x2 room's picture is 17 x 15), so the group has one thin seam
+        // and no block is needed under the rooms
+        float mapW = (cols * 8 + 1) * ms, mapH = (rows * 7 + 1) * ms;
         float ox = (float) Math.floor(MAP_CX - mapW / 2), oy = (float) Math.floor(centreY - mapH / 2);
-        // a dark block under every cell a room covers (the game's outline fills the
-        // pixel its big-room art stops short of)
-        for (Json.J r : rooms) {
-            int shape = shape(r), idx = origin(r.get("index").integer(), shape);
-            for (int[] c : CELLS[shape]) {
-                int x = idx % width + c[0] - minX, y = idx / width + c[1] - minY;
-                if (mirrored) x = cols - 1 - x;
-                p.rect(ox + x * 9 * ms, oy + y * 8 * ms, 9 * ms, 8 * ms, Style.BLACK);
-            }
-        }
         for (Json.J r : rooms) {
             int shape = shape(r), idx = origin(r.get("index").integer(), shape);
             int sw = (shape >= 6 ? 2 : 1), sh = (shape == 4 || shape == 5 || shape >= 8) ? 2 : 1;
@@ -161,7 +154,7 @@ final class TabMap {
                 drawShape = MapMarks.mirrorShape(shape);
             }
             String look = isCurrent ? "c" : r.get("visited").bool() ? "v" : "u";
-            float rx = ox + x * 9 * ms, ry = oy + y * 8 * ms;
+            float rx = ox + x * 8 * ms, ry = oy + y * 7 * ms;
             p.sprite("m-" + look + drawShape, rx, ry, ms, 1f);
             String icon = icon(r.get("type").integer());
             boolean showIcon = icon != null && (r.get("display").integer() & 4) != 0;
@@ -173,7 +166,7 @@ final class TabMap {
                 int[] b = p.regionBounds("i-" + icon);
                 if (b != null) {
                     int iz = Math.max(1, (int) Math.floor(Math.min(9 * ms, 8 * ms) * 0.62f / Math.max(b[2], b[3])));
-                    float bw = sw * 9 * ms, bh = sh * 8 * ms;
+                    float bw = (sw * 8 + 1) * ms, bh = (sh * 7 + 1) * ms;
                     p.spritePart("i-" + icon, b[0], b[1], b[2], b[3], rx + (float) Math.floor((bw - b[2] * iz) / 2),
                             ry + (float) Math.floor((bh - b[3] * iz) / 2), iz, 1f);
                 }

@@ -63,11 +63,12 @@ final class Hand {
     }
 
     /**
-     * Cuts the bundle has with their right side missing (the only big K: both its arms end flat on the
-     * picture's edge, so BACK showed a K cut off). They are left out of the kit; the letter is then
-     * taken from the next size down. Take a region off this list once the bundle's cut is fixed.
+     * Regions of cuts the bundle has with a side missing; they are left out of the kit and the letter is
+     * taken from the next size down. Empty since the art bundle's big K was re-cut whole (Dec 6): the
+     * old one, region hl_178 of the bundle before that, was cut with its right side missing. WordInkCheck
+     * catches such a cut by its height, so a new one need not be listed by hand.
      */
-    static final java.util.Set<String> CLIPPED = new java.util.HashSet<>(java.util.Arrays.asList("hl_178"));
+    static final java.util.Set<String> CLIPPED = new java.util.HashSet<>();
 
     private static Kit kit;
     private static Painter kitFor;

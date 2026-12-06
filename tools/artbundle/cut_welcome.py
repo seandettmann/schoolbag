@@ -171,6 +171,9 @@ SOURCES = [
 ]
 # letters cut by hand, where the words' letters touch: (file, exact box, letter, size)
 HAND_CUTS = [
+    # the K of "THE BLACK RUNE", whole (the one in RED KEY touches the E, got split there and lost its
+    # right side); the box also catches the C's tail, so only the K's own piece of ink is kept
+    ('achievement/achievement_blackrune', (129, 19, 143, 38), 'K', 'big', True),
     ('achievement/achievement_bluebaby', (181, 136, 195, 155), 'W', 'small'),   # WTF!?
     ('achievement/achievement_bluebaby', (219, 134, 225, 155), '!', 'small'),
     ('achievement/achievement_bluebaby', (226, 134, 240, 156), '?', 'small'),
@@ -407,11 +410,15 @@ def marks(ui):
     return out
 
 
-def hand_cut(ui, name, box, ch, tier):
-    """One letter from an exact box: its ink and grey edging, nothing from outside the box."""
+def hand_cut(ui, name, box, ch, tier, one_piece=False):
+    """One letter from an exact box: its ink and grey edging, nothing from outside the box.
+    one_piece: keep only the biggest connected piece of ink (a neighbour's tail in the box is dropped)."""
     x0, y0, x1, y1 = box
     a = rgba(ui, name)[y0:y1, x0:x1]
     m = ink_mask(a)
+    if one_piece:
+        lab, k = ndimage.label(m, structure=np.ones((3, 3)))
+        m = lab == 1 + int(np.argmax(ndimage.sum(m, lab, range(1, k + 1))))
     if name.startswith('achievement/'):
         sub = menu_ink(m)
     else:
@@ -421,6 +428,7 @@ def hand_cut(ui, name, box, ch, tier):
     im = Image.fromarray(sub, 'RGBA')
     ys = np.nonzero(m)[0]
     return dict(ch=ch, img=im.crop(im.getbbox()), h=int(ys.max() - ys.min() + 1), tier=tier,
+                unlock=name.startswith('achievement/'),
                 id='%s:%s:hand' % (os.path.basename(name).replace('achievement_', ''), ch))
 
 
