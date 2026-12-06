@@ -283,7 +283,7 @@ final class HudView extends View implements Poller.Listener {
         oy = (h - 1080 * scale) / 2f;
         shift = SHIFT[(int) ((now / SHIFT_EVERY) % SHIFT.length)];
         float x = ox + shift[0] * scale, y = oy + shift[1] * scale;
-        canvas.drawColor(Backdrops.fill(Backdrops.ground(ui)));
+        canvas.drawColor(Backdrops.fill(Backdrops.mode(ui)));
         drawFloor(canvas, x - MARGIN * scale, y - MARGIN * scale, now);
         painter.begin(canvas);
         canvas.save();
@@ -306,7 +306,7 @@ final class HudView extends View implements Poller.Listener {
      * joined or begun, or when a Backgrounds setting changes.
      */
     private void drawFloor(Canvas canvas, float fx, float fy, long now) {
-        String settings = ui.backgroundsKey();
+        String settings = ui.bgMode;
         String look = Backdrops.key(live() ? state : null, ui);
         fade.set(look, now, snapBackdrop || !settings.equals(bgKey) || !live());
         snapBackdrop = false;
@@ -422,7 +422,7 @@ final class HudView extends View implements Poller.Listener {
     @Override public boolean performClick() { return super.performClick(); }
 
     String settingsKey() {
-        return ui.hideHud + "," + ui.language + "," + ui.backgroundsKey();
+        return ui.hideHud + "," + ui.language + "," + ui.bgMode;
     }
 
     /**

@@ -94,7 +94,7 @@ final class TabMap {
         Painter p = h.p();
         boolean tw = h.twins() != null;
         if (tw) pageTwins(p); else page(p);
-        h.sketches("map", SKETCHES, dead(s), tw ? () -> pageTwins(p) : () -> page(p));
+        Scratches.draw(p, tw ? () -> pageTwins(p) : () -> page(p));
         Json.J map = s.get("map");
         // between floors the map stays as it was until the next floor's arrives
         if (dead(s)) {
@@ -310,15 +310,6 @@ final class TabMap {
         int s = r.get("shape").integer(1);
         return s >= 1 && s <= 12 ? s : 1;
     }
-
-    // the Map's own pencil sketches (see Hud.sketches): {region, x, y, zoom, tilt}
-    private static final Object[][] SKETCHES = {
-            {"doodle_026", 96, 52, 1, -10}, {"doodle_023", 400, 34, 1, 4}, {"wm_spider", 770, 96, 2, 12},
-            {"doodle_031", 236, 236, 1, -7}, {"wm_stick", 690, 286, 2, 8}, {"doodle_038", 120, 452, 1, 3},
-            {"doodle_045", 520, 520, 1, -6}, {"doodle_019", 800, 450, 1, -4},
-            // scribbles: a drip off the top edge, scratches, and on the strip
-            {"sc_drip1", 300, 28, 3, 0}, {"sc_s1", 40, 566, 3, 0}, {"sc_s12", 866, 300, 3, 0}, {"sc_moon", 690, 590, 3, 0},
-            {"sc_s3", 30, 700, 3, 0}, {"sc_s7", 440, 806, 3, 0}, {"sc_blot", 624, 694, 3, 0}};
 
     // the drawings from the loading screens (cut at half size, in 2-pixel blocks) are drawn at the biggest
     // of 6, 4 and 2 that keeps them within DEATH_MAX_W x DEATH_MAX_H points; the ghost keeps its 3

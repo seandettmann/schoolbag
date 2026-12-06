@@ -12,8 +12,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Every hand-lettered entry and page title (Pages.WORDS: SETTINGS, HELP, ABOUT, BACK, LANGUAGE,
- * BACKGROUNDS): each letter's real ink, read from the bundle's pixels, lies inside the word's
+ * Every hand-lettered entry and page title (Pages.WORDS: SETTINGS, HELP, ABOUT, BACK, LANGUAGE):
+ * each letter's real ink, read from the bundle's pixels, lies inside the word's
  * width (which the hit box follows), no letter is one the kit knows is cut off (Hand.CLIPPED), and no
  * letter the Writer could pick for those words is a mis-cut: its picture's ink height must be within
  * HEIGHT_SLACK rows of the median of its tier's letters. (The old big K was cut with its right side missing

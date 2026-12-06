@@ -62,13 +62,25 @@ public final class Style {
     public static final int MAP_CURRENT = 0xFFEDDEFD, MAP_VISITED = 0xFFC3B6DA, MAP_UNSEEN = 0xFF817881;
     /** A room's shade band (its top and left edge) as a share of its fill, as in the game's own room pictures. */
     public static final float MAP_SHADE = 0.63f;
+    /**
+     * The Map page's paper scratches (T49, Sean's mock-up A): a darker core, the paper x SCRATCH_DARK_K, and on some steps a lighter pixel
+     * one step down-right, the paper + 22 per channel. Both are drawn translucent (core alpha SCRATCH_DARK_ALPHA, itself faded along
+     * the line; light alpha SCRATCH_LIGHT_ALPHA), so they stay quiet. StyleCheck holds the two colours to those rules.
+     */
+    public static final int SCRATCH_DARK = 0xFF7B6E5F, SCRATCH_LIGHT = 0xFFDDC8B0;
+    public static final float SCRATCH_DARK_K = 0.62f, SCRATCH_DARK_ALPHA = 0.42f, SCRATCH_LIGHT_ALPHA = 0.35f;
+    public static final int SCRATCH_LIGHT_ADD = 22;
+
     /** The "something is left" badge on a room that shows a type icon: red, so it reads on the light fills and not as part of the dark outline beside it. */
     public static final int MAP_BADGE = 0xFFC4262E;
 
     // ---- the dark grounds (Settings > Backgrounds; docs/style.md) ----
 
-    /** The flat dark brown of 0.4.0's floor, and the Basement's mean (the floor tile's colour, luma 42.6). */
-    public static final int BROWN = 0xFF1D1410, BROWN_BASEMENT = 0xFF3F231D;
+    /**
+     * Dirt's flat ground, and the one under every Dynamic look: the mean of the Basement floor tile (luma 42.6),
+     * the lighter, redder brown. StyleCheck holds the dark inks legible on it.
+     */
+    public static final int DIRT = 0xFF3F231D;
     /** Secondary words over a dark ground (the header's floor name and clock). */
     public static final int HUD_DIM = 0xFFBDB0A2;
     /** "Greed Mode" in the header over a dark ground. */

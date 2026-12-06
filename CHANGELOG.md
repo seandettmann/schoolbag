@@ -18,6 +18,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The test card page has a switch that shows the same card on the top screen, so no debug console is needed.
 - The bottom screen's colours now follow the game's gamma setting.
 - Pressing Select with the Map open zooms in on the room you're in; press it again to see the whole floor.
+- The Map page's paper has a few faint scratches on it, in the same places every time.
 
 #### Changed
 
@@ -28,11 +29,13 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - Marks for leftovers now sit in the middle of a room's bright part; a lone mark is bigger in large rooms.
 - Two or three marks in a room are drawn as big as fit with a pixel between them, and L rooms fill their corner first.
 - The small marker on a special room that still has something in it is red now, so it shows on the lighter rooms.
+- Backgrounds is now one setting with Pale, Dirt and Dynamic (the default), and the extra background and doodle options are gone.
 
 #### Removed
 
 - The pencil line under the last-opened entry on the welcome page is gone.
 - Holding your finger on the floor name no longer opens the Backgrounds page over the run; use Settings.
+- The Map page no longer has pencil sketches and scribbles on its paper.
 
 #### Fixed
 

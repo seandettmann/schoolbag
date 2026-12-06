@@ -1,26 +1,30 @@
 package io.github.seandettmann.schoolbag.core;
 
 /**
- * The ground behind the page, from Settings > Backgrounds (docs/backgrounds-settings.md): the quiet wall (the
- * welcome page's pale wall, flat), or a flat dark brown, or the Basement's brown; over it the 12 special-room
- * looks, and/or the 24 per-floor looks (always the dark art), and a wall doodle layer. The default is the
- * quiet wall with room looks on. A look comes only from the room the player is in, so it never shows what the
- * game hides. Pure and Painter-only, so the app and the off-device checks share it.
+ * The ground behind the page, from Settings > Backgrounds (docs/backgrounds-settings.md), one setting of three
+ * values: Pale (the welcome page's pale wall, flat), Dirt (a flat dark brown) and Dynamic (the default: the
+ * 24 dark per-floor looks and the 12 dark special-room looks over the brown). Over each, the wall doodle layer.
+ * A look comes only from the room the player is in, so it never shows what the game hides. Pure and
+ * Painter-only, so the app and the off-device checks share it.
  */
 public final class Backdrops {
     private Backdrops() {}
 
     public static final String DEFAULT = "default";
-    /** The bases (Ui.bgBase), and the names of the grounds in a key. */
-    public static final String PALE = "pale", BROWN = "brown", BASEMENT = "basement";
+    /** The three values of Ui.bgMode, in the order a tap cycles them; also the first part of a key. */
+    public static final String PALE = "pale", DIRT = "dirt", DYNAMIC = "dynamic";
+    public static final String[] MODES = {PALE, DIRT, DYNAMIC};
     /** The planetarium's art is one piece, drawn once and scaled to cover the page. */
     static final String COVER = "planetarium";
     static final int COVER_W = 370, COVER_H = 326;
     /** How long a change of look takes to fade, in ms. */
     public static final long FADE_MS = 500;
 
-    /** The wall doodle layers (art regions wd_<name>); Ui.wallDoodles is "off" or one of these. */
-    public static final String[] WALL_DOODLES = {"title", "empty", "scatter"};
+    /**
+     * The wall doodle layer every mode draws (art region wd_scatter) until the per-run variants come (T48);
+     * a bundle without it draws none.
+     */
+    public static final String WALL_DOODLE = "scatter";
 
     /** The looks, in room.type order of their first type. */
     public static final String[] LOOKS = {"shop", "error", "secret", "arcade", "curse", "library", "sacrifice",
@@ -95,17 +99,10 @@ public final class Backdrops {
     }
 
     /** The look of the floor the player is on: the room's backdrop first, else the stage row; the mirror world's downpour and dross. */
-    public static String floorLook(Json.J s) { return floorLook(s, false); }
-
-    /**
-     * The same; with plainFloor a special room's own backdrop (the shop's, the devil's, the angel's) is not read as
-     * the floor's: the floor look is then the stage's, so the floor looks alone never show a room's art.
-     */
-    static String floorLook(Json.J s, boolean plainFloor) {
+    public static String floorLook(Json.J s) {
         String f = null;
         Json.J room = s.get("room");
         if (room.exists() && room.get("backdrop").exists()) f = lookOfBackdrop(room.get("backdrop").integer());
-        if (plainFloor && isRoomLook(f)) f = null;
         if (f == null) {
             Json.J floor = s.get("floor");
             boolean greed = s.get("run").get("difficulty").integer() >= 2;
@@ -117,12 +114,6 @@ public final class Backdrops {
             else if ("dross".equals(f)) f = "mirror_dross";
         }
         return DEFAULT.equals(f) ? "basement" : f;
-    }
-
-    private static boolean isRoomLook(String look) {
-        if (look == null) return false;
-        for (String l : LOOKS) if (l.equals(look)) return true;
-        return false;
     }
 
     /** The look for a room type: DEFAULT for every type without one (black market, ultra secret, ordinary rooms). */
@@ -145,71 +136,71 @@ public final class Backdrops {
         }
     }
 
-    /** The ground's name: the base, except that the floor looks (always dark art) turn the pale base to brown. */
-    public static String ground(Ui ui) {
-        String base = ui == null ? PALE : ui.bgBase;
-        if (!BROWN.equals(base) && !BASEMENT.equals(base)) base = PALE;
-        return PALE.equals(base) && ui != null && ui.floorLooks ? BROWN : base;
+    /**
+     * The mode a 0.4.4 install's Backgrounds settings become: a brown or basement base with the floor looks and the room looks both off is Dirt; the pale base with the floor
+     * looks and the room looks both off is Pale; anything else (the defaults included) is Dynamic.
+     */
+    public static String migrate(String base, boolean floorLooks, boolean roomLooks) {
+        if (("brown".equals(base) || "basement".equals(base)) && !floorLooks && !roomLooks) return DIRT;
+        if ("pale".equals(base) && !floorLooks && !roomLooks) return PALE;
+        return DYNAMIC;
     }
 
-    /** The page is dark (light text, the dark art): a dark base, or the floor looks on. */
-    public static boolean dark(Ui ui) { return !PALE.equals(ground(ui)); }
-
-    /** What a ground is filled with: the pale wall's mean (its picture drawn over it), or a flat brown. */
-    public static int fill(String ground) {
-        return BROWN.equals(ground) ? Style.BROWN : BASEMENT.equals(ground) ? Style.BROWN_BASEMENT : Style.WALL_MEAN;
+    /** The mode in force: Pale with no settings, Dynamic for a value this app does not know. */
+    public static String mode(Ui ui) {
+        if (ui == null) return PALE;
+        for (String m : MODES) if (m.equals(ui.bgMode)) return m;
+        return DYNAMIC;
     }
 
-    /** The look of this frame: DEFAULT unless in a run, with a player and a room, and a look is on. */
+    /** The page is dark (light text, the dark art): every mode but Pale. */
+    public static boolean dark(Ui ui) { return !PALE.equals(mode(ui)); }
+
+    /** What a mode is filled with: the pale wall's mean (its picture drawn over it), or the flat Dirt brown. */
+    public static int fill(String mode) {
+        return PALE.equals(mode) ? Style.WALL_MEAN : Style.DIRT;
+    }
+
+    /**
+     * The look of this frame: DEFAULT unless in a run, with a player and a room, and the mode is Dynamic. Then a
+     * special room's own look wins; otherwise the floor's, and the curse room is the floor's look under a wash.
+     */
     public static String look(Json.J s, Ui ui) {
         if (ui != null && ui.outdated != null) return DEFAULT;
         if (s == null || !s.get("inRun").bool() || s.get("players").size() <= 0) return DEFAULT;
         Json.J room = s.get("room");
         if (!room.exists() || !room.get("type").exists()) return DEFAULT;
-        boolean roomLooks = ui == null || ui.roomLooks, floorLooks = ui != null && ui.floorLooks;
+        if (!DYNAMIC.equals(mode(ui))) return DEFAULT;
         String t = lookOfType(room.get("type").integer());
-        if (roomLooks && !DEFAULT.equals(t) && !"curse".equals(t)) return t;
-        String f = floorLooks ? floorLook(s, !roomLooks) : DEFAULT;
-        if (roomLooks && "curse".equals(t)) return DEFAULT.equals(f) ? "curse" : f + CURSED;
-        return f;
+        if (!DEFAULT.equals(t) && !"curse".equals(t)) return t;
+        String f = floorLook(s);
+        return "curse".equals(t) ? f + CURSED : f;
     }
 
     /**
-     * What the ground looks like this frame, as one string: ground, look and wall doodle ("pale:shop",
-     * "brown:caves/curse+scatter"). The cache and the cross-fade are keyed by it, and draw() reads it.
+     * What the ground looks like this frame, as one string: mode, look and wall doodle ("pale:default+scatter",
+     * "dynamic:caves/curse+scatter"). The cache and the cross-fade are keyed by it, and draw() reads it.
      * s is null when there is no live run (the welcome page): the look is then the default.
      */
     public static String key(Json.J s, Ui ui) {
-        String d = ui == null ? "off" : ui.wallDoodles;
-        return ground(ui) + ":" + (s == null ? DEFAULT : look(s, ui)) + ("off".equals(d) ? "" : "+" + d);
+        return mode(ui) + ":" + (s == null ? DEFAULT : look(s, ui)) + "+" + WALL_DOODLE;
     }
 
     /**
-     * Fills the box with the key's ground, then its look's art over it, then its wall doodle. On the pale
-     * ground, the wall picture and the room's tint (the wall alone when the look has none or the bundle lacks
-     * it). On a dark one, the dark art (a flat brown where there is none), the curse's wash, and the doodle
-     * added in light ink.
+     * Fills the box with the key's ground, then its look's art over it, then the wall doodle. Pale: the wall
+     * picture (a flat wall colour in a bundle without it). Dirt and Dynamic: the flat brown, the dark art of the
+     * look over it (flat where the bundle has none), the curse's wash, and the doodle added in light ink.
      */
     public static void draw(Painter p, String key, float x, float y, float w, float h) {
         int c = key.indexOf(':');
-        String ground = c < 0 ? PALE : key.substring(0, c);
+        String mode = c < 0 ? PALE : key.substring(0, c);
         String rest = c < 0 ? key : key.substring(c + 1);
         int plus = rest.indexOf('+');
         String look = plus < 0 ? rest : rest.substring(0, plus);
-        p.rect(x, y, w, h, fill(ground));
-        boolean dark = !PALE.equals(ground);
+        p.rect(x, y, w, h, fill(mode));
+        boolean dark = !PALE.equals(mode);
         if (!dark) {
-            String region = "bd_" + look;
-            int[] size = DEFAULT.equals(look) || "curse".equals(look) ? null : p.size(region);
-            if (size == null) {
-                if (p.size("bd_wall") != null) p.sprite("bd_wall", x, y, 4, 1f);   // 316 x 276 game pixels at 4x: the box
-                if ("curse".equals(look)) p.rect(x, y, w, h, Style.CURSE_WASH);
-            } else if (COVER.equals(look)) {
-                float zoom = Math.max(w / size[0], h / size[1]);
-                p.sprite(region, x + (w - size[0] * zoom) / 2f, y + (h - size[1] * zoom) / 2f, zoom, 1f);
-            } else {
-                p.tile(region, x, y, w, h, 3);
-            }
+            if (p.size("bd_wall") != null) p.sprite("bd_wall", x, y, 4, 1f);   // 316 x 276 game pixels at 4x: the box
         } else {
             boolean cursed = "curse".equals(look) || look.endsWith(CURSED);
             String base = look.endsWith(CURSED) ? look.substring(0, look.length() - CURSED.length()) : cursed ? DEFAULT : look;

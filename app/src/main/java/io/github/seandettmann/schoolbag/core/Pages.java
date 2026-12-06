@@ -1,8 +1,6 @@
 package io.github.seandettmann.schoolbag.core;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
@@ -68,9 +66,7 @@ final class Pages {
     static float sy(Hand.Kit k, float y) { return (k.sheetY - k.margin + y) * Z; }
 
     // the entries' and pages' titles, lettered once and the same every time
-    // BACKGROUNDS goes last, so the others' letters are the same dice as before; it is the one title with its letters
-    // closer (a gap of 1), to fit the sheet's width in the big hand (the medium hand's B, O and U are scrawls)
-    static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "BACK", "LANGUAGE", "BACKGROUNDS"};
+    static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "BACK", "LANGUAGE"};
     private static Map<String, Hand.Line> words;
     private static Hand.Kit wordsKit;
 
@@ -79,7 +75,7 @@ final class Pages {
             wordsKit = k;
             words = new HashMap<>();
             Hand.Writer w = new Hand.Writer(k, 11);
-            for (String s : WORDS) words.put(s, s.equals("BACKGROUNDS") ? w.line(s, Hand.BIG, SLOPE, 1, 1, 8) : w.line(s, Hand.BIG, SLOPE));
+            for (String s : WORDS) words.put(s, w.line(s, Hand.BIG, SLOPE));
         }
         return words.get(text);
     }
@@ -97,7 +93,6 @@ final class Pages {
         switch (ui.settings) {
             case "main": settings(h, k); break;
             case "language": language(h, k); break;
-            case "backgrounds": backgrounds(h, k); break;
             case "help": help(h, k); break;
             case "about": about(h, k); break;
             default: home(h, k);
@@ -360,13 +355,13 @@ final class Pages {
         return LANG_NAMES[0];
     }
 
-    static final String[] BASE_NAMES = {"Pale", "Brown", "Basement"};
-    private static final String[] BASES = {Backdrops.PALE, Backdrops.BROWN, Backdrops.BASEMENT};
+    static final String[] MODE_NAMES = {"Pale", "Dirt", "Dynamic"};
 
-    /** The name of a base colour (Pale for anything unknown). */
-    static String baseName(String base) {
-        for (int i = 0; i < BASES.length; i++) if (BASES[i].equals(base)) return BASE_NAMES[i];
-        return BASE_NAMES[0];
+    /** The Backgrounds row's value as it is written on the sheet: the mode's name between arrows ("< Dynamic >"). */
+    static String modeValue(String mode) {
+        String[] modes = Backdrops.MODES;
+        for (int i = 0; i < modes.length; i++) if (modes[i].equals(mode)) return "< " + MODE_NAMES[i] + " >";
+        return "< " + MODE_NAMES[modes.length - 1] + " >";
     }
 
     private static void settings(Hud h, Hand.Kit k) {
@@ -374,7 +369,7 @@ final class Pages {
         float[] b = body(k, title(h, k, "SETTINGS"));
         Object[][] rows = {
                 {"Hide the game’s HUD", ui.hideHud, (Runnable) () -> ui.hideHud = !ui.hideHud},
-                {"Backgrounds", baseName(ui.bgBase), (Runnable) () -> ui.settings = "backgrounds"},
+                {"Backgrounds", modeValue(Backdrops.mode(ui)), (Runnable) () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui))},
                 {"Banner language", langName(ui.language), (Runnable) () -> ui.settings = "language"}};
         rows(h, rows, b[0], b[1] + 8, b[2], 84, 50);
         back(h, k, "none");
@@ -407,35 +402,6 @@ final class Pages {
     private static String next(String[] list, String cur) {
         for (int i = 0; i < list.length; i++) if (list[i].equals(cur)) return list[(i + 1) % list.length];
         return list[0];
-    }
-
-    /** The wall doodle layers to cycle through: Off, then each whose art the bundle has. */
-    static String[] doodleChoices(Painter p) {
-        List<String> out = new ArrayList<>();
-        out.add("off");
-        for (String d : Backdrops.WALL_DOODLES) if (p.size("wd_" + d) != null) out.add(d);
-        return out.toArray(new String[0]);
-    }
-
-    private static String doodleName(String d) {
-        return d.isEmpty() ? d : Character.toUpperCase(d.charAt(0)) + d.substring(1);
-    }
-
-    /** Settings > Backgrounds: the ground, the looks, the wall doodles and the tabs' doodles (docs/backgrounds-settings.md). */
-    private static void backgrounds(Hud h, Hand.Kit k) {
-        Ui ui = h.ui();
-        float[] b = body(k, title(h, k, "BACKGROUNDS"));
-        String[] doodles = doodleChoices(h.p());
-        Object[][] rows = {
-                {"Base colour", baseName(ui.bgBase), (Runnable) () -> ui.bgBase = next(BASES, ui.bgBase)},
-                {"Floor looks", ui.floorLooks, (Runnable) () -> ui.floorLooks = !ui.floorLooks},
-                {"Room looks", ui.roomLooks, (Runnable) () -> ui.roomLooks = !ui.roomLooks},
-                {"Wall doodles", doodleName(ui.wallDoodles), (Runnable) () -> ui.wallDoodles = next(doodles, ui.wallDoodles)},
-                {"Map doodles", ui.mapDoodles, (Runnable) () -> ui.mapDoodles = !ui.mapDoodles},
-                {"Items doodles", ui.itemsDoodles, (Runnable) () -> ui.itemsDoodles = !ui.itemsDoodles},
-                {"Room doodles", ui.roomDoodles, (Runnable) () -> ui.roomDoodles = !ui.roomDoodles}};
-        rows(h, rows, b[0], b[1] + 8, b[2], 60, 40);
-        back(h, k, "main");
     }
 
     private static void language(Hud h, Hand.Kit k) {

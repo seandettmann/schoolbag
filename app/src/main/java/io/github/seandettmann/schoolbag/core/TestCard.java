@@ -31,7 +31,7 @@ final class TestCard {
     static void draw(Hud h) {
         Painter p = h.p();
         Ui ui = h.ui();
-        p.rect(-12, -12, Hud.W + 24, Hud.H + 24, Style.BROWN); // past the edges, so the pixel shift shows no gap
+        p.rect(-12, -12, Hud.W + 24, Hud.H + 24, Style.DIRT); // past the edges, so the pixel shift shows no gap
         float left = 52, gap = 8, w = (Hud.W - 2 * left - gap * (NAMES.length - 1)) / NAMES.length;
         h.text(Face.TITLE, 40, 44, "TEST CARD", left, 40, Style.HUD_TEXT);
 

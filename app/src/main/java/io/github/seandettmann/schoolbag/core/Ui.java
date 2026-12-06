@@ -63,32 +63,9 @@ public final class Ui {
     public String lastOpened = null;
 
     public boolean hideHud = true;
-    // Settings > Backgrounds (docs/backgrounds-settings.md); the defaults are the 0.4.4 look: the pale wall, room looks on
-    /** The wall's base colour: "pale" (the menu wall), "brown" or "basement" (flat). */
-    public String bgBase = "pale";
-    /** The 24 dark per-floor looks (and the Basement's tile) on every room; on makes the page dark whatever the base. */
-    public boolean floorLooks = false;
-    /** The 12 special-room looks. */
-    public boolean roomLooks = true;
-    /** The wall doodle layer: "off" or one of Backdrops.WALL_DOODLES. */
-    public String wallDoodles = "off";
-    /** The pencil sketches and scribbles on the Map, Items and Room tabs' pages. */
-    public boolean mapDoodles = true, itemsDoodles = true, roomDoodles = true;
-
-    /** The tab's sketches are on (anything but map, items and room: always). */
-    public boolean doodles(String tab) {
-        switch (tab) {
-            case "map": return mapDoodles;
-            case "items": return itemsDoodles;
-            case "room": return roomDoodles;
-            default: return true;
-        }
-    }
-
-    /** All seven Backgrounds settings as one string: when it changes, the floor snaps to its new look. */
-    public String backgroundsKey() {
-        return bgBase + "," + floorLooks + "," + roomLooks + "," + wallDoodles + "," + mapDoodles + "," + itemsDoodles + "," + roomDoodles;
-    }
+    // Settings > Backgrounds (docs/backgrounds-settings.md): one setting, three values
+    /** The wall behind the page: "pale" (the menu wall, flat), "dirt" (flat dark brown) or "dynamic" (the dark per-floor and special-room looks; the default). */
+    public String bgMode = Backdrops.DYNAMIC;
     public String language = "auto";
     /** Set when the language changes, so the app sends the mod the new words. */
     public boolean languageChanged = false;

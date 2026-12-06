@@ -58,15 +58,18 @@ The game's own HUD comes back by itself:
 - **Switching tabs:** tap a tab or swipe sideways. The game's Map button
   (Select) jumps to the Map; otherwise the tabs stay where you put them.
 
-**Backgrounds:** by default the page sits on the welcome page's pale wall on every floor. Special rooms (shop, secret
-room, arcade, library, sacrifice room, devil room, angel room, Isaac's room,
-barren room, dice room, Planetarium, I AM ERROR) show their own floor,
-softened to match the wall, and a curse room shows the wall under a pale rose
-tint. Backgrounds fade when you walk into a room. **Settings > Backgrounds**
-lets you mix them: the base colour (the pale wall, a dark brown, or the
-Basement's brown), the floors' own dark looks, the special rooms' looks, a
-pencil-doodle layer on the wall, and the pencil sketches on the Map, Items
-and Room pages, each on its own.
+**Backgrounds:** one setting, **Settings > Backgrounds**, with three values (tap it to cycle):
+
+- **Pale:** the welcome page's pale wall on every floor and in every room, with dark text.
+- **Dirt:** a flat, lighter, redder brown (the Basement floor's average colour), with light text.
+- **Dynamic** (the default): the same brown with the game's own floor under it. Each floor has its
+  look (the Basement's tile, the Caves, the Depths, and so on, down to the Dark Room and Home); the special
+  rooms (shop, secret room, arcade, library, sacrifice room, devil room, angel room, Isaac's room,
+  barren room, dice room, Planetarium, I AM ERROR) show their own floor instead; a curse room shows the floor
+  under a red tint. Light text.
+
+Backgrounds fade when you walk into a room, and a faint pencil-doodle layer sits on the wall in all three.
+The Items and Room pages keep their pencil sketches; the Map page's paper is plain.
 
 **More:**
 
@@ -83,8 +86,8 @@ and Room pages, each on its own.
   Isaac about what's going on (starting up, how the last run ended, or a
   problem and what to do about it), and **Settings**, **Help** (what
   Schoolbag needs) and **About**.
-- **Settings:** **Hide the game's HUD** (on by default), **Backgrounds** (a
-  page of its own, see above), and **Banner language** (Automatic follows the Thor's;
+- **Settings:** **Hide the game's HUD** (on by default), **Backgrounds** (Pale,
+  Dirt or Dynamic, see above), and **Banner language** (Automatic follows the Thor's;
   English, Spanish, German, French, Russian, Japanese, Korean and Simplified
   Chinese).
 
@@ -147,7 +150,7 @@ What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 - **Reference captures:** stills or short clips of the game next to
   Schoolbag, to check timing and behaviour.
 - The Boss Rush and Hush countdowns, transformations, and what killed you.
-- **Finishing the testing on the Thor:** the 0.4.4 backgrounds page (the dark
+- **Finishing the testing on the Thor:** the Backgrounds setting (Dynamic's dark
   looks, the wall doodles) and the 0.4.0 features (checklist in
   [`docs/thor-checklist-0.4.0.md`](docs/thor-checklist-0.4.0.md)), banners,
   boss bar, the Bag of Crafting and death, and Jacob & Esau's top-screen
@@ -277,9 +280,9 @@ itself to the bottom one.
   screen on during a run and for 5 minutes after it. While the game is on
   its pause menu, the app reads the mod twice a second instead of ten
   times, and nothing dims.
-- **Backgrounds:** one ground per run, set by Settings > Backgrounds (pale wall, or a flat brown
-  with light text), with the floors' dark looks and the special rooms' looks on top, picked from the
-  room's type and the floor's backdrop. Looks and the fade are cached per look. Pencil
+- **Backgrounds:** one ground per run, set by Settings > Backgrounds (Pale: the pale wall; Dirt: a flat
+  lighter, redder brown with light text; Dynamic: that brown with the floors' dark looks and the special rooms' looks on top,
+  picked from the room's type and the floor's backdrop). Looks and the fade are cached per look. Pencil
   sketches are clipped to the page's paper (`Painter.layer`). The design is in
   [`docs/backgrounds.md`](docs/backgrounds.md).
 - **Map marks:** the mod records what's lying in each room while you're in

@@ -23,19 +23,21 @@ Accents (`HUD_TEXT`, `CURSE_WASH`, `GREED_GOLD`, `PLUS`, `MINUS`, `WHITE`, `HUD_
 
 The Map tab's rooms have their own tokens (Dec 6 2026, sampled from a photo of the game's minimap, to be judged on the Thor): `MAP_OUTLINE` 3C3634 (every outline pixel of the room pictures and the ring round the group), `MAP_CURRENT` EDDEFD, `MAP_VISITED` C3B6DA and `MAP_UNSEEN` 817881 (the fills), and `MAP_SHADE` 0.63 (the shade band along a room's top and left edge, as a share of its fill). The "something is left" badge on a type icon is `MAP_BADGE` (a red C4262E): white vanishes on the light fills, and a dark one runs into the outline beside it.
 
-## Dark grounds (Settings > Backgrounds, 0.4.4)
+## Dark grounds (Settings > Backgrounds: Dirt and Dynamic)
 
-The page is dark when the base colour is Brown or Basement, or the floor looks are on (`Backdrops.dark(ui)`). Text on the ground (the header's line, the hearts' lives, Greed Mode, the stats and their differences) then takes `Style.ON_DARK` in place of `Style.ON_PALE`; `Hud.g` is the set for the frame. Text on paper, scraps and dark boxes is the same on every ground. Every ink of `ON_DARK` has an rgb sum over 384 (`Hud.outlined` outlines those in black), every ink of `ON_PALE` is at most 384, and they hold at 4.5 against both browns and against grey 45 (the darkest the dark looks go).
+The page is dark when Backgrounds is Dirt or Dynamic (`Backdrops.dark(ui)`); Pale is the light wall. Text on the ground (the header's line, the hearts' lives, Greed Mode, the stats and their differences) then takes `Style.ON_DARK` in place of `Style.ON_PALE`; `Hud.g` is the set for the frame. Text on paper, scraps and dark boxes is the same on every ground. Every ink of `ON_DARK` has an rgb sum over 384 (`Hud.outlined` outlines those in black), every ink of `ON_PALE` is at most 384, and they hold at 4.5 against Dirt (the Basement tile's mean, the lightest the Dynamic looks go) and grey 45 (the darkest).
 
-| Role (`Ground`) | On pale | On dark | On BROWN / BASEMENT / grey 45 |
+| Role (`Ground`) | On pale | On dark | On DIRT / grey 45 |
 |---|---|---|---|
-| `main` (stats, lives, pocket name) | `INK_1` 372B2D | `HUD_TEXT` F5F0EA | 16.0 / 12.6 / 12.2 |
-| `line` (the header's floor name and clock) | `INK_2` 4A403C | `HUD_DIM` BDB0A2 | 8.5 / 6.7 / 6.5 |
-| `greed` ("Greed Mode") | `GREED_GOLD` 5F4800 | `GREED_GOLD_DARK` F2C94C | 11.4 / 9.0 / 8.7 |
-| `plus` (a stat went up) | `PLUS` 1A5510 | `PLUS_DARK` 63D64A | 9.7 / 7.7 / 7.4 |
-| `minus` (a stat went down) | `MINUS` 971A14 | `MINUS_DARK` FF6A60 | 6.5 / 5.1 / 4.9 |
+| `main` (stats, lives, pocket name) | `INK_1` 372B2D | `HUD_TEXT` F5F0EA | 12.6 / 12.2 |
+| `line` (the header's floor name and clock) | `INK_2` 4A403C | `HUD_DIM` BDB0A2 | 6.7 / 6.5 |
+| `greed` ("Greed Mode") | `GREED_GOLD` 5F4800 | `GREED_GOLD_DARK` F2C94C | 9.0 / 8.7 |
+| `plus` (a stat went up) | `PLUS` 1A5510 | `PLUS_DARK` 63D64A | 7.7 / 7.4 |
+| `minus` (a stat went down) | `MINUS` 971A14 | `MINUS_DARK` FF6A60 | 5.1 / 4.9 |
 
-`BROWN` 1D1410 and `BROWN_BASEMENT` 3F231D (the mean of `floor_basement`, luma 42.6) are the flat grounds. 0.4.0's minus, F0504A, fails 4.5 on the Basement brown, so the dark minus is lighter. `CURSE_WASH_DARK` is the curse room's wash over a dark ground. Wall doodles are cut in `INK_1`: over the pale wall they are drawn as they are at `WALL_DOODLE_PALE` (13%); over a dark ground `DOODLE_LIGHT_ADD` is added to them (`INK_1` + it is exactly `WALL`) and they are drawn at `WALL_DOODLE_DARK` (12%), so they show as the wall's own tone.
+`DIRT` 3F231D (the mean of `floor_basement`, luma 42.6) is the lighter, redder brown: Dirt's flat ground and the one under every Dynamic look (since Dec 6 it replaces the near-black 1D1410 of 0.4.0 to 0.4.4's Brown). 0.4.0's minus, F0504A, fails 4.5 on that, so the dark minus is lighter. `CURSE_WASH_DARK` is the curse room's wash over a dark ground. Wall doodles are cut in `INK_1`: over the pale wall (Pale) they are drawn as they are at `WALL_DOODLE_PALE` (13%); over a dark ground (Dirt, Dynamic) `DOODLE_LIGHT_ADD` is added to them (`INK_1` + it is exactly `WALL`) and they are drawn at `WALL_DOODLE_DARK` (12%), so they show as the wall's own tone.
+
+The Map page's paper scratches (T49, `Scratches`) have two tokens: `SCRATCH_DARK` 7B6E5F (the paper x `SCRATCH_DARK_K` 0.62) drawn at `SCRATCH_DARK_ALPHA` 0.42 times a fade of 0.6 at the ends to 1.4 mid-line, and `SCRATCH_LIGHT` DDC8B0 (the paper + `SCRATCH_LIGHT_ADD` 22 per channel) drawn at `SCRATCH_LIGHT_ALPHA` 0.35. StyleCheck holds both to those rules.
 
 ## Stroke weight
 

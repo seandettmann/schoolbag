@@ -54,11 +54,11 @@ public final class StyleCheck {
         floor("PLUS", Style.PLUS, 4.5, 4.0);
         floor("MINUS", Style.MINUS, 4.5, 3.9);
 
-        // the dark grounds (Settings > Backgrounds): every ink of ON_DARK at 4.5 on both browns and on grey 45 (the
-        // darkest the 36 dark looks go), and the light inks light, the dark inks dark (Hud.outlined outlines by that sum)
+        // the dark grounds (Dirt and Dynamic): every ink of ON_DARK at 4.5 on Dirt (the Basement tile's mean, the
+        // lightest of the dark looks' colours) and on grey 45 (the darkest the 36 dark looks go), and the light inks light, the dark inks dark (Hud.outlined outlines by that sum)
         int grey45 = 0xFF2D2D2D;
-        int[] darkGrounds = {Style.BROWN, Style.BROWN_BASEMENT, grey45};
-        String[] darkNames = {"BROWN", "BROWN_BASEMENT", "grey 45"};
+        int[] darkGrounds = {Style.DIRT, grey45};
+        String[] darkNames = {"DIRT (Basement tile mean)", "grey 45"};
         Object[][] onDark = {{"main", Style.ON_DARK.main}, {"line", Style.ON_DARK.line}, {"greed", Style.ON_DARK.greed},
                 {"plus", Style.ON_DARK.plus}, {"minus", Style.ON_DARK.minus}};
         for (Object[] ink : onDark) {
@@ -78,8 +78,16 @@ public final class StyleCheck {
         for (Object[] ink : onPale) ok(sum((Integer) ink[1]) <= 384, "ON_PALE." + ink[0] + " is dark (rgb sum " + sum((Integer) ink[1]) + " <= 384: no outline)");
         ok(Style.ON_PALE.main == Style.INK_1 && Style.ON_PALE.line == Style.INK_2 && Style.ON_PALE.greed == Style.GREED_GOLD
                 && Style.ON_PALE.plus == Style.PLUS && Style.ON_PALE.minus == Style.MINUS, "ON_PALE is today's inks");
+
+        // the Map page's paper scratches (T49): the paper x 0.62 and the paper + 22 per channel, drawn translucent
+        boolean scratch = true;
+        for (int sh : new int[]{16, 8, 0}) {
+            int pc = Style.PAPER >> sh & 255;
+            scratch &= (Style.SCRATCH_DARK >> sh & 255) == Math.round(pc * Style.SCRATCH_DARK_K) && (Style.SCRATCH_LIGHT >> sh & 255) == pc + Style.SCRATCH_LIGHT_ADD;
+        }
+        ok(scratch && Style.SCRATCH_DARK_ALPHA < 0.5f && Style.SCRATCH_LIGHT_ALPHA < 0.5f, "the scratch colours are the paper's x 0.62 and + 22, both translucent");
         ok(!Style.ON_PALE.dark && Style.ON_DARK.dark && Style.onGround(true) == Style.ON_DARK && Style.onGround(false) == Style.ON_PALE, "onGround picks the set");
-        ok(Style.BROWN_BASEMENT != Style.BROWN && lum(Style.BROWN_BASEMENT) > lum(Style.BROWN), "the Basement brown is the lighter of the two");
+        ok(Style.DIRT == 0xFF3F231D, "Dirt is the Basement tile's mean, 3F231D");
         ok(((Style.INK_1 & 0xFFFFFF) + Style.DOODLE_LIGHT_ADD) == (Style.WALL & 0xFFFFFF), "INK_1 + DOODLE_LIGHT_ADD is the wall");
         ok(Style.WALL_DOODLE_PALE > 0 && Style.WALL_DOODLE_PALE < 0.2f && Style.WALL_DOODLE_DARK > 0 && Style.WALL_DOODLE_DARK < 0.2f, "wall doodles are faint");
 

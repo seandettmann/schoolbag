@@ -10,15 +10,12 @@ import java.lang.reflect.Method;
 /**
  * Contact sheets of Settings > Backgrounds (docs/backgrounds-settings.md, "Sweep"), through Render:
  *   java -cp <classes> BackgroundsSweep <art bundle> <state.json> <outdir>
- * One sheet per scene x wall doodle (off, title, empty, scatter): rows the three bases (pale, brown, basement),
- * columns floor looks / room looks 00, 01, 10, 11, half scale. Plus tabs.png: the tab doodles on and off
- * (map, items, room). The state is a mock_server "normal" state; each scene sets its floor and room through
- * Render's options. The output is the game's art: keep it out of the repo (use /tmp).
+ * One sheet per scene: the three modes (Pale, Dirt, Dynamic) side by side, half scale. Plus tabs.png: the Map,
+ * Items and Room tabs (rows) in each mode (columns). The state is a mock_server "normal" state; each scene sets
+ * its floor and room through Render's options. The output is the game's art: keep it out of the repo (use /tmp).
  */
 public final class BackgroundsSweep {
-    static final String[] BASES = {"pale", "brown", "basement"};
-    static final String[] WALLS = {"off", "title", "empty", "scatter"};
-    static final String[] LOOKS = {"00", "01", "10", "11"};
+    static final String[] MODES = {"pale", "dirt", "dynamic"};
     static final int CW = 620, CH = 540, LEFT = 110, TOP = 70;
 
     /** name, tab, Render options. */
@@ -97,30 +94,20 @@ public final class BackgroundsSweep {
         out.mkdirs();
         for (String[] sc : SCENES) {
             String[] base = java.util.Arrays.copyOfRange(sc, 2, sc.length);
-            for (String wall : WALLS) {
-                BufferedImage s = sheet(sc[0] + ", wall doodles " + wall + " (columns: floor looks / room looks)", BASES.length, LOOKS.length);
-                for (int c = 0; c < LOOKS.length; c++)
-                    label(s, "floor " + LOOKS[c].charAt(0) + " / room " + LOOKS[c].charAt(1), LEFT + c * CW + 8, TOP - 10);
-                for (int r = 0; r < BASES.length; r++) {
-                    label(s, BASES[r], 8, TOP + r * CH + 24);
-                    for (int c = 0; c < LOOKS.length; c++)
-                        put(s, shot(sc[1], join(base, "base=" + BASES[r], "floorlooks=" + LOOKS[c].charAt(0),
-                                "roomlooks=" + LOOKS[c].charAt(1), "walldoodles=" + wall)), r, c);
-                }
-                save(s, sc[0] + "_" + wall + ".png");
+            BufferedImage s = sheet(sc[0], 1, MODES.length);
+            for (int c = 0; c < MODES.length; c++) {
+                label(s, MODES[c], LEFT + c * CW + 8, TOP - 10);
+                put(s, shot(sc[1], join(base, "bg=" + MODES[c])), 0, c);
             }
+            save(s, sc[0] + ".png");
         }
-        // tab doodles: Basement ordinary, pale, no wall doodles; rows the tabs, columns on and off
+        // the tabs in each mode: Basement ordinary
         String[] tabs = {"map", "items", "room"};
-        BufferedImage s = sheet("tab doodles (Basement, pale, wall doodles off)", tabs.length, 2);
-        label(s, "on", LEFT + 8, TOP - 10);
-        label(s, "off", LEFT + CW + 8, TOP - 10);
+        BufferedImage s = sheet("tabs in each mode (Basement)", tabs.length, MODES.length);
+        for (int c = 0; c < MODES.length; c++) label(s, MODES[c], LEFT + c * CW + 8, TOP - 10);
         for (int r = 0; r < tabs.length; r++) {
             label(s, tabs[r], 8, TOP + r * CH + 24);
-            for (int c = 0; c < 2; c++) {
-                String v = c == 0 ? "1" : "0";
-                put(s, shot(tabs[r], "stage=1", "roomtype=1", tabs[r] + "doodles=" + v), r, c);
-            }
+            for (int c = 0; c < MODES.length; c++) put(s, shot(tabs[r], "stage=1", "roomtype=1", "bg=" + MODES[c]), r, c);
         }
         save(s, "tabs.png");
         new File(out, ".cell.png").delete();

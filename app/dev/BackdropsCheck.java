@@ -12,13 +12,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Checks the backgrounds (T19c, the quiet wall of Dec 4 2026, and Settings > Backgrounds of Dec 5) off the device:
- * the room type to look table, the keys the settings make (docs/backgrounds-settings.md), when the page is dark,
- * the cross-fade's maths and snap cases, the Backgrounds page's rows, and, through
- * Render and the art bundle, that the text keeps its contrast on every look of every ground, the text is the
- * ground's own ink, each tab's doodles switch alone, wall doodles stay off the page, every ordinary room draws
- * the same wall, every special type draws a different one, the looks off draw the plain wall everywhere, the
- * welcome page is the same on any floor, and a bundle without the bd_*, bdd_* and wd_* regions draws a flat ground.
+ * Checks the backgrounds (T19c, the quiet wall of Dec 4 2026, Settings > Backgrounds of Dec 5, and its one setting
+ * of Dec 6) off the device: the room type to look table, the keys the three modes make (Pale and Dirt never carry a
+ * look; Dynamic the floor's and the special room's), when the page is dark, the 0.4.4 preferences' migration, the
+ * cross-fade's maths and snap cases, the Settings row that cycles the modes, and, through Render and the art bundle,
+ * that the text keeps its contrast on every look of every mode, the text is the ground's own ink, the Map tab draws
+ * no doodles, wall doodles stay off the page, every ordinary room draws the same wall, every special type draws a
+ * different one in Dynamic, the welcome page is the same on any floor, and a bundle without the bd_*, bdd_* and
+ * wd_* regions draws a flat ground.
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.BackdropsCheck <art bundle> <state.json>
  */
@@ -38,6 +39,7 @@ public final class BackdropsCheck {
         table();
         looks();
         keys();
+        migration();
         fadeMaths();
         floorsAreOne();
         backgroundsPage();
@@ -45,7 +47,7 @@ public final class BackdropsCheck {
         renders(art, a[1], tmp);
         contrastOnArt(art);
         inkOnEveryGround(art, a[1], tmp);
-        tabsAreIndependent(art, a[1], tmp);
+        mapHasNoDoodles(a[1]);
         wallDoodlesStayOffThePage(art, a[1], tmp);
         System.out.println(bad == 0 ? "BackdropsCheck ok" : "BackdropsCheck: " + bad + " failed");
         if (bad != 0) System.exit(1);
@@ -64,9 +66,11 @@ public final class BackdropsCheck {
         Ui ui = new Ui();
         Json.J s = Json.parse("{\"inRun\":true,\"players\":[{}],\"room\":{\"type\":14}}");
         check(Backdrops.look(s, ui).equals("devil"), "in a run: the room's look");
-        ui.roomLooks = false;
-        check(Backdrops.look(s, ui).equals("default"), "setting off: default");
-        ui.roomLooks = true;
+        ui.bgMode = "pale";
+        check(Backdrops.look(s, ui).equals("default"), "Pale: default");
+        ui.bgMode = "dirt";
+        check(Backdrops.look(s, ui).equals("default"), "Dirt: default");
+        ui.bgMode = "dynamic";
         ui.outdated = "mod";
         check(Backdrops.look(s, ui).equals("default"), "outdated mod or app: default");
         ui.outdated = null;
@@ -108,20 +112,27 @@ public final class BackdropsCheck {
         check(f.current().equals("default") && !f.fading(6200), "snap during a fade drops it");
     }
 
-    static String lookOf(String json) {
-        return Backdrops.look(Json.parse(json), new Ui());
+    static String lookOf(String json, String mode) {
+        Ui ui = new Ui();
+        ui.bgMode = mode;
+        return Backdrops.look(Json.parse(json), ui);
     }
 
-    /** Every floor and every ordinary room is the one default look now (Dec 4 2026): the stage, the backdrop id and the mirror don't matter. */
+    /** Pale and Dirt are flat: every floor and every room is the one default look. Dynamic follows the floor. */
     static void floorsAreOne() {
         String[] floors = {"\"stage\":1,\"stageType\":0", "\"stage\":3,\"stageType\":2", "\"stage\":7,\"stageType\":4", "\"stage\":12,\"stageType\":0", "\"stage\":13,\"stageType\":0"};
-        for (String f : floors)
-            for (int backdrop : new int[]{-1, 2, 31, 59})
-                for (int t : PLAIN)
-                    check(lookOf("{\"inRun\":true,\"players\":[{}],\"map\":{\"mirrored\":true},\"floor\":{" + f + "},\"room\":{\"type\":" + t
-                            + (backdrop < 0 ? "" : ",\"backdrop\":" + backdrop) + "}}").equals("default"), "floor " + f + " backdrop " + backdrop + " type " + t + " is default");
-        check(lookOf("{\"inRun\":true,\"players\":[{}],\"floor\":{\"stage\":3},\"room\":{\"type\":10}}").equals("curse"), "a curse room is the curse look on any floor");
-        check(lookOf("{\"inRun\":true,\"players\":[{}],\"floor\":{\"stage\":3},\"room\":{\"type\":14,\"backdrop\":4}}").equals("devil"), "a special room keeps its look on any floor");
+        for (String mode : new String[]{"pale", "dirt"})
+            for (String f : floors)
+                for (int backdrop : new int[]{-1, 2, 31, 59})
+                    for (int t : PLAIN)
+                        check(lookOf("{\"inRun\":true,\"players\":[{}],\"map\":{\"mirrored\":true},\"floor\":{" + f + "},\"room\":{\"type\":" + t
+                                + (backdrop < 0 ? "" : ",\"backdrop\":" + backdrop) + "}}", mode).equals("default"), mode + ": floor " + f + " backdrop " + backdrop + " type " + t + " is default");
+        for (String mode : new String[]{"pale", "dirt"})
+            for (int t : SPECIAL)
+                check(lookOf("{\"inRun\":true,\"players\":[{}],\"floor\":{\"stage\":3},\"room\":{\"type\":" + t + "}}", mode).equals("default"), mode + ": special type " + t + " has no look");
+        check(lookOf("{\"inRun\":true,\"players\":[{}],\"floor\":{\"stage\":3},\"room\":{\"type\":10}}", "dynamic").equals("caves/curse"), "Dynamic: a curse room is the floor's look under the wash");
+        check(lookOf("{\"inRun\":true,\"players\":[{}],\"floor\":{\"stage\":3},\"room\":{\"type\":14,\"backdrop\":4}}", "dynamic").equals("devil"), "Dynamic: a special room keeps its look on any floor");
+        check(lookOf("{\"inRun\":true,\"players\":[{}],\"floor\":{\"stage\":3},\"room\":{\"type\":1}}", "dynamic").equals("caves"), "Dynamic: an ordinary room on the Caves is the Caves' look");
     }
 
     // ---- renders, through Render (the default package) ----
@@ -156,59 +167,83 @@ public final class BackdropsCheck {
     /** The floor is the same (the header's floor name differs by stage, so the whole page does not compare). */
     static boolean same(byte[] x, byte[] y) throws Exception { return !floorDiffers(x, y); }
 
-    static void renders(File art, String state, Path tmp) throws Exception {
-        byte[] base = render(art, state, tmp, "t1", "roomtype=1");
-        for (int t : PLAIN) check(Arrays.equals(base, render(art, state, tmp, "plain" + t, "roomtype=" + t)), "type " + t + " renders as type 1");
-        for (int t : SPECIAL) {
-            byte[] r = render(art, state, tmp, "t" + t, "roomtype=" + t);
-            check(floorDiffers(base, r), "type " + t + " has its own floor");
-            check(Arrays.equals(base, render(art, state, tmp, "off" + t, "roomtype=" + t, "backdrop=0")), "type " + t + " with the setting off renders as type 1");
-        }
-        // ordinary rooms look the same on every floor, in the mirror world and with any backdrop id
-        for (String[] o : new String[][]{{"stage=3", "stagetype=2"}, {"stage=7", "stagetype=4"}, {"stage=12"}, {"stage=1", "mirrored=1"}, {"stage=1", "roombackdrop=31"}}) {
-            String[] opts = new String[o.length + 1];
-            opts[0] = "roomtype=1";
-            System.arraycopy(o, 0, opts, 1, o.length);
-            check(same(base, render(art, state, tmp, "fl" + String.join("", o).replace("=", ""), opts)), "an ordinary room on " + String.join(" ", o) + " renders as the basement's");
-        }
-        // the curse room is the wall under a wash, and is not the plain wall
-        check(floorDiffers(base, render(art, state, tmp, "curse1", "roomtype=10")), "the curse room differs from the plain wall");
-        // the welcome page stays default
-        check(same(render(art, state, tmp, "w1", "welcome=mod_old"), render(art, state, tmp, "w3", "welcome=mod_old", "stage=3")), "the welcome page is the same on any floor");
-        // a bundle without the bd_* regions: the old one
-        Path old = tmp.resolve("oldart");
-        Files.createDirectory(old);
+    /** A copy of the bundle without the regions whose names start with any of the prefixes (symlinks to the sheets). */
+    static File stripped(File art, Path tmp, String dir, String... prefixes) throws Exception {
+        Path out = tmp.resolve(dir);
+        Files.createDirectory(out);
         for (File f : art.listFiles()) {
             if (f.getName().equals("regions.json")) continue;
-            Files.createSymbolicLink(old.resolve(f.getName()), f.toPath().toAbsolutePath());
+            Files.createSymbolicLink(out.resolve(f.getName()), f.toPath().toAbsolutePath());
         }
         Json.J regions = Json.parse(new String(Files.readAllBytes(new File(art, "regions.json").toPath()), "UTF-8"));
         StringBuilder sb = new StringBuilder("{");
         int kept = 0;
         for (Map.Entry<String, Object> e : regions.map().entrySet()) {
-            if (e.getKey().startsWith("bd_") || e.getKey().startsWith("bdd_") || e.getKey().startsWith("wd_")) continue;
+            boolean drop = false;
+            for (String p : prefixes) drop |= e.getKey().startsWith(p);
+            if (drop) continue;
             Json.J v = new Json.J(e.getValue());
             sb.append(kept++ == 0 ? "" : ",").append(Json.quote(e.getKey())).append(":[").append(Json.quote(v.at(0).str())).append(',')
                     .append(v.at(1).integer()).append(',').append(v.at(2).integer()).append(',').append(v.at(3).integer()).append(',').append(v.at(4).integer()).append(']');
         }
-        Files.write(old.resolve("regions.json"), sb.append('}').toString().getBytes("UTF-8"));
-        File oldArt = old.toFile();
-        byte[] oldBase = render(oldArt, state, tmp, "old1", "roomtype=1");
-        check(floorDiffers(base, oldBase), "an old bundle (no bd_wall) draws a flat wall, not the quiet wall");
-        for (int t : SPECIAL) {
-            byte[] r = render(oldArt, state, tmp, "old" + t, "roomtype=" + t);
-            if (t == 10) check(floorDiffers(oldBase, r), "an old bundle still washes the curse room");
-            else check(Arrays.equals(oldBase, r), "an old bundle draws type " + t + " like type 1");
-        }
-        // a dark ground without the bdd_* regions is flat: every special room, floor and wall doodle draws as the plain brown
-        for (String ground : new String[]{"brown", "basement"}) {
-            byte[] flat = render(oldArt, state, tmp, "oldflat" + ground, "roomtype=1", "base=" + ground);
-            check(floorDiffers(oldBase, flat), "an old bundle's " + ground + " ground differs from the pale wall");
-            for (int t : new int[]{2, 14, 24}) check(Arrays.equals(flat, render(oldArt, state, tmp, "oldflat" + ground + t, "roomtype=" + t, "base=" + ground)), "an old bundle draws " + ground + " type " + t + " flat");
-            check(Arrays.equals(flat, render(oldArt, state, tmp, "oldflatwd" + ground, "roomtype=1", "base=" + ground, "walldoodles=scatter")), "an old bundle draws no wall doodle on " + ground);
-        }
-        check(Arrays.equals(oldBase, render(oldArt, state, tmp, "oldwdpale", "roomtype=1", "walldoodles=scatter")), "an old bundle draws no wall doodle on the pale wall");
+        Files.write(out.resolve("regions.json"), sb.append('}').toString().getBytes("UTF-8"));
+        return out.toFile();
     }
+
+    static void renders(File art, String state, Path tmp) throws Exception {
+        // Pale and Dirt: no look anywhere, so every room type, floor, the mirror world and any backdrop id draw the one wall
+        for (String mode : new String[]{"pale", "dirt"}) {
+            byte[] base = render(art, state, tmp, mode + "1", "roomtype=1", "bg=" + mode);
+            for (int t : PLAIN) check(Arrays.equals(base, render(art, state, tmp, mode + "plain" + t, "roomtype=" + t, "bg=" + mode)), mode + ": type " + t + " renders as type 1");
+            for (int t : SPECIAL) check(Arrays.equals(base, render(art, state, tmp, mode + "special" + t, "roomtype=" + t, "bg=" + mode)), mode + ": type " + t + " renders as type 1 (no looks)");
+            for (String[] o : new String[][]{{"stage=3", "stagetype=2"}, {"stage=7", "stagetype=4"}, {"stage=12"}, {"stage=1", "mirrored=1"}, {"stage=1", "roombackdrop=31"}}) {
+                String[] opts = new String[o.length + 2];
+                opts[0] = "roomtype=1";
+                opts[1] = "bg=" + mode;
+                System.arraycopy(o, 0, opts, 2, o.length);
+                check(same(base, render(art, state, tmp, mode + "fl" + String.join("", o).replace("=", ""), opts)), mode + ": an ordinary room on " + String.join(" ", o) + " renders as the basement's");
+            }
+        }
+        check(floorDiffers(render(art, state, tmp, "palewall", "roomtype=1", "bg=pale"), render(art, state, tmp, "dirtwall", "roomtype=1", "bg=dirt")), "Pale and Dirt are different grounds");
+        check(Arrays.equals(render(art, state, tmp, "bd0", "roomtype=14", "backdrop=0"), render(art, state, tmp, "palebd", "roomtype=14", "bg=pale")), "backdrop=0 is Pale");
+
+        // Dynamic: the special rooms differ from the plain wall and from each other's kind; the floors differ
+        byte[] dyn = render(art, state, tmp, "d1", "roomtype=1", "bg=dynamic");
+        check(Arrays.equals(dyn, render(art, state, tmp, "ddefault", "roomtype=1")), "Dynamic is Render's default");
+        for (int t : PLAIN) check(Arrays.equals(dyn, render(art, state, tmp, "dplain" + t, "roomtype=" + t)), "Dynamic: type " + t + " renders as type 1");
+        for (int t : SPECIAL) check(floorDiffers(dyn, render(art, state, tmp, "d" + t, "roomtype=" + t)), "Dynamic: type " + t + " has its own floor");
+        check(floorDiffers(dyn, render(art, state, tmp, "dcaves", "roomtype=1", "stage=3", "stagetype=0")), "Dynamic: the Caves' floor differs from the Basement's");
+        check(floorDiffers(dyn, render(art, state, tmp, "dflood", "roomtype=1", "stage=4", "stagetype=1")), "Dynamic: the Flooded Caves' floor differs from the Basement's");
+        check(floorDiffers(dyn, render(art, state, tmp, "dcurse", "roomtype=10")), "Dynamic: the curse room differs from the plain floor");
+        check(Arrays.equals(render(art, state, tmp, "dcaves2", "roomtype=1", "stage=3", "stagetype=0"), render(art, state, tmp, "dcaves3", "roomtype=4", "stage=3", "stagetype=0")), "Dynamic: two ordinary rooms of the Caves look the same");
+        // the welcome page stays default
+        check(same(render(art, state, tmp, "w1", "welcome=mod_old"), render(art, state, tmp, "w3", "welcome=mod_old", "stage=3")), "the welcome page is the same on any floor");
+
+        // a bundle without the bd_*, bdd_* and wd_* regions: a flat ground, no doodle
+        File oldArt = stripped(art, tmp, "oldart", "bd_", "bdd_", "wd_");
+        byte[] oldPale = render(oldArt, state, tmp, "oldpale", "roomtype=1", "bg=pale");
+        check(floorDiffers(render(art, state, tmp, "palenew", "roomtype=1", "bg=pale"), oldPale), "an old bundle (no bd_wall) draws a flat wall, not the quiet wall");
+        byte[] oldDirt = render(oldArt, state, tmp, "olddirt", "roomtype=1", "bg=dirt");
+        check(floorDiffers(oldPale, oldDirt), "an old bundle's Dirt differs from its Pale");
+        for (int t : new int[]{2, 14, 24}) check(Arrays.equals(oldDirt, render(oldArt, state, tmp, "olddyn" + t, "roomtype=" + t, "bg=dynamic")), "an old bundle draws Dynamic type " + t + " as flat as Dirt");
+        // drawn straight into an image: every pixel of the box is the mode's flat colour
+        String[][] flatKeys = {{"pale:default+scatter", "" + Style.WALL_MEAN}, {"dirt:default+scatter", "" + Style.DIRT},
+                {"dynamic:shop+scatter", "" + Style.DIRT}, {"dynamic:caves/curse+scatter", "" + Style.DIRT}};
+        for (String[] fk : flatKeys) {
+            BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
+            Backdrops.draw(painter(oldArt, img), fk[0], 0, 0, 1240, 1080);
+            int want = Integer.parseInt(fk[1]), other = 0;
+            if (fk[0].contains("curse")) want = img.getRGB(0, 0);   // the wash tints it: still one flat colour
+            for (int y = 0; y < 1080; y++) for (int x = 0; x < 1240; x++) if (img.getRGB(x, y) != want) other++;
+            check(other == 0, "an old bundle draws " + fk[0] + " flat, with no doodle (" + other + " px differ)");
+        }
+    }
+
+    /** The ground that shows: where a special room's look differs from the plain floor (Dynamic), the page and its text excluded. */
+    static boolean[][] groundMask(File art, String state, Path tmp) throws Exception {
+        return diff(render(art, state, tmp, "gr1", "roomtype=1"), render(art, state, tmp, "gr14", "roomtype=14"));
+    }
+
     // ---- the settings' keys, and when the page is dark ----
 
     static String run(int stage, int stageType, int roomType, boolean mirrored) {
@@ -222,72 +257,67 @@ public final class BackdropsCheck {
                 + ",\"stageType\":" + stageType + "},\"room\":{\"type\":" + roomType + ",\"backdrop\":" + backdrop + "}}";
     }
 
-    static Ui settings(String base, boolean floorLooks, boolean roomLooks, String doodles) {
+    static Ui settings(String mode) {
         Ui ui = new Ui();
-        ui.bgBase = base; ui.floorLooks = floorLooks; ui.roomLooks = roomLooks; ui.wallDoodles = doodles;
+        ui.bgMode = mode;
         return ui;
     }
 
     static void is(String got, String want, String what) { check(got.equals(want), what + ": " + got + (got.equals(want) ? "" : ", wanted " + want)); }
 
     static void keys() {
-        String basement = run(1, 0, 1, false), shop = run(1, 0, 2, false), curse = run(1, 0, 10, false);
-        is(Backdrops.key(Json.parse(basement), settings("pale", false, true, "off")), "pale:default", "pale, floor looks off, room looks on, a Basement room");
-        is(Backdrops.key(Json.parse(shop), settings("pale", false, true, "off")), "pale:shop", "the same, a shop");
-        is(Backdrops.key(Json.parse(curse), settings("pale", false, true, "off")), "pale:curse", "the same, a curse room");
-        is(Backdrops.key(Json.parse(shop), settings("pale", false, false, "off")), "pale:default", "room looks off, a shop");
-        is(Backdrops.key(Json.parse(shop), settings("brown", false, true, "off")), "brown:shop", "brown, a shop");
-        is(Backdrops.key(Json.parse(basement), settings("pale", true, true, "off")), "brown:basement", "floor looks on turn the pale base to brown: a Basement room");
-        is(Backdrops.key(Json.parse(run(3, 0, 10, false)), settings("pale", true, true, "off")), "brown:caves/curse", "floor looks, a curse room on the Caves");
-        is(Backdrops.key(Json.parse(run(3, 0, 2, false)), settings("basement", true, false, "off")), "basement:caves", "basement base, floor looks only, a shop on the Caves");
-        // floor looks on, room looks off: a special room's own backdrop (shop 20, devil 14, angel 15) never shows; the floor's does
-        int[][] special = {{2, 20}, {14, 14}, {15, 15}};
-        for (int[] sp : special) {
-            String st = runBackdrop(3, 0, sp[0], sp[1]);
-            is(Backdrops.key(Json.parse(st), settings("pale", true, false, "off")), "brown:caves", "floor on, room off, type " + sp[0] + " on backdrop " + sp[1] + " on the Caves");
-            is(Backdrops.key(Json.parse(st), settings("basement", true, false, "off")), "basement:caves", "the same on the basement base, type " + sp[0]);
-            check(!Backdrops.key(Json.parse(st), settings("brown", true, false, "off")).matches(".*:(shop|devil|angel)"), "no room look in the key, type " + sp[0]);
+        String basement = run(1, 0, 1, false), shop = run(1, 0, 2, false), curse = run(1, 0, 10, false), caves = run(3, 0, 1, false);
+        String wd = "+scatter";
+        // Pale and Dirt never contain a look
+        for (String mode : new String[]{"pale", "dirt"}) {
+            int i = 0;
+            for (String st : new String[]{basement, shop, curse, caves, run(3, 0, 10, false), run(1, 4, 1, true), run(12, 0, 24, false), runBackdrop(3, 0, 2, 20)})
+                is(Backdrops.key(Json.parse(st), settings(mode)), mode + ":default" + wd, mode + " has no look (state " + i++ + ")");
         }
-        is(Backdrops.key(Json.parse(runBackdrop(3, 0, 2, 20)), settings("pale", true, true, "off")), "brown:shop", "room looks on: the shop's own look, as before");
-        is(Backdrops.key(Json.parse(runBackdrop(3, 0, 1, 4)), settings("pale", true, false, "off")), "brown:caves", "an ordinary floor backdrop still gives its floor look");
-        is(Backdrops.key(Json.parse(run(1, 4, 1, true)), settings("brown", true, true, "off")), "brown:mirror_downpour", "the mirror world's Downpour");
-        is(Backdrops.key(Json.parse(run(2, 1, 1, true)), settings("brown", true, true, "off")), "brown:cellar", "the mirror world's Cellar has no mirror look");
-        is(Backdrops.key(Json.parse(basement), settings("pale", false, true, "scatter")), "pale:default+scatter", "a wall doodle adds its name");
-        is(Backdrops.key(Json.parse(shop), settings("basement", false, true, "title")), "basement:shop+title", "a wall doodle on the basement base");
-        is(Backdrops.key(null, settings("pale", true, true, "off")), "brown:default", "no run: the default look on the floor looks' ground");
-        is(Backdrops.key(null, null), "pale:default", "no settings: the pale wall");
-        Ui out = settings("brown", true, true, "off");
+        // Dynamic: the floor's look, the special room's look, the curse's wash on the floor's look
+        is(Backdrops.key(Json.parse(basement), settings("dynamic")), "dynamic:basement" + wd, "Dynamic, a Basement room");
+        is(Backdrops.key(Json.parse(shop), settings("dynamic")), "dynamic:shop" + wd, "Dynamic, a shop in the Basement");
+        is(Backdrops.key(Json.parse(run(3, 0, 2, false)), settings("dynamic")), "dynamic:shop" + wd, "Dynamic, a shop in the Caves is the shop's own look");
+        is(Backdrops.key(Json.parse(caves), settings("dynamic")), "dynamic:caves" + wd, "Dynamic, an ordinary room in the Caves");
+        is(Backdrops.key(Json.parse(curse), settings("dynamic")), "dynamic:basement/curse" + wd, "Dynamic, a curse room in the Basement");
+        is(Backdrops.key(Json.parse(run(3, 0, 10, false)), settings("dynamic")), "dynamic:caves/curse" + wd, "Dynamic, a curse room in the Caves");
+        // a special room's own backdrop (shop 20, devil 14, angel 15) is that room's look; an ordinary floor backdrop gives its floor
+        is(Backdrops.key(Json.parse(runBackdrop(3, 0, 2, 20)), settings("dynamic")), "dynamic:shop" + wd, "Dynamic, the shop's backdrop");
+        is(Backdrops.key(Json.parse(runBackdrop(3, 0, 1, 4)), settings("dynamic")), "dynamic:caves" + wd, "Dynamic, an ordinary floor backdrop gives its floor look");
+        is(Backdrops.key(Json.parse(run(1, 4, 1, true)), settings("dynamic")), "dynamic:mirror_downpour" + wd, "Dynamic, the mirror world's Downpour");
+        is(Backdrops.key(Json.parse(run(2, 1, 1, true)), settings("dynamic")), "dynamic:cellar" + wd, "Dynamic, the mirror world's Cellar has no mirror look");
+        is(Backdrops.key(null, settings("dynamic")), "dynamic:default" + wd, "no run: the default look");
+        is(Backdrops.key(null, settings("pale")), "pale:default" + wd, "no run, Pale");
+        is(Backdrops.key(null, null), "pale:default" + wd, "no settings: the pale wall");
+        Ui out = settings("dynamic");
         out.outdated = "mod";
-        is(Backdrops.key(Json.parse(shop), out), "brown:default", "an outdated mod: the default look");
-        // every base x floor looks: dark exactly when the base is not pale or the floor looks are on
-        for (String base : new String[]{"pale", "brown", "basement"})
-            for (boolean f : new boolean[]{false, true}) {
-                Ui ui = settings(base, f, true, "off");
-                check(Backdrops.dark(ui) == (!base.equals("pale") || f), "dark for " + base + " with floor looks " + f);
-            }
+        is(Backdrops.key(Json.parse(shop), out), "dynamic:default" + wd, "an outdated mod: the default look");
+        // the mode in force and when the page is dark
+        is(Backdrops.mode(new Ui()), "dynamic", "the default is Dynamic");
+        is(Backdrops.mode(settings("nonsense")), "dynamic", "an unknown mode is Dynamic");
+        is(Backdrops.mode(null), "pale", "no settings is Pale");
+        for (String mode : Backdrops.MODES) check(Backdrops.dark(settings(mode)) == !mode.equals("pale"), "dark for " + mode);
         check(!Backdrops.dark(null), "no settings is not dark");
-        is(Backdrops.ground(settings("nonsense", false, true, "off")), "pale", "an unknown base is pale");
-        check(Backdrops.fill("pale") == Style.WALL_MEAN && Backdrops.fill("brown") == Style.BROWN && Backdrops.fill("basement") == Style.BROWN_BASEMENT, "the grounds' fills");
+        check(Backdrops.fill("pale") == Style.WALL_MEAN && Backdrops.fill("dirt") == Style.DIRT && Backdrops.fill("dynamic") == Style.DIRT, "the modes' fills");
+        check(Backdrops.MODES.length == 3 && Backdrops.MODES[0].equals("pale") && Backdrops.MODES[1].equals("dirt") && Backdrops.MODES[2].equals("dynamic"), "the three modes, in the cycle's order");
         // the flat looks of the floor: every one of the 25 has a name an art region can carry
         check(Backdrops.FLOOR_LOOKS.length == 25 && Backdrops.FLOOR_LOOKS[0].equals("basement"), "25 floor looks, the Basement first");
-        // Ui's doodles and key
-        Ui ui = new Ui();
-        ui.mapDoodles = false;
-        check(!ui.doodles("map") && ui.doodles("items") && ui.doodles("room") && ui.doodles("anything"), "doodles(tab) follows each tab's setting, anything else is on");
-        String k0 = new Ui().backgroundsKey();
-        for (int i = 0; i < 7; i++) {
-            Ui u = new Ui();
-            switch (i) {
-                case 0: u.bgBase = "brown"; break;
-                case 1: u.floorLooks = true; break;
-                case 2: u.roomLooks = false; break;
-                case 3: u.wallDoodles = "title"; break;
-                case 4: u.mapDoodles = false; break;
-                case 5: u.itemsDoodles = false; break;
-                default: u.roomDoodles = false;
-            }
-            check(!u.backgroundsKey().equals(k0), "setting " + i + " changes the backgrounds key");
-        }
+    }
+
+    /** The 0.4.4 preferences become one of the three modes: brown or basement with both looks off is Dirt; pale with both looks off is Pale; the rest Dynamic. */
+    static void migration() {
+        is(Backdrops.migrate("brown", false, true), "dynamic", "brown base, room looks on");
+        is(Backdrops.migrate("brown", true, true), "dynamic", "brown base, both looks on");
+        is(Backdrops.migrate("brown", false, false), "dirt", "brown base, both looks off");
+        is(Backdrops.migrate("pale", false, false), "pale", "pale base, both looks off");
+        is(Backdrops.migrate("pale", false, true), "dynamic", "pale base, the 0.4.4 defaults");
+        is(Backdrops.migrate("pale", true, false), "dynamic", "pale base, floor looks only");
+        is(Backdrops.migrate("pale", true, true), "dynamic", "pale base, both looks on");
+        is(Backdrops.migrate("basement", false, false), "dirt", "basement base, both looks off");
+        is(Backdrops.migrate("basement", true, false), "dynamic", "basement base, floor looks only");
+        is(Backdrops.migrate("basement", false, true), "dynamic", "basement base, room looks only");
+        is(Backdrops.migrate("basement", true, true), "dynamic", "basement base, both looks on");
+        is(Backdrops.migrate("nonsense", false, false), "dynamic", "an unknown base");
     }
 
     // ---- the Backgrounds page ----
@@ -295,8 +325,10 @@ public final class BackdropsCheck {
     static File ART;
 
     /** Render's painter (the default package, so by name), drawing into the image. */
-    static Painter painter(BufferedImage img) throws Exception {
-        return (Painter) Class.forName("DesktopPainter").getConstructor(File.class, java.awt.Graphics2D.class).newInstance(ART, img.createGraphics());
+    static Painter painter(BufferedImage img) throws Exception { return painter(ART, img); }
+
+    static Painter painter(File art, BufferedImage img) throws Exception {
+        return (Painter) Class.forName("DesktopPainter").getConstructor(File.class, java.awt.Graphics2D.class).newInstance(art, img.createGraphics());
     }
 
     static Words words() throws Exception {
@@ -319,57 +351,88 @@ public final class BackdropsCheck {
         ui.settings = "main";
         Hud.draw(painter(img), null, ui, words(), 1000);
         check(ui.hits.size() == 4, "Settings has three rows and BACK (" + ui.hits.size() + ")");
-        if (ui.hits.size() == 4) {
-            ui.tap(ui.hits.get(1).x + 10, ui.hits.get(1).y + 10);
-            check("backgrounds".equals(ui.settings), "Settings' second row opens the Backgrounds page");
-        }
-        Hud.draw(painter(img), null, ui, words(), 1000);
-        check(ui.hits.size() == 8, "the Backgrounds page has seven rows and BACK (" + ui.hits.size() + ")");
-        if (ui.hits.size() != 8) return;
+        if (ui.hits.size() != 4) return;
         List<Ui.Hit> hits = new ArrayList<>(ui.hits);
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 3; i++) {
             Ui.Hit r = hits.get(i), next = hits.get(i + 1);
             check(r.y + r.h <= next.y + 0.001f, "row " + i + " ends above the next (" + (r.y + r.h) + " vs " + next.y + ")");
             check(r.h >= 44, "row " + i + " is tall enough to tap (" + r.h + ")");
         }
-        check(hits.get(6).y + hits.get(6).h <= hits.get(7).y, "the last row ends above BACK");
-        check(hits.get(7).y + hits.get(7).h <= 1080, "BACK is on the screen");
-        // tapping each row's centre flips its field; the base colour is pale again after three
-        tap(ui, hits.get(0));
-        check("brown".equals(ui.bgBase), "Base colour: Pale to Brown");
-        tap(ui, hits.get(0));
-        check("basement".equals(ui.bgBase), "Base colour: Brown to Basement");
-        tap(ui, hits.get(0));
-        check("pale".equals(ui.bgBase), "Base colour is pale after three taps");
+        check(hits.get(2).y + hits.get(2).h <= hits.get(3).y && hits.get(3).y + hits.get(3).h <= 1080, "the last row ends above BACK, which is on the screen");
+        // the second row is the selector: Dynamic is the default; taps go Pale, Dirt, Dynamic and wrap; no page opens
+        check("dynamic".equals(ui.bgMode), "Backgrounds starts at Dynamic");
         tap(ui, hits.get(1));
-        check(ui.floorLooks, "Floor looks: on");
-        tap(ui, hits.get(2));
-        check(!ui.roomLooks, "Room looks: off");
-        tap(ui, hits.get(3));
-        check("title".equals(ui.wallDoodles), "Wall doodles: Off to Title");
-        tap(ui, hits.get(3));
-        check("empty".equals(ui.wallDoodles), "Wall doodles: Title to Empty");
-        tap(ui, hits.get(3));
-        check("scatter".equals(ui.wallDoodles), "Wall doodles: Empty to Scatter");
-        tap(ui, hits.get(3));
-        check("off".equals(ui.wallDoodles), "Wall doodles: Scatter to Off");
-        tap(ui, hits.get(4));
-        tap(ui, hits.get(5));
-        tap(ui, hits.get(6));
-        check(!ui.mapDoodles && !ui.itemsDoodles && !ui.roomDoodles, "the three doodle rows flip their fields");
-        tap(ui, hits.get(7));
-        check("main".equals(ui.settings), "BACK goes to Settings");
-        // the page differs when its values do (the check boxes draw, the base's name changes)
-        BufferedImage on = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB), off = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
-        Ui a = new Ui(), b = new Ui();
-        a.firstDone = b.firstDone = true;
-        a.settings = b.settings = "backgrounds";
-        b.floorLooks = true;
-        Hud.draw(painter(on), null, a, words(), 1000);
-        Hud.draw(painter(off), null, b, words(), 1000);
-        boolean differs = false;
-        for (int y = 0; y < 1080 && !differs; y++) for (int x = 0; x < 1240; x++) if (on.getRGB(x, y) != off.getRGB(x, y)) { differs = true; break; }
-        check(differs, "the Backgrounds page shows a changed value");
+        check("pale".equals(ui.bgMode), "Backgrounds: Dynamic wraps to Pale");
+        tap(ui, hits.get(1));
+        check("dirt".equals(ui.bgMode), "Backgrounds: Pale to Dirt");
+        tap(ui, hits.get(1));
+        check("dynamic".equals(ui.bgMode), "Backgrounds: Dirt to Dynamic");
+        tap(ui, hits.get(1));
+        tap(ui, hits.get(1));
+        tap(ui, hits.get(1));
+        check("dynamic".equals(ui.bgMode) && "main".equals(ui.settings), "three more taps come back to Dynamic, on the Settings page");
+        // the row's value is written between arrows, and the other rows are untouched by it
+        is(Pages.modeValue("pale"), "< Pale >", "the value for Pale");
+        is(Pages.modeValue("dirt"), "< Dirt >", "the value for Dirt");
+        is(Pages.modeValue("dynamic"), "< Dynamic >", "the value for Dynamic");
+        BufferedImage[] shots = new BufferedImage[3];
+        for (int i = 0; i < 3; i++) {
+            Ui u = new Ui();
+            u.firstDone = true;
+            u.settings = "main";
+            u.bgMode = Backdrops.MODES[i];
+            shots[i] = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
+            Hud.draw(painter(shots[i]), null, u, words(), 1000);
+        }
+        Ui.Hit row = hits.get(1);
+        for (int i = 1; i < 3; i++) {
+            int inside = 0, outside = 0;
+            for (int y = 0; y < 1080; y++)
+                for (int x = 0; x < 1240; x++)
+                    if (shots[0].getRGB(x, y) != shots[i].getRGB(x, y)) {
+                        if (x >= row.x && x < row.x + row.w && y >= row.y && y < row.y + row.h) inside++; else outside++;
+                    }
+            check(inside > 0, "Settings shows " + Backdrops.MODES[i] + " in the Backgrounds row");
+            check(outside == 0, "Settings' " + Backdrops.MODES[i] + " differs from Pale outside the Backgrounds row in " + outside + " px");
+        }
+        // no Backgrounds sub-page: the old route draws the welcome page's home, not a page of rows
+        Ui gone = new Ui();
+        gone.firstDone = true;
+        gone.settings = "backgrounds";
+        Hud.draw(painter(img), null, gone, words(), 1000);
+        check(gone.hits.size() < 5, "the old Backgrounds route opens no page of rows");
+    }
+
+    // ---- the Map tab has no doodles ----
+
+    /** A Painter that draws through another and records the regions of the sprites. */
+    static Painter recording(Painter inner, java.util.Set<String> regions) {
+        return (Painter) java.lang.reflect.Proxy.newProxyInstance(Painter.class.getClassLoader(), new Class<?>[]{Painter.class}, (proxy, m, args) -> {
+            if ((m.getName().equals("sprite") || m.getName().equals("spritePart") || m.getName().equals("spritePartAdd")) && args != null && args[0] instanceof String)
+                regions.add((String) args[0]);
+            try { return m.invoke(inner, args); } catch (java.lang.reflect.InvocationTargetException e) { throw e.getCause(); }
+        });
+    }
+
+    /** A pencil sketch or scribble of a page's table (the tab scraps' own scribbles, sc_s3 on the Map's and sc_s7 on the Room's, are not). */
+    static boolean isDoodle(String region) {
+        if (region.equals("sc_s3") || region.equals("sc_s7")) return false;
+        return region.startsWith("doodle_") || region.startsWith("sc_") || region.equals("wm_spider") || region.equals("wm_stick");
+    }
+
+    static void mapHasNoDoodles(String state) throws Exception {
+        Json.J s = Json.parse(new String(Files.readAllBytes(new File(state).toPath()), "UTF-8"));
+        for (String tab : new String[]{"map", "items", "room"}) {
+            java.util.Set<String> seen = new java.util.TreeSet<>();
+            Ui ui = new Ui();
+            ui.firstDone = true;
+            ui.tab = tab;
+            Hud.draw(recording(painter(new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB)), seen), s, ui, words(), 1000);
+            int n = 0;
+            for (String r : seen) if (isDoodle(r)) n++;
+            if (tab.equals("map")) check(n == 0, "the Map tab draws no doodles or scribbles (" + seen + ")");
+            else check(n > 0, "the " + tab + " tab still draws its doodles");
+        }
     }
 
     // ---- the text keeps its contrast on every ground (needs the art) ----
@@ -407,25 +470,26 @@ public final class BackdropsCheck {
     static void contrastOnArt(File art) throws Exception {
         BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
         Painter p = painter(img);
-        List<String> pale = new ArrayList<>(), dark = new ArrayList<>();
+        // Pale is the plain wall; Dirt the flat brown; Dynamic every dark look, plain and under the curse's wash
+        List<String> pale = new ArrayList<>(), dirt = new ArrayList<>(), dark = new ArrayList<>();
         pale.add("default");
-        for (String l : Backdrops.LOOKS) pale.add(l);
+        dirt.add("default");
         dark.add("default"); dark.add("curse");
         for (String l : Backdrops.LOOKS) if (!l.equals("curse")) { dark.add(l); dark.add(l + "/curse"); }
         for (String l : Backdrops.FLOOR_LOOKS) { dark.add(l); dark.add(l + "/curse"); }
         // The floors: dark grounds keep the full 4.5 on the mean (3.0 on the worst tenth of pixels). The pale ground's
         // inks are unchanged since 0.4.1 and the defaults must not change, so its floors are what it measures
-        // today: the curse room's rose wash and the vignette leave INK_2 and MINUS under 4.5 there, and MINUS
-        // is 4.0 on the plain wall's mean (4.6 on the flat WALL). Measured minimums are printed below.
+        // today: the vignette leaves MINUS at 4.0 on the plain wall's mean (4.6 on the flat WALL). Measured
+        // minimums are printed below.
         double[][] floor = {{4.4, 3.3, 2.8, 3.0, 4.5, 3.8}, {4.5, 4.5, 4.5, 3.0, 4.5, 4.5}};
         String[] metric = {"main on the mean", "line on the mean", "minus on the mean", "main on the worst tenth", "main and line with a doodle", "minus with a doodle"};
         double[][] worst = {{99, 99, 99, 99, 99, 99}, {99, 99, 99, 99, 99, 99}};
         String[][] at = new String[2][6];
         int n = 0;
-        for (String ground : new String[]{"pale", "brown", "basement"}) {
+        for (String ground : new String[]{"pale", "dirt", "dynamic"}) {
             int k = ground.equals("pale") ? 0 : 1;
             Style.Ground g = Style.onGround(k == 1);
-            for (String look : k == 0 ? pale : dark) {
+            for (String look : k == 0 ? pale : ground.equals("dirt") ? dirt : dark) {
                 String key = ground + ":" + look;
                 Backdrops.draw(p, key, 0, 0, 1240, 1080);
                 n++;
@@ -436,7 +500,7 @@ public final class BackdropsCheck {
                     check(c[i] >= floor[k][i], key + ": " + metric[i] + " is " + c[i] + ", floor " + floor[k][i]);
                 }
             }
-            for (String d : Backdrops.WALL_DOODLES) {
+            for (String d : new String[]{Backdrops.WALL_DOODLE}) {
                 String key = ground + ":default+" + d;
                 Backdrops.draw(p, key, 0, 0, 1240, 1080);
                 n++;
@@ -466,24 +530,22 @@ public final class BackdropsCheck {
     /** The stats and the header's text are the ground's own ink and the other set's is not there. */
     static void inkOnEveryGround(File art, String state, Path tmp) throws Exception {
         int rendered = 0, least = Integer.MAX_VALUE;
-        for (String base : new String[]{"pale", "brown", "basement"})
-            for (int f = 0; f < 2; f++)
-                for (int r = 0; r < 2; r++)
-                    for (int t : new int[]{1, 2, 10}) {
-                        boolean dark = !base.equals("pale") || f == 1;
-                        Style.Ground g = Style.onGround(dark), other = Style.onGround(!dark);
-                        BufferedImage img = image(render(art, state, tmp, "ink", "roomtype=" + t, "base=" + base, "floorlooks=" + f, "roomlooks=" + r));
-                        int mine = count(img, g.main), theirs = count(img, other.main);
-                        rendered++;
-                        least = Math.min(least, mine);
-                        String what = base + " F" + f + " R" + r + " room type " + t;
-                        check(mine >= 300, what + ": " + mine + " px of the ground's own main ink in the stats box");
-                        check(theirs < 20, what + ": " + theirs + " px of the other set's main ink in the stats box");
-                    }
+        for (String mode : Backdrops.MODES)
+            for (int t : new int[]{1, 2, 10}) {
+                boolean dark = !mode.equals("pale");
+                Style.Ground g = Style.onGround(dark), other = Style.onGround(!dark);
+                BufferedImage img = image(render(art, state, tmp, "ink", "roomtype=" + t, "bg=" + mode));
+                int mine = count(img, g.main), theirs = count(img, other.main);
+                rendered++;
+                least = Math.min(least, mine);
+                String what = mode + " room type " + t;
+                check(mine >= 300, what + ": " + mine + " px of the ground's own main ink in the stats box");
+                check(theirs < 20, what + ": " + theirs + " px of the other set's main ink in the stats box");
+            }
         System.out.println("ink probe over " + rendered + " renders: the stats box has at least " + least + " px of its ground's main ink");
     }
 
-    // ---- each tab's doodles switch alone ----
+    // ---- helpers ----
 
     static boolean[][] diff(byte[] a, byte[] b) throws Exception {
         BufferedImage p = image(a), q = image(b);
@@ -492,34 +554,18 @@ public final class BackdropsCheck {
         return d;
     }
 
-    static void tabsAreIndependent(File art, String state, Path tmp) throws Exception {
-        String[] tabs = {"map", "items", "room"};
-        byte[][] base = new byte[3][];
-        for (int i = 0; i < 3; i++) base[i] = renderTab(art, state, tmp, "tabbase" + i, tabs[i], "roomtype=1");
-        for (int off = 0; off < 3; off++)
-            for (int i = 0; i < 3; i++) {
-                byte[] r = renderTab(art, state, tmp, "taboff" + off + i, tabs[i], "roomtype=1", tabs[off] + "doodles=0");
-                if (off != i) { check(Arrays.equals(base[i], r), tabs[off] + " doodles off leave the " + tabs[i] + " tab as it was"); continue; }
-                boolean[][] d = diff(base[i], r);
-                int changed = 0, outside = 0;
-                for (int y = 0; y < 1080; y++) for (int x = 0; x < 1240; x++) if (d[y][x]) { changed++; if (x < 272 || y < 190) outside++; }
-                check(changed > 0, tabs[i] + " doodles off change the " + tabs[i] + " tab");
-                check(outside == 0, tabs[i] + " doodles off change " + outside + " px outside the page box");
-            }
-    }
-
     // ---- wall doodles stay behind the page ----
 
     static void wallDoodlesStayOffThePage(File art, String state, Path tmp) throws Exception {
-        // the ground that shows: where a special room's look differs from the plain wall
-        boolean[][] ground = diff(render(art, state, tmp, "gr1", "roomtype=1"), render(art, state, tmp, "gr14", "roomtype=14"));
-        for (String base : new String[]{"pale", "brown"})
-            for (String d : Backdrops.WALL_DOODLES) {
-                boolean[][] x = diff(render(art, state, tmp, "wdoff", "roomtype=1", "base=" + base), render(art, state, tmp, "wd" + d, "roomtype=1", "base=" + base, "walldoodles=" + d));
-                int changed = 0, onPage = 0;
-                for (int yy = 0; yy < 1080; yy++) for (int xx = 0; xx < 1240; xx++) if (x[yy][xx]) { changed++; if (!ground[yy][xx]) onPage++; }
-                check(changed > 0, d + " on " + base + " draws something");
-                check(onPage == 0, d + " on " + base + " draws " + onPage + " px over the page");
-            }
+        // the ground that shows: where a special room's look differs from the plain floor
+        boolean[][] ground = groundMask(art, state, tmp);
+        File noWd = stripped(art, tmp, "nowd", "wd_");
+        for (String mode : Backdrops.MODES) {
+            boolean[][] x = diff(render(noWd, state, tmp, "wdoff", "roomtype=1", "bg=" + mode), render(art, state, tmp, "wdon", "roomtype=1", "bg=" + mode));
+            int changed = 0, onPage = 0;
+            for (int yy = 0; yy < 1080; yy++) for (int xx = 0; xx < 1240; xx++) if (x[yy][xx]) { changed++; if (!ground[yy][xx]) onPage++; }
+            check(changed > 0, "the wall doodle draws something in " + mode);
+            check(onPage == 0, "the wall doodle in " + mode + " draws " + onPage + " px over the page");
+        }
     }
 }

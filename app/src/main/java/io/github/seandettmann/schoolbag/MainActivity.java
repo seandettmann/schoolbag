@@ -62,21 +62,19 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * Settings > Backgrounds from the preferences. Room looks start from the old "Backgrounds" switch
-     * (roomBackdrops, before 0.4.4) when there's no new value yet; a base or doodle name the app doesn't know
-     * (a newer app's) falls back to pale and off.
+     * Settings > Backgrounds from the preferences: one value, bgMode (a value this app doesn't know, a newer
+     * app's, is Dynamic). With no bgMode yet, the 0.4.4 settings (bgBase, bgFloorLooks, bgRoomLooks, or before
+     * that roomBackdrops) become the nearest of the three (Backdrops.migrate).
      */
     private void loadBackgrounds(Ui ui) {
-        String base = prefs.getString("bgBase", Backdrops.PALE);
-        ui.bgBase = Backdrops.BROWN.equals(base) || Backdrops.BASEMENT.equals(base) ? base : Backdrops.PALE;
-        ui.floorLooks = prefs.getBoolean("bgFloorLooks", false);
-        ui.roomLooks = prefs.contains("bgRoomLooks") ? prefs.getBoolean("bgRoomLooks", true) : prefs.getBoolean("roomBackdrops", true);
-        String doodles = prefs.getString("bgWallDoodles", "off");
-        ui.wallDoodles = "off";
-        for (String d : Backdrops.WALL_DOODLES) if (d.equals(doodles)) ui.wallDoodles = d;
-        ui.mapDoodles = prefs.getBoolean("bgMapDoodles", true);
-        ui.itemsDoodles = prefs.getBoolean("bgItemsDoodles", true);
-        ui.roomDoodles = prefs.getBoolean("bgRoomDoodles", true);
+        if (prefs.contains("bgMode")) {
+            String mode = prefs.getString("bgMode", Backdrops.DYNAMIC);
+            ui.bgMode = Backdrops.DYNAMIC;
+            for (String m : Backdrops.MODES) if (m.equals(mode)) ui.bgMode = m;
+            return;
+        }
+        boolean roomLooks = prefs.contains("bgRoomLooks") ? prefs.getBoolean("bgRoomLooks", true) : prefs.getBoolean("roomBackdrops", true);
+        ui.bgMode = Backdrops.migrate(prefs.getString("bgBase", Backdrops.PALE), prefs.getBoolean("bgFloorLooks", false), roomLooks);
     }
 
     /**
@@ -120,14 +118,9 @@ public final class MainActivity extends Activity {
     private void settingsChanged() {
         prefs.edit()
                 .putBoolean("hideHud", view.ui.hideHud)
-                .putString("bgBase", view.ui.bgBase)
-                .putBoolean("bgFloorLooks", view.ui.floorLooks)
-                .putBoolean("bgRoomLooks", view.ui.roomLooks)
-                .putString("bgWallDoodles", view.ui.wallDoodles)
-                .putBoolean("bgMapDoodles", view.ui.mapDoodles)
-                .putBoolean("bgItemsDoodles", view.ui.itemsDoodles)
-                .putBoolean("bgRoomDoodles", view.ui.roomDoodles)
-                .remove("roomBackdrops")
+                .putString("bgMode", view.ui.bgMode)
+                .remove("bgBase").remove("bgFloorLooks").remove("bgRoomLooks").remove("bgWallDoodles")
+                .remove("bgMapDoodles").remove("bgItemsDoodles").remove("bgRoomDoodles").remove("roomBackdrops")
                 .putString("language", view.ui.language)
                 .apply();
         if (poller != null) poller.keepHud = !view.ui.hideHud;
