@@ -259,7 +259,7 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 
 ### T37b Map: charcoal outline and corner pixels `superseded by T42` (Dec 6: Sean's photo answers the charcoal question)
 
-### T42 Map: match the game's outline, corners and fills `open` (Sean said yes to the "closest match" mock-up, Dec 6; mock-up "Mockup map match to game", made from the art bundle's own room sprites)
+### T42 Map: match the game's outline, corners and fills `done` (Dec 6, built and verified off the device; judge colours on the Thor) (Sean said yes to the "closest match" mock-up, Dec 6; mock-up "Mockup map match to game", made from the art bundle's own room sprites)
 - **Agent:** schoolbag-builder (high; touches `TabMap.rooms`, `MapMarks` colours and the big-room seams; Render needed). Do it after T39, same file, and before T43.
 - **Evidence (Sean's photo of the game, Dec 6, a floor with an L room, a 2x2-sized dark L and a row of five rooms, TV tint included):** the game's outline is charcoal, about (60, 54, 52) in the photo, not black. It is 2 game pixels wide round the outside of the whole group and 1 game pixel between rooms; the outside corners step in by one pixel because the outline follows the rooms' own cut corners. Rooms keep a 1 pixel cut on each corner. Fills are much lighter than the app's: the current room brightest, visited rooms a light lilac (about (195, 182, 218) in the photo), seen but unvisited rooms mid grey (about (129, 120, 129)). The app's unvisited rooms are nearly black.
 - **Note on T37:** T37 recorded the game's rooms as square-cornered. This photo shows a one pixel cut on every room corner, so the sprites' cut corners are right; only their colour is off.
@@ -267,7 +267,7 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 - **Mock-up of the target:** `Mockup map match to game.png` (in the Schoolbag chat of Dec 6); the layout there is Sean's photo redrawn with the app's sprites.
 - **Acceptance:** Render beside Sean's photo (a plus-shaped group with an L room, plus the 2x2 and L big rooms): outline charcoal and 2 pixels outside, 1 between rooms; outside corners stepped, inside corners of L shapes square; no gaps or black blocks in big rooms; fills as above; `MapMarksCheck`, `StyleCheck` pass and the map's text and icons are still legible. CHANGELOG `### App` `#### Changed` bullet under `## 0.4.5`.
 
-### T43 Map: leftover marks scale with the room `open` (Sean approved the "Mockup leftover icons v3 your picks" mock-up, Dec 6, 1:57 pm)
+### T43 Map: leftover marks scale with the room `done` (Dec 6, built and verified off the device) (Sean approved the "Mockup leftover icons v3 your picks" mock-up, Dec 6, 1:57 pm)
 - **Agent:** schoolbag-builder (high; `MapMarks`, `MapMarksCheck`; Render needed). Do it after T42 (same file area).
 - **Evidence (Sean, Dec 6):** a lone item in a large room draws small. Cause (read from `MapMarks`): every room's box is split into 2x2 slots and a single mark takes the first slot, each slot only one cell big, so a 2x2 room's one item is drawn at about a cell's size in its top-left corner, and an L room's first mark lands in its tip cell. Only a plain 1x1 room with one mark and no type icon is centred and bigger.
 - **Rule (Sean's picks per room shape and count; sizes in whole-number zoom, `fitZoom`):**
