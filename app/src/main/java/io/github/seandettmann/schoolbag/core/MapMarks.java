@@ -12,7 +12,9 @@ import java.util.List;
  * bottom-right; an L-shaped room has no slot in the cell it lacks). The room's
  * type icon takes the first slot, the marks fill the rest, and when they don't
  * all fit the last slot shows a "+". A small room with a single mark and no type
- * icon draws it centred, at the size a type icon has always had.
+ * icon draws it centred, at the size a type icon has always had. A room that shows a type
+ * icon never gets this grid: its icon is drawn as ever, full size and centred, and one small
+ * badge (badge()) in its last corner says something is left.
  *
  * The layout is plain arithmetic on purpose (slots, fill, fitZoom): MapMarksCheck
  * checks it off the device without the art bundle.
@@ -199,6 +201,15 @@ final class MapMarks {
         if (marks.isEmpty()) return false;
         int[] ib = icon == null ? null : p.regionBounds(icon);
         int sw = cellsW(shape), sh = cellsH(shape);
+        if (ib != null) {
+            // a type icon is never shrunk or moved by what is left: it is drawn as with nothing left,
+            // and one small badge in the room's last corner says there is something
+            float[] ir = iconRect(ib, rx, ry, ms, shape);
+            p.spritePart(icon, ib[0], ib[1], ib[2], ib[3], ir[0], ir[1], ir[4], 1f);
+            float[] bd = badge(rx, ry, ms, shape, mirrored, ir);
+            p.rect(bd[0], bd[1], bd[2], bd[3], Style.HUD_TEXT);
+            return true;
+        }
         float bw = sw * 9 * ms, bh = sh * 8 * ms;
         if (sw == 1 && sh == 1 && ib == null && marks.size() == 1) {
             // one mark in a small room with no icon: centred, at the size a type icon is drawn
@@ -222,6 +233,45 @@ final class MapMarks {
             }
         }
         return true;
+    }
+
+    /**
+     * Where a room's type icon (visible pixels b) is drawn: {x, y, w, h, zoom}, as big as fits well
+     * inside one cell, centred in the whole room. TabMap draws every icon through this, with
+     * leftovers or without.
+     */
+    static float[] iconRect(int[] b, float rx, float ry, int ms, int shape) {
+        int iz = Math.max(1, (int) Math.floor(Math.min(9 * ms, 8 * ms) * 0.62f / Math.max(b[2], b[3])));
+        float bw = (cellsW(shape) * 8 + 1) * ms, bh = (cellsH(shape) * 7 + 1) * ms;
+        return new float[]{rx + (float) Math.floor((bw - b[2] * iz) / 2), ry + (float) Math.floor((bh - b[3] * iz) / 2),
+                b[2] * iz, b[3] * iz, iz};
+    }
+
+    /**
+     * The "something is left" badge of a room whose type icon (at `icon`, from iconRect) shows: a
+     * plain square {x, y, w, h} in the bottom-right of the room's last slot (so in the lit interior,
+     * and for an L shape in its last existing cell). Up to 2 game pixels wide, never over a third of
+     * a cell; it shrinks to 1 game pixel to keep clear of the icon (a 1x1 room then also tries the lit pixel
+     * one right and one up), and stays at that size if it still touches it.
+     */
+    static float[] badge(float rx, float ry, int ms, int shape, boolean mirrored, float[] icon) {
+        float[][] s = slots(rx, ry, ms, shape, mirrored);
+        float[] last = s[s.length - 1];
+        float r = last[0] + last[2], b = last[1] + last[3];
+        float[] out = null;
+        for (int d = 2 * ms; d >= ms; d -= ms) {
+            if (d > ms && d > Math.min(last[2], last[3])) continue; // wider than the slot
+            out = new float[]{r - d, b - d, d, d};
+            boolean hit = out[0] < icon[0] + icon[2] && out[0] + d > icon[0] && out[1] < icon[1] + icon[3] && out[1] + d > icon[1];
+            if (!hit) return out;
+        }
+        if (shape == 1) {
+            // a small plain room's last lit pixel is one further right and one higher (its corner is cut): room for a pixel the icon can't reach
+            float[] alt = {r, b - 2 * ms, ms, ms};
+            boolean hit = alt[0] < icon[0] + icon[2] && alt[0] + ms > icon[0] && alt[1] < icon[1] + icon[3] && alt[1] + ms > icon[1];
+            if (!hit) return alt;
+        }
+        return out;
     }
 
     // a picture's visible pixels (b), as big as fits well inside the slot, centred in it

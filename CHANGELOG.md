@@ -30,6 +30,7 @@ Needs the Schoolbag mod 0.4.4 (Workshop).
 #### Fixed
 
 - The K in "Back" is no longer cut off on its right side.
+- Special room icons on the map keep their full size when something is left in the room, with a small corner dot instead.
 
 ### Mod 0.4.4
 

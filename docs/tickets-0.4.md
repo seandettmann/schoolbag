@@ -226,7 +226,7 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 - **Fix:** fix it for every hand-lettered word, not only BACK; the hit box (`w.width + 36`) follows.
 - **Acceptance:** Render of Settings, Help, About, Language and Backgrounds shows a whole K; a check in `WelcomeCheck` (or a new one wired into the App workflow) fails if any letter's ink falls outside its word's width, for every entry and title.
 
-### T36 Map: special rooms keep their full-size type icon `open` (D7 = b: full-size icon plus one small corner badge when anything is left; badge style to settle with D8)
+### T36 Map: special rooms keep their full-size type icon `done` (Dec 6; judge on the Thor: badge on the current room's light fill unchecked) (D7 = b: full-size icon plus one small corner badge when anything is left; badge style to settle with D8)
 - **Agent:** schoolbag-builder (medium). `TabMap.rooms` calls `MapMarks.draw`, which takes the type icon into a 2x2 slot and `continue`s; that is what shrinks the boss icon. Fix per D7. `MapMarksCheck` gets cases for a boss room, a shop and a treasure room with leftovers: the icon's size and position equal the no-leftovers case.
 - **Acceptance:** Render of a floor with leftovers in the boss room, shop and treasure room: icons identical in size and place to the same rooms without leftovers; `MapMarksCheck` passes.
 

@@ -158,17 +158,16 @@ final class TabMap {
             p.sprite("m-" + look + drawShape, rx, ry, ms, 1f);
             String icon = icon(r.get("type").integer());
             boolean showIcon = icon != null && (r.get("display").integer() & 4) != 0;
-            // what's still lying in the room (the mod's `left`): marks on a 2x2 grid, the type icon among them
+            // what's still lying in the room (the mod's `left`): marks on a 2x2 grid, or, when the room
+            // shows a type icon, the icon as ever plus one small badge
             if (r.get("left").exists() && MapMarks.draw(p, r.get("left"), showIcon ? "i-" + icon : null, rx, ry, ms, shape, mirrored)) continue;
             if (showIcon) {
                 // the icon's own pixels (the game's frames leave space round them),
                 // as big as fits well inside one cell, centred in the whole room
                 int[] b = p.regionBounds("i-" + icon);
                 if (b != null) {
-                    int iz = Math.max(1, (int) Math.floor(Math.min(9 * ms, 8 * ms) * 0.62f / Math.max(b[2], b[3])));
-                    float bw = (sw * 8 + 1) * ms, bh = (sh * 7 + 1) * ms;
-                    p.spritePart("i-" + icon, b[0], b[1], b[2], b[3], rx + (float) Math.floor((bw - b[2] * iz) / 2),
-                            ry + (float) Math.floor((bh - b[3] * iz) / 2), iz, 1f);
+                    float[] ir = MapMarks.iconRect(b, rx, ry, ms, shape);
+                    p.spritePart("i-" + icon, b[0], b[1], b[2], b[3], ir[0], ir[1], ir[4], 1f);
                 }
             }
         }
