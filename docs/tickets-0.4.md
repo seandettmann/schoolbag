@@ -212,7 +212,7 @@ Findings (Dec 5 research, not yet tested on the Thor):
 Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). App 0.4.5 is still unreleased, so no `versionName` bump; each change still gets its bullet under `## 0.4.5` in CHANGELOG.
 
 ### Decisions needed
-- **D7** What do special rooms (boss, shop, treasure, secret, challenge, arcade, library, devil, angel and the rest that have a type icon) show when something is left in them? Sean's rule: leftovers never shrink or replace the type icon. Options: (a) the icon only, no marks; (b) the full-size icon plus one small corner badge when anything is left (marks come from zoom or tap, D8); (c) the full-size icon plus the marks in the empty corners of the room only if they fit at the current zoom. Shops always have items for sale, so (a) hides that and (c) clutters.
+- **D7 decided Dec 6 (Sean): option (b).** Special rooms keep their full-size type icon and get one small corner badge when anything is left. (Original question follows.) What do special rooms (boss, shop, treasure, secret, challenge, arcade, library, devil, angel and the rest that have a type icon) show when something is left in them? Sean's rule: leftovers never shrink or replace the type icon. Options: (a) the icon only, no marks; (b) the full-size icon plus one small corner badge when anything is left (marks come from zoom or tap, D8); (c) the full-size icon plus the marks in the empty corners of the room only if they fit at the current zoom. Shops always have items for sale, so (a) hides that and (c) clutters.
 - **D8** Map zoom and mark legibility (T38). Options: (a) keep fit-the-floor, but below a zoom threshold show at most one mark per room (the most valuable) plus the "+"; (b) add a follow-the-player zoom (fixed zoom about the current room, the rest off-sheet) with a tap to switch between Fit and Follow; (c) (a) plus a tap on a room that opens a card listing its leftovers large; (d) pinch or double-tap to zoom and drag to pan. Needs Sean's pick.
 - **D9** Text match to the pause menu (T40): which text, and how far to go (heavier weight, one size up, or more hand lettering). Needs Sean's pick.
 
@@ -226,7 +226,7 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 - **Fix:** fix it for every hand-lettered word, not only BACK; the hit box (`w.width + 36`) follows.
 - **Acceptance:** Render of Settings, Help, About, Language and Backgrounds shows a whole K; a check in `WelcomeCheck` (or a new one wired into the App workflow) fails if any letter's ink falls outside its word's width, for every entry and title.
 
-### T36 Map: special rooms keep their full-size type icon `needs decision` (D7)
+### T36 Map: special rooms keep their full-size type icon `open` (D7 = b: full-size icon plus one small corner badge when anything is left; badge style to settle with D8)
 - **Agent:** schoolbag-builder (medium). `TabMap.rooms` calls `MapMarks.draw`, which takes the type icon into a 2x2 slot and `continue`s; that is what shrinks the boss icon. Fix per D7. `MapMarksCheck` gets cases for a boss room, a shop and a treasure room with leftovers: the icon's size and position equal the no-leftovers case.
 - **Acceptance:** Render of a floor with leftovers in the boss room, shop and treasure room: icons identical in size and place to the same rooms without leftovers; `MapMarksCheck` passes.
 
