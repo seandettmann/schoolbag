@@ -26,7 +26,7 @@ The goal is verified work per unit of subscription usage, not the most capable m
 - **Every time a public release is made** (the App workflow's `release` task, or a mod release to the Workshop), update the version line above in the same session: the version on main, and whether it is released. Check it against `gh api repos/seandettmann/schoolbag/releases` first.
 - `mod/schoolbag/main.lua` is at Lua's limit of 200 locals in its main chunk. New mod code goes inside a function of its own (see the Jacob & Esau `twins` block).
 - Protocol changes are additive. Bump `protocol` only for breaking changes. The mod never sends what the game hides from the player.
-- Push to a branch unless told otherwise. Pushes to `main` that touch `mod/schoolbag/` upload to the Workshop; pushes that touch `app/` build the APK.
+- Push straight to `main`; no feature branches (Sean, Dec 5). Fetch first and fast-forward. Pushes to `main` that touch `mod/schoolbag/` upload to the Workshop; pushes that touch `app/` build the APK, so check the work first.
 
 ## Release notes
 
