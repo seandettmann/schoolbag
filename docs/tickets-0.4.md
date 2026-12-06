@@ -143,9 +143,17 @@ Findings (Dec 5 research, not yet tested on the Thor):
 - **D5** Plan: read the game's gamma, then a by-eye "Match top screen" page; no built-in Thor profile from spec sheets. Assumed yes (Sean, Dec 5: "this sounds pretty slick").
 - **D6** Does Brightness stay as it is, or fold into the new page? Assumed fold in, keeping 100/85/70 as presets.
 
+### T30 Test card: mod `open` (do before T24)
+- **Agent:** schoolbag-builder (medium). A debug global (like `SchoolbagBannerPaper`), `SchoolbagTestCard = true` in the game's console, makes the mod draw a test card on the main screen while a run is going: swatches of the game's own colours (the menu wall `CCBEBB`, paper tan `C7B29A`, paper shadow/mid/light, ink `372B2D`, grey `726C69`, black, white) and a grey ramp of 16 steps from black to white. New code goes inside a function of its own (200-locals limit). Setting it back to false (or ending the run) removes it.
+- **Acceptance:** a Lua test with the stub shows the swatches draw only while the flag is true; the swatch values are the same table the app uses (T31); `/watch` is unaffected.
+
+### T31 Test card: app `open` (do before T24)
+- **Agent:** schoolbag-builder (medium). A hidden page reached from About (tap the version line three times) showing the same swatches as T30, in the same order, with hex labels, and the same 16-step grey ramp. Colours come from `Style` where a token exists; no new colour literals outside `Style` (`StyleCheck`). The page ignores Brightness and the 85% scrap dimming so it shows the raw values; it still pixel-shifts.
+- **Acceptance:** Render of the page; `StyleCheck` passes; the swatch hex values match T30's.
+
 ### T24 Gamma: measure the curve `needs evidence`
 - **Agent:** schoolbag-architect (Opus high, read-only). Output: `docs/screen-match.md`.
-- **Needs from Sean:** Thor screenshots of the same known game art (the menu wall `CCBEBB`, the paper tan `C7B29A`, the pause screen's ink) at Gamma 100 and 150 (and 50 if easy), HUD on. A screenshot of the app at the same moment helps.
+- **Needs from Sean:** with the test cards (T30, T31) in place, a screenshot of each screen showing the card at Gamma 100 and 150 (and 50 if easy). Without them, the same known game art (the menu wall `CCBEBB`, the paper tan `C7B29A`, the pause screen's ink) at those settings, HUD on.
 - **Spec must settle:** the game's gamma formula, fitted from the screenshots and the known art values; whether the mod's banners and Jacob & Esau corners are affected too; how the app applies a curve to its `Style` colours and art (a lookup table built when the value changes, bitmaps remapped once, not every frame); what happens at Gamma 100.
 - **Acceptance:** a spec a Sonnet builder can follow, with a Render check showing the same swatch at 100 and 150.
 
