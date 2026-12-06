@@ -151,6 +151,13 @@ Findings (Dec 5 research, not yet tested on the Thor):
 - **Agent:** schoolbag-builder (medium). A hidden page reached from About (tap the version line three times) showing the same swatches as T30, in the same order, with hex labels, and the same 16-step grey ramp. Colours come from `Style` where a token exists; no new colour literals outside `Style` (`StyleCheck`). The page ignores Brightness and the 85% scrap dimming so it shows the raw values; it still pixel-shifts.
 - **Acceptance:** Render of the page; `StyleCheck` passes; the swatch hex values match T30's.
 
+### T32 Test card: switch it from the app `open` (after T30, T31)
+- **Why:** turning the mod's test card on needs the game's debug console, which the Thor has no keyboard for. The app's hidden test page gets a switch instead.
+- **Agent:** schoolbag-builder (high; mod and app). Mod first, then the app.
+- **Mod:** a new endpoint `GET /testcard?on=1` and `GET /testcard?on=0` (any other value, or none, just reports) sets the same flag the console global sets (`SchoolbagTestCard`), answers `on` or `off` as plain text, and leaves the game's HUD hiding alone (like `/health`, it isn't a `/state` read). `/state` gets an additive `testCard` boolean (true while the card is showing). Documented in `docs/protocol.md` and `docs/test-card.md`; no protocol bump. It works only while a run is going (the mod only listens then). New code goes inside functions of their own (200-locals limit). Lua test in `tests/`; `/watch` shows `testCard`.
+- **App:** the hidden test page gets a switch ("Top screen card: on / off") that calls the endpoint over HTTP and shows the state from `/state`. While there's no run, the switch is greyed with "Start a run first". The switch doesn't change what the page draws. `tools/mock_server.py` serves the endpoint.
+- **Acceptance:** Lua test passes (flag on, off, junk value, the state field); `/watch` shows it; Render of the page in both states; `StyleCheck` passes; an older app ignores `testCard`.
+
 ### T24 Gamma: measure the curve `needs evidence`
 - **Agent:** schoolbag-architect (Opus high, read-only). Output: `docs/screen-match.md`.
 - **Needs from Sean:** with the test cards (T30, T31) in place, a screenshot of each screen showing the card at Gamma 100 and 150 (and 50 if easy). Without them, the same known game art (the menu wall `CCBEBB`, the paper tan `C7B29A`, the pause screen's ink) at those settings, HUD on.
