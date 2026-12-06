@@ -54,7 +54,7 @@ final class TestCard {
         // BACK, to About: the game's own tag is hand lettering on the paper sheet, which this page has none of
         float bx = left, by = 940;
         h.text(Face.TITLE, 60, 64, "BACK", bx, by, Style.HUD_TEXT);
-        ui.hit(bx - 12, by - 12, 280, 96, () -> ui.settings = "about");
+        ui.hit(bx - 12, by - 12, 280, 96, () -> ui.settings = ui.testCard >= 0 ? "none" : "about"); // over a live run, About would hide the HUD page state
         topScreenSwitch(h, 400, by);
     }
 
