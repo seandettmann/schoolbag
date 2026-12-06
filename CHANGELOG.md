@@ -8,7 +8,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 5, 2026.
 
-Needs the Schoolbag mod 0.4.4 (Workshop).
+Needs the Schoolbag mod 0.4.5 (Workshop).
 
 ### App
 
@@ -32,11 +32,18 @@ Needs the Schoolbag mod 0.4.4 (Workshop).
 #### Removed
 
 - The pencil line under the last-opened entry on the welcome page is gone.
+- Holding your finger on the floor name no longer opens the Backgrounds page over the run; use Settings.
 
 #### Fixed
 
 - The K in "Back" is no longer cut off on its right side.
 - Special room icons on the map keep their full size when something is left in the room, with a small corner dot instead.
+
+### Mod 0.4.5
+
+#### Fixed
+
+- The top screen's Jacob & Esau hearts and items follow HUD Offset changes while the game is paused, and they and the boss bar now stay up.
 
 ### Mod 0.4.4
 

@@ -48,7 +48,6 @@ import java.util.Map;
  *   roomlooks=0|1     the 12 special-room looks (default 1); backdrop=0 is the old name for both looks off
  *   walldoodles=off|title|empty|scatter   the wall doodle layer (default off)
  *   mapdoodles=0|1  itemsdoodles=0|1  roomdoodles=0|1   each tab's pencil sketches and scribbles (default 1)
- *   overlay=1         the Backgrounds page open over the run (the long press on the floor name)
  *   stage=<n>         the floor (floor.stage), for the floor's look (1 Basement ... 12 Void, 13 Home)
  *   stagetype=<n>     floor.stageType (0 normal, 1 and 2 alternates, 4 and 5 the Repentance path)
  *   greed=1           a Greed Mode run (run.difficulty 2)
@@ -131,7 +130,6 @@ public final class Render {
         ui.mapDoodles = flag(opt, "mapdoodles", true);
         ui.itemsDoodles = flag(opt, "itemsdoodles", true);
         ui.roomDoodles = flag(opt, "roomdoodles", true);
-        ui.bgOverlay = flag(opt, "overlay", false);
         ui.mapFollow = "follow".equals(opt.get("mapzoom"));
         if (opt.containsKey("followroom")) ui.followRoom = Integer.parseInt(opt.get("followroom"));
         if (pos.size() > 0) ui.tab = pos.get(0);

@@ -303,14 +303,13 @@ final class Pages {
         return ty + w.height();
     }
 
-    /** BACK, in the entries' place at the bottom left: to the welcome page, or to Settings (or, with to null, closes the page over the run). */
+    /** BACK, in the entries' place at the bottom left: to the welcome page, or to Settings. */
     private static void back(Hud h, Hand.Kit k, String to) {
         Ui ui = h.ui();
         int ex = k.leftAt(BACK_AT - 20, BACK_AT) + LEFT;
         Hand.Line w = word(k, "BACK");
         Hand.draw(h.p(), w, sx(k, ex), sy(k, BACK_AT), Z);
         ui.hit(sx(k, ex - 12), sy(k, BACK_AT - 26), (w.width + 36) * Z, 34 * Z, () -> {
-            if (to == null) { ui.bgOverlay = false; return; }
             ui.settings = to;
             if ("none".equals(to)) ui.welcomeFresh = true;
         });
@@ -436,27 +435,7 @@ final class Pages {
                 {"Items doodles", ui.itemsDoodles, (Runnable) () -> ui.itemsDoodles = !ui.itemsDoodles},
                 {"Room doodles", ui.roomDoodles, (Runnable) () -> ui.roomDoodles = !ui.roomDoodles}};
         rows(h, rows, b[0], b[1] + 8, b[2], 60, 40);
-        back(h, k, ui.bgOverlay ? null : "main");
-    }
-
-    /**
-     * The Backgrounds page over a run (a long press on the header's floor name): the sheet alone, cut from the
-     * welcome wall by its box, so the run's own ground and header stay in view round it and change as the rows
-     * are tapped. Taps anywhere else (the sheet's blank, the run round it) are swallowed. Without the welcome art it closes at once.
-     */
-    static void overlay(Hud h) {
-        Painter p = h.p();
-        Ui ui = h.ui();
-        Hand.Kit k = Hand.kit(p);
-        if (k == null) { ui.bgOverlay = false; return; }
-        float x = sx(k, 0), y = sy(k, 0), w = k.sheetW * Z, ht = k.sheetH * Z;
-        p.save();
-        p.clip(x, y, w, ht);
-        p.sprite("wel_bg", -k.margin * Z, -k.margin * Z, Z, 1f);
-        p.restore();
-        ui.hit(0, 0, Hud.W, Hud.H, () -> {}); // a tap outside the sheet is swallowed too: it never reaches the run behind
-        ui.hit(x, y, w, ht, () -> {});
-        backgrounds(h, k);
+        back(h, k, "main");
     }
 
     private static void language(Hud h, Hand.Kit k) {

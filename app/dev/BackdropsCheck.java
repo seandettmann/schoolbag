@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * Checks the backgrounds (T19c, the quiet wall of Dec 4 2026, and Settings > Backgrounds of Dec 5) off the device:
  * the room type to look table, the keys the settings make (docs/backgrounds-settings.md), when the page is dark,
- * the cross-fade's maths and snap cases, the Backgrounds page's rows and the in-run long press, and, through
+ * the cross-fade's maths and snap cases, the Backgrounds page's rows, and, through
  * Render and the art bundle, that the text keeps its contrast on every look of every ground, the text is the
  * ground's own ink, each tab's doodles switch alone, wall doodles stay off the page, every ordinary room draws
  * the same wall, every special type draws a different one, the looks off draw the plain wall everywhere, the
@@ -47,7 +47,6 @@ public final class BackdropsCheck {
         inkOnEveryGround(art, a[1], tmp);
         tabsAreIndependent(art, a[1], tmp);
         wallDoodlesStayOffThePage(art, a[1], tmp);
-        runOverlay(art, a[1], tmp);
         System.out.println(bad == 0 ? "BackdropsCheck ok" : "BackdropsCheck: " + bad + " failed");
         if (bad != 0) System.exit(1);
     }
@@ -522,71 +521,5 @@ public final class BackdropsCheck {
                 check(changed > 0, d + " on " + base + " draws something");
                 check(onPage == 0, d + " on " + base + " draws " + onPage + " px over the page");
             }
-    }
-
-    // ---- the Backgrounds page over a run ----
-
-    static void runOverlay(File art, String state, Path tmp) throws Exception {
-        Json.J s = Json.parse(new String(Files.readAllBytes(new File(state).toPath()), "UTF-8"));
-        BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
-        Ui ui = new Ui();
-        ui.firstDone = true;
-        Hud.draw(painter(img), s, ui, words(), 1000);
-        check(ui.holds.size() == 1, "a live frame has one long-press target, the floor name (" + ui.holds.size() + ")");
-        if (ui.holds.size() != 1) return;
-        Ui.Hit name = ui.holds.get(0);
-        float cx = name.x + name.w / 2, cy = name.y + name.h / 2;
-        check(name.y < 100 && name.x > 400, "the target is in the header's line, right of the hearts (" + name.x + ", " + name.y + ")");
-        ui.tap(cx, cy);
-        check(!ui.bgOverlay, "a normal tap on the floor name does not open the page");
-        check(!ui.longPress(600, 600) && !ui.bgOverlay, "a long press elsewhere does nothing");
-        check(ui.longPress(cx, cy) && ui.bgOverlay, "a long press on the floor name opens the page");
-        // the run behind it stays on screen: only the sheet's box changes
-        BufferedImage over = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
-        Hud.draw(painter(over), s, ui, words(), 1000);
-        Ui plain = new Ui();
-        plain.firstDone = true;
-        BufferedImage under = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
-        Hud.draw(painter(under), s, plain, words(), 1000);
-        int inside = 0, outside = 0;
-        for (int y = 0; y < 1080; y++) for (int x = 0; x < 1240; x++)
-            if (over.getRGB(x, y) != under.getRGB(x, y)) { if (x >= 144 && x < 1104 && y >= 100 && y < 988) inside++; else outside++; }
-        check(inside > 100000 && outside == 0, "the page covers only the sheet's box (" + inside + " px changed inside it, " + outside + " outside)");
-        check(ui.hits.size() > 8, "the run's own taps stay under the page's (" + ui.hits.size() + " hits)");
-        Ui.Hit back = ui.hits.get(ui.hits.size() - 1);
-        // a tap on the sheet's blank part (between the title and the rows) does not reach the run's own targets
-        String tab = ui.tab;
-        ui.tap(back.x + back.w + 300, back.y - 20);
-        check(tab.equals(ui.tab) && ui.bgOverlay, "a tap on the blank sheet changes nothing");
-        // a tap outside the sheet's box (the run's tabs, the header) never reaches the run behind it
-        String stepTab = ui.tab;
-        int hitsBefore = ui.hits.size();
-        float[] away = {20, 20, 620, 1050, 1200, 560, 1200, 1050, 1150, 200, 1120, 120, 710, 30}; // the last three: the third tab, its top edge, the header icon
-        for (int i = 0; i < away.length; i += 2) {
-            ui.tap(away[i], away[i + 1]);
-            check(stepTab.equals(ui.tab) && ui.bgOverlay && ui.hits.size() == hitsBefore, "a tap outside the sheet at " + away[i] + "," + away[i + 1] + " does nothing to the run");
-        }
-        for (Ui.Hit t : ui.hits.subList(0, ui.hits.size() - 10)) {
-            float tx = t.x + t.w / 2, ty = t.y + t.h / 2;
-            if (tx >= 144 && tx < 1104 && ty >= 100 && ty < 988) continue; // under the sheet
-            String before = ui.tab;
-            ui.tap(tx, ty);
-            check(before.equals(ui.tab) && ui.bgOverlay, "a run target outside the sheet (" + tx + "," + ty + ") is swallowed");
-        }
-        // and a row changes the ground the run draws on
-        ui.tap(ui.hits.get(ui.hits.size() - 8).x + 20, ui.hits.get(ui.hits.size() - 8).y + 20);
-        check(!"pale".equals(ui.bgBase), "a row tapped over the run changes its field");
-        ui.tap(back.x + back.w / 2, back.y + back.h / 2);
-        check(!ui.bgOverlay, "BACK closes the page");
-        // outside a live run it never shows
-        Ui idle = new Ui();
-        idle.bgOverlay = true;
-        Hud.draw(painter(img), null, idle, words(), 1000);
-        check(!idle.bgOverlay && idle.holds.isEmpty(), "no run: no overlay and no long-press target");
-        Ui old = new Ui();
-        old.outdated = "mod";
-        old.bgOverlay = true;
-        Hud.draw(painter(img), s, old, words(), 1000);
-        check(!old.bgOverlay && old.holds.isEmpty(), "an outdated mod is not a live frame: no overlay, no target");
     }
 }

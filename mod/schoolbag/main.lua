@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.4.4"
+local VERSION = "0.4.5"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -2668,7 +2668,8 @@ local function scanBosses()
 end
 
 local function drawBossBar()
-  if boss.max <= 0 or boss.hp <= 0 or hiddenByPause() then return end
+  -- no hiddenByPause(): it is part of the HUD, so it stays up while the game is paused
+  if boss.max <= 0 or boss.hp <= 0 then return end
   if bossBar == nil then bossBar = loadSprite("gfx/ui/schoolbag_bossbar.anm2") or false end
   if not bossBar then return end
   local pos = Vector(Isaac.GetScreenWidth() / 2, Isaac.GetScreenHeight() - BOSSBAR_FROM_BOTTOM)
@@ -2920,7 +2921,9 @@ end
 
 local twinsOff = false
 local function drawTwinCorners()
-  if twinsOff or hiddenByPause() then return end
+  -- no hiddenByPause(): these are the HUD the game would draw, so they stay up (and
+  -- follow HUD Offset, read every frame) while the game is paused, pause menu included
+  if twinsOff then return end
   local jacob, esau
   for i = 0, game:GetNumPlayers() - 1 do
     local p = Isaac.GetPlayer(i)

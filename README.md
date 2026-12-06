@@ -66,8 +66,7 @@ tint. Backgrounds fade when you walk into a room. **Settings > Backgrounds**
 lets you mix them: the base colour (the pale wall, a dark brown, or the
 Basement's brown), the floors' own dark looks, the special rooms' looks, a
 pencil-doodle layer on the wall, and the pencil sketches on the Map, Items
-and Room pages, each on its own. In a run, hold the floor name to open the
-page over the game and see the changes at once.
+and Room pages, each on its own.
 
 **More:**
 
@@ -148,8 +147,8 @@ What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 - **Reference captures:** stills or short clips of the game next to
   Schoolbag, to check timing and behaviour.
 - The Boss Rush and Hush countdowns, transformations, and what killed you.
-- **Finishing the testing on the Thor:** the 0.4.4 backgrounds page (hold the
-  floor name, the dark looks, the wall doodles) and the 0.4.0 features (checklist in
+- **Finishing the testing on the Thor:** the 0.4.4 backgrounds page (the dark
+  looks, the wall doodles) and the 0.4.0 features (checklist in
   [`docs/thor-checklist-0.4.0.md`](docs/thor-checklist-0.4.0.md)), banners,
   boss bar, the Bag of Crafting and death, and Jacob & Esau's top-screen
   corners (their position at other HUD Offset values, the second active's

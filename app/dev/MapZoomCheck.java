@@ -162,10 +162,10 @@ public final class MapZoomCheck {
         ok(ui.mapFollow, "on the Map with a big floor: flips to follow");
         ui.mapButton(s);
         ok(!ui.mapFollow, "and flips back");
-        ui.bgOverlay = true;
+        ui.settings = "backgrounds";
         ui.mapButton(s);
         ok(!ui.mapFollow && "map".equals(ui.tab), "no flip over the Backgrounds page");
-        ui.bgOverlay = false; ui.settings = "testcard";
+        ui.settings = "testcard";
         ui.mapButton(s);
         ok(!ui.mapFollow, "no flip on the test card page");
         ui.settings = "none";

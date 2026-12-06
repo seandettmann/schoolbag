@@ -493,6 +493,16 @@ check(bar(c) == "Back:0 + Fill:1", "a sliver stays until the boss is dead")
 W.bosses[1].dead = true
 c = run(1)
 check(bar(c) == nil, "gone when the boss dies")
+W.bosses = { { hp = 30, max = 60 } }
+c = run(2)
+check(bar(c) == "Back:0 + Fill:55", "a boss at half HP: the bar is half full")
+W.paused = true
+c = run(100) -- the pause menu (paused for 3/4 s or more), with the app still reading
+check(bar(c) == "Back:0 + Fill:55", "paused for good (the pause menu): the bar stays up, unchanged")
+W.paused = false
+W.bosses = nil
+c = run(2)
+check(bar(c) == nil, "and goes when the boss does")
 
 print("titles only (SchoolbagBannerLines = false)")
 SchoolbagBannerLines = false

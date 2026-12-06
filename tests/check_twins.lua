@@ -302,7 +302,29 @@ c = frame()
 check(#heartsOf(c) > 0, "paused for a moment: they stay")
 for _ = 1, 50 do frame() end
 c = frame()
-check(#heartsOf(c) == 0, "paused for 3/4 of a second (the pause menu): they hide")
+check(#heartsOf(c) > 0, "paused for 3/4 of a second (the pause menu): they stay, it is the HUD")
+W.paused = false
+
+print("paused for good (the pause menu), HUD Offset changed from its slider")
+-- T46: Options.HUDOffset is read in each render frame, so a change made in the
+-- pause menu moves the corners at once. Each step is the corner's per-notch step.
+W.paused = true
+for _ = 1, 100 do frame() end
+check(W.paused and #heartsOf(frame()) > 0, "paused for 100+ render frames: the corners are still drawn")
+local function firstHearts(offset)
+  Options.HUDOffset = offset
+  local cc = frame()
+  return heartsOf(cc, "jacob")[1], heartsOf(cc, "esau")[1]
+end
+local j10, e10 = firstHearts(1.0)
+local j9, e9 = firstHearts(0.9)
+local j0, e0 = firstHearts(0.0)
+local j5, e5 = firstHearts(0.49999991059303)
+check(near(j10.x - j9.x, 2) and near(j10.y - j9.y, 1.2), "one step down (menu 10 to 9): Jacob moves 2 and 1.2 points")
+check(near(e9.x - e10.x, 1.6) and near(e9.y - e10.y, 0.6), "and Esau 1.6 and 0.6 the other way")
+check(near(j10.x - j0.x, 20) and near(j10.y - j0.y, 12), "menu 0: Jacob is ten steps over")
+check(near(j10.x - j5.x, 10) and near(j10.y - j5.y, 6) and near(e5.x - e10.x, 8), "menu 5: halfway")
+Options.HUDOffset = 1.0
 W.paused = false
 
 print("run state")

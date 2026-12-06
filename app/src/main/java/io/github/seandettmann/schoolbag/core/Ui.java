@@ -74,8 +74,6 @@ public final class Ui {
     public String wallDoodles = "off";
     /** The pencil sketches and scribbles on the Map, Items and Room tabs' pages. */
     public boolean mapDoodles = true, itemsDoodles = true, roomDoodles = true;
-    /** The Backgrounds page is open over the run (a long press on the header's floor name); not kept. */
-    public boolean bgOverlay = false;
 
     /** The tab's sketches are on (anything but map, items and room: always). */
     public boolean doodles(String tab) {
@@ -240,7 +238,7 @@ public final class Ui {
      * makes the Map the tab.
      */
     public void mapButton(Json.J s) {
-        boolean onMap = "map".equals(tab) && !bgOverlay && "none".equals(settings);
+        boolean onMap = "map".equals(tab) && "none".equals(settings);
         Json.J map = s.get("map");
         boolean roomsShow = !TabMap.dead(s) && !map.get("hidden").bool() && map.get("rooms").items().size() > 0;
         if (onMap && roomsShow && TabMap.followDiffers(s)) mapFollow = !mapFollow;
@@ -279,8 +277,6 @@ public final class Ui {
 
     /** Tap targets from the last frame drawn. */
     public final List<Hit> hits = new ArrayList<>();
-    /** Long-press targets from the last frame drawn (a press held on the header's floor name opens Backgrounds). */
-    public final List<Hit> holds = new ArrayList<>();
 
     public static final class Hit {
         public final float x, y, w, h;
@@ -295,15 +291,8 @@ public final class Ui {
         hits.add(new Hit(x, y, w, h, action));
     }
 
-    void hold(float x, float y, float w, float h, Runnable action) {
-        holds.add(new Hit(x, y, w, h, action));
-    }
-
     /** Runs whatever is under a tap (in HUD points). True if something was there. */
     public boolean tap(float x, float y) { return run(hits, x, y); }
-
-    /** Runs whatever is under a long press (in HUD points). True if something was there. */
-    public boolean longPress(float x, float y) { return run(holds, x, y); }
 
     private static boolean run(List<Hit> list, float x, float y) {
         for (int i = list.size() - 1; i >= 0; i--) {

@@ -62,7 +62,6 @@ public final class Hud {
      */
     public static void draw(Painter p, Json.J state, Ui ui, Words words, long nowMs, boolean background) {
         ui.hits.clear();
-        ui.holds.clear();
         ui.gridRows = 0;
         ui.wakeAt = Long.MAX_VALUE;
         Hud h = new Hud(p, ui, words, nowMs);
@@ -101,7 +100,6 @@ public final class Hud {
         // the hidden test page stays up over a run: its switch only works while the mod listens
         if (!live || "testcard".equals(ui.settings)) {
             ui.closeInfo();
-            ui.bgOverlay = false;
             // no run: the welcome page, or Settings, Help or About on its sheet
             ui.deathPic = null;
             Pages.draw(this);
@@ -127,7 +125,6 @@ public final class Hud {
         }
         if (infoUp) ChallengeInfo.draw(this, s, challenge); // in the page's coordinates, over the strip
         p.restore();
-        if (ui.bgOverlay) Pages.overlay(this); // the Backgrounds page over the run (a long press on the floor name)
     }
 
     /** "Tap the top screen to play", over the page, when a tap here took the controller. */
@@ -701,19 +698,16 @@ public final class Hud {
         if (s.get("map").get("mirrored").bool()) items.add(new Object[]{"icon3", "i-mirrorroom"});
         if (greed) {
             int wave = floor.get("greedWave").integer(), waves = floor.get("greedWaves").integer();
-            items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", g.greed, HOLD});
+            items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", g.greed});
             items.add(new Object[]{"sprite", "lvl_greed", 4f, -12f});
             items.add(new Object[]{"num", "Wave " + wave + "/" + waves});
         } else {
-            items.add(new Object[]{"text", Floors.name(w, floor, s.get("map").get("mirrored").bool()), g.line, HOLD});
+            items.add(new Object[]{"text", Floors.name(w, floor, s.get("map").get("mirrored").bool()), g.line});
             items.add(new Object[]{"sprite", "lvl_clock", 4f, -16f});
             items.add(new Object[]{"num", clock(run.get("timeFrames").lng())});
         }
         flexRight(W - 24, 18, left, items.toArray(new Object[0][]), 14);
     }
-
-    /** Marks the header's floor name (or Greed Mode) as the long-press target that opens Backgrounds over the run. */
-    private static final Object HOLD = "hold";
 
     /**
      * A right-aligned row of the header's pieces, vertically centred in the line,
@@ -750,8 +744,6 @@ public final class Hud {
             switch ((String) it[0]) {
                 case "text":
                     outlined(Face.SMALL, LINE, LINE, (String) it[1], x, top, it.length > 2 ? (Integer) it[2] : g.line, 3);
-                    // the floor name (or Greed Mode): a long press opens Backgrounds over the run
-                    if (it.length > 3 && widths[i] > 0) ui.hold(x - 16, top - 12, widths[i] + 32, LINE + 24, () -> ui.bgOverlay = true);
                     break;
                 case "num":
                     outlined(Face.NUMBER, 39, 39, (String) it[1], x, top + (LINE - 39) / 2f, g.line, 3);

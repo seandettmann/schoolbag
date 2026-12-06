@@ -45,7 +45,6 @@ final class HudView extends View implements Poller.Listener {
     static final long AWAKE_AFTER = 300_000;    // the screen kept on until 5 minutes after a run
     static final float TAP_SLOP = 30, SWIPE = 120; // view pixels
     static final long TAP_TIME = 500, SWIPE_TIME = 600;
-    static final long LONG_PRESS = 600;         // a press held this long without moving: Backgrounds, from the floor name
 
     // parts of the state that change without anything happening: the run clock, the mod's timing
     private static final Pattern NOISE = Pattern.compile("\"timeFrames\":[0-9.]+|\"perf\":\\{[^}]*\\}");
@@ -91,9 +90,6 @@ final class HudView extends View implements Poller.Listener {
     // the touch in progress
     private float downX, downY;
     private long downAt;
-    /** The hold's timer is running / has fired (the finger is still down; its lift is then not a tap). */
-    private boolean holding, holdFired;
-    private final Runnable holdTimer = this::onHold;
 
     HudView(Context c) {
         super(c);
@@ -393,24 +389,8 @@ final class HudView extends View implements Poller.Listener {
                 downX = e.getX();
                 downY = e.getY();
                 downAt = e.getEventTime();
-                holdFired = false;
-                holding = true;
-                removeCallbacks(holdTimer);
-                postDelayed(holdTimer, LONG_PRESS); // fires while the finger is still down
-                return true;
-            case MotionEvent.ACTION_MOVE:
-                if (holding && Math.hypot(e.getX() - downX, e.getY() - downY) >= TAP_SLOP) cancelHold();
-                return true;
-            case MotionEvent.ACTION_POINTER_DOWN:
-                cancelHold(); // a second finger: not a long press
-                return true;
-            case MotionEvent.ACTION_CANCEL:
-                cancelHold();
-                holdFired = false;
                 return true;
             case MotionEvent.ACTION_UP:
-                cancelHold();
-                if (holdFired) { holdFired = false; return true; } // the hold already acted: this lift is neither a tap nor a swipe
                 break;
             default:
                 return true;
@@ -420,7 +400,7 @@ final class HudView extends View implements Poller.Listener {
         String before = settingsKey();
         String tabBefore = ui.tab;
         boolean acted = false;
-        boolean run = live() && "none".equals(ui.settings) && ui.outdated == null && !ui.bgOverlay; // the page over the run keeps its swipes
+        boolean run = live() && "none".equals(ui.settings) && ui.outdated == null;
         if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy) && held < SWIPE_TIME && run) {
             ui.stepTab(dx < 0 ? 1 : -1); // a swipe left: the next tab
             acted = !ui.tab.equals(tabBefore);
@@ -437,30 +417,6 @@ final class HudView extends View implements Poller.Listener {
         if (!before.equals(settingsKey()) && onChange != null) onChange.onSettingsChanged();
         invalidate();
         return true;
-    }
-
-    private void cancelHold() {
-        holding = false;
-        removeCallbacks(holdTimer);
-    }
-
-    /** The hold's 600 ms are up with the finger still in place: the header's floor name opens Backgrounds over the run (the targets are only there in a live frame). */
-    private void onHold() {
-        if (!holding || !live() || ui.outdated != null) return;
-        holding = false;
-        float hx = (downX - ox) / scale - shift[0], hy = (downY - oy) / scale - shift[1];
-        String before = settingsKey();
-        if (!ui.longPress(hx, hy)) return;
-        holdFired = true;
-        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-        performClick();
-        if (!before.equals(settingsKey()) && onChange != null) onChange.onSettingsChanged();
-        invalidate();
-    }
-
-    @Override protected void onDetachedFromWindow() {
-        cancelHold();
-        super.onDetachedFromWindow();
     }
 
     @Override public boolean performClick() { return super.performClick(); }
