@@ -158,10 +158,18 @@ Findings (Dec 5 research, not yet tested on the Thor):
 - **App:** the hidden test page gets a switch ("Top screen card: on / off") that calls the endpoint over HTTP and shows the state from `/state`. While there's no run, the switch is greyed with "Start a run first". The switch doesn't change what the page draws. `tools/mock_server.py` serves the endpoint.
 - **Acceptance:** Lua test passes (flag on, off, junk value, the state field); `/watch` shows it; Render of the page in both states; `StyleCheck` passes; an older app ignores `testCard`.
 
-### T24 Gamma: measure the curve `partly done` (Dec 5, from Sean's paused-game screenshots at Gamma 100 and 150)
+### T33 Test card: the mod draws the swatches too bright and too blue `open` (found Dec 5)
+- **Agent:** schoolbag-builder (medium; escalate to architect after two failed attempts).
+- **Evidence:** undoing the gamma on Sean's Gamma 150 and Gamma 50 screenshots gives identical results, so the game's curve is exact and the error is in the mod's drawing. The card draws, per channel, about `drawn = raw * k - 4` with `k` of roughly 1.18 (red), 1.13 (green) and 1.31 (blue), clipped at 255. Examples (raw -> drawn): grey step 136 -> (156, 149, 176); `CCBEBB` -> (230, 210, 246); ink `372B2D` -> (56, 46, 56); `726C69` -> (128, 119, 138); black and white are exact. Ramp steps 238 and 255 both clip to white.
+- **Likely cause:** the T30 trick (tint multiplied to black, colour offset carrying the value) doesn't give exact RGB in the game. The offset may be scaled, or the paper patch isn't opaque or black after the multiply.
+- **Fix:** find a drawing method that gives the exact colour (check the game's `Color` offset behaviour, a different source image, or `SetColor` on a solid sprite); a per-channel pre-distortion (`offset = (raw + 4) / k`) is the fallback. Keep `docs/test-card.md` the shared table.
+- **Acceptance:** Sean's next top-screen screenshot at Gamma 100, with the gamma undone, matches the table within 2 steps on every swatch and ramp step (`CCBEBB` must come out `CCBEBB`, not `E6D2F6`). The Lua test keeps passing. Mod version bump and CHANGELOG bullet per CLAUDE.md.
+
+### T24 Gamma: measure the curve `done` (Dec 5; screenshots at Gamma 100, 150 and 50)
 - **Finding:** the game's gamma is a plain power curve on every channel, applied to the whole frame (room, paper and ink alike): `out = in ^ (1 / g)` with `g = Options.Gamma` (1.5 at the menu's 150). At Gamma 100 the picture is unchanged. Measured, 0 to 255 per channel (100 -> 150): pause paper (195, 179, 157) -> (213, 201, 184); ink (53, 47, 45) -> (90, 83, 81); the small left paper (212, 200, 179) -> (226, 217, 202). The formula predicts each of these within 1 step. The pause ink at 100 (`352F2D`) matches the art's `362F2D`, so 100 is identity.
-- **Still open:** the screenshots show the game's own art, so they don't say whether the mod's own drawing (banners, Jacob & Esau corners, the test card) gets the same curve (very likely, as a post-process, but not seen); the curve at Gamma 50 (0.5 to 1.5 is the range, so `c^2` expected); and how the app applies the curve to its colours and art. The bottom screen's values at the same moment (the app's test page, T31) are the other half.
-- **Agent:** schoolbag-architect for the remaining spec, or fold it straight into T26 now that the formula is known.
+- **Cross-check (Dec 5, top-screen test card at Gamma 150 and at Gamma 50):** undoing `in ^ (1/g)` on each shot (exponent 1/1.5, and 2 for Gamma 50) gives the SAME colours from both within 1 to 2 steps on every swatch and every ramp step. So the curve is exact, Gamma 50 is `c ^ 2`, and the mod's own drawing (the card) gets the same curve as the game's art. The paused game's paper and ink at Gamma 50 also match `c ^ 2`.
+- **Still open:** the bottom screen's values at the same moment (a screenshot of the app's test page); T26 (the app applies `c ^ (1/g)` to its colours and art).
+- **Next:** fold the formula straight into T26 (no architect step needed).
 
 (The original T24 text follows.)
 
