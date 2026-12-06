@@ -18,6 +18,18 @@ Needs the Schoolbag mod 0.4.4 (Workshop).
 - The test card page has a switch that shows the same card on the top screen, so no debug console is needed.
 - The bottom screen's colours now follow the game's gamma setting.
 
+#### Changed
+
+- Trinkets, pocket cards and pills under the map are drawn bigger, with larger names beside them.
+
+#### Removed
+
+- The pencil line under the last-opened entry on the welcome page is gone.
+
+#### Fixed
+
+- The K in "Back" is no longer cut off on its right side.
+
 ### Mod 0.4.4
 
 #### Fixed

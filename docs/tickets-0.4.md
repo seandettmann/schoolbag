@@ -230,9 +230,9 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 - **Agent:** schoolbag-builder (medium). `TabMap.rooms` calls `MapMarks.draw`, which takes the type icon into a 2x2 slot and `continue`s; that is what shrinks the boss icon. Fix per D7. `MapMarksCheck` gets cases for a boss room, a shop and a treasure room with leftovers: the icon's size and position equal the no-leftovers case.
 - **Acceptance:** Render of a floor with leftovers in the boss room, shop and treasure room: icons identical in size and place to the same rooms without leftovers; `MapMarksCheck` passes.
 
-### T37 Map: soft room edges like the game's own minimap `needs evidence`
+### T37 Map: soft room edges like the game's own minimap `open` (evidence in Dec 6; do after T39, same file)
 - **Agent:** schoolbag-builder (medium; high if it touches the big-room seams).
-- **Needs from Sean:** one straight-on shot of the game's own minimap (top screen, Map Opacity at max, a floor with a few rooms, one L or big room) next to the app's map at the same moment.
+- **Evidence (Sean, Dec 6, two photos, same floor, Depths I, a plus-shaped group with an L room):** the game's minimap outlines the whole group in dark charcoal (not pure black), with thin dark seams between rooms; rooms are flat tan with square corners and nearly touch. The app's map has a pure black outline, wide black gaps between rooms, and rooms drawn with chamfered corners, so black shows in each corner. Photo colours are only roughly reliable; measure against the art's minimap frames.
 - **Likely cause (from Sean's photos):** `TabMap.rooms` first fills every cell a room covers with a full `Style.BLACK` rectangle (9 x 8 game pixels at `ms`), then draws the room sprite on it. The sprite has chamfered corners, so each corner shows a square black notch, and every gap between rooms is solid black. The game's minimap has no such block; its dark outline is the sprite's own.
 - **Fix to try:** drop the per-cell block and draw black only on the seam pixels that big-room art leaves (the case the comment gives), or draw the block at the game's outline alpha; compare with the shot.
 - **Acceptance:** Render beside Sean's shot: corners chamfered, no black squares in them; L and big rooms have no gaps; `MapMarksCheck` passes.
@@ -248,3 +248,11 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 
 ### T40 Text closer to the pause menu `needs decision` (D9)
 - **Agent:** schoolbag-architect for options, then builder. Not started.
+
+### T35b Re-cut the big K in the art bundle `open` (after T35; needs the art repo)
+- **Agent:** schoolbag-builder (medium). T35 found the cause: the only big K (`hl_178`, 12x24 px in `sheets/welcome.png`) was cut with its right side missing, and 24 px tall against about 18 for the other big letters. The app skips it (`Hand.CLIPPED`) and BACK uses the small K, drawn with a slightly thinner pen.
+- **Fix:** re-cut the K in `tools/artbundle/cut_welcome.py` or `hand_picks.json` (its K picks are `bluebaby:UNLOCKED:5`, `pausescreen:KICK:0`, `thelost:UNLOCKED:5`), regenerate the art, push it to `schoolbag-art` **before** the app change, then remove `hl_178` from `Hand.CLIPPED` (the region id may change on regeneration).
+- **Acceptance:** Render of BACK uses a big K as thick as its neighbours; `CLIPPED` is empty. Also make `WordInkCheck` able to catch a mis-cut letter (for example, compare each letter's picture height and right-edge ink against its tier's other letters), since its width test can't see this bug.
+
+### T41 Jacob & Esau header at 4x `needs decision`
+- T39 left the header pictures at 3x: at 4x row 1 clips the top and row 2 meets the coin and bomb box (about y=180). Options: move the coin box down, or grow the row step to about 105. Sean's call.

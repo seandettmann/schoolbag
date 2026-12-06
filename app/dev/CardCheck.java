@@ -20,7 +20,7 @@ public final class CardCheck {
     public static void main(String[] a) throws Exception {
         File art = new File(a[0]);
         Painter p = new Measured(art);
-        float width = (TabMap.STRIP_X1 - 48 - 16) - (TabMap.STRIP_HALF + 12); // as TabMap's single pocket item
+        float width = (TabMap.STRIP_X1 - TabMap.POCKET_W - 16) - (TabMap.STRIP_HALF + 12); // as TabMap's single pocket item
         Json.J cards = Json.parse(read(new File(art, "data/items.json"))).get("cards");
         int bad = 0, checked = 0, numbered = 0;
         File[] langs = new File(art, "strings").listFiles((d, n) -> n.endsWith(".json"));

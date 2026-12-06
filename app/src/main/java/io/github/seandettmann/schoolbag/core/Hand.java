@@ -62,6 +62,13 @@ final class Hand {
         }
     }
 
+    /**
+     * Cuts the bundle has with their right side missing (the only big K: both its arms end flat on the
+     * picture's edge, so BACK showed a K cut off). They are left out of the kit; the letter is then
+     * taken from the next size down. Take a region off this list once the bundle's cut is fixed.
+     */
+    static final java.util.Set<String> CLIPPED = new java.util.HashSet<>(java.util.Arrays.asList("hl_178"));
+
     private static Kit kit;
     private static Painter kitFor;
 
@@ -85,7 +92,7 @@ final class Hand {
             for (Json.J l : j.get("letters").items()) {
                 String region = l.at(0).str();
                 int[] size = p.size(region);
-                if (size == null || l.at(1).str().isEmpty()) continue;
+                if (size == null || l.at(1).str().isEmpty() || CLIPPED.contains(region)) continue;
                 k.letters.add(new Letter(region, l.at(1).str().charAt(0), l.at(2).str(), l.at(3).integer(), size[0], size[1]));
             }
             kit = k;
@@ -165,7 +172,7 @@ final class Hand {
 
         private static String[] tiers(String tier) {
             switch (tier) {
-                case BIG: return new String[]{BIG, MEDIUM};
+                case BIG: return new String[]{BIG, MEDIUM, SMALL};
                 case MEDIUM: return new String[]{MEDIUM, BIG, SMALL};
                 default: return new String[]{SMALL, MEDIUM};
             }

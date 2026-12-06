@@ -89,6 +89,13 @@ jobs:
           mkdir -p app/src/main/assets
           cp -r artrepo/art app/src/main/assets/art
 
+      - name: Word ink check
+        # every hand-lettered entry and title: each letter's ink inside the word's width, no cut-off letter
+        run: |
+          mkdir -p /tmp/wordink
+          javac -d /tmp/wordink $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/WordInkCheck.java
+          java -cp /tmp/wordink io.github.seandettmann.schoolbag.core.WordInkCheck app/src/main/assets/art
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

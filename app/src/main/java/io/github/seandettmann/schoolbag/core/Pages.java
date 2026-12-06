@@ -70,7 +70,7 @@ final class Pages {
     // the entries' and pages' titles, lettered once and the same every time
     // BACKGROUNDS goes last, so the others' letters are the same dice as before; it is the one title with its letters
     // closer (a gap of 1), to fit the sheet's width in the big hand (the medium hand's B, O and U are scrawls)
-    private static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "BACK", "LANGUAGE", "BACKGROUNDS"};
+    static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "BACK", "LANGUAGE", "BACKGROUNDS"};
     private static Map<String, Hand.Line> words;
     private static Hand.Kit wordsKit;
 
@@ -216,7 +216,6 @@ final class Pages {
             Hand.Line w = word(k, ENTRIES[i][1]);
             Hand.draw(p, w, sx(k, ex), sy(k, by), Z);
             final String page = ENTRIES[i][0];
-            if (page.equals(ui.lastOpened)) underline(p, k, ex, by, w.width);
             ui.hit(sx(k, ex - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, () -> open(ui, page));
             if (i == ENTRIES.length - 2) aboveBottom = by + w.bottom;
             words[i] = new int[]{ex, by + w.top, ex + w.width, by + w.bottom};
@@ -290,11 +289,6 @@ final class Pages {
         ui.settings = page;
         ui.lastOpened = page;
         if ("help".equals(page)) ui.firstDone = true;
-    }
-
-    /** The app's pencil line under an entry (baseline by, width w), a little inside its ends, sloping with it. */
-    private static void underline(Painter p, Hand.Kit k, int x, int by, int w) {
-        Hud.pencil(p, sx(k, x) + 4, sy(k, by + 3), w * Z - 8, SLOPE, Style.INK_1);
     }
 
     // ---- Settings, Help and About: on the same sheet ----

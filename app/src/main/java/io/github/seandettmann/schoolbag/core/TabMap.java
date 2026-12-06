@@ -331,11 +331,13 @@ final class TabMap {
         Painter p = h.p();
         Words w = h.words();
         float cy = STRIP_MID, gap = 24;
+        float half = STRIP_HALF - 12 - STRIP_X0;   // what the trinkets' side holds
 
         // the trinkets, from the left
         List<Json.J> trinkets = player.get("trinkets").items();
         if (trinkets.isEmpty()) {
-            h.text(Face.SMALL, 48, 54, "No trinkets", STRIP_X0, cy - 27 + STRIP_TEXT_DY, Style.INK_1);
+            float sz = h.p().width(Face.SMALL, 64, "No trinkets") <= half ? 64 : 48;
+            h.text(Face.SMALL, sz, sz * 9 / 8, "No trinkets", STRIP_X0, cy - sz / 2f + STRIP_TEXT_DY, Style.INK_1);
         } else if (trinkets.size() == 1) {
             Json.J t = trinkets.get(0);
             float pw = trinket(h, t.get("id").integer(), STRIP_X0, cy, false);
@@ -352,18 +354,19 @@ final class TabMap {
         List<Json.J> pockets = player.get("pockets").items();
         if (bag.exists()) {
             List<Json.J> its = bag.get("items").items();
-            float step = 36, top = cy - (2 * step - 4) / 2f, left = STRIP_X1 - (4 * step - 4);
+            float step = 18 * STRIP_ZOOM, top = cy - (2 * step - 8) / 2f, left = STRIP_X1 - (4 * step - 8);
             for (int i = 0; i < 8; i++) {
                 String r = i < its.size() ? "cr-" + its.get(i).integer() : "cr-empty";
-                p.sprite(r, left + (i % 4) * step, top + (i / 4) * step, 2, 1f);
+                p.sprite(r, left + (i % 4) * step, top + (i / 4) * step, STRIP_ZOOM, 1f);
             }
         } else if (pockets.isEmpty()) {
             String t = "Empty pocket";
-            h.text(Face.SMALL, 48, 54, t, STRIP_X1 - p.width(Face.SMALL, 48, t), cy - 27 + STRIP_TEXT_DY, Style.INK_1);
+            float sz = p.width(Face.SMALL, 64, t) <= half ? 64 : 48;
+            h.text(Face.SMALL, sz, sz * 9 / 8, t, STRIP_X1 - p.width(Face.SMALL, sz, t), cy - sz / 2f + STRIP_TEXT_DY, Style.INK_1);
         } else if (pockets.size() == 1) {
             Json.J it = pockets.get(0);
-            pocket(h, it, STRIP_X1 - 48, cy, 1f);
-            float tr = STRIP_X1 - 48 - 16;
+            pocket(h, it, STRIP_X1 - POCKET_W, cy, 1f, STRIP_ZOOM);
+            float tr = STRIP_X1 - POCKET_W - 16;
             nameLines(h, pocketName(h, player, it), pocketNote(h, it), Style.INK_1, tr, tr - (STRIP_HALF + 12), cy, true); // every word in ink (Sean, Nov 27 2026)
         } else {
             twoPockets(h, player, pockets, cy, gap);
@@ -432,7 +435,7 @@ final class TabMap {
     private static void twoPockets(Hud h, Json.J player, List<Json.J> pockets, float cy, float gap) {
         Painter p = h.p();
         Ui ui = h.ui();
-        float right = STRIP_X1 - 48, left = right - gap - 48;
+        float right = STRIP_X1 - POCKET_W, left = right - gap - POCKET_W;
         long since = h.now() - ui.pocketSwapAt;
         float t = since >= 0 && since < SWAP_MS ? since / (float) SWAP_MS : 1f;
         float e = 1 - (1 - t) * (1 - t) * (1 - t); // eases out
@@ -447,21 +450,25 @@ final class TabMap {
             if (t >= 1) { fromX = toX; fromA = toA; }
             float x = fromX + (toX - fromX) * e, a = fromA + (toA - fromA) * e;
             float arc = (float) Math.sin(Math.PI * e) * 14 * (toX > fromX ? -1 : 1); // moving right goes over
-            pocket(h, it, x, cy + arc, a);
+            pocket(h, it, x, cy + arc, a, STRIP_ZOOM);
         }
         // the pencil line under the one in use, like the open tab's: it stays put
-        float ly = cy + 36 + 10, lx = right - 2;
-        Hud.pencil(p, lx, ly, 52);
+        float ly = cy + POCKET_H / 2f + 10, lx = right - 2;
+        Hud.pencil(p, lx, ly, POCKET_W + 4);
         // the name of the one in use, to the left of the dimmed one (T8); the next one keeps just its picture
         float tr = left - 16;
         nameLines(h, pocketName(h, player, pockets.get(0)), pocketNote(h, pockets.get(0)), Style.INK_1, tr, tr - (STRIP_HALF + 12), cy, true);
     }
 
-    /** A trinket at 3x (trimmed), its left at x (or its right, mirrored), centred on cy; returns its width. */
+    /** The strip's pictures are drawn at 4x (T39; 3x before): a trinket 128 high at most, a pocket item in 64 x 96. */
+    static final int STRIP_ZOOM = 4;
+    static final float POCKET_W = 16 * STRIP_ZOOM, POCKET_H = 24 * STRIP_ZOOM;
+
+    /** A trinket at 4x (trimmed), its left at x (or its right, mirrored), centred on cy; returns its width. */
     private static float trinket(Hud h, int id, float x, float cy, boolean fromRight) {
         int[] b = h.p().pictureBounds("trinkets", id);
-        float pw = b == null ? 96 : Math.min(96, b[2] * 3), ph = b == null ? 96 : Math.min(96, b[3] * 3);
-        h.item("trinkets", id, fromRight ? x - pw : x, cy - ph / 2f, pw, ph, 3, 1f, false);
+        float pw = b == null ? 128 : Math.min(128, b[2] * 4), ph = b == null ? 128 : Math.min(128, b[3] * 4);
+        h.item("trinkets", id, fromRight ? x - pw : x, cy - ph / 2f, pw, ph, 4, 1f, false);
         return pw;
     }
 
@@ -478,30 +485,35 @@ final class TabMap {
         return w.text(it.get("name").str());
     }
 
-    /** A pocket card or pill at 3x, in a card front's box (48 x 72) with its left at x, centred on cy. */
+    /** A pocket card or pill at 3x, in a card front's box (48 x 72) with its left at x, centred on cy (the header's rows). */
     static void pocket(Hud h, Json.J it, float x, float cy, float alpha) {
+        pocket(h, it, x, cy, alpha, 3);
+    }
+
+    /** The same at any whole zoom, in a box 16 x 24 of them (the Map strip's is 4x). */
+    static void pocket(Hud h, Json.J it, float x, float cy, float alpha, int zoom) {
         Painter p = h.p();
-        float py = cy - 36;
+        float bw = 16 * zoom, bh = 24 * zoom, py = cy - bh / 2f;
         if (it.get("kind").str().equals("pill")) {
             String r = "pill-" + (it.get("color").integer() & 2047);
             int[] s = p.size(r);
-            if (s != null) p.sprite(r, x + (48 - s[0] * 3) / 2f, py + (72 - s[1] * 3) / 2f, 3, alpha);
+            if (s != null) p.sprite(r, x + (bw - s[0] * zoom) / 2f, py + (bh - s[1] * zoom) / 2f, zoom, alpha);
         } else {
-            Cards.draw(p, it.get("id").integer(), x, py, 3, alpha);
+            Cards.draw(p, it.get("id").integer(), x, py, zoom, alpha);
         }
     }
 
     /**
      * A name beside a picture on the strip, on up to two lines, with an optional
-     * note under it, centred on cy, all in ink. As big as fits: 54, or 48 or 40
-     * for a long name with a note under it, so it stays inside the strip's
-     * paper (136 of its 172 points). Left-aligned from x, or right-aligned to x
+     * note under it, centred on cy, all in ink. As big as fits: 64 (with its note
+     * at 48), or 48 or 32 for a long name (the note at 32), so it stays inside the
+     * strip's paper (136 of its 172 points). Left-aligned from x, or right-aligned to x
      * when mirrored (the pocket's side).
      */
     private static void nameLines(Hud h, String name, String note, int color, float x, float width, float cy, boolean mirrored) {
         boolean hasNote = note != null && !note.isEmpty();
         Fit f = fit(h.p(), name, hasNote, width);
-        float size = f.size, lead = Math.round(size * 1.1f), noteSize = NOTE;
+        float size = f.size, lead = Math.round(size * 1.1f), noteSize = f.note;
         List<String> lines = f.lines;
         int n = Math.min(lines.size(), 2);
         float total = n * lead + (hasNote ? noteSize + 4 : 0);
@@ -518,34 +530,35 @@ final class TabMap {
         }
     }
 
-    /** The note under a name, two of the font's pixels. */
-    static final float NOTE = 32;
+    /** The note under a name: two of the font's pixels, three under a name at 64. */
+    static final float NOTE = 32, NOTE_BIG = 48;
 
-    /** A name's size on the strip (48, stepping down to 32) and its lines at that size. */
+    /** A name's size on the strip (64, stepping down to 32), its note's size and its lines at that size. */
     static final class Fit {
-        final float size;
+        final float size, note;
         final List<String> lines;
-        Fit(float size, List<String> lines) { this.size = size; this.lines = lines; }
+        Fit(float size, float note, List<String> lines) { this.size = size; this.note = note; this.lines = lines; }
     }
 
     /**
-     * The biggest size at which a name takes at most two lines, none wider than
-     * the room it has, and, with a pill's note under it, at most 136 points; at
-     * 32 whatever comes out.
+     * The biggest size (64, 48, 32) at which a name takes at most two lines, none
+     * wider than the room it has, and, with a pill's note under it, at most 136
+     * points; at 32 whatever comes out.
      */
     static Fit fit(Painter p, String name, boolean hasNote, float width) {
-        float size = 48;
+        float size = 48, note = NOTE;
         List<String> lines = null;
-        for (float s : new float[] {48, 32}) {
+        for (float s : new float[] {64, 48, 32}) {
             size = s;
-            float lead = Math.round(s * 1.1f), noteSize = NOTE;
+            float lead = Math.round(s * 1.1f), noteSize = s >= 64 ? NOTE_BIG : NOTE;
+            note = noteSize;
             lines = Hud.wrap(p, Face.SMALL, s, words(name, true), width);
             // a card's number and dash with a word too long for them (VIII - Справедливость?): break after the dash
             if (tooWide(p, s, lines, width)) lines = Hud.wrap(p, Face.SMALL, s, words(name, false), width);
             float total = Math.min(lines.size(), 2) * lead + (hasNote ? noteSize + 4 : 0);
             if (lines.size() <= 2 && total <= 136 && !tooWide(p, s, lines, width)) break;
         }
-        return new Fit(size, lines);
+        return new Fit(size, note, lines);
     }
 
     /**

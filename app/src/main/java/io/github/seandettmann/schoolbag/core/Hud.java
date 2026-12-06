@@ -831,9 +831,9 @@ public final class Hud {
             x += 48 + 16;
             end = x - 16;
             String name = TabMap.pocketName(this, player, pockets.get(0));
-            float room = reach - x, size = LINE;
-            // as big as fits (54, or 46 or 40 for a long name), cut short past that
-            for (float sz : new float[]{LINE, 46, 40}) {
+            float room = reach - x, size = 64;
+            // as big as fits (64, or 48 or 32 for a long name: the font's grid, T39), cut short past that
+            for (float sz : new float[]{64, 48, 32}) {
                 size = sz;
                 if (p.width(Face.SMALL, sz, name) <= room) break;
             }
