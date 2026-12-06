@@ -267,7 +267,7 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 - **Mock-up of the target:** `Mockup map match to game.png` (in the Schoolbag chat of Dec 6); the layout there is Sean's photo redrawn with the app's sprites.
 - **Acceptance:** Render beside Sean's photo (a plus-shaped group with an L room, plus the 2x2 and L big rooms): outline charcoal and 2 pixels outside, 1 between rooms; outside corners stepped, inside corners of L shapes square; no gaps or black blocks in big rooms; fills as above; `MapMarksCheck`, `StyleCheck` pass and the map's text and icons are still legible. CHANGELOG `### App` `#### Changed` bullet under `## 0.4.5`.
 
-### T43 Map: leftover marks scale with the room `needs decision` (Sean's notes on the first mock-up, Dec 6; the revised mock-up "Mockup leftover icons v3 your picks" waits for his OK, then this becomes `open`)
+### T43 Map: leftover marks scale with the room `open` (Sean approved the "Mockup leftover icons v3 your picks" mock-up, Dec 6, 1:57 pm)
 - **Agent:** schoolbag-builder (high; `MapMarks`, `MapMarksCheck`; Render needed). Do it after T42 (same file area).
 - **Evidence (Sean, Dec 6):** a lone item in a large room draws small. Cause (read from `MapMarks`): every room's box is split into 2x2 slots and a single mark takes the first slot, each slot only one cell big, so a 2x2 room's one item is drawn at about a cell's size in its top-left corner, and an L room's first mark lands in its tip cell. Only a plain 1x1 room with one mark and no type icon is centred and bigger.
 - **Rule (Sean's picks per room shape and count; sizes in whole-number zoom, `fitZoom`):**
