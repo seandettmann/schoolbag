@@ -70,6 +70,13 @@ jobs:
           javac -d /tmp/stylecheck app/src/main/java/io/github/seandettmann/schoolbag/core/Style.java app/dev/StyleCheck.java
           java -cp /tmp/stylecheck io.github.seandettmann.schoolbag.core.StyleCheck app/src/main/java
 
+      - name: Gamma check
+        # the game's gamma curve over the hidden test page: 1.0 changes nothing, 1.5 and 0.5 match the formula; needs no art
+        run: |
+          mkdir -p /tmp/gammacheck
+          javac -d /tmp/gammacheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/GammaCheck.java
+          java -cp /tmp/gammacheck io.github.seandettmann.schoolbag.core.GammaCheck
+
       - name: Art (private repo)
         uses: actions/checkout@v4
         with:

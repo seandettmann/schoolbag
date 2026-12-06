@@ -16,6 +16,7 @@ Needs the Schoolbag mod 0.4.3 (Workshop).
 
 - A hidden test card for comparing the two screens' colours opens when you tap the version line on the About page three times.
 - The test card page has a switch that shows the same card on the top screen, so no debug console is needed.
+- The bottom screen's colours now follow the game's gamma setting.
 
 ### Mod 0.4.3
 

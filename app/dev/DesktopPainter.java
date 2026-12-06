@@ -55,6 +55,17 @@ public final class DesktopPainter implements Painter {
         }
     }
 
+    /** The game's gamma curve over a finished frame, as the app does on the device (core/Gamma); none at 1.0. */
+    public static void applyGamma(BufferedImage img, double gamma) {
+        io.github.seandettmann.schoolbag.core.Gamma curve = new io.github.seandettmann.schoolbag.core.Gamma();
+        curve.set(gamma);
+        if (!curve.active()) return;
+        int w = img.getWidth(), h = img.getHeight();
+        int[] px = img.getRGB(0, 0, w, h, null, 0, w);
+        curve.apply(px, px.length);
+        img.setRGB(0, 0, w, h, px, 0, w);
+    }
+
     private BufferedImage sheet(String name) {
         return sheets.computeIfAbsent(name, n -> {
             try { return ImageIO.read(new File(art, n.contains("/") ? n : "sheets/" + n)); }

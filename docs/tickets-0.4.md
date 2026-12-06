@@ -185,6 +185,7 @@ Findings (Dec 5 research, not yet tested on the Thor):
 
 ### T26 Gamma: app applies the curve `done` (Dec 5; judge on the Thor)
 - **Agent:** schoolbag-builder (high). Reads `options.gamma`, applies T24's curve to `Style` colours and art, and does nothing when the field is absent. `Render` takes `gamma=`.
+- **Design used (Dec 5):** one post-process pass over the finished frame, not per-colour or per-bitmap remapping. `core/Gamma` holds the 256-entry table (rebuilt only when the value moves 0.005 or more; off at 1.0). On the device `HudView` draws the whole frame (floor, page and pixel shift) into an off-screen bitmap only while gamma is not 1.0, runs it through the table and puts it on screen; Render does the same to its image (`gamma=<value>`). One pass covers every colour and all art, so nothing can be missed. Checked by `app/dev/GammaCheck.java` (wired into the App workflow).
 - **Acceptance:** Render at `gamma=1.0` is byte-identical to today; at `gamma=1.5` the swatches match T24's measured colours; `StyleCheck` passes.
 
 ### T27 "Match top screen" page in Settings `open` (after T26) (D6)

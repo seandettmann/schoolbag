@@ -16,6 +16,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 import io.github.seandettmann.schoolbag.core.Backdrops;
+import io.github.seandettmann.schoolbag.core.Gamma;
 import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
 import io.github.seandettmann.schoolbag.core.Ui;
@@ -64,6 +65,13 @@ final class HudView extends View implements Poller.Listener {
     // the game's Map button, and its pause (the app reads the state less often then)
     private long lastMapAt = -1;
     private boolean paused = false;
+
+    // the game's gamma setting (state.options.gamma): when not 1.0 the frame is drawn off screen, run through
+    // the curve and then put on screen (T26); the bitmap and its pixels exist only while the curve is on
+    private final Gamma gamma = new Gamma();
+    private Bitmap shot;
+    private Canvas shotCanvas;
+    private int[] shotPx;
 
     // drawing
     private float scale = 1, ox, oy;
@@ -137,6 +145,8 @@ final class HudView extends View implements Poller.Listener {
                     perf.get("avgMs").num(), perf.get("maxMs").num(), perf.get("frameMaxMs").num());
         }
         if (!sig.equals(signature)) { signature = sig; redraw = true; }
+        // an older mod sends no options: no curve, as before
+        if (gamma.set(s.get("options").get("gamma").num(1))) redraw = true;
 
         boolean inRun = s.get("inRun").bool();
         boolean wasInRun = state != null && state.get("inRun").bool();
@@ -235,10 +245,24 @@ final class HudView extends View implements Poller.Listener {
 
     // ---- drawing ----
 
-    @Override protected void onDraw(Canvas canvas) {
+    @Override protected void onDraw(Canvas viewCanvas) {
         long t0 = System.nanoTime();
         long now = System.currentTimeMillis();
         int w = getWidth(), h = getHeight();
+        Canvas canvas = viewCanvas;
+        boolean curve = gamma.active() && w > 0 && h > 0;
+        if (curve) {
+            if (shot == null || shot.getWidth() != w || shot.getHeight() != h) {
+                shot = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                shotCanvas = new Canvas(shot);
+                shotPx = new int[w * h];
+            } else {
+                shot.eraseColor(0);
+            }
+            canvas = shotCanvas;
+        } else if (shot != null) {
+            shot = null; shotCanvas = null; shotPx = null; // the curve is off: give the memory back
+        }
         scale = Math.min(w / 1240f, h / 1080f);
         ox = (w - 1240 * scale) / 2f;
         oy = (h - 1080 * scale) / 2f;
@@ -252,6 +276,14 @@ final class HudView extends View implements Poller.Listener {
         canvas.scale(scale, scale);
         Hud.draw(painter, state, ui, words, now, false);
         canvas.restore();
+        if (curve) {
+            // the whole frame, floor and pixel shift included, through the game's curve (a per-pixel curve doesn't
+            // care where the shift put things), then onto the screen
+            shot.getPixels(shotPx, 0, w, 0, 0, w, h);
+            gamma.apply(shotPx, w * h);
+            shot.setPixels(shotPx, 0, w, 0, 0, w, h);
+            viewCanvas.drawBitmap(shot, 0, 0, null);
+        }
         Poller pl = poller;
         if (pl != null) pl.slow = paused;
         ui.viewW = w;

@@ -54,6 +54,8 @@ import java.util.Map;
  *   greed=1           a Greed Mode run (run.difficulty 2)
  *   mirrored=1        the mirror world (map.mirrored)
  *   roombackdrop=<id>|none   the room's backdrop id (room.backdrop); none leaves it out (a mod before 0.4.0)
+ *   gamma=<value>     the game's Options.Gamma (0.5 to 1.5; state.options.gamma): the finished frame goes through
+ *                     out = in ^ (1 / gamma) on each channel, as the app does (T26); 1.0 or none changes nothing
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
 public final class Render {
@@ -184,6 +186,7 @@ public final class Render {
         DesktopPainter p = new DesktopPainter(art, g);
         Hud.draw(p, state, ui, new Words(w, items), now);
         g.dispose();
+        DesktopPainter.applyGamma(img, opt.containsKey("gamma") ? Double.parseDouble(opt.get("gamma")) : 1);
         ImageIO.write(img, "png", new File(a[2]));
     }
 }
