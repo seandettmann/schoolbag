@@ -55,11 +55,11 @@ public final class Style {
 
     /**
      * The outline round every room and the whole group (the game's own is charcoal, not black), and the three
-     * fills: the room you are in (brightest), rooms visited, rooms seen but not visited. Sampled from a photo of
-     * the game (Dec 6 2026, TV tint included): starting values, to be judged on the Thor.
+     * fills: the room you are in (brightest), rooms visited, rooms seen but not visited. The game's own greys
+     * (T53, Dec 7 2026; the first lavender values came from a tinted TV photo).
      */
-    public static final int MAP_OUTLINE = 0xFF3C3634;
-    public static final int MAP_CURRENT = 0xFFEDDEFD, MAP_VISITED = 0xFFC3B6DA, MAP_UNSEEN = 0xFF817881;
+    public static final int MAP_OUTLINE = 0xFF2A2828;
+    public static final int MAP_CURRENT = 0xFFF4F4F4, MAP_VISITED = 0xFFA8A8A8, MAP_UNSEEN = 0xFF666666;
     /** A room's shade band (its top and left edge) as a share of its fill, as in the game's own room pictures. */
     public static final float MAP_SHADE = 0.63f;
     /**

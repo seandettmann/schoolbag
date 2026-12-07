@@ -136,8 +136,9 @@ final class TabMap {
     /**
      * Where the rooms go: {ms, ox, oy}, the zoom and the top-left of the floor's box, for a floor of
      * cols x rows cells. Full view fits the whole floor to the sheet. Follow view is at least FOLLOW_ZOOM,
-     * centred on `centre` (cells from the box's top-left, as drawn; null: the box's middle), each axis kept
-     * inside the map area; an axis that fits is centred as full view centres it.
+     * centred on `centre` (cells from the box's top-left, as drawn; null: the box's middle); an axis that does
+     * not fit is centred on it with no clamp (the clip hides what is past the area), an axis that fits is
+     * centred as full view centres it.
      */
     static float[] layout(int cols, int rows, boolean twins, boolean follow, float[] centre) {
         float areaH = twins ? TWIN_H : MAP_H, cy = twins ? TWIN_CY : MAP_CY;
@@ -152,13 +153,13 @@ final class TabMap {
             ox = (float) Math.floor(MAP_CX - mapW / 2);
         } else {
             float mid = centre == null ? cols / 2f : centre[0];
-            ox = (float) Math.floor(Math.max(AX1 - mapW, Math.min(AX0, MAP_CX - (mid * 8 + 0.5f) * ms)));
+            ox = (float) Math.floor(MAP_CX - (mid * 8 + 0.5f) * ms); // no clamp: paper shows past the floor's edge
         }
         if (!follow || mapH <= areaH) {
             oy = (float) Math.floor(cy - mapH / 2);
         } else {
             float mid = centre == null ? rows / 2f : centre[1];
-            oy = (float) Math.floor(Math.max(cy + areaH / 2 - mapH, Math.min(cy - areaH / 2, cy - (mid * 7 + 0.5f) * ms)));
+            oy = (float) Math.floor(cy - (mid * 7 + 0.5f) * ms); // no clamp
         }
         return new float[]{ms, ox, oy};
     }

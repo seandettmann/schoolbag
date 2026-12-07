@@ -4,6 +4,22 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.4.6
+
+Released December 7, 2026.
+
+Needs the Schoolbag mod 0.4.5 (Workshop).
+
+### App
+
+#### Changed
+
+- Map rooms use the game's own greys instead of lavender.
+
+#### Fixed
+
+- The zoomed Map now stays centred on your room, also near the floor's edge.
+
 ## 0.4.5
 
 Released December 6, 2026.

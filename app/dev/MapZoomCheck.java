@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Checks the Map tab's follow view (T38, docs/map-zoom.md), off the device and without the art bundle: the
- * layout's numbers (full view as it always was, follow view centred and clamped, mirrored, small floors),
+ * layout's numbers (full view as it always was, follow view centred with no clamp, mirrored, small floors),
  * which room is the current one, the Select button's effect on the view, and what is remembered when the
  * player stands off the map.
  *
@@ -78,6 +78,11 @@ public final class MapZoomCheck {
         return TabMap.layout(cols, rows, tw, true, new float[]{cx + 0.5f, cy + 0.5f});
     }
 
+    /** Page x of the middle of the room at cell (x, y) (a 1x1 room) in a follow layout of a floor. */
+    static float midX(float[] l, int x) { return l[1] + (x * 8 + 4.5f) * l[0]; }
+
+    static float midY(float[] l, int y) { return l[2] + (y * 7 + 4f) * l[0]; }
+
     public static void main(String[] args) {
         // (1) full view is today's layout, every size, both areas
         boolean allSame = true;
@@ -94,8 +99,10 @@ public final class MapZoomCheck {
         float rx = l6[1] + 6 * 8 * 14, rw = 9 * 14;
         ok(rx == 412 && rw == 126 && rx + rw / 2 == 475, "current room's rect starts at x=412, 126 wide, centred on 475");
         ok(l6[2] + 4 * 7 * 14 == 468 && 8 * 14 == 112, "current room's rect y=468 (the box's bottom row), 112 tall");
-        ok(at(13, 5, false, 0, 4)[1] == 85, "column 0: ox=85");
-        ok(at(13, 5, false, 12, 4)[1] == -605, "column 12: ox=-605");
+        ok(at(13, 5, false, 0, 4)[1] == 412, "column 0: ox=412, no clamp");
+        ok(at(13, 5, false, 12, 4)[1] == -932, "column 12: ox=-932, no clamp");
+        for (int x : new int[]{0, 6, 12})
+            ok(midX(at(13, 5, false, x, 4), x) == TabMap.MAP_CX, "wide floor, column " + x + ": the room's middle is at page x = MAP_CX");
         ok(at(13, 5, true, 6, 4)[2] == 167, "Jacob & Esau area: oy=167 (" + at(13, 5, true, 6, 4)[2] + ")");
         // how many of the 21 rooms show, as leftovers_big would at column 6
         Json.J big = state(13, 5 * 13 + 6, false, "", big());
@@ -117,11 +124,15 @@ public final class MapZoomCheck {
 
         // (3) a tall floor, 5 x 13
         ok(at(5, 13, false, 2, 6)[1] == 188, "tall floor: ox=188");
-        ok(at(5, 13, false, 2, 0)[2] == 52, "tall floor, row 0: oy=52");
+        ok(at(5, 13, false, 2, 0)[2] == 272, "tall floor, row 0: oy=272, no clamp (" + at(5, 13, false, 2, 0)[2] + ")");
         ok(at(5, 13, false, 2, 6)[2] == -316, "tall floor, row 6: oy=-316");
-        ok(at(5, 13, false, 2, 12)[2] == -684, "tall floor, row 12: oy=-684");
+        ok(at(5, 13, false, 2, 12)[2] == -904, "tall floor, row 12: oy=-904, no clamp (" + at(5, 13, false, 2, 12)[2] + ")");
+        for (int t = 0; t < 2; t++)
+            for (int y : new int[]{0, 6, 12})
+                ok(Math.abs(midY(at(5, 13, t == 1, 2, y), y) - (t == 1 ? TabMap.TWIN_CY : TabMap.MAP_CY)) < 1, // layout floors the origin
+                        "tall floor" + (t == 1 ? ", Jacob & Esau" : "") + ", row " + y + ": the room's middle is at the area's middle");
         ok(at(5, 13, true, 2, 6)[2] == -225, "tall floor, Jacob & Esau, row 6: oy=-225 (" + at(5, 13, true, 2, 6)[2] + ")");
-        ok(at(5, 13, true, 2, 12)[2] == -501, "tall floor, Jacob & Esau, row 12: oy=-501 (" + at(5, 13, true, 2, 12)[2] + ")");
+        ok(at(5, 13, true, 2, 12)[2] == -813, "tall floor, Jacob & Esau, row 12: oy=-813, no clamp (" + at(5, 13, true, 2, 12)[2] + ")");
 
         // (4) mirrored: the floor's top-left room is drawn at the right
         {
@@ -131,7 +142,9 @@ public final class MapZoomCheck {
             Json.J cur = TabMap.roomOf(rs, 13, 5 * 13);
             float[] c = TabMap.centreOf(cur, 13, b[0], b[1], b[2], true);
             ok(c[0] == 12.5f, "mirrored: the room at the floor's left is centred at cell 12.5 (" + c[0] + ")");
-            ok(TabMap.layout(b[2], b[3], false, true, c)[1] == -605, "mirrored: following it gives ox=-605");
+            float[] ml = TabMap.layout(b[2], b[3], false, true, c);
+            ok(ml[1] == -932, "mirrored: following it gives ox=-932, no clamp (" + ml[1] + ")");
+            ok(Math.abs(ml[1] + (12 * 8 + 4.5f) * ml[0] - TabMap.MAP_CX) < 1, "mirrored: the room at the floor's left, drawn at the right, is centred");
         }
 
         // (5) small floors: follow equals full
