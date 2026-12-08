@@ -362,7 +362,7 @@ Source: Sean's message after the Thor session. Mock-ups (made from the art bundl
 - **Version:** raise `versionName` in `app/build.gradle` to 0.4.6 and add a `## 0.4.6` section ("Needs the Schoolbag mod 0.4.5 (Workshop)", no mod change). Do this once, with whichever of T52/T53 lands first. Do not push; report to the main chat for the verifier.
 - **Built (builder's calls):** the four tokens in `Style` changed as specced and `docs/style.md` updated; no check needed a threshold change. `MAP_BADGE` left alone: against the new fills its contrast is 5.2 on current, 2.4 on visited and 1.0 on unseen, but leftovers only exist in visited rooms (current or visited), so it reads on both; flagged for a Thor look. 0.4.6 version and CHANGELOG section were added once, here.
 
-### T54 Mod uploads on request, not on every push `done` (Dec 8, verified; dry-run dispatch pending) (Sean, Dec 8; decision made: gate now, manual upload; exact spec, no mock-up needed)
+### T54 Mod uploads on request, not on every push `done` (Dec 8, verified; dry-run dispatch run 48085046963: test passed, upload skipped) (Sean, Dec 8; decision made: gate now, manual upload; exact spec, no mock-up needed)
 - **Agent:** schoolbag-builder (medium; `.github/workflows/mod.yml`, `CLAUDE.md`, `README.md`). No app or mod code changes.
 - **Why:** a push to `main` that touches `mod/` uploads to the Workshop at once. The item is private today, but once it is public that reaches every subscriber untested, and the Distribution plan lists it as "to decide before release". Sean chose to gate now. Main stays the trunk (no feature branches); the push only checks, the upload is a decision.
 - **Change:**
