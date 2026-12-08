@@ -26,7 +26,7 @@ The goal is verified work per unit of subscription usage, not the most capable m
 - **Every time a public release is made** (the App workflow's `release` task, or a mod release to the Workshop), update the version line above in the same session: the version on main, and whether it is released. Check it against `gh api repos/seandettmann/schoolbag/releases` first.
 - `mod/schoolbag/main.lua` is at Lua's limit of 200 locals in its main chunk. New mod code goes inside a function of its own (see the Jacob & Esau `twins` block).
 - Protocol changes are additive. Bump `protocol` only for breaking changes. The mod never sends what the game hides from the player.
-- Push straight to `main`; no feature branches (Sean, Dec 5). Fetch first and fast-forward. Pushes to `main` that touch `mod/schoolbag/` upload to the Workshop; pushes that touch `app/` build the APK, so check the work first.
+- Push straight to `main`; no feature branches (Sean, Dec 5). Fetch first and fast-forward. A push that touches `mod/schoolbag/` only runs the mod's tests; the Workshop upload is started on Sean's say-so with `gh api repos/seandettmann/schoolbag/actions/workflows/mod.yml/dispatches -f ref=main -f 'inputs[note]=<note>'` (REST, not `gh workflow run`: GraphQL gets a 403 from a session). A mod upload is a release step: if it is a public release, update the version line above the same session. Pushes that touch `app/` still build the APK, so check the work first.
 
 ## Release notes
 

@@ -395,10 +395,10 @@ workflow ("already out").
   `schoolbag-art` repo, so it never lands here; new art is pushed there
   before any app change that uses it.
 - **Mod:** every push to `main` that touches `mod/schoolbag/` runs the mod's
-  tests and, if they pass, uploads the mod to its Workshop item (the Mod
-  workflow, with a saved steamcmd login). GameNative then updates it on the
-  Thor like any subscribed mod. The upload never changes the item's
-  visibility.
+  tests. The Mod workflow uploads the mod to its Workshop item (with a saved
+  steamcmd login) only when started by hand, after the tests pass. GameNative
+  then updates it on the Thor like any subscribed mod. The upload never
+  changes the item's visibility.
 - **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) follows
   [Keep a Changelog](https://keepachangelog.com/): one `## X.Y.Z` section per
   version, with `### App` and `### Mod X.Y.Z` blocks of Added, Changed,

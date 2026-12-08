@@ -3,8 +3,13 @@
 # updates it on the Thor like any subscribed mod.
 #
 # - A push to main that changes the mod (mod/schoolbag/ or mod/preview.png)
-#   runs the mod's tests and, if they pass, uploads it. Run it by hand from
-#   the Actions tab (Mod, Run workflow) to upload main as it is.
+#   only runs the mod's tests. It never uploads.
+# - The upload is started by hand: Actions tab, Mod, Run workflow (leave
+#   "upload" ticked), or from a session with the REST call
+#   gh api repos/seandettmann/schoolbag/actions/workflows/mod.yml/dispatches \
+#     -f ref=main -f 'inputs[note]=<note>'
+#   It tests first and uploads only if the tests pass. Untick "upload" for a
+#   dry run that runs the tests and skips the upload.
 # - It signs in to Steam with a saved steamcmd login, never a password: the
 #   secrets STEAM_USERNAME and STEAM_CONFIG_VDF, made on the Mac with
 #   tools/steam_login.sh. Only Valve's own steamcmd sees them, the login is
@@ -24,18 +29,16 @@ on:
       note:
         description: Change note, if CHANGELOG.md has no "Mod X.Y.Z" notes yet (default the last commit's subject)
         required: false
+      upload:
+        description: Upload to the Workshop after the tests pass (untick for a tests-only dry run)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
-# one upload at a time, and never cut one off halfway
-concurrency:
-  group: mod-workshop
-  cancel-in-progress: false
-
 jobs:
-  upload:
-    if: github.ref == 'refs/heads/main'
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -48,6 +51,18 @@ jobs:
           python3 tests/check_workshop.py
           python3 tests/check_mod.py
           for t in reminder hud banners bag net collection deals twins leftovers backdrop testcard options; do lua5.3 "tests/check_$t.lua"; done
+
+  upload:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # one upload at a time, and never cut one off halfway
+    concurrency:
+      group: mod-workshop
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
 
       - name: What to upload
         env:
