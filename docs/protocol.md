@@ -18,10 +18,11 @@ device can reach it.
 | `GET /state` | The full state below, as JSON. Hides the game's HUD while the app keeps reading (below). |
 | `GET /state?hud=keep` | The same state, without hiding the game's HUD (the app's "Hide the game's HUD" setting turned off). If the HUD was hidden, it comes straight back. |
 | `GET /health` | `ok` (plain text). Cheap check that the mod is up. Doesn't hide the HUD. |
-| `GET /testcard?on=1`, `GET /testcard?on=0` | Switches the hidden test card on the main screen (`docs/test-card.md`) on or off, and answers `on` or `off` (plain text). With no `on`, or any other value, it changes nothing and just reports. Not a `/state` read: doesn't hide the HUD. Works only while a run is going, like every endpoint. |
 | `GET /watch` | A test page for a browser on the device: reads `/state` twice a second (so the HUD stays hidden, as with the app) and shows the values worth checking, plus `problems` and `misses`. Its **Copy state** button copies a plain-text report (the summary, problems, misses and the full state) to paste into a chat or an issue. For trying the mod before the app exists. |
 | `POST /strings` | The game's words, from the app (below). Answers `ok <count>`, or `400` if the body isn't a JSON object. |
 | anything else | `404`. |
+
+The hidden test card's `GET /testcard` endpoint and the `testCard` state field are gone (app 0.4.7; mod after 0.4.5). `protocol` stays 1: the field was optional and only ever read, and an older app that still asks for `/testcard` gets a `404`, which it ignores.
 
 Every response has `Access-Control-Allow-Origin: *`. Connections are kept
 open for the next request (`Connection: keep-alive`) unless the request says
@@ -226,7 +227,6 @@ The mod never sends what the game is hiding from the player:
 | `humans` | How many people are playing (one per controller). More than 1 is co-op, and the mod leaves the game's HUD on. |
 | `strings` | How many of the game's words the app has sent with `POST /strings`. 0 means send them. |
 | `hudHidden` | `true` while the mod is hiding the game's HUD. |
-| `testCard` | `true` while the hidden test card is showing on the main screen (`docs/test-card.md`). Left out when it isn't, so an older app never sees it. |
 | `options` | The player's video options as the game reports them (T25, mod 0.4.3): `gamma` (`Options.Gamma`, 0.5 to 1.5; the menu shows 50 to 150; 1.0 changes nothing) and `hudOffset` (`Options.HUDOffset`, 0 to 1 in steps of 0.1). The game applies gamma to the whole frame as `out = in ^ (1 / gamma)` on each channel (0 to 1), so the app applies the same to what it draws. A value the mod can't read is left out (and listed once under `problems`); with both missing `options` is left out. An older app ignores it. |
 | `collection` | How the save's item collection was read, once a run: `status` ("read", "save not found", "the game's log doesn't say which save", "no file access (--luadebug?)", or a file and why it couldn't be used), and once read `slot` (1–3), `cloud` (from the game's log), `path` and `items` (how many collected); `tried` lists where it looked. For /watch; the app only uses `pedestals[].known`. |
 | `problems` | For testing: parts of the mod that failed since the game started (a part of the state, a banner, the boss bar...), each once, at most 30. Empty when all is well. The app can ignore it. |

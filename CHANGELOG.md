@@ -16,6 +16,10 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 
 - The between-runs page no longer appears during a short pause between floors.
 
+#### Removed
+
+- The hidden colour test card is gone.
+
 ## 0.4.6
 
 Released December 7, 2026.

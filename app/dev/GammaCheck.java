@@ -3,15 +3,12 @@ package io.github.seandettmann.schoolbag.core;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
-import java.util.ArrayDeque;
-import java.util.Deque;
 
 /**
- * Checks the game's gamma curve in the app (T26), off the device and without the art bundle: the hidden test
- * page is drawn (it needs no art; its rectangles are all this check looks at) at no gamma, at 1.0, at 1.5 and
- * at 0.5. At 1.0 the image must equal the one without gamma, pixel for pixel; at the others every swatch and
+ * Checks the game's gamma curve in the app (T26), off the device and without the art bundle: a flat picture of
+ * swatches in the app's colours and a 16-step grey ramp is drawn here and put through the curve at no gamma, at
+ * 1.0, at 1.5 and at 0.5. At 1.0 the image must equal the one without gamma, pixel for pixel; at the others every swatch and
  * every ramp step must equal round(255 * (v / 255) ^ (1 / g)), within 1, on each channel.
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.GammaCheck
@@ -24,63 +21,55 @@ public final class GammaCheck {
         System.out.println((good ? "ok   " : "FAIL ") + what);
     }
 
-    /** Rectangles only: text, sprites and pictures are left out. Enough for the test card's swatches. */
-    static final class Rects implements Painter {
-        final Graphics2D g;
-        final Deque<AffineTransform> stack = new ArrayDeque<>();
-        Rects(Graphics2D g) { this.g = g; }
-        @Override public void sprite(String region, float x, float y, float zoom, float alpha) {}
-        @Override public void spritePart(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha) {}
-        @Override public void tile(String region, float x, float y, float w, float h, float zoom) {}
-        @Override public int[] size(String region) { return null; }
-        @Override public int[] regionBounds(String region) { return null; }
-        @Override public boolean picture(String kind, int id, float x, float y, float zoom, float alpha, boolean trim) { return false; }
-        @Override public int[] pictureBounds(String kind, int id) { return null; }
-        @Override public String data(String path) { return null; }
-        @Override public void rect(float x, float y, float w, float h, int argb) {
-            g.setComposite(AlphaComposite.SrcOver);
-            g.setColor(new Color(argb, true));
-            g.fill(new java.awt.geom.Rectangle2D.Float(x, y, w, h));
-        }
-        @Override public void text(Face face, float size, String s, float x, float baseline, int argb) {}
-        @Override public float width(Face face, float size, String s) { return s.length() * size * 0.5f; }
-        @Override public void save() { stack.push(g.getTransform()); }
-        @Override public void restore() { if (!stack.isEmpty()) g.setTransform(stack.pop()); }
-        @Override public void translate(float dx, float dy) { g.translate(dx, dy); }
-        @Override public void rotate(float degrees, float cx, float cy) { g.rotate(Math.toRadians(degrees), cx, cy); }
-        @Override public void clip(float x, float y, float w, float h) {}
-        @Override public void brightness(float factor) {}
+    static final int[] COLOURS = {0xFFCCBEBB, 0xFFC7B29A, 0xFF998675, 0xFFB09C87, 0xFFD7C8B1, 0xFF372B2D, 0xFF726C69, 0xFF000000, 0xFFFFFFFF};
+    static final int STEPS = 16;
+    static final int W = 1000, H = 400, LEFT = 40, GAP = 8;
+
+    /** Ramp step i (0 to 15): round(255 * i / 15) on each of red, green and blue. */
+    static int ramp(int i) {
+        int v = Math.round(255f * i / (STEPS - 1));
+        return 0xFF000000 | v << 16 | v << 8 | v;
     }
 
-    /** The test page over no run, as Render draws it, then through the curve as Render does (none: no gamma at all). */
+    /** Flat swatches over a ramp on a dark ground, then through the curve (none: no gamma at all). */
     static BufferedImage page(Double gamma) {
-        Ui ui = new Ui();
-        ui.firstDone = true;
-        ui.settings = "testcard";
-        BufferedImage img = new BufferedImage((int) Hud.W, (int) Hud.H, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage img = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
-        Hud.draw(new Rects(g), null, ui, new Words(new java.util.HashMap<>(), Json.parse("{\"collectibles\":{}}")), 1000);
+        g.setComposite(AlphaComposite.Src);
+        g.setColor(new Color(0xFF2A2020, true));
+        g.fillRect(0, 0, W, H);
+        int n = COLOURS.length;
+        float w = (W - 2 * LEFT - GAP * (n - 1)) / (float) n;
+        for (int i = 0; i < n; i++) {
+            g.setColor(new Color(COLOURS[i], true));
+            g.fill(new java.awt.geom.Rectangle2D.Float(LEFT + i * (w + GAP), 100, w, 100));
+        }
+        float step = (W - 2 * LEFT) / (float) STEPS;
+        for (int i = 0; i < STEPS; i++) {
+            g.setColor(new Color(ramp(i), true));
+            g.fill(new java.awt.geom.Rectangle2D.Float(LEFT + i * step, 250, step, 100));
+        }
         g.dispose();
         if (gamma != null) {
             Gamma curve = new Gamma();
             curve.set(gamma);
             if (curve.active()) {
-                int[] px = img.getRGB(0, 0, img.getWidth(), img.getHeight(), null, 0, img.getWidth());
+                int[] px = img.getRGB(0, 0, W, H, null, 0, W);
                 curve.apply(px, px.length);
-                img.setRGB(0, 0, img.getWidth(), img.getHeight(), px, 0, img.getWidth());
+                img.setRGB(0, 0, W, H, px, 0, W);
             }
         }
         return img;
     }
 
-    /** The swatch's and ramp step's middle pixels, as TestCard lays them out. */
+    /** The swatch's and ramp step's middle pixels, as page() lays them out. */
     static int[][] spots() {
-        int n = TestCard.NAMES.length, steps = TestCard.STEPS;
-        float left = 52, gap = 8, w = (Hud.W - 2 * left - gap * (n - 1)) / n;
-        int[][] out = new int[n + steps][];
-        for (int i = 0; i < n; i++) out[i] = new int[]{(int) (left + i * (w + gap) + w / 2), 140 + 150, TestCard.COLOURS[i]};
-        float step = (Hud.W - 2 * left) / steps;
-        for (int i = 0; i < steps; i++) out[n + i] = new int[]{(int) (left + i * step + step / 2), 620 + 100, TestCard.ramp(i)};
+        int n = COLOURS.length;
+        float w = (W - 2 * LEFT - GAP * (n - 1)) / (float) n;
+        int[][] out = new int[n + STEPS][];
+        for (int i = 0; i < n; i++) out[i] = new int[]{(int) (LEFT + i * (w + GAP) + w / 2), 150, COLOURS[i]};
+        float step = (W - 2 * LEFT) / (float) STEPS;
+        for (int i = 0; i < STEPS; i++) out[n + i] = new int[]{(int) (LEFT + i * step + step / 2), 300, ramp(i)};
         return out;
     }
 

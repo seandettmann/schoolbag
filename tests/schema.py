@@ -76,8 +76,6 @@ def validate(s):
                 errs.append("state.options.gamma is outside 0.5 to 1.5")
             if "hudOffset" in o and isinstance(o["hudOffset"], (int, float)) and not 0 <= o["hudOffset"] <= 1:
                 errs.append("state.options.hudOffset is outside 0 to 1")
-    if "testCard" in s and s["testCard"] is not True:
-        errs.append("state.testCard is present but not true")
     # optional (mod 0.3.0): the pause menu, the Map button, the mod's own timing
     if "pauseMenu" in s and not isinstance(s["pauseMenu"], bool):
         errs.append("state.pauseMenu is not a bool")

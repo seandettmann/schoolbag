@@ -367,7 +367,6 @@ class Handler(BaseHTTPRequestHandler):
     current = "normal"
     started = time.time()
     strings = {}  # what the app sent with POST /strings
-    test_card = False  # the hidden test card (GET /testcard?on=1 or 0), like the mod's
     map_at = 0  # the Map button's last press (GET /press/map), in 60ths of a second, like the mod's input.mapAt
     map_current = None  # GET /current/<n> overrides map.current (-1: off the map, like a devil room)
 
@@ -413,15 +412,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/health":
             return self.send(200, "ok", "text/plain")
-        if path == "/testcard":
-            # like the mod: only a run is listening; on=1 / on=0 sets it, anything else just reports
-            if not scenario(Handler.current).get("inRun"):
-                self.close_connection = True
-                return
-            q = parse_qs(urlparse(self.path).query).get("on", [""])[0]
-            if q in ("1", "0"):
-                Handler.test_card = q == "1"
-            return self.send(200, "on" if Handler.test_card else "off", "text/plain")
         if path != "/state":
             return self.send(404, "not found", "text/plain")
         state = scenario(Handler.current)
@@ -430,8 +420,6 @@ class Handler(BaseHTTPRequestHandler):
         if state.get("inRun"):
             state["input"] = {"mapAt": Handler.map_at}
         state["strings"] = len(Handler.strings)
-        if Handler.test_card and state.get("inRun"):
-            state["testCard"] = True  # additive, only sent when true, like the mod
         # like the mod: reading hides the game's HUD unless the app asks ?hud=keep
         state["hudHidden"] = (bool(state.get("inRun")) and "hud=keep" not in self.path
                               and state.get("humans", 1) <= 1)  # co-op leaves the game's HUD on

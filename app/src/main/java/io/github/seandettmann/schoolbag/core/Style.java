@@ -18,8 +18,6 @@ public final class Style {
     public static final int WALL_MEAN = 0xFFC4B4AA;
     /** The paper tan of every page. */
     public static final int PAPER = 0xFFC7B29A;
-    /** The paper's tones in the game's art, for the test card (docs/test-card.md): the darker shadow, the middle and the lighter. */
-    public static final int PAPER_SHADOW = 0xFF998675, PAPER_MID = 0xFFB09C87, PAPER_LIGHT = 0xFFD7C8B1;
 
     // ---- the ink ramp, darkest first (on the wall / on paper: contrast) ----
 

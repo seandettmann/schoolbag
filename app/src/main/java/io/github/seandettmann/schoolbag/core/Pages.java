@@ -53,8 +53,6 @@ final class Pages {
     static final int SUB_RAISE = 6;
     /** The room between Isaac's line and the entries, for the fold crease, in sheet pixels. */
     private static final int CREASE_GAP = 12;
-    /** The longest wait between two taps on About's version line that still count as in a row. */
-    private static final long TAP_GAP_MS = 1500;
     static final String[][] ENTRIES = {{"main", "SETTINGS"}, {"help", "HELP"}, {"about", "ABOUT"}};
     // the ink of the game's main menu words (gamemenu.png, statsmenu.png: 55, 43, 45), which the pictures and
     // most hand letters are cut from; the unlock papers' ink (Style.INK_1, 54, 47, 45) is a hair different
@@ -84,7 +82,6 @@ final class Pages {
     static void draw(Hud h) {
         Painter p = h.p();
         Ui ui = h.ui();
-        if ("testcard".equals(ui.settings)) { TestCard.draw(h); return; } // flat colours: no sheet, no art
         Hand.Kit k = Hand.kit(p);
         if (k == null) { plain(h); return; }
         // the wall reaches 3 game pixels (12 points) past every edge: more than
@@ -466,13 +463,6 @@ final class Pages {
         float x = b[0], y = b[1], width = b[2];
         tilted(h, Face.SMALL, 32, 36, "Schoolbag app " + ui.appVersion + " · mod "
                 + (ui.modVersion.isEmpty() ? "?" : ui.modVersion) + " · GPL-3.0", x, y);
-        // three taps in a row on the version line open the hidden test card (docs/test-card.md)
-        ui.hit(x - 12, y - 8, width + 24, 52, () -> {
-            long now = System.currentTimeMillis();
-            if (now - ui.aboutTapAt > TAP_GAP_MS) ui.aboutTaps = 0;
-            ui.aboutTapAt = now;
-            if (++ui.aboutTaps >= 3) { ui.aboutTaps = 0; ui.settings = "testcard"; }
-        });
         y += 44 + 10;
         String[] lines = {"An unofficial, fan-made dual-screen companion. Game art and words © Edmund McMillen and Nicalis.",
                 "Inspired by isaac-hud and the Eden Duo emulator’s companion for The Binding of Isaac.",

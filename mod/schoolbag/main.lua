@@ -1662,7 +1662,6 @@ local function buildState()
       frameMaxMs = perf.last.frameMaxMs, seconds = perf.last.seconds, transport = perf.transport } or nil,
     strings = stringCount, -- 0 means the app should send POST /strings
     hudHidden = SchoolbagHudHidden == true, -- the mod is hiding the game's HUD
-    testCard = SchoolbagTestCard == true or nil, -- the hidden test card is showing (only sent when true)
     options = (function() -- the player's Gamma and HUD Offset, as the game reports them (T25)
       local o = {}
       for _, pair in ipairs({ { "gamma", "Gamma" }, { "hudOffset", "HUDOffset" } }) do
@@ -1885,7 +1884,7 @@ function hearts(h) {
 function pct(v) { return v == null ? "?" : Math.round(v * 1000) / 10 + "%"; }
 function lines(s) {
   var out = ["mod " + (s.mod ? s.mod.version : "?") + "   time " + new Date().toLocaleTimeString() + "   in run: " + s.inRun +
-    "   HUD hidden: " + s.hudHidden + "   test card: " + (s.testCard === true ? "on" : "off") + "   words: " + s.strings +
+    "   HUD hidden: " + s.hudHidden + "   words: " + s.strings +
     "   gamma: " + (s.options && s.options.gamma != null ? s.options.gamma : "?") + "   HUD offset: " + (s.options && s.options.hudOffset != null ? s.options.hudOffset : "?") +
     (s.humans > 1 ? "   CO-OP: " + s.humans + " people (the HUD stays on)" : "")];
   var pf = s.perf;
@@ -2025,18 +2024,6 @@ tick();
 
 local lastPoll = nil -- Isaac.GetFrameCount() of the app's last /state request
 
--- GET /testcard?on=1 or ?on=0 sets the hidden test card's flag (the same global the
--- debug console sets, docs/test-card.md); anything else just reports. Answers on/off.
-function net.testCard(query)
-  local on = ("&" .. query):match("&on=([^&]*)")
-  if on == "1" then
-    SchoolbagTestCard = true
-  elseif on == "0" then
-    SchoolbagTestCard = false
-  end
-  return SchoolbagTestCard == true and "on" or "off"
-end
-
 function net.stateJson()
   return fast.encode(buildState())
 end
@@ -2077,9 +2064,6 @@ local function handle(c, req)
     end
   elseif path == "/health" then
     respond(c, "200 OK", "text/plain", "ok", close)
-  elseif path == "/testcard" then
-    -- not a /state read: leaves lastPoll (the game's HUD hiding) alone
-    respond(c, "200 OK", "text/plain", net.testCard(query), close)
   elseif path == "/watch" then
     respond(c, "200 OK", "text/html; charset=utf-8", WATCH_PAGE, close)
   else
@@ -2943,56 +2927,6 @@ end
 return { draw = drawTwinCorners, heartRow = heartRow, off = function() twinsOff = true end }
 end)()
 
--- A hidden test card for comparing the two screens' colours (docs/test-card.md):
--- set `SchoolbagTestCard = true` in the game's debug console and a row of swatches
--- of the game's own colours, and under it a 16-step grey ramp from black to white,
--- draw over the main screen for as long as a run is on. Set it back to false to
--- remove it. Solid colours without any art of ours: a patch from inside the
--- game's paper strip, drawn with its colour multiplied to black and the wanted
--- colour added as the offset, so the result is the wanted colour whatever the
--- paper's own colour is (gfx/ui/schoolbag_swatch.anm2). The app's twin is T31.
--- (in a function of its own: the main chunk is near Lua's limit of 200 locals)
-local testCard = (function()
-local SWATCHES = { 0xCCBEBB, 0xC7B29A, 0x998675, 0xB09C87, 0xD7C8B1, 0x372B2D, 0x726C69, 0x000000, 0xFFFFFF }
-local RAMP_STEPS = 16
-local PATCH = 8             -- the patch is 8 x 8 in the animation file
-local SW, SW_GAP = 28, 4    -- each swatch is 28 points square (game points, a 426.67 x 240 view)
-local RAMP_W, RAMP_H = 16, 20
-local sprite = nil
-
-local function solid(rgb)
-  return Color(0, 0, 0, 1, math.floor(rgb / 65536) % 256 / 255, math.floor(rgb / 256) % 256 / 255, rgb % 256 / 255)
-end
-
-local function patch(x, y, w, h, rgb)
-  sprite.Scale = Vector(w / PATCH, h / PATCH)
-  sprite.Color = solid(rgb)
-  sprite:Render(Vector(x, y), Vector(0, 0), Vector(0, 0))
-end
-
-local function draw()
-  if SchoolbagTestCard ~= true then return end
-  if sprite == nil then
-    sprite = loadSprite("gfx/ui/schoolbag_swatch.anm2") or false
-    if sprite then sprite:SetFrame("Patch", 0) end
-  end
-  if not sprite then return end
-  local rowW = #SWATCHES * SW + (#SWATCHES - 1) * SW_GAP
-  local rampW = RAMP_STEPS * RAMP_W
-  local x0 = math.floor((Isaac.GetScreenWidth() - rowW) / 2)
-  local y0 = math.floor(Isaac.GetScreenHeight() / 2 - SW - 4)
-  for i, rgb in ipairs(SWATCHES) do patch(x0 + (i - 1) * (SW + SW_GAP), y0, SW, SW, rgb) end
-  local x1 = math.floor((Isaac.GetScreenWidth() - rampW) / 2)
-  for i = 0, RAMP_STEPS - 1 do
-    local v = math.floor(255 * i / (RAMP_STEPS - 1) + 0.5)
-    patch(x1 + i * RAMP_W, y0 + SW + 8, RAMP_W, RAMP_H, v * 65536 + v * 256 + v)
-  end
-  sprite.Scale = Vector(1, 1)
-end
-
-return { draw = draw }
-end)()
-
 local function drawStandIns()
   if banner then
     local ok, err = pcall(drawBanner)
@@ -3153,7 +3087,6 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
   if run.inRun and not game:IsPaused() then pcall(watchBagCycle) end
   updateGameHud()
   if SchoolbagHudHidden and run.inRun then drawStandIns() end
-  if run.inRun and SchoolbagTestCard == true then pcall(testCard.draw) end
   if remind.phase and run.inRun then
     local ok, err = pcall(drawReminder)
     if not ok then

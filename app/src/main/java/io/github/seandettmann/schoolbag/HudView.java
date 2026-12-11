@@ -94,7 +94,6 @@ final class HudView extends View implements Poller.Listener {
     HudView(Context c) {
         super(c);
         painter = new CanvasPainter(c.getAssets());
-        ui.testCardSwitch = on -> { Poller pl = poller; if (pl != null) pl.setTestCard(on); };
         // the art decoded while the welcome page shows, not on a run's first frame
         Thread t = new Thread(painter::preload, "schoolbag-art");
         t.setPriority(Thread.MIN_PRIORITY);
@@ -162,7 +161,7 @@ final class HudView extends View implements Poller.Listener {
             ui.followRoom = -1;
             ui.detail = false;
             ui.roomDetail = false;
-            if (!"testcard".equals(ui.settings)) ui.settings = "none"; // the hidden test page stays: its switch needs a run
+            ui.settings = "none";
         } else if (inRun && wasInRun && lastMapAt >= 0 && mapAt != lastMapAt) {
             // the game's Map button (Select): the Map tab. Otherwise the tabs stay
             // where you put them (Sean, Nov 27 2026: no following the game). With the Map already

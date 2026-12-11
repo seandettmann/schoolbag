@@ -46,18 +46,10 @@ public final class Ui {
 
     /**
      * The welcome page's page open: "none" (the page itself), "main" (Settings),
-     * "language" (Settings' banner language), "help", "about" or "testcard" (hidden, from About). A run
-     * starting closes them, except "testcard", which stays so its switch can be used in a run.
+     * "language" (Settings' banner language), "help" or "about". A run
+     * starting closes them.
      */
     public String settings = "none";
-    /** The hidden test page's "Top screen card" switch (T32): -1 no run, 0 off, 1 on. Set every frame from the state's testCard. */
-    public int testCard = -1;
-    /** Asks the mod to switch the top screen's test card; set by the app (null off-device). */
-    public interface TestCardSwitch { void set(boolean on); }
-    public TestCardSwitch testCardSwitch;
-    /** About's version line tapped this many times in a row (the third opens the hidden test card), and when last. */
-    public int aboutTaps;
-    public long aboutTapAt;
 
     /** The welcome page's entry opened last ("main", "help" or "about"): the pencil line goes under it. */
     public String lastOpened = null;
@@ -211,7 +203,7 @@ public final class Ui {
     /**
      * The game's Map button (Select) was pressed. On another tab it opens the Map in the view last used; with
      * the Map already showing its rooms, it switches between the whole floor and the close-up on the room
-     * you're in, unless they look the same (a small floor). Over Backgrounds or the test card page, it only
+     * you're in, unless they look the same (a small floor). Over Backgrounds, it only
      * makes the Map the tab.
      */
     public void mapButton(Json.J s) {

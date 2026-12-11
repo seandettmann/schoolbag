@@ -74,32 +74,6 @@ final class Poller extends Thread {
         closeUdp();
     }
 
-    private final java.util.concurrent.atomic.AtomicBoolean testCardBusy = new java.util.concurrent.atomic.AtomicBoolean();
-
-    /**
-     * GET /testcard?on=1 or 0 (the hidden test page's switch). Off the UI thread, one request at a time (a tap
-     * while one is out is ignored), the usual short timeouts. The answer isn't used: the state's testCard follows.
-     */
-    void setTestCard(boolean on) {
-        if (!testCardBusy.compareAndSet(false, true)) return;
-        Thread t = new Thread(() -> {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
-            HttpURLConnection c = null;
-            try {
-                c = open("/testcard?on=" + (on ? 1 : 0));
-                c.getResponseCode();
-                try (InputStream in = c.getInputStream()) { App.read(in); }
-            } catch (Exception ignored) {
-                // no run, or an older mod: the switch just doesn't change
-                if (c != null) c.disconnect();
-            } finally {
-                testCardBusy.set(false);
-            }
-        }, "schoolbag-testcard");
-        t.setDaemon(true);
-        t.start();
-    }
-
     /** Sends the words again (the language changed). */
     void resendWords() { sendWords = true; }
 

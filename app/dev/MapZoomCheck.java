@@ -178,9 +178,6 @@ public final class MapZoomCheck {
         ui.settings = "main";
         ui.mapButton(s);
         ok(!ui.mapFollow && "map".equals(ui.tab), "no flip over a Settings page");
-        ui.settings = "testcard";
-        ui.mapButton(s);
-        ok(!ui.mapFollow, "no flip on the test card page");
         ui.settings = "none";
         ui.mapButton(state(13, 0, false, ",\"death\":{\"gameOver\":true}", big()));
         ok(!ui.mapFollow, "no flip after a death");

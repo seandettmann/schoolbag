@@ -95,10 +95,8 @@ public final class Hud {
 
     private void frame(Json.J s) {
         boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
-        ui.testCard = live ? (s.get("testCard").bool() ? 1 : 0) : -1;
         if (background) Backdrops.draw(p, Backdrops.key(live ? s : null, ui), 0, 0, W, H);
-        // the hidden test page stays up over a run: its switch only works while the mod listens
-        if (!live || "testcard".equals(ui.settings)) {
+        if (!live) {
             ui.closeInfo();
             // no run: the welcome page, or Settings, Help or About on its sheet
             ui.deathPic = null;

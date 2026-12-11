@@ -71,7 +71,7 @@ jobs:
           java -cp /tmp/stylecheck io.github.seandettmann.schoolbag.core.StyleCheck app/src/main/java
 
       - name: Gamma check
-        # the game's gamma curve over the hidden test page: 1.0 changes nothing, 1.5 and 0.5 match the formula; needs no art
+        # the game's gamma curve over flat swatches and a grey ramp: 1.0 changes nothing, 1.5 and 0.5 match the formula; needs no art
         run: |
           mkdir -p /tmp/gammacheck
           javac -d /tmp/gammacheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/GammaCheck.java
