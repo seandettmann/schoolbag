@@ -37,7 +37,7 @@ import io.github.seandettmann.schoolbag.core.Words;
 final class HudView extends View implements Poller.Listener {
     interface OnChange { void onSettingsChanged(); }
 
-    static final long GRACE = 5_000;            // silence kept as the same run (a floor loading)
+    static final long GRACE = 10_000;           // silence kept as the same run (a floor loading)
     static final long SHIFT_EVERY = 30_000;     // pixel shift: a point every 30 seconds
     static final int SHIFT_REACH = 8;
     static final int[][] SHIFT = loop(SHIFT_REACH);

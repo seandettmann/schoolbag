@@ -4,6 +4,18 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.4.7
+
+Released December 11, 2026.
+
+Needs the Schoolbag mod 0.4.5 (Workshop).
+
+### App
+
+#### Fixed
+
+- The between-runs page no longer appears during a short pause between floors.
+
 ## 0.4.6
 
 Released December 7, 2026.
