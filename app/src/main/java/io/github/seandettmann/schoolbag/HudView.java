@@ -160,6 +160,8 @@ final class HudView extends View implements Poller.Listener {
             ui.mapFollow = true;
             ui.followRoom = -1;
             ui.detail = false;
+            ui.itemsPage = -1;
+            ui.detailScroll = 0;
             ui.roomDetail = false;
             ui.settings = "none";
         } else if (inRun && wasInRun && lastMapAt >= 0 && mapAt != lastMapAt) {
@@ -404,7 +406,7 @@ final class HudView extends View implements Poller.Listener {
             ui.stepTab(dx < 0 ? 1 : -1); // a swipe left: the next tab
             acted = !ui.tab.equals(tabBefore);
         } else if (Math.abs(dy) > SWIPE && Math.abs(dy) > 2 * Math.abs(dx) && held < SWIPE_TIME && run) {
-            acted = ui.scroll(dy < 0 ? 1 : -1); // a swipe up: the rows further down
+            acted = ui.scroll(dy < 0 ? 1 : -1, (downX - ox) / scale - shift[0]); // a swipe up: the rows further down (T69: where it began)
         } else if (Math.hypot(dx, dy) < TAP_SLOP && held < TAP_TIME) {
             float hx = (downX - ox) / scale - shift[0], hy = (downY - oy) / scale - shift[1];
             acted = ui.tap(hx, hy);

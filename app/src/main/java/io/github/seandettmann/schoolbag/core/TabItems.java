@@ -42,18 +42,55 @@ final class TabItems {
             {"sc_drip3", 600, 28, 3, 0}, {"sc_s4", 30, 496, 3, 0}, {"sc_s9", 874, 360, 3, 0}, {"sc_star", 40, 40, 3, 0},
             {"sc_s3", 28, 640, 3, 0}, {"sc_blot", 862, 652, 3, 0}, {"sc_s10", 440, 790, 3, 0}};
 
+    // ---- the single player's page (T69, layout B): 5 x 4 items, 3 x 4 beside the detail panel once one is tapped ----
+    static final int ROWS = 4, WIDE_COLS = 5, NARROW_COLS = 3;
+    static final float ZOOM = 4, STEP = 124, FRAME = 128;           // an item's picture at 4x is 128 square; cells 124 apart (tight)
+    static final float TOP = 362;                                    // the first row's top; four rows end at 862
+    static final float WIDE_CX = 595, NARROW_CX = 427.5f;            // the grid's middle: the content area's, then the left half's (x 205 to 650)
+    static final float PANEL_DIVIDER_X = 650, PANEL_X = 670, PANEL_X1 = 940, BAR_X = 952, BAR_W = 8;
+    static final float ARROW_UP_Y = 312, ARROW_DOWN_Y = 844;         // the 4x arrow's 128 x 64 frame; its ink is 80 x 28, 20 down in it (so 332 to 360, 864 to 892)
+    static final float ARROW_DIM = 0.35f;
+    static final float PANEL_TOP = 322, ICON_5X = 160, DESC_BOTTOM = Hud.PY1;
+    static final int SCROLL_STEP = 108;                              // two lines of the description
+
+    static int cols(boolean detail) { return detail ? NARROW_COLS : WIDE_COLS; }
+    static int perPage(boolean detail) { return cols(detail) * ROWS; }
+    static int pageCount(int n, boolean detail) { return Math.max(1, (n + perPage(detail) - 1) / perPage(detail)); }
+    static int pageOf(int index, boolean detail) { return Math.max(0, index) / perPage(detail); }
+    /** The page to draw: the chosen one (-1: the page the selected item is on), kept inside the pages there are. */
+    static int shownPage(int chosen, int sel, int n, boolean detail) {
+        int pages = pageCount(n, detail);
+        return Math.max(0, Math.min(pages - 1, chosen < 0 ? pageOf(sel, detail) : chosen));
+    }
+    /** The English name beside a pool's icon (the game's string tables have no room names). */
+    static String poolName(String region) {
+        switch (region) {
+            case "pool_treasure": return "Treasure Room";
+            case "pool_shop": return "Shop";
+            case "pool_boss": return "Boss Room";
+            case "pool_devil": return "Devil Room";
+            case "pool_angel": return "Angel Room";
+            case "pool_secret": return "Secret Room";
+            case "pool_library": return "Library";
+            case "pool_curse": return "Curse Room";
+            case "pool_planetarium": return "Planetarium";
+            case "pool_ultraSecret": return "Ultra Secret";
+            default: return region.startsWith("pool_") ? region.substring(5) : region;
+        }
+    }
+
     static void draw(Hud h, Json.J s, Json.J player) {
-        if (h.twins() != null) { drawTwins(h, s, h.twins()); return; }
-        Painter p = h.p();
         Ui ui = h.ui();
-        Words w = h.words();
+        if (h.twins() != null) { ui.itemsPaged = false; drawTwins(h, s, h.twins()); return; }
+        Painter p = h.p();
         // the page without its "My Stuff!", which goes back on a little lower, clear of the top edge
         Hud.sheet(p);
         p.spritePart("paper", 45, 15, 69, 13, HEADING_X, HEADING_Y, 3, 1f);
         List<Cell> cells = cells(player);
         // a new item: jump to it
         if (cells.size() != ui.itemCountSeen) {
-            if (cells.size() > ui.itemCountSeen) { ui.sel = -1; ui.selKind = "run"; ui.itemsRow = -1; }
+            // (the first look at the page, itemCountSeen -1, keeps whatever was chosen: a new run resets it elsewhere)
+            if (ui.itemCountSeen >= 0 && cells.size() > ui.itemCountSeen) { ui.sel = -1; ui.selKind = "run"; ui.itemsRow = -1; ui.itemsPage = -1; ui.detailScroll = 0; }
             ui.itemCountSeen = cells.size();
         }
         int selIndex = ui.sel < 0 || ui.sel >= cells.size() ? cells.size() - 1 : ui.sel;
@@ -62,29 +99,107 @@ final class TabItems {
 
         h.sketches(SKETCHES, dead, () -> Hud.sheet(p));
 
-        if (dead) {
-            TabMap.ghost(h, player);
-        } else if (detail) {
-            h.itemDetail(cells.get(selIndex).id, GRID_TOP + 8);
-        } else {
-            // 7 across at 3x, three rows in view; past that the grid scrolls (newest rows
-            // first, until you scroll), with an arrow under it
-            int rows = (cells.size() + Hud.GRID_COLS - 1) / Hud.GRID_COLS;
-            int most = Math.max(0, rows - Hud.GRID_ROWS);
-            int first = ui.itemsRow < 0 ? most : Math.min(ui.itemsRow, most);
-            for (int i = first * Hud.GRID_COLS; i < cells.size() && i < (first + Hud.GRID_ROWS) * Hud.GRID_COLS; i++) {
-                int k = i - first * Hud.GRID_COLS;
-                float x = Hud.GRID_LEFT + (k % Hud.GRID_COLS) * Hud.GRID_STEP_X, y = GRID_TOP + (k / Hud.GRID_COLS) * Hud.GRID_STEP_Y;
-                cell(h, cells.get(i), i, i == selIndex, 0, x, y, 3);
-            }
-            h.gridScroll(rows, first);
-        }
+        if (dead) { ui.itemsPaged = false; TabMap.ghost(h, player); return; }
 
-        // the card for the selected item
-        if (selIndex >= 0 && !dead && !h.infoUp()) { // after a death the strip is left blank
-            Cell c = cells.get(selIndex);
-            h.itemCard(c.id, c.name, false, detail, "Tap here again for all your items", () -> ui.detail = !ui.detail);
+        int cols = cols(detail), per = perPage(detail), pages = pageCount(cells.size(), detail);
+        int page = shownPage(ui.itemsPage, selIndex, cells.size(), detail);
+        ui.itemsPaged = true;
+        ui.itemsPages = pages;
+        ui.itemsPageShown = page;
+        float gridW = (cols - 1) * STEP + FRAME, left = Math.round((detail ? NARROW_CX : WIDE_CX) - gridW / 2f);
+        for (int i = page * per; i < cells.size() && i < (page + 1) * per; i++) {
+            int k = i - page * per;
+            cell4(h, cells.get(i), i, i == selIndex, selIndex, detail, left + (k % cols) * STEP, TOP + (k / cols) * STEP);
         }
+        // the game's pause-menu arrows over and under the grid, dimmed at either end
+        float cx = left + gridW / 2f;
+        boolean back = page > 0, more = page < pages - 1;
+        p.sprite("arrow_up", cx - 64, ARROW_UP_Y, 4, back ? 1f : ARROW_DIM);
+        p.sprite("arrow_down", cx - 64, ARROW_DOWN_Y, 4, more ? 1f : ARROW_DIM);
+        if (back) ui.hit(Hud.MX + cx - 100, Hud.MY + ARROW_UP_Y, 200, TOP - ARROW_UP_Y, () -> ui.page(-1));
+        if (more) ui.hit(Hud.MX + cx - 100, Hud.MY + TOP + 3 * STEP + FRAME, 200, 50, () -> ui.page(1));
+        if (detail) {
+            Hud.pencilDown(p, PANEL_DIVIDER_X, TOP - 6, 3 * STEP + FRAME + 12);
+            panel(h, cells.get(selIndex));
+        }
+    }
+
+    /** The detail panel (right of the divider): the item at 5x, its name, its pools and the whole description. */
+    private static void panel(Hud h, Cell c) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        Words w = h.words();
+        float x = PANEL_X, width = PANEL_X1 - PANEL_X, y = PANEL_TOP;
+        h.itemCell("items", c.id, x, y, 5, 1f);
+        y += ICON_5X + 6;
+        String name = w.text(c.name);
+        float ns = p.width(Face.TITLE, 60, name) <= width ? 60 : 40;
+        List<String> nameLines = p.width(Face.TITLE, ns, name) <= width ? java.util.Collections.singletonList(name) : h.wrap(Face.TITLE, 40, name, width);
+        float lead = ns == 60 ? 64 : Hud.NAME_LEAD;
+        for (String l : nameLines) { h.text(Face.TITLE, ns, lead, l, x, y, Style.INK_1); y += lead; }
+        y += 6;
+        for (String region : GameData.itemPools(p, c.id)) {
+            int[] sz = p.size(region);
+            p.sprite(region, x, y + (40 - sz[1] * 3) / 2f, 3, 1f);
+            h.text(Face.SMALL, 32, 40, h.fit(Face.SMALL, 32, poolName(region), width - 48), x + 48, y, Style.INK_1);
+            y += 40;
+        }
+        y += 10;
+        // the description, scrolled by swipes over this half, with a bar at the edge when it is longer than the room
+        List<String> lines = new ArrayList<>();
+        for (Json.J l : w.lines(c.id)) lines.add(l.str());
+        if (lines.isEmpty()) lines.add(w.quote("collectibles", c.id));
+        List<String> rows = new ArrayList<>();
+        List<Boolean> gap = new ArrayList<>();
+        for (String line : lines) {
+            List<String> wrapped = h.wrap(Face.SMALL, Hud.DETAIL, line, width);
+            for (int i = 0; i < wrapped.size(); i++) { rows.add(wrapped.get(i)); gap.add(i == wrapped.size() - 1); }
+        }
+        float total = 0;
+        for (Boolean g : gap) total += 54 + (g ? 10 : 0);
+        total -= 10;
+        float view = DESC_BOTTOM - y;
+        int max = (int) Math.max(0, Math.ceil(total - view));
+        ui.detailScrollMax = max;
+        ui.detailScroll = Math.max(0, Math.min(max, ui.detailScroll));
+        p.save();
+        p.clip(x - 8, y - 4, width + 16, view + 4);
+        float ty = y - ui.detailScroll;
+        for (int i = 0; i < rows.size(); i++) {
+            h.text(Face.SMALL, Hud.DETAIL, 54, rows.get(i), x, ty, Style.INK_1);
+            ty += 54 + (gap.get(i) ? 10 : 0);
+        }
+        p.restore();
+        if (max > 0) {
+            Hud.pencilDown(p, BAR_X + BAR_W / 2f - 2, y, view);
+            float thumb = Math.max(40, view * view / (total + 0));
+            p.rect(BAR_X, y + (view - thumb) * ui.detailScroll / max, BAR_W, thumb, Style.INK_1);
+        }
+    }
+
+    /** One cell of the 4x grid, cells 124 apart: the picture, a pencil line under the selected one, "x2" for repeats. */
+    private static void cell4(Hud h, Cell c, int i, boolean selected, int selIndex, boolean detail, float x, float y) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        h.itemCell("items", c.id, x, y, 4, 1f);
+        if (selected) h.underItem("items", c.id, false, x, y, 4);
+        if (c.count > 1) {
+            float tx = x + 66, ty = y + 76, fs = 48;
+            String t = "x" + c.count;
+            float base = Face.SMALL.baseline(ty, fs, fs);
+            float[][] offs = {{3, 0}, {-3, 0}, {0, 3}, {0, -3}, {3, 3}, {-3, -3}, {3, -3}, {-3, 3}};
+            for (float[] d : offs) p.text(Face.SMALL, fs, t, tx + d[0], base + d[1], Style.PAPER);
+            p.text(Face.SMALL, fs, t, tx, base, Style.INK_1);
+        }
+        final int index = i;
+        // a tap on a cell opens the panel on it (the grid reflows to 3 wide); on the open one, closes it (back to 5 wide)
+        ui.hit(Hud.MX + x - 2, Hud.MY + y - 2, STEP, STEP, () -> {
+            if (detail && index == selIndex) ui.detail = false;
+            else { ui.sel = index; ui.detail = true; }
+            ui.selKind = "run";
+            ui.itemsPage = -1;
+            ui.detailScroll = 0;
+        });
     }
 
     // Jacob & Esau's My Stuff! (Sean, Nov 28): Jacob's items on the left, 4 across, Esau's on the

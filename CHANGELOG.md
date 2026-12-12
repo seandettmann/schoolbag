@@ -26,6 +26,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - Swapping two pocket items, or the Schoolbag's two actives, now slides them to each other's place, and cards turn over instead.
 - Tapping a tab icon, or pressing Select to return to the Map, makes the icon pop bigger for a moment, and a tap on a tab buzzes the Thor.
 - The Map now follows you by default, keeping your room in the middle, and Select switches between that and the whole floor, even on a small floor.
+- The Items page now pages your items five across, and tapping one narrows the grid to show its name, rooms and description.
 
 #### Fixed
 

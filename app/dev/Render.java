@@ -38,6 +38,9 @@ import java.util.Map;
  *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected;
  *                     with blind=1 the Room tab with that item on a pedestal, hidden by Curse of the Blind, or
  *                     with unknown=1 not in the collection yet
+ *   sel=<n>           the Items tab's selected item (its place among the cells, from 0; the default is the newest)
+ *   page=<n>          the Items tab's page (from 0; the default is the selected item's); with the 4th argument "open" the panel is up
+ *   detailscroll=<px> how far the open panel's description is scrolled
  *   roomtype=<n>      the room's type (room.type), for the backdrop: 2 shop, 3 error, 7 and 8 secret, 9 arcade, 10 curse,
  *                     12 library, 13 sacrifice, 14 devil, 15 angel, 18 isaac, 19 barren, 21 dice, 24 planetarium; others the default
  *   hidehud=0|1       Settings' "Hide the game's HUD" (ui.hideHud; default 1, On)
@@ -115,6 +118,9 @@ public final class Render {
         if (opt.containsKey("followroom")) ui.followRoom = Integer.parseInt(opt.get("followroom"));
         if (pos.size() > 0) ui.tab = pos.get(0);
         if (pos.size() > 1 && !pos.get(1).equals("-")) ui.settings = pos.get(1);
+        if (opt.containsKey("sel")) ui.sel = Integer.parseInt(opt.get("sel"));
+        if (opt.containsKey("page")) ui.itemsPage = Integer.parseInt(opt.get("page"));
+        if (opt.containsKey("detailscroll")) ui.detailScroll = Integer.parseInt(opt.get("detailscroll"));
         if (pos.size() > 3 && pos.get(3).equals("open")) { ui.detail = true; ui.roomDetail = true; } // the item card opened
         if (pos.size() > 2 && pos.get(2).equals("speed")) { // the About page with the longest speed lines likely
             ui.viewW = 1240; ui.viewH = 1080; ui.viewScale = 1; ui.framesLastMinute = 3600; ui.frameMs = 12.4f;

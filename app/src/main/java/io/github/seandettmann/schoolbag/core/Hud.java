@@ -270,11 +270,14 @@ public final class Hud {
      * left at x, y): just under what's drawn, centred on it, and clear of the
      * number under the cell.
      */
-    void underItem(String kind, int id, boolean blind, float x, float y) {
+    void underItem(String kind, int id, boolean blind, float x, float y) { underItem(kind, id, blind, x, y, 3); }
+
+    /** The same for a grid at another zoom (the Items tab's 4x, T69): the line's length and its clearance scale with it. */
+    void underItem(String kind, int id, boolean blind, float x, float y, int zoom) {
         int[] b = blind ? null : p.pictureBounds(kind, id);
         if (b == null) b = new int[]{4, 4, 24, 24};
-        float w = Math.max(48, Math.min(84, b[2] * 3 + 4)), cx = x + (b[0] + b[2] / 2f) * 3;
-        pencil(p, cx - w / 2f, Math.min(y + (b[1] + b[3]) * 3 + 6, y + 92), w);
+        float w = Math.max(16 * zoom, Math.min(28 * zoom, b[2] * zoom + 4)), cx = x + (b[0] + b[2] / 2f) * zoom;
+        pencil(p, cx - w / 2f, Math.min(y + (b[1] + b[3]) * zoom + 6, y + 92 * zoom / 3f), w);
     }
 
     /** An item's full 32 x 32 picture (untrimmed), as in the item grids. */

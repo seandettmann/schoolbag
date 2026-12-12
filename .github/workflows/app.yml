@@ -84,6 +84,13 @@ jobs:
           javac -d /tmp/mapzoomcheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/MapZoomCheck.java
           java -cp /tmp/mapzoomcheck io.github.seandettmann.schoolbag.core.MapZoomCheck
 
+      - name: Items check
+        # the Items tab's pages and selection logic (T69); the drawn-page part needs the art and a mock state, so CI runs the logic only
+        run: |
+          mkdir -p /tmp/itemscheck
+          javac -d /tmp/itemscheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/ItemsCheck.java
+          java -cp /tmp/itemscheck io.github.seandettmann.schoolbag.core.ItemsCheck
+
       - name: Art (private repo)
         uses: actions/checkout@v4
         with:

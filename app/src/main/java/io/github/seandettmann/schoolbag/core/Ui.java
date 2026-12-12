@@ -231,7 +231,17 @@ public final class Ui {
      * Moves the open tab's grid a row down (+1) or up (-1), as a swipe up or
      * down or its arrows do. False if there's nothing to scroll that way.
      */
-    public boolean scroll(int dir) {
+    public boolean scroll(int dir) { return scroll(dir, 0); }
+
+    /**
+     * The same for a swipe that began at x (HUD points). On the single player's Items tab (T69) a swipe pages the
+     * grid, or, over the open detail panel (right of TabItems.PANEL_DIVIDER_X), scrolls the description.
+     */
+    public boolean scroll(int dir, float x) {
+        if (tab.equals("items") && itemsPaged) {
+            if (detail && x >= TabItems.PANEL_DIVIDER_X) return scrollDetail(dir);
+            return page(dir);
+        }
         if (gridRows <= Hud.GRID_ROWS) return false;
         int first = Math.max(0, Math.min(gridRows - Hud.GRID_ROWS, gridFirst + dir));
         if (first == gridFirst) return false;
@@ -239,6 +249,34 @@ public final class Ui {
         else if (tab.equals("room")) roomRow = first;
         else return false;
         gridFirst = first;
+        return true;
+    }
+
+    /**
+     * The single player's Items tab (T69): the page showing (-1: the page of the selected item, which is what every
+     * change of layout goes back to), how many pages and which one the last frame drew, whether that page is on
+     * screen (else the old grids scroll), and how far the open description is scrolled (px) of how far it can.
+     */
+    public int itemsPage = -1;
+    int itemsPages = 1, itemsPageShown = 0;
+    boolean itemsPaged = false;
+    public int detailScroll = 0;
+    int detailScrollMax = 0;
+
+    /** Turns to the page before (-1) or after (+1) the one shown; false at either end. */
+    boolean page(int dir) {
+        int to = itemsPageShown + dir;
+        if (to < 0 || to >= itemsPages) return false;
+        itemsPage = to;
+        itemsPageShown = to;
+        return true;
+    }
+
+    /** Moves the open description two lines up or down; false at either end. */
+    boolean scrollDetail(int dir) {
+        int to = Math.max(0, Math.min(detailScrollMax, detailScroll + dir * TabItems.SCROLL_STEP));
+        if (to == detailScroll) return false;
+        detailScroll = to;
         return true;
     }
 
