@@ -163,6 +163,7 @@ final class HudView extends View implements Poller.Listener {
             ui.itemsPage = -1;
             ui.detailScroll = 0;
             ui.settings = "none";
+            ui.restNotes();   // the Notes page's taps (N2b)
         } else if (inRun && wasInRun && lastMapAt >= 0 && mapAt != lastMapAt) {
             // the game's Map button (Select): the Map tab. Otherwise the tabs stay
             // where you put them (Sean, Nov 27 2026: no following the game). With the Map already

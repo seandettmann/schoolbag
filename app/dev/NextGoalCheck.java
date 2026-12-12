@@ -347,16 +347,41 @@ public final class NextGoalCheck {
         ui.tap(858 + 40, 774 + 40);
         p = draw(art, state, ui, w);
         ok(ui.tap(300, 600) && ui.goalTap == -1, "a tap anywhere else returns to rest");
-        // the page opens at rest (Look for's tap too), by icon and by swipe
+        // N2b: the taps stay as the player left them across a tab change (icon or swipe), and clear when a new run starts (HudView calls restNotes)
         ui.goalTap = 1; ui.notesForm = 2; ui.notesItem = 12;
-        ui.tab = "items";
+        ui.tab = "notes";
+        ui.selectTab("items");
         ui.selectTab("notes");
-        ok(ui.goalTap == -1 && ui.notesForm == -1 && ui.notesItem == -1, "opening the Notes page (tab icon) clears both taps");
-        ui.goalTap = 0; ui.notesForm = 2; ui.notesItem = 12;
-        ui.tab = "items";
+        ok(ui.goalTap == 1 && ui.notesForm == 2 && ui.notesItem == 12, "switching to another tab and back (icon) keeps both taps");
+        ui.stepTab(-1);
         ui.stepTab(1);
-        ok(ui.tab.equals("notes") && ui.goalTap == -1 && ui.notesItem == -1, "opening the Notes page (swipe) clears both taps");
-        ok(Ui.NOTES_REST_ON_ENTRY, "the rest on entry sits behind one constant (Ui.NOTES_REST_ON_ENTRY)");
+        ok(ui.tab.equals("notes") && ui.goalTap == 1 && ui.notesForm == 2 && ui.notesItem == 12, "switching away and back (swipe) keeps both taps");
+        ui.selectTab("items");
+        p = draw(art, state, ui, w);   // drawn on another tab: nothing here to validate against
+        ui.selectTab("notes");
+        p = draw(art, state, ui, w);
+        ok(ui.goalTap == 1 && p.line(342, 832, 54).equals("Cry Baby"), "back on Notes the tapped unlock is still tapped and named");
+        ui.restNotes();
+        ok(ui.goalTap == -1 && ui.notesForm == -1 && ui.notesItem == -1, "a new run (HudView's new seed) clears both taps via Ui.restNotes");
+        // a tap whose unlock is gone (another goal with one unlock) is dropped
+        ui.goalTap = 1;
+        draw(art, stateWith(art, progress(unlocks, 0, marks("momsHeart", 1), "isaac/1"), 0, 0), ui, w);
+        ok(ui.goalTap == -1, "a tapped unlock that the goal no longer has rests the block");
+
+        // the three goals that unlock a character: icon (unlocks/<achievement>.png) and name, no question tile
+        Object[][] chars = {{3, "bossRush/1", 108, "Black Judas", "Judas"}, {7, "greed/1", 199, "Lilith", "Azazel"}, {8, "momsHeart/2", 404, "Bethany", "Lazarus"}};
+        for (Object[] c : chars) {
+            Map<String, Integer> mk = marks();
+            if (((String) c[1]).startsWith("momsHeart")) mk.put("momsHeart", 1);
+            Json.J pr = progress(unlocks, (Integer) c[0], mk, (String) c[1]);
+            NextGoal.Result r = NextGoal.of(unlocks, pr, ((String) c[1]).startsWith("greed") ? 2 : 0, 0);
+            boolean has = false;
+            if (r.goal != null) for (NextGoal.Unlock u : r.goal.unlocks) has |= u.kind == 'o' && u.ach == (Integer) c[2] && NextGoal.name(w, unlocks, u).equals(c[3]);
+            ok(has, c[4] + "'s goal lists " + c[3] + " (achievement " + c[2] + ") as an unlock with its name: " + (r.goal == null ? r.text : r.goal.unlocks));
+            Rec rp = draw(art, stateWith(art, pr, 0, ((String) c[1]).startsWith("greed") ? 2 : 0), new Ui(), w);
+            ok(icon(rp, "unlocks", (Integer) c[2]) != null && rp.sprites.stream().noneMatch(q -> "c_question".equals(q[0])), c[3] + " is drawn from unlocks/" + c[2] + ".png, no c_question tile");
+            ok(new File(art, "unlocks/" + c[2] + ".png").isFile(), "unlocks/" + c[2] + ".png is in the bundle");
+        }
 
         // one unlock: its name on line 2, no tap
         Json.J tears = progress(unlocks, 0, marks("momsHeart", 1), "isaac/1");

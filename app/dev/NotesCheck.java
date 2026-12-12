@@ -229,12 +229,14 @@ public final class NotesCheck {
         tap(ui, look.get(1)[1] + 48, rows[1] + 60);
         draw(art, state, ui, w);
         ok(tap(ui, 300, 820) && ui.notesItem == -1, "a tap elsewhere on the page returns to rest");
-        // a change of tab drops the tap, by icon or by swipe
+        // N2b: a change of tab keeps the tap (it clears when a new run starts: Ui.restNotes, called by HudView)
         draw(art, state, ui, w);
         tap(ui, look.get(1)[1] + 48, rows[1] + 60);
         ui.selectTab("items");
-        ok(ui.notesItem == -1, "leaving the tab drops the tap");
-        ui.tab = "notes";
+        ui.selectTab("notes");
+        ok(ui.notesItem >= 0 && ui.notesForm >= 0, "leaving the tab and coming back keeps the tap");
+        ui.restNotes();
+        ok(ui.notesItem == -1 && ui.notesForm == -1, "a new run clears it");
         // a row the item left (picked up): the tap is dropped, the page rests
         ui.notesForm = 2;
         ui.notesItem = 99999;

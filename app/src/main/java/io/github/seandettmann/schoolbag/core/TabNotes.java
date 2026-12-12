@@ -198,14 +198,13 @@ final class TabNotes {
         else TabItems.spaced(h, Face.SMALL, SMALL_SIZE, SMALL_TRACK, SMALL_SIZE, s, x, G_LINE2_Y + G_SMALL_DROP, Style.INK_3);
     }
 
-    /** One unlock's icon in its slot, 3x (a card, drawn at its own shape, is centred in the slot; a character has no picture yet). */
+    /** One unlock's icon in its slot, 3x (a card, drawn at its own shape, is centred in the slot). */
     private static void unlockIcon(Hud h, NextGoal.Unlock u, float x, float alpha) {
         Painter p = h.p();
         switch (u.kind) {
             case 'i': h.itemCell("items", u.id, x, G_ICON_Y, (int) G_ICON_ZOOM, alpha); break;
             case 't': h.itemCell("trinkets", u.id, x, G_ICON_Y, (int) G_ICON_ZOOM, alpha); break;
             case 'c': Cards.draw(p, u.id, x + 24, G_ICON_Y + 12, (int) G_ICON_ZOOM, alpha); break;
-            case 'p': p.sprite("c_question", x, G_ICON_Y, G_ICON_ZOOM, alpha); break;
             default: h.itemCell("unlocks", u.ach, x, G_ICON_Y, (int) G_ICON_ZOOM, alpha);
         }
     }

@@ -38,7 +38,7 @@ final class NextGoal {
     /** Two icons at most are shown; a goal with more reports it in Goal.total. */
     static final int SHOWN = 2;
 
-    /** What a goal unlocks: kind 'i' collectible, 't' trinket, 'c' card, 'p' character, 'o' anything else (an achievement id). */
+    /** What a goal unlocks: kind 'i' collectible, 't' trinket, 'c' card, 'o' anything else (an achievement id). */
     static final class Unlock {
         final char kind;
         final int id, ach, q;
@@ -130,7 +130,7 @@ final class NextGoal {
             @Override public int compare(Unlock a, Unlock b) {
                 int ra = a.kind == 'i' ? a.q : -1, rb = b.kind == 'i' ? b.q : -1;
                 if (ra != rb) return rb - ra;
-                int ka = "itcpo".indexOf(a.kind), kb = "itcpo".indexOf(b.kind);
+                int ka = "itco".indexOf(a.kind), kb = "itco".indexOf(b.kind);
                 if (ka != kb) return ka - kb;
                 return a.id - b.id;
             }
@@ -160,7 +160,6 @@ final class NextGoal {
         }
         add(out, 't', unlocks.get("trinkets"), ach);
         add(out, 'c', unlocks.get("cards"), ach);
-        add(out, 'p', unlocks.get("characters"), ach);
         if (unlocks.get("others").get(String.valueOf(ach)).exists()) out.add(new Unlock('o', ach, ach, -1));
         return out;
     }
@@ -178,18 +177,7 @@ final class NextGoal {
             case 'i': return w.itemName(u.id);
             case 't': return w.name("trinkets", u.id);
             case 'c': return w.name("cards", u.id);
-            case 'p': return characterName(w, u.id);
             default: return unlocks.get("others").get(String.valueOf(u.ach)).str("");
-        }
-    }
-
-    /** The playable characters a mark unlocks (the table has three: Black Judas, Lilith, Bethany). */
-    static String characterName(Words w, int type) {
-        switch (type) {
-            case 12: return w.text("#BLACK_JUDAS_NAME");
-            case 13: return w.text("#LILITH_NAME");
-            case 18: return w.text("#BETHANY_NAME");
-            default: return "New character";
         }
     }
 }

@@ -74,7 +74,7 @@ def build(data, marks_csv):
 
 
 # Names the pop-up text gets wrong: {achievement id: name}.
-NAME_OVERRIDES = {191: "Keeper's Penny", 236: "Keeper's Wooden Nickel", 237: "Keeper's Store Key", 240: "Sticky Nickels"}
+NAME_OVERRIDES = {108: "Black Judas", 191: "Keeper's Penny", 236: "Keeper's Wooden Nickel", 237: "Keeper's Store Key", 240: "Sticky Nickels"}
 
 
 def achievements(data):
@@ -84,15 +84,16 @@ def achievements(data):
 
 
 def others(data, u):
-    """{achievement id: (name, gfx)} for every id in a marks row that no item, trinket, card or
-    character entry carries. The name is the quoted one in the pop-up text, else the cleaned text."""
+    """{achievement id: (name, gfx)} for every id in a marks row that no item, trinket or card
+    entry carries, and for every character's unlock. The name is the quoted one in the pop-up text, else the cleaned text."""
     known = {int(v['a']) for v in u['items'].values()} | {int(v) for v in u['trinkets'].values()} \
         | {int(v) for v in u['cards'].values()} | {int(v) for v in u['characters'].values()}
     ach = achievements(data)
     out = {}
+    chars = {int(v) for v in u['characters'].values()}   # a character's unlock gets an icon and a name too (the Next goal draws it)
     for r in u['marks']:
         for a in r['a']:
-            if a in known or a in out:
+            if (a in known and a not in chars) or a in out:
                 continue
             text, gfx = ach[a]
             q = re.search(r'"([^"]+)"', text)
