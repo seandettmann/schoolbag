@@ -2265,6 +2265,9 @@ local function bannerLines() return SchoolbagBannerLines ~= false end
 local TITLE_FONTS = { { "font/upheaval.fnt", -10 }, { "font/teammeatfont20bold.fnt", -13 } }
 local DETAIL_FONTS = { { "font/upheavalmini.fnt", 10 }, { "font/teammeatex/teammeatex10.fnt", 4 },
   { "font/pftempestasevencondensed.fnt", 4 } }
+-- An item's, card's or rune's description on the ink is written in the game's
+-- pickup font, in the text's own case; the paper strip's line keeps DETAIL_FONTS.
+local LINE_FONTS = { { "font/pftempestasevencondensed.fnt", 4 }, DETAIL_FONTS[1], DETAIL_FONTS[2] }
 
 -- phase: nil (off), "wait" (until t0), "in", "stay", "out" (each started at t0)
 local remind = { phase = nil, t0 = 0, resumeAt = nil, art = nil }
@@ -2297,6 +2300,8 @@ local function reminderArt()
   local art = { streak = loadSprite("gfx/ui/ui_streak.anm2") }
   art.title, art.titleDY = loadFont(TITLE_FONTS)
   art.detail, art.detailDY = loadFont(DETAIL_FONTS)
+  art.line, art.lineDY = loadFont(LINE_FONTS)
+  if not art.line then art.line, art.lineDY = art.detail, art.detailDY end
   art.paper = loadSprite("gfx/ui/schoolbag_paper.anm2")
   remind.art = art
   return art
@@ -2304,8 +2309,8 @@ end
 
 -- How wide a detail line is, in points: the font's own measure, or if the game
 -- won't say, a guess from its length, so a long line still gets a long strip.
-local function detailWidth(art, detail)
-  local w = try(function() return art.detail:GetStringWidth(detail) end)
+local function detailWidth(art, detail, font)
+  local w = try(function() return (font or art.detail):GetStringWidth(detail) end)
   if type(w) == "number" and w > 0 then return w end
   logOnce("couldn't measure a banner line; guessing its width from its length")
   local n = try(function() return utf8.len(detail) end) or #detail
@@ -2358,17 +2363,18 @@ local function drawStreak(art, anim, frame, x, y, title, detail, words, strip)
     if not pcall(spr.RenderLayer, spr, 0, pos, zero, zero) then spr:Render(pos, zero, zero) end
     if not words then return end
     art.title:DrawString(title, x - 200, y + art.titleDY, KColor(1, 1, 1, 1), 400, true)
-    local most, top = Isaac.GetScreenWidth() - 16, y + 5 + art.detailDY -- the line's middle sits 22 points under the name's
-    local squeeze = math.min(1, most / detailWidth(art, detail))
-    local box = math.min(most, math.max(PAPER_W, 2 * math.ceil(detailWidth(art, detail) / 2)))
+    local most, top = Isaac.GetScreenWidth() - 16, y + 5 + art.lineDY -- the line's middle sits 22 points under the name's
+    local lw = detailWidth(art, detail, art.line)
+    local squeeze = math.min(1, most / lw)
+    local box = math.min(most, math.max(PAPER_W, 2 * math.ceil(lw / 2)))
     local function write(dx, dy, col)
       local left = x - box / 2 + dx
-      if squeeze < 1 and pcall(art.detail.DrawStringScaled, art.detail, detail, left, top + dy, squeeze, 1, col, box, true) then
+      if squeeze < 1 and pcall(art.line.DrawStringScaled, art.line, detail, left, top + dy, squeeze, 1, col, box, true) then
         return
       end
-      art.detail:DrawString(detail, left, top + dy, col, box, true)
+      art.line:DrawString(detail, left, top + dy, col, box, true)
     end
-    local dark = KColor(INK[1] * 0.5, INK[2] * 0.5, INK[3] * 0.5, 1)
+    local dark = KColor(0, 0, 0, 1) -- the game's solid black outline
     for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 1, 0 }, { -1, 1 }, { 0, 1 }, { 1, 1 } }) do
       write(d[1], d[2], dark)
     end

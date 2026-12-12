@@ -203,7 +203,8 @@ local function onInk(c, line, w)
   local col = last.c.col
   if not (col[1] == 1 and col[2] == 1 and col[3] == 1 and col[4] == 1) then return false, "not white" end
   for i = 1, 8 do
-    if copies[i].c.col[1] > 0.3 then return false, "outline isn't dark" end
+    local o = copies[i].c.col
+    if o[1] > 0 or o[2] > 0 or o[3] > 0 or o[4] ~= 1 then return false, "outline isn't solid black" end
   end
   local box = last.c.box
   if math.abs(last.c.x + box / 2 - 240) > 0.001 then return false, "not centred" end
@@ -211,7 +212,7 @@ local function onInk(c, line, w)
     return false, "paper drawn behind it"
   end
   if not find(c, "layer", "gfx/ui/ui_streak.anm2") then return false, "no ink" end
-  if last.c.y ~= 48 + 5 + 10 then return false, "not under the name (y " .. last.c.y .. ")" end
+  if last.c.y ~= 48 + 5 + 4 then return false, "not under the name (y " .. last.c.y .. ")" end
   if w * last.c.scale > 464.001 or box > 464.001 then return false, "wider than the screen" end
   return true
 end
@@ -262,8 +263,8 @@ check(words(c) == "The Sad Onion / Tears up" and streak(c) == "layer Text:9",
   "item held overhead: name on the ink, its line under it")
 check(onInk(c, "Tears up", MEASURE("Tears up")), "the line is white with a dark outline on the ink, no paper")
 local namePos, linePos = find(c, "font", "The Sad Onion"), find(c, "font", "Tears up")
-check(namePos and namePos.b == "font/upheaval.fnt" and linePos and linePos.b == "font/upheavalmini.fnt"
-  and linePos.c.y - namePos.c.y == 24, "the name in Upheaval, the line in Upheaval mini below it (first outline copy, 1 up from the white)")
+check(namePos and namePos.b == "font/upheaval.fnt" and linePos and linePos.b == "font/pftempestasevencondensed.fnt"
+  and linePos.c.y - namePos.c.y == 18, "the name in Upheaval, the line in the game's pickup font below it (first outline copy, 1 up from the white)")
 local before = tonumber(streak(c):match("%d+$"))
 c = run(30)
 check(tonumber((streak(c) or ""):match("%d+$") or -1) > before + 25, "holding it doesn't restart the banner")
