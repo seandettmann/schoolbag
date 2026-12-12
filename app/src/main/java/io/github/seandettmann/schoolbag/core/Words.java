@@ -75,5 +75,8 @@ public final class Words {
 
     public java.util.List<Json.J> lines(int id) { return entry("collectibles", id).get("lines").items(); }
 
+    /** A trinket's or card's name in the game's words ("trinkets", "cards"), or "". */
+    public String name(String kind, int id) { return text(entry(kind, id).get("name").str("")); }
+
     public String cardQuote(int id) { return text(entry("cards", id).get("desc").str()); }
 }

@@ -195,6 +195,8 @@ public final class NotesCheck {
         for (Object[] t : p.texts) if ((Float) t[2] < 300 && (Float) t[2] > 150 && (Float) t[1] < 345) lettersClear = false;   // the heading and "Look for" sit right of the corner
         ok(inside && !corner && lettersClear, "everything on the page inside x 230 to 960, y 280 to 880 (the heading above, right of x 345), none in the active item's corner");
         ok(p.textBetween(150, 270, 345).startsWith("Transformations"), "the heading is drawn");
+        // N2: the block under the rows (y 730 to 880) is the Next goal; a state with no progress says so on one line (NextGoalCheck does the rest)
+        ok(p.textBetween(730, 800, 245).startsWith("Next goal") && p.textBetween(800, 880, 245).contains("Can't read your save's marks"), "the Next goal block is drawn under the rows: " + p.textBetween(730, 880, 245));
         // the "+" after the third icon: a hint, a tap does nothing
         boolean plus = false;
         for (float[] r : p.rects) plus |= near(r[0], TabNotes.PLUS_X) && near(r[1], rows[0] + TabNotes.PLUS_DY + 12) && near(r[2], 33);

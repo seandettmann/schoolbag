@@ -221,6 +221,17 @@ public final class Ui {
 
     /** The Notes tab (T74): the Look-for icon tapped (its form and the item's id), or -1 for the page at rest. */
     public int notesForm = -1, notesItem = -1;
+    /** The Next goal's tapped unlock (0 left, 1 right; only with two), or -1 for the block at rest (ticket N2). */
+    public int goalTap = -1;
+
+    /** Sean, Dec 12 (he may change his mind): the Notes page always opens at rest, Look for's and Next goal's taps cleared. Switch off here. */
+    static final boolean NOTES_REST_ON_ENTRY = true;
+
+    /** Called on every change of tab (a tab icon, a swipe), so whenever the Notes page opens: clears the taps, unless NOTES_REST_ON_ENTRY is off. */
+    void restNotes() {
+        if (!NOTES_REST_ON_ENTRY) return;
+        notesForm = -1; notesItem = -1; goalTap = -1;
+    }
 
     /** The first row of 7 in view on the Items tab (-1: the newest rows), and the first Notes row in view (T75). */
     public int itemsRow = -1, notesRow = 0;
@@ -288,7 +299,7 @@ public final class Ui {
         if (key.equals(tab)) return false;
         tabPrev = tab;
         tab = key;
-        notesForm = -1; notesItem = -1;
+        restNotes();
         popPending = true;
         return true;
     }
@@ -306,7 +317,7 @@ public final class Ui {
         for (int k = 0; k < order.length; k++) if (order[k].equals(tab)) i = k;
         i = Math.max(0, Math.min(order.length - 1, i + dir));
         tab = order[i];
-        notesForm = -1; notesItem = -1;
+        restNotes();
     }
 
     /** Tap targets from the last frame drawn. */

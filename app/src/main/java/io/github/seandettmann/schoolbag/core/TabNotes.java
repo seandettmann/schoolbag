@@ -13,7 +13,8 @@ import java.util.function.IntPredicate;
  * "N of 3", the items held toward it, and on the right what to look for), then the time line. Plain information on the
  * parchment: no boxes or lines. A tap on a Look-for icon shows that item's name and pools under the row.
  * T75: three rows show at a time; with more, the game's pause-menu arrows above and below the rows scroll one row.
- * The block under the rows (y 730 to 880) is kept free for the Next goal (tickets N2 and M1): nothing draws there yet.
+ * The block under the rows (y 730 to 880) is the Next goal (ticket N2, NextGoal): its label, the goal's mark and boss, and what it
+ * unlocks as icons in two fixed slots on the right; with two unlocks a tap fades the other and names the tapped one.
  */
 final class TabNotes {
     private TabNotes() {}
@@ -25,7 +26,12 @@ final class TabNotes {
     // the up arrow's ink (270 to 298) ends 2 above the first row's pictures (300), the down arrow's (700 to 728) starts 8 under the last row's (692)
     static final float ARROW_CX = 595, ARROW_UP_Y = 250, ARROW_DOWN_Y = 680, ARROW_DIM = TabItems.ARROW_DIM;
     static final float ARROW_HIT_W = 140, ARROW_HIT_H = 52;
-    static final float GOAL_TOP = 730, GOAL_BOTTOM = 880;           // reserved for the Next goal
+    static final float GOAL_TOP = 730, GOAL_BOTTOM = 880;           // the Next goal's block
+    // the Next goal (the picked mock-ups nextgoal_long_shrink, nextgoal_tap_last, nextgoal_single_withlabel): screen pixels
+    static final float G_LABEL_X = 252, G_LABEL_Y = 740, G_MARK_X = 252, G_MARK_Y = 796, G_MARK_ZOOM = 4;
+    static final float G_NAME_X = 342, G_NAME_Y = 788, G_LINE2_Y = 832, G_SMALL_DROP = 6;   // the smaller size is drawn 6 lower
+    static final float G_ICON_Y = 774, G_ICON_ZOOM = 3, G_SLOT_RIGHT = 858, G_SLOT_LEFT = 738, G_SLOT_W = 96;
+    static final float G_ROOM_ONE = 492, G_ROOM_TWO = 372;           // line 2's width left of one icon, of two
     static final float NAME_X = 248, NAME_DY = 22, COUNT_DY = 80;   // the form's name and "N of 3" under it
     static final float HEAD_X = 350, HEAD_TOP = 200, HEAD_SIZE = 72, HEAD_TRACK = 5.8f;
     static final float NAME_SIZE = 54, NAME_TRACK = 1.2f, COUNT_TRACK = 1, SMALL_SIZE = 38, SMALL_TRACK = 0, TAP_TRACK = -0.3f;
@@ -154,6 +160,7 @@ final class TabNotes {
         for (int r = 0; r < forms.size(); r++) if (forms.get(r) == ui.notesForm && looks.get(r).ids.contains(ui.notesItem)) tapRow = r;
         if (tapRow < 0) { ui.notesForm = -1; ui.notesItem = -1; }
         else ui.hit(Hud.SHEET_LEFT, Hud.SHEET_TOP, Hud.SHEET_RIGHT - Hud.SHEET_LEFT, Hud.SHEET_BOTTOM - Hud.SHEET_TOP, () -> { ui.notesForm = -1; ui.notesItem = -1; });
+        goal(h, s, unlocks);
         if (anyLook) TabItems.spaced(h, Face.SMALL, SMALL_SIZE, SMALL_TRACK, SMALL_SIZE, "Look for", cols.label, LABEL_Y, Style.INK_3);
 
         if (all.size() > SHOWN) arrows(h, all.size(), first);
@@ -175,6 +182,64 @@ final class TabNotes {
             }
             if (look.more) for (int[] b : PLUS) p.rect(cols.plus + b[0], y + PLUS_DY + b[1], b[2], b[3], Style.INK_3);
         }
+    }
+
+    /** Whether a line 2 fits the room at the large size (3x); otherwise it is drawn at the smaller (2x), 6 px lower. */
+    static boolean fitsLarge(Painter p, String s, float room) {
+        return TabItems.spacedWidth(p, Face.SMALL, NAME_SIZE, NAME_TRACK, s) <= room;
+    }
+
+    static boolean fitsSmall(Painter p, String s, float room) {
+        return TabItems.spacedWidth(p, Face.SMALL, SMALL_SIZE, SMALL_TRACK, s) <= room;
+    }
+
+    private static void line2(Hud h, String s, float x, float room) {
+        if (fitsLarge(h.p(), s, room)) TabItems.spaced(h, Face.SMALL, NAME_SIZE, NAME_TRACK, NAME_SIZE, s, x, G_LINE2_Y, Style.INK_3);
+        else TabItems.spaced(h, Face.SMALL, SMALL_SIZE, SMALL_TRACK, SMALL_SIZE, s, x, G_LINE2_Y + G_SMALL_DROP, Style.INK_3);
+    }
+
+    /** One unlock's icon in its slot, 3x (a card, drawn at its own shape, is centred in the slot; a character has no picture yet). */
+    private static void unlockIcon(Hud h, NextGoal.Unlock u, float x, float alpha) {
+        Painter p = h.p();
+        switch (u.kind) {
+            case 'i': h.itemCell("items", u.id, x, G_ICON_Y, (int) G_ICON_ZOOM, alpha); break;
+            case 't': h.itemCell("trinkets", u.id, x, G_ICON_Y, (int) G_ICON_ZOOM, alpha); break;
+            case 'c': Cards.draw(p, u.id, x + 24, G_ICON_Y + 12, (int) G_ICON_ZOOM, alpha); break;
+            case 'p': p.sprite("c_question", x, G_ICON_Y, G_ICON_ZOOM, alpha); break;
+            default: h.itemCell("unlocks", u.ach, x, G_ICON_Y, (int) G_ICON_ZOOM, alpha);
+        }
+    }
+
+    /** The Next goal (ticket N2): its picture is the picked mock-ups'; with nothing to show the special cases write one line (and "Marks left"). */
+    private static void goal(Hud h, Json.J s, Json.J unlocks) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        TabItems.spaced(h, Face.SMALL, NAME_SIZE, COUNT_TRACK, NAME_SIZE, "Next goal", G_LABEL_X, G_LABEL_Y, Style.INK_3);
+        NextGoal.Result r = NextGoal.of(unlocks, s.get("progress"), s.get("run").get("difficulty").integer(), s.get("run").get("challenge").integer());
+        if (r.goal == null) {
+            ui.goalTap = -1;
+            TabItems.spaced(h, Face.SMALL, NAME_SIZE, NAME_TRACK, NAME_SIZE, r.text, G_LABEL_X, G_NAME_Y);
+            if (r.line2 != null) TabItems.spaced(h, Face.SMALL, NAME_SIZE, NAME_TRACK, NAME_SIZE, r.line2, G_LABEL_X, G_LINE2_Y, Style.INK_3);
+            return;
+        }
+        NextGoal.Goal g = r.goal;
+        int[] c = NextGoal.crop(g.mark, g.d);
+        if (p.size(NextGoal.SHEET) != null) p.spritePart(NextGoal.SHEET, c[0], c[1], NextGoal.CROP_SIZE, NextGoal.CROP_SIZE, G_MARK_X, G_MARK_Y, G_MARK_ZOOM, 1f);
+        TabItems.spaced(h, Face.SMALL, NAME_SIZE, NAME_TRACK, NAME_SIZE, g.boss(), G_NAME_X, G_NAME_Y);
+        int n = g.unlocks.size();
+        if (ui.goalTap >= n || n < 2) ui.goalTap = -1;
+        if (ui.goalTap >= 0) ui.hit(Hud.SHEET_LEFT, Hud.SHEET_TOP, Hud.SHEET_RIGHT - Hud.SHEET_LEFT, Hud.SHEET_BOTTOM - Hud.SHEET_TOP,
+                () -> { ui.goalTap = -1; ui.notesForm = -1; ui.notesItem = -1; });
+        for (int k = 0; k < n; k++) {
+            final int slot = k;
+            float x = n == 1 ? G_SLOT_RIGHT : k == 0 ? G_SLOT_LEFT : G_SLOT_RIGHT;
+            unlockIcon(h, g.unlocks.get(k), x, ui.goalTap >= 0 && ui.goalTap != k ? FADE : 1f);
+            if (n == 2) ui.hit(Hud.MX + x, Hud.MY + G_ICON_Y, G_SLOT_W, G_SLOT_W, () -> ui.goalTap = ui.goalTap == slot ? -1 : slot);
+        }
+        Json.J table = unlocks;
+        if (n == 0) return;
+        if (n == 1) line2(h, "Unlocks: " + NextGoal.name(h.words(), table, g.unlocks.get(0)), G_NAME_X, G_ROOM_ONE);
+        else line2(h, ui.goalTap < 0 ? "Unlocks:" : NextGoal.name(h.words(), table, g.unlocks.get(ui.goalTap)), G_NAME_X, G_ROOM_TWO);
     }
 
     /** The arrows over and under the rows, dimmed at the first and the last page; a tap scrolls one row. */

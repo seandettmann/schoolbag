@@ -37,6 +37,8 @@ import java.util.Map;
  *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected
  *   notestap=<form>:<id>   the Notes tab (T74) with that Look-for icon tapped (the form's number, the item's id)
  *   notesrow=<n>      the Notes tab's first row in view (from 0; T75)
+ *   progress=<file>   a JSON file's object as the state's `progress` (character, marks, achievements), for the Notes tab's Next goal (N2)
+ *   goaltap=<0|1>     the Next goal's tapped unlock (the left or the right icon)
  *   sel=<n>           the Items tab's selected item (its place among the cells, from 0; the default is the newest)
  *   page=<n>          the Items tab's page (from 0; the default is the selected item's); with the 4th argument "open" the panel is up
  *   detailscroll=<px> how far the open panel's description is scrolled
@@ -112,6 +114,9 @@ public final class Render {
             ui.notesForm = Integer.parseInt(k[0]);
             ui.notesItem = Integer.parseInt(k[1]);
         }
+        if (state != null && opt.containsKey("progress"))
+            ((Map<String, Object>) state.raw()).put("progress", Json.parse(new String(Files.readAllBytes(new File(opt.get("progress")).toPath()), "UTF-8")).raw());
+        if (opt.containsKey("goaltap")) ui.goalTap = Integer.parseInt(opt.get("goaltap"));
         if (opt.containsKey("notesrow")) ui.notesRow = Integer.parseInt(opt.get("notesrow"));
         if (opt.containsKey("sel")) ui.sel = Integer.parseInt(opt.get("sel"));
         if (opt.containsKey("page")) ui.itemsPage = Integer.parseInt(opt.get("page"));

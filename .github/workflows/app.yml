@@ -124,6 +124,14 @@ jobs:
           javac -d /tmp/lookfor $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LookForCheck.java
           java -cp /tmp/lookfor io.github.seandettmann.schoolbag.core.LookForCheck app/src/main/assets/art
 
+      - name: Next goal check
+        # the Notes tab's Next goal (ticket N2): the goal for a save, ranking, special cases, names fitting, the drawn block and its taps, on the bundle's unlocks.json and strings
+        run: |
+          mkdir -p /tmp/nextgoal
+          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('normal'), open('/tmp/nextgoal/state.json', 'w'))"
+          javac -d /tmp/nextgoal $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/NextGoalCheck.java
+          java -cp /tmp/nextgoal io.github.seandettmann.schoolbag.core.NextGoalCheck app/src/main/assets/art /tmp/nextgoal/state.json
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
