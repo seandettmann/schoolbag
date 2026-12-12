@@ -6,14 +6,14 @@ import java.util.Locale;
  * The devil, angel and Planetarium chances (T63): a tight stack in the left column, rows 54 points apart, just above
  * the highest held trinket on every tab. Each row is the game's stat icon at 3x with a black outline, and the percent
  * in the stat font (Face.NUMBER at its native size, 3x) in light grey, outlined, a little see-through. The Planetarium's
- * change shows in small green type under its number for a moment. The stack slides (about 0.3 s) when a trinket is
+ * change shows in small green type under its number for a moment. The stack slides (0.36 s) when a trinket is
  * picked up or dropped, and rests on the bottom margin with none.
  */
 final class Chances {
-    static final float ROW = 54, GAP = 20, X = 40, ICON_ZOOM = 3, NUMBER_SIZE = 39, SMALL_SIZE = 26, OUTLINE = 3;
-    static final float TEXT_X = X + 48 + 14;               // the pickups' number column
+    static final float ROW = 54, GAP = 29, X = 18, ICON_ZOOM = 3, NUMBER_SIZE = 39, SMALL_SIZE = 26, OUTLINE = 3;
+    static final float TEXT_X = X + 48 + 20;                  // T71: the percents start 68 in from the icons' left edge (16 left of before; measured on the mock-up's ink)
     static final int FILL = Style.CHANCE_TEXT;
-    static final long SLIDE_MS = 300;
+    static final long SLIDE_MS = 360;
     static final String[][] ROWS = {{"stat_devil", "devil"}, {"stat_angel", "angel"}, {"stat-planet", "planetarium"}};
 
     /** Where the stack's bottom edge goes when the highest held trinket's top is at trinketTop (the bottom margin's line with none). */
@@ -65,7 +65,7 @@ final class Chances {
             p.sprite(ROWS[i][0], ix, iy, ICON_ZOOM, 1f);
             Json.J v = ch.get(key);
             String value = !v.exists() ? "-" : Math.round(v.num() * 100) + "%";
-            h.outlined(Face.NUMBER, NUMBER_SIZE, NUMBER_SIZE, value, TEXT_X, cy - NUMBER_SIZE / 2f, FILL, OUTLINE);
+            h.outlined(Face.NUMBER, NUMBER_SIZE, NUMBER_SIZE, value, TEXT_X, cy - NUMBER_SIZE / 2f - 3, FILL, OUTLINE);   // 3 up: the mock-up's ink
             if (!key.equals("planetarium") || !v.exists()) continue;
             // the change, small and green, under the number for 2 s then a half-second fade
             double now = Math.round(v.num() * 100);

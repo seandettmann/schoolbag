@@ -125,7 +125,7 @@ public final class Hud {
         pickups(player);
         trinketsAndChances(s, player);
         for (Json.J a : player.get("actives").items()) // T61: the primary's bar
-            if (a.get("slot").integer() == 0 && a.get("id").integer() > 0 && twins == null) charge(a, BAR_X, BAR_Y, BAR_ZOOM);
+            if (a.get("slot").integer() == 0 && a.get("id").integer() > 0 && twins == null) charge(a, BAR_X, BAR_Y, BAR_ZOOM, BAR3_INK_X, BAR3_INK_Y, BAR_ZOOM);
         rightColumn(player);
         p.save();
         p.translate(MX, MY);
@@ -476,7 +476,7 @@ public final class Hud {
         boolean hasActive = primary.exists() && primary.get("id").integer() > 0;
         // T61: the second active and its narrow bar go first, so the primary covers them where they meet
         primaryCharged = hasActive && charged(primary);
-        if (hasBag) charge(bag, BAG_BAR_X, BAG_BAR_Y, BAG_BAR_ZOOM);
+        if (hasBag) charge(bag, BAG_BAR_X, BAG_BAR_Y, BAG_BAR_ZOOM, BAG_BAR3_INK_X, BAG_BAR3_INK_Y, BAG_BAR_ZOOM);
         float swapT = Switch.progress(now, ui.activeSwapAt);
         if (hasBag && hasActive && swapT < 1 && switchActives(primary, bag, swapT)) {
             ui.wake(now + 16);
@@ -554,6 +554,11 @@ public final class Hud {
     static final float BAR_X = ACTIVE_INK_X - BAR_GAP - 12 * BAR_ZOOM, BAR_Y = ACTIVE_INK_Y - 1 * BAR_ZOOM;
     static final float BAG_INK_X = 285, BAG_INK_Y = 6, BAG_ZOOM = 5, BAG_GAP = 3;
     static final float BAG_BAR_X = 261, BAG_BAR_Y = 8, BAG_BAR_ZOOM = 2;
+    // T71: the 3DS charge bar (bar3-*, a 32 x 64 cell whose empty bar's ink is x 12 to 21, y 4 to 55; the fill and overlays' ink
+    // is x 12 to 19, y 4 to 53), placed by its ink's top-left corner: the primary's at 5x, the second active's at 2x. A bundle
+    // without it (before the art repo has it) keeps the PC bar above.
+    static final float BAR3_INK_X = 12, BAR3_INK_Y = 18, BAG_BAR3_INK_X = 261, BAG_BAR3_INK_Y = 8;
+    static final int BAR3_CELL_INK_X = 12, BAR3_CELL_INK_Y = 4, BAR3_FILL_TOP = 4, BAR3_FILL_BOTTOM = 54;
     // the hearts are still the old header's (until the top-screen hearts ticket): where the old active and bar left them
     static final float HEARTS_X = 204, HEARTS_Y = 24;
 
@@ -697,22 +702,29 @@ public final class Hud {
 
     /** Added to the green fill to make The Battery's gold: red on top of the shading. */
 
-    /** The game's charge bar (ui_chargebar), filled to charge / maxCharge, with its notches. */
-    void charge(Json.J active, float x, float y, float zoom) {
+    /**
+     * The charge bar filled to charge / maxCharge, with its notches: the 3DS bar (bar3-*) with its ink's top-left corner at
+     * (inkX, inkY) when the bundle has it, otherwise the PC bar (ui_chargebar) with its 16 x 32 frame at (x, y).
+     */
+    void charge(Json.J active, float x, float y, float zoom, float inkX, float inkY, float zoomInk) {
         int max = active.get("maxCharge").integer();
         if (max <= 0) return;
         int cur = Math.min(max, active.get("charge").integer());
-        p.sprite("bar-BarEmpty", x, y, zoom, 1f);
-        int top = 3, bot = 29;
+        boolean bar3 = p.size("bar3-Empty") != null;
+        String pre = bar3 ? "bar3-" : "bar-Bar";
+        int fw = bar3 ? 32 : 16, fh = bar3 ? 64 : 32;
+        int top = bar3 ? BAR3_FILL_TOP : 3, bot = bar3 ? BAR3_FILL_BOTTOM : 29;
+        if (bar3) { x = inkX - BAR3_CELL_INK_X * zoomInk; y = inkY - BAR3_CELL_INK_Y * zoomInk; zoom = zoomInk; }
+        p.sprite(pre + "Empty", x, y, zoom, 1f);
         int cut = bot - Math.round((bot - top) * (float) cur / max);
-        if (cur > 0) p.spritePart("bar-BarFull", 0, cut, 16, 32 - cut, x, y + cut * zoom, zoom, 1f);
+        if (cur > 0) p.spritePart(pre + "Full", 0, cut, fw, fh - cut, x, y + cut * zoom, zoom, 1f);
         // The Battery's extra charge: a second fill over the first, from the bottom up, in gold
         int extra = Math.min(max, active.get("battery").integer());
         if (extra > 0 && cur >= max) {
             int cutB = bot - Math.round((bot - top) * (float) extra / max);
-            p.spritePartAdd("bar-BarFull", 0, cutB, 16, 32 - cutB, x, y + cutB * zoom, zoom, 1f, Style.BATTERY_ADD);
+            p.spritePartAdd(pre + "Full", 0, cutB, fw, fh - cutB, x, y + cutB * zoom, zoom, 1f, Style.BATTERY_ADD);
         }
-        if (p.size("bar-BarOverlay" + max) != null) p.sprite("bar-BarOverlay" + max, x, y, zoom, 1f);
+        if (p.size(pre + "Overlay" + max) != null) p.sprite(pre + "Overlay" + max, x, y, zoom, 1f);
     }
 
     /**
@@ -810,15 +822,14 @@ public final class Hud {
     /** The run's time, centred across the sheet at its bottom (T60). Greed Mode shows its wave in the header instead. */
     private void clockOnSheet(Json.J s) {
         if (s.get("run").get("difficulty").integer() >= 2 || infoUp && "map".equals(ui.tab)) return;   // the info line takes the clock's place on the Map
-        String t = clock(s.get("run").get("timeFrames").lng());
-        float iw = spriteW("lvl_clock", 2), gap = 14, tw = p.width(Face.NUMBER, 39, t);
-        float x = (SHEET_LEFT + SHEET_RIGHT) / 2f - (iw + gap + tw) / 2f, top = CLOCK_TOP;
-        p.sprite("lvl_clock", x, top + (39 - spriteH("lvl_clock", 2)) / 2f, 2, 1f);
-        text(Face.NUMBER, 39, 39, t, x + iw + gap, top, Style.INK_1);
+        String t = "Time: " + clock(s.get("run").get("timeFrames").lng());
+        // T71: "Time: HH:MM:SS" in the hand font at 4x of the game's pixels (the Team Meat 16 face at 77, which matches the mock-up's 12-pixel bitmap font's ink box within 3 points), centred on the sheet
+        float tw = p.width(Face.SMALL, CLOCK_SIZE, t);
+        text(Face.SMALL, CLOCK_SIZE, CLOCK_SIZE, t, (SHEET_LEFT + SHEET_RIGHT) / 2f - tw / 2f, CLOCK_TOP, Style.CLOCK_INK);
     }
 
     // the clock's top: on the sheet's bare paper under the map area (which ends at 910)
-    static final float CLOCK_TOP = 950;
+    static final float CLOCK_TOP = 942, CLOCK_SIZE = 77;
 
     static String clock(long frames) {
         long secs = frames / 30;
@@ -902,11 +913,19 @@ public final class Hud {
     // ---- pickups (T62) ----
 
     // The counters under the active item, in the game's pickup font at 6x with every digit in a 6-font-pixel cell, and the
-    // 3DS pickup icons at 3x. Rows are PK_STEP (14 art px at 4.5x) apart; a row's centre is its digits' middle. The coin and
+    // 3DS pickup icons at 4x (T71). Rows are PK_STEP (14 art px at 4.5x) apart; a row's centre is its digits' middle. The coin and
     // key icons sit 5 points below that centre, the bomb's 6 points further left (so it has a gap before its number).
-    static final float PK_X = 40, PK_Y0 = 300, PK_STEP = 63, PK_GAP = 14, PK_ICON_CX = 24;   // the icon's middle, from PK_X
+    static final float PK_X = 28, PK_Y0 = 388, PK_STEP = 63, PK_GAP = 16, PK_ICON_CX = 24;   // the icon's middle, from PK_X
     static final int PK_FONT_ZOOM = 6, PK_CELL = 6;
     static final float PK_ICON_DY = 5, PK_BOMB_DX = -6;
+    /** T71: the 3DS icons' cells at 4x, top-left: x, and y from the row's middle (PK_Y0 + 63 i), as the mock-up has them. */
+    static final java.util.Map<String, float[]> PK3_AT = new java.util.HashMap<>();
+    static {
+        PK3_AT.put("pk3_coin", new float[]{-14, -79});
+        PK3_AT.put("pk3_bomb", new float[]{-8, -73});
+        PK3_AT.put("pk3_key", new float[]{-16, -75});
+        PK3_AT.put("pk3_goldkey", new float[]{-16, -75});
+    }
 
     /** The game's pickup font from the bundle, read once; null if the bundle has none (an old one). */
     BitmapFont pickupFont() {
@@ -922,11 +941,11 @@ public final class Hud {
         int type = player.get("type").integer();
         List<Object[]> rows = new ArrayList<>(); // {sprite, text, dx, dy, zoom}
         float none = 0;
-        rows.add(new Object[]{"pk3_coin", two(pk.get("coins").integer()), none, PK_ICON_DY, 3f});
+        rows.add(new Object[]{"pk3_coin", two(pk.get("coins").integer()), none, PK_ICON_DY, 4f});
         if (type == 25) rows.add(new Object[]{"p-poop", two(pk.get("poopMana").integer()), none, none, 5f});   // Tainted ???
         else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk_giga", two(pk.get("gigaBombs").integer()), PK_BOMB_DX, none, 5f});
-        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), PK_BOMB_DX, none, pk.get("goldenBomb").bool() ? 5f : 3f});
-        rows.add(new Object[]{pk.get("goldenKey").bool() ? "pk3_goldkey" : "pk3_key", two(pk.get("keys").integer()), none, PK_ICON_DY, 3f});
+        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), PK_BOMB_DX, none, pk.get("goldenBomb").bool() ? 5f : 4f});
+        rows.add(new Object[]{pk.get("goldenKey").bool() ? "pk3_goldkey" : "pk3_key", two(pk.get("keys").integer()), none, PK_ICON_DY, 4f});
         // the game sends both charges for everyone; only the Bethanys use them
         if (type == 18) rows.add(new Object[]{"p-soul", two(pk.get("soulCharge").integer()), none, none, 5f});
         if (type == 36) rows.add(new Object[]{"p-blood", two(pk.get("bloodCharge").integer()), none, none, 5f});
@@ -936,10 +955,13 @@ public final class Hud {
             Object[] r = rows.get(i);
             float cy = PK_Y0 + i * PK_STEP;
             last = cy;
-            // every icon is centred on its cell's middle: the 3DS sheet's 32 x 32 cells at 3x, the PC art's 16 x 16 at 5x (the 3DS art is twice the PC's size, and 6x would run into the next row)
+            // the 3DS sheet's 32 x 32 cells at 4x sit where the mock-up puts them (T71: PK3_AT, the cell's top-left from the screen's left edge
+            // and from the row's middle); the PC art's 16 x 16 at 5x is centred on its cell's middle
             int[] sz = p.size((String) r[0]);
             float z = (Float) r[4], iw = (sz == null ? 16 : sz[0]) * z, ih = (sz == null ? 16 : sz[1]) * z;
-            p.sprite((String) r[0], PK_X + PK_ICON_CX - iw / 2f + (Float) r[2], cy + (Float) r[3] - ih / 2f, z, 1f);
+            float[] at3 = PK3_AT.get(r[0]);
+            if (at3 != null) p.sprite((String) r[0], at3[0], cy + at3[1], z, 1f);
+            else p.sprite((String) r[0], PK_X + PK_ICON_CX - iw / 2f + (Float) r[2], cy + (Float) r[3] - ih / 2f, z, 1f);
             float nx = PK_X + 2 * PK_ICON_CX + PK_GAP;
             if (f != null) f.draw(p, (String) r[1], nx, cy - f.digitMidY(PK_FONT_ZOOM), PK_FONT_ZOOM, PK_CELL, 1f);
             else outlined(Face.NUMBER, 52, 52, (String) r[1], nx, cy - 26, g.main, 4);   // a bundle without the font
@@ -965,15 +987,16 @@ public final class Hud {
     static final float COL_CX = 1160, COL_RIGHT = W - 22;
     // pocket items: the primary at 9x, 22 in from the top and right; its title 26 over the card's left edge
     static final int POCKET_ZOOM = 9, POCKET2_ZOOM = 4;
-    static final float POCKET_TOP = 22, POCKET_TITLE_OVER = 26, POCKET_TITLE_LEFT = 590, POCKET_TITLE_SIZE = 44;   // the size is for the TTF fallback
+    static final float POCKET_TOP = 22, POCKET_TITLE_OVER = 26, POCKET_TITLE_LEFT = 12, POCKET_TITLE_SIZE = 44;   // the size is for the TTF fallback
     static final int POCKET_TITLE_ZOOM = 5;
+    static final float TITLE_MID_Y = 63;   // T71: the line the title's digits centre on (ink y 41 to 85 with the pickup font at 5x, as the mock-up)
     static final float POCKET2_TILT = -30, POCKET2_TUCK = 24, POCKET2_NUDGE = 5;
     // tab icons at 5x (the game's 32 x 32 frame is 160), 140 apart, the last ending above the draw and erase icons
     static final int TAB_ZOOM = 5;
-    static final float TAB_STEP = 140, TAB_Y0 = 600, TAB_DIM = 0.62f;
+    static final float TAB_STEP = 140, TAB_Y0 = 602, TAB_DIM = 0.62f;   // T71: the centres of the icons' drawn pixels
     // draw and erase icons (16 x 16 art) at 5x, side by side at the bottom right
     static final int DRAW_ZOOM = 5;
-    static final float DRAW_Y = 980;
+    static final float DRAW_Y = 986, DRAW_RIGHT_MARGIN = 12;
 
     /** What a pocket item draws as: {left offset, top offset, width, height} in its 9x or 4x box. */
     private float[] pocketBox(Json.J it, int zoom) {
@@ -997,10 +1020,20 @@ public final class Hud {
         float t = Switch.progress(now, ui.pocketSwapAt);
         if (t < 1 && switchPockets(pk, t)) {
             ui.wake(now + 16);
+            // T71: the title cross-fades with the switch: the old primary's name fades out over the first 45%, the new one in from 55%
+            Json.J old = null;
+            if (pk.size() > 1) {
+                int[] src = TabMap.swapSources(new String[]{ui.swapFrom0, ui.swapFrom1}, new String[]{TabMap.pocketKey(pk.get(0)), TabMap.pocketKey(pk.get(1))});
+                for (int i = 0; i < 2; i++) if (src[i] == 0) old = pk.get(i);
+            }
+            if (old == first) { pocketTitle(player, first, 1f); return; }
+            if (old != null) pocketTitle(player, old, 1f - Math.min(1f, t * 2.2f));
+            pocketTitle(player, first, Math.max(0f, (t - 0.55f) * 2.2f));
+            return;
         } else {
             drawPocketsAtRest(pk);
         }
-        pocketTitle(player, first);
+        pocketTitle(player, first, 1f);
     }
 
     private void drawPocketsAtRest(List<Json.J> pk) {
@@ -1068,7 +1101,8 @@ public final class Hud {
         return true;
     }
 
-    private void pocketTitle(Json.J player, Json.J first) {
+    private void pocketTitle(Json.J player, Json.J first, float alpha) {
+        if (alpha <= 0.02f) return;
         float[] pb = pocketBox(first, POCKET_ZOOM);
         float left = COL_RIGHT - pb[2];
         // the title in the game's pickup font at 5x, right-aligned, its middle between the screen's top and the parchment's
@@ -1079,7 +1113,7 @@ public final class Hud {
             int z = POCKET_TITLE_ZOOM;
             float room = right - POCKET_TITLE_LEFT;
             name = f.fit(name, z, room);
-            f.draw(p, name, right - f.inkWidth(name, z), SHEET_TOP / 2f - f.digitMidY(z), z, 0, 1f);
+            f.draw(p, name, right - f.inkWidth(name, z), TITLE_MID_Y - f.digitMidY(z), z, 0, alpha);
             return;
         }
         // a language the font has no letters for (Japanese, Korean, Chinese): the TTF as before
@@ -1107,17 +1141,28 @@ public final class Hud {
             // the Pop (T67): the selected icon grows about its own centre and lights; the one left dims
             float z = selected ? Pop.scale(since) : TAB_ZOOM;
             float light = selected ? Pop.lighting(TAB_DIM, since) : leaving ? Pop.dimming(TAB_DIM, since) : TAB_DIM;
-            float x = COL_CX - 16 * z, y = cy - 16 * z;
+            // T71: centred by the drawn pixels, not the 32 x 32 frame, as the mock-up does
             p.save();
             p.brightness(light >= 1f ? STATIC : light);
-            if (t[i][1] == null) p.sprite("map_treasure3ds", x, y, z, 1f);
-            else p.picture("items", (Integer) t[i][2], x, y, z, 1f, false);
+            if (t[i][1] == null) {
+                int[] b = p.regionBounds("map_treasure3ds");
+                if (b == null) b = new int[]{0, 0, 32, 32};
+                p.spritePart("map_treasure3ds", b[0], b[1], b[2], b[3], COL_CX - b[2] * z / 2f, cy - b[3] * z / 2f, z, 1f);
+            } else {
+                int[] b = p.pictureBounds("items", (Integer) t[i][2]);
+                if (b == null) b = new int[]{0, 0, 32, 32};
+                p.picture("items", (Integer) t[i][2], COL_CX - b[2] * z / 2f, cy - b[3] * z / 2f, z, 1f, true);
+            }
             p.restore();
             ui.hit(COL_CX - 75, cy - TAB_STEP / 2f, 150, TAB_STEP, () -> { if (!ui.selectTab(key)) ui.quiet = true; });
         }
-        // the draw and erase icons: pictures only for now
-        float dy = DRAW_Y, dx = COL_CX - 16 * DRAW_ZOOM;
-        p.sprite("draw_pencil3ds", dx, dy, DRAW_ZOOM, 1f);
-        p.sprite("draw_eraser3ds", dx + 16 * DRAW_ZOOM, dy, DRAW_ZOOM, 1f);
+        // the draw and erase icons: pictures only for now. T71: the pencil lit and the eraser dark (the bundle has the lit
+        // art only, so the eraser is dimmed like an unselected tab), the eraser's right edge 12 in from the screen's, 4 between them
+        float ex = W - DRAW_RIGHT_MARGIN - 16 * DRAW_ZOOM, px = ex - 4 - 16 * DRAW_ZOOM;
+        p.sprite("draw_pencil3ds", px, DRAW_Y, DRAW_ZOOM, 1f);
+        p.save();
+        p.brightness(TAB_DIM);
+        p.sprite("draw_eraser3ds", ex, DRAW_Y, DRAW_ZOOM, 1f);
+        p.restore();
     }
 }

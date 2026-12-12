@@ -13,7 +13,7 @@ final class Switch {
     private Switch() {}
 
     /** How long a switch takes (the pocket strip's old swap time). */
-    static final long MS = 280;
+    static final long MS = 500;
 
     /** Where an item's drawn art is: its centre, its art pixels' zoom and its tilt in degrees (0 upright, -30 tilted left). */
     static final class Pose {

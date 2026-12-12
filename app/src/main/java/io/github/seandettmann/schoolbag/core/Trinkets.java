@@ -12,9 +12,12 @@ import java.util.List;
 final class Trinkets {
     static final int PRIMARY_ZOOM = 6, SECONDARY_ZOOM = 4;
     /** Where the lowest picture's drawn bottom ends, from the screen's bottom. */
-    static final float BOTTOM_MARGIN = 30;
-    /** Clear space between the two pictures, and how far the secondary sits left of the primary's middle. */
-    static final float CLEAR = 3, SECONDARY_LEFT = 20;
+    static final float BOTTOM_MARGIN = 24;
+    /** Where the chances stack's line is with nothing held (T71: the mock-up's 10 from the bottom). */
+    static final float EMPTY_MARGIN = 10;
+    /** Clear space between the two pictures' nearest pixels (T71), and how far the secondary starts left of the primary's left edge (at least MIN_LEFT from the screen's). */
+    static final int CLEAR = 3;
+    static final float SECONDARY_LEFT = 6, MIN_LEFT = 10;
 
     /** One placed picture: id, and the drawn pixels' box on the screen. */
     static final class Spot {
@@ -59,11 +62,49 @@ final class Trinkets {
         return s;
     }
 
+    /**
+     * T71: the secondary's top, as high up the primary as it can sit with CLEAR points of empty space between the nearest
+     * pixels of the two pictures (measured on the drawn pixels, not their boxes): it starts with its bottom on the primary's
+     * top and slides down until a dilated copy of it would touch. Per screen column: the primary's highest drawn point and the
+     * secondary's lowest, the secondary's grown by CLEAR each way.
+     */
+    private static float tuck(Painter p, Spot a, Spot b) {
+        int[] ab = p.pictureBounds("trinkets", a.id), bb = p.pictureBounds("trinkets", b.id);
+        // the highest drawn row of each of the primary's art columns, the lowest of each of the secondary's (-1: none)
+        int[] top = new int[ab[2]], low = new int[bb[2]];
+        for (int c = 0; c < ab[2]; c++) {
+            top[c] = -1;
+            for (int r = 0; r < ab[3] && top[c] < 0; r++) if (p.pictureOpaque("trinkets", a.id, ab[0] + c, ab[1] + r)) top[c] = r;
+        }
+        for (int c = 0; c < bb[2]; c++) {
+            low[c] = -1;
+            for (int r = bb[3] - 1; r >= 0 && low[c] < 0; r--) if (p.pictureOpaque("trinkets", b.id, bb[0] + c, bb[1] + r)) low[c] = r;
+        }
+        int bx = Math.round(b.x), ax = Math.round(a.x);
+        float y = a.y - b.h;   // where it starts: touching nothing
+        float limit = Float.MAX_VALUE;
+        for (int x = bx; x < bx + (int) b.w; x++) {
+            int pc = Math.floorDiv(x - ax, a.zoom);
+            if (pc < 0 || pc >= top.length || top[pc] < 0) continue;
+            float pTop = a.y + top[pc] * a.zoom;
+            // the secondary's lowest drawn point within CLEAR columns either side, plus CLEAR
+            int lowest = -1;
+            for (int dx = -CLEAR; dx <= CLEAR; dx++) {
+                int sc = Math.floorDiv(x + dx - bx, b.zoom);
+                if (sc >= 0 && sc < low.length) lowest = Math.max(lowest, low[sc]);
+            }
+            if (lowest < 0) continue;
+            float bottomRel = (lowest + 1) * b.zoom + CLEAR;   // below the secondary's top
+            limit = Math.min(limit, pTop - bottomRel);
+        }
+        return limit == Float.MAX_VALUE ? y : limit;
+    }
+
     /** Where the held trinkets (the ids, primary first) go. Not for the twins (their rows are in the header). */
     static Layout layout(Painter p, List<Integer> ids) {
         Layout l = new Layout();
         float bottom = Hud.H - BOTTOM_MARGIN;
-        l.top = bottom;
+        l.top = Hud.H - EMPTY_MARGIN;
         if (ids.isEmpty()) return l;
         Spot a = spot(p, ids.get(0), PRIMARY_ZOOM);
         if (a == null) return l;
@@ -75,8 +116,8 @@ final class Trinkets {
         if (ids.size() > 1) {
             Spot b = spot(p, ids.get(1), SECONDARY_ZOOM);
             if (b != null) {
-                b.y = a.y - CLEAR - b.h;
-                b.x = a.x + a.w / 2f - SECONDARY_LEFT - b.w / 2f;
+                b.x = Math.max(MIN_LEFT, a.x - SECONDARY_LEFT);
+                b.y = tuck(p, a, b);
                 l.secondary = b;
                 l.top = b.y;
             }

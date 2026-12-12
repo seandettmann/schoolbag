@@ -68,7 +68,7 @@ public final class SwapCheck {
         ok(end == b && start.cx == 100 && start.z == 9, "a slide starts at the old pose and ends exactly on the new one");
         ok(mid.cx > 100 && mid.cx < 200 && mid.z < 9 && mid.z > 4 && mid.tilt < 0 && mid.tilt > -30, "halfway, position, size and tilt are between");
         ok(Switch.at(a, b, true, 0.4f) == a && Switch.at(a, b, true, 0.6f) == b, "a flip stays at the old place up to the midpoint, then is at the new one");
-        ok(Switch.progress(2000, 2000) == 0 && Switch.progress(2000 + Switch.MS, 2000) == 1 && Switch.progress(1000, Long.MIN_VALUE) == 1, "progress runs 0 to 1 in 280 ms, and is 1 with no switch");
+        ok(Switch.progress(2000, 2000) == 0 && Switch.progress(2000 + Switch.MS, 2000) == 1 && Switch.progress(1000, Long.MIN_VALUE) == 1, "progress runs 0 to 1 in Switch.MS (500 ms since T71), and is 1 with no switch");
     }
 
     /** A painter that remembers what is drawn: each sprite or picture with the rotation it was drawn under. */
@@ -152,10 +152,10 @@ public final class SwapCheck {
             p.clear(); Hud.draw(p, after, ui, w, t0);
             java.util.List<float[]> first = drawn(p, regions);
             ui.wakeAt = Long.MAX_VALUE;
-            p.clear(); Hud.draw(p, after, ui, w, t0 + 140);
+            p.clear(); Hud.draw(p, after, ui, w, t0 + Switch.MS / 2);
             java.util.List<float[]> mid = drawn(p, regions);
             ok(ui.wakeAt != Long.MAX_VALUE, name + ": the animation asks for the next frame");
-            p.clear(); Hud.draw(p, after, ui, w, t0 + 279);
+            p.clear(); Hud.draw(p, after, ui, w, t0 + Switch.MS - 1);
             java.util.List<float[]> late = drawn(p, regions);
             ui.wakeAt = Long.MAX_VALUE;
             p.clear(); Hud.draw(p, after, ui, w, t0 + 5000);
@@ -184,7 +184,7 @@ public final class SwapCheck {
                 if (!fl[i]) continue;
                 p.clear(); Hud.draw(p, after, ui, w, t0);
                 float full = width(p, regions[i]);
-                p.clear(); Hud.draw(p, after, ui, w, t0 + 70);
+                p.clear(); Hud.draw(p, after, ui, w, t0 + Switch.MS / 4);
                 float got = width(p, regions[i]);
                 ok(full > 0 && got > 0 && got < full * 0.85f, name + ": a quarter in, the flipping " + regions[i] + " is narrower (" + Math.round(got) + " of " + Math.round(full) + ")");
             }
@@ -207,9 +207,9 @@ public final class SwapCheck {
         p.clear(); Hud.draw(p, before, ui, w, 1000);
         p.clear(); Hud.draw(p, after, ui, w, 2000);
         java.util.List<float[]> start = firstOf(p, names);
-        p.clear(); Hud.draw(p, after, ui, w, 2000 + 140);
+        p.clear(); Hud.draw(p, after, ui, w, 2000 + Switch.MS / 2);
         java.util.List<float[]> mid = firstOf(p, names);
-        p.clear(); Hud.draw(p, after, ui, w, 2000 + 279);
+        p.clear(); Hud.draw(p, after, ui, w, 2000 + Switch.MS - 1);
         java.util.List<float[]> late = firstOf(p, names);
         ui.wakeAt = Long.MAX_VALUE;
         p.clear(); Hud.draw(p, after, ui, w, 2000 + 5000);

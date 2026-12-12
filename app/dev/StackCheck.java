@@ -27,6 +27,23 @@ public final class StackCheck {
         @Override public boolean regionOpaque(String region, int x, int y) { return x >= 20 + (y % 4); }
     }
 
+    /** Whether the secondary's drawn pixels, moved dy points down and grown by Trinkets.CLEAR each way, touch a drawn pixel of the primary. */
+    static boolean gapTouches(Painter p, Trinkets.Layout l, int dy) {
+        Trinkets.Spot a = l.primary, b = l.secondary;
+        int[] ab = p.pictureBounds("trinkets", a.id), bb = p.pictureBounds("trinkets", b.id);
+        for (int sy = 0; sy < (int) b.h; sy++)
+            for (int sx = 0; sx < (int) b.w; sx++) {
+                if (!p.pictureOpaque("trinkets", b.id, bb[0] + sx / b.zoom, bb[1] + sy / b.zoom)) continue;
+                for (int ddy = -Trinkets.CLEAR; ddy <= Trinkets.CLEAR; ddy++)
+                    for (int ddx = -Trinkets.CLEAR; ddx <= Trinkets.CLEAR; ddx++) {
+                        int px = Math.round(b.x) + sx + ddx - Math.round(a.x), py = Math.round(b.y) + sy + dy + ddy - Math.round(a.y);
+                        if (px < 0 || py < 0 || px >= (int) a.w || py >= (int) a.h) continue;
+                        if (p.pictureOpaque("trinkets", a.id, ab[0] + px / a.zoom, ab[1] + py / a.zoom)) return true;
+                    }
+            }
+        return false;
+    }
+
     public static void main(String[] a) throws Exception {
         File art = new File(a[0]);
         Painter p = new Stub(art);
@@ -37,14 +54,15 @@ public final class StackCheck {
         Trinkets.Layout none = Trinkets.layout(p, Arrays.<Integer>asList());
         Trinkets.Layout one = Trinkets.layout(p, Arrays.asList(1));
         Trinkets.Layout two = Trinkets.layout(p, Arrays.asList(1, 2));
-        ok(none.primary == null && none.top == Hud.H - Trinkets.BOTTOM_MARGIN, "no trinket: nothing drawn, the stack rests on the bottom margin");
+        ok(none.primary == null && none.top == Hud.H - Trinkets.EMPTY_MARGIN, "no trinket: nothing drawn, the stack rests on its own margin");
         ok(one.primary != null && one.secondary == null && one.top < none.top, "one trinket lifts the stack's anchor");
         ok(two.secondary != null && two.top < one.top, "two trinkets lift it further");
         ok(Math.abs(one.primary.w - 14 * 6) < 0.01 && Math.abs(two.secondary.w - 10 * 4) < 0.01, "primary at 6x, secondary at 4x");
         ok(Math.abs(two.primary.y + two.primary.h - (Hud.H - Trinkets.BOTTOM_MARGIN)) < 0.01, "the primary ends at the bottom margin");
         float pe = Trinkets.parchmentEdge(p, two.primary.y, two.primary.y + two.primary.h);
         ok(Math.abs(two.primary.x + two.primary.w / 2f - pe / 2f) < 0.01, "the primary is centred between the screen's edge and the parchment's");
-        ok(Math.abs((two.primary.y - (two.secondary.y + two.secondary.h)) - 3) < 0.01, "3 points of clear space between the two");
+        // T71: pixel-tight: with the secondary's drawn pixels grown by 3 points each way none touches the primary's, and one point lower one would
+        ok(gapTouches(p, two, 0) == false && gapTouches(p, two, 1), "3 points of clear space between the two's nearest pixels, measured on the drawn pixels");
         ok(two.secondary.x + two.secondary.w / 2f < two.primary.x + two.primary.w / 2f, "the secondary sits a little left of the primary");
         // the slide
         Chances.Slide s = new Chances.Slide();
@@ -55,7 +73,7 @@ public final class StackCheck {
         ok(s.moving(2000) && f == t0, "a trinket picked up: starts to slide from where it was");
         float mid = s.at(t1, 2150);
         ok(mid < t0 && mid > t1 && s.moving(2150), "halfway through it is between the two");
-        ok(s.at(t1, 2300) == t1 && !s.moving(2300), "after 0.3 s it has settled and asks for no more frames");
+        ok(s.at(t1, 2000 + Chances.SLIDE_MS) == t1 && !s.moving(2000 + Chances.SLIDE_MS), "after 0.36 s it has settled and asks for no more frames");
         s.at(t0, 5000);
         float back = s.at(t0, 5100);
         ok(back < t0 && back > t1, "a trinket dropped: slides back down");
