@@ -29,6 +29,12 @@ final class TabNotes {
     static final float NAME_X = 248, NAME_DY = 22, COUNT_DY = 80;   // the form's name and "N of 3" under it
     static final float HEAD_X = 350, HEAD_TOP = 200, HEAD_SIZE = 72, HEAD_TRACK = 5.8f;
     static final float NAME_SIZE = 54, NAME_TRACK = 1.2f, COUNT_TRACK = 1, SMALL_SIZE = 38, SMALL_TRACK = 0, TAP_TRACK = -0.3f;
+    // T75c: a page whose widest name ends past the mock-up's (Fun Guy's, x 414) moves the held items and the Look-for column (label, icons, tap state)
+    // right by the difference, the same for every row; icons that would then pass the content's right edge go to 2x, then sit closer
+    static final float NAME_KEEP_RIGHT = 414, CONTENT_RIGHT = 960, PLUS_OVERLAP = 4;
+    static final float TITLE_RIGHT = 1010, TITLE_WRAP_DY = 42, TITLE_WRAP_STEP = 34;   // a shifted page wraps the tapped item's name to fit (the mock-up's reaches 1009) and lifts it under the small choices
+    static final float[][] LOOK_FITS = {{3, 90}, {2, 64}, {2, 60}, {2, 56}};   // zoom, step
+    static final float[][] TAP_FITS = {{2, 72}, {1, 36}};
     static final float HELD_X = 406, HELD_STEP = 90, HELD_DY = 20, HELD_ZOOM = 3;
     static final float LOOK_X = 664, LOOK_STEP = 90, LOOK_DY = 21, LOOK_ZOOM = 3;
     static final float LABEL_X = 664, LABEL_Y = 262;                // "Look for", once above the column
@@ -45,6 +51,36 @@ final class TabNotes {
         String[] names = {"Guppy", "Beelzebub", "Fun Guy", "Seraphim", "Bob", "Spun", "Yes Mother?", "Conjoined", "Leviathan",
                 "Oh Crap", "Book Worm", "Adult", "Spider Baby", "Stompy"};
         return form >= 0 && form < names.length ? names[form] : "Form " + form;
+    }
+
+    /** Where a page's columns go (T75c): the widest shown name decides the shift; icons are shrunk to stay inside x 960. */
+    static final class Cols {
+        float shift, held, look, label, plus, tap, lookZoom = LOOK_ZOOM, lookStep = LOOK_STEP, tapZoom = TAP_ZOOM, tapStep = TAP_STEP;
+        boolean fits = true;   // false: even the smallest icons pass the right edge
+        float lookRight() { return look + 2 * lookStep + 32 * lookZoom; }
+        float tapRight() { return tap + 3 * tapStep + 32 * tapZoom; }
+    }
+
+    static Cols cols(Painter p, List<Integer> forms) {
+        Cols c = new Cols();
+        float widest = 0;
+        for (int f : forms) widest = Math.max(widest, NAME_X + TabItems.spacedWidth(p, Face.SMALL, NAME_SIZE, NAME_TRACK, formName(f)));
+        c.shift = Math.max(0, (float) Math.ceil(widest - NAME_KEEP_RIGHT));
+        c.held = HELD_X + c.shift;
+        c.look = LOOK_X + c.shift;
+        c.label = LABEL_X + c.shift;
+        c.tap = TAP_X + c.shift;
+        for (float[] o : LOOK_FITS) {
+            c.lookZoom = o[0]; c.lookStep = o[1];
+            if (c.lookRight() <= CONTENT_RIGHT) break;
+        }
+        c.fits = c.lookRight() <= CONTENT_RIGHT;
+        c.plus = c.look + 2 * c.lookStep + 32 * c.lookZoom - PLUS_OVERLAP;
+        for (float[] o : TAP_FITS) {
+            c.tapZoom = o[0]; c.tapStep = o[1];
+            if (c.tapRight() <= CONTENT_RIGHT) break;
+        }
+        return c;
     }
 
     /**
@@ -103,6 +139,7 @@ final class TabNotes {
         ui.gridRows = all.size();
         ui.gridFirst = first;
         List<Integer> forms = all.subList(first, Math.min(all.size(), first + SHOWN));
+        Cols cols = cols(p, forms);
         boolean anyLook = false;
         final List<int[]> hits = new ArrayList<>();   // form, id of every Look-for icon drawn, for the tap state's check
         List<LookFor.Result> looks = new ArrayList<>(), tapLooks = new ArrayList<>();
@@ -117,7 +154,7 @@ final class TabNotes {
         for (int r = 0; r < forms.size(); r++) if (forms.get(r) == ui.notesForm && looks.get(r).ids.contains(ui.notesItem)) tapRow = r;
         if (tapRow < 0) { ui.notesForm = -1; ui.notesItem = -1; }
         else ui.hit(Hud.SHEET_LEFT, Hud.SHEET_TOP, Hud.SHEET_RIGHT - Hud.SHEET_LEFT, Hud.SHEET_BOTTOM - Hud.SHEET_TOP, () -> { ui.notesForm = -1; ui.notesItem = -1; });
-        if (anyLook) TabItems.spaced(h, Face.SMALL, SMALL_SIZE, SMALL_TRACK, SMALL_SIZE, "Look for", LABEL_X, LABEL_Y, Style.INK_3);
+        if (anyLook) TabItems.spaced(h, Face.SMALL, SMALL_SIZE, SMALL_TRACK, SMALL_SIZE, "Look for", cols.label, LABEL_Y, Style.INK_3);
 
         if (all.size() > SHOWN) arrows(h, all.size(), first);
         for (int r = 0; r < forms.size(); r++) {
@@ -126,17 +163,17 @@ final class TabNotes {
             TabItems.spaced(h, Face.SMALL, NAME_SIZE, NAME_TRACK, NAME_SIZE, formName(f), NAME_X, y + NAME_DY);
             TabItems.spaced(h, Face.SMALL, NAME_SIZE, COUNT_TRACK, NAME_SIZE, Math.min(progress, FULL) + " of " + FULL, NAME_X, y + COUNT_DY, Style.INK_3);
             List<Integer> mine = heldFor(unlocks, player, f);
-            for (int k = 0; k < mine.size() && k < FULL; k++) h.itemCell("items", mine.get(k), HELD_X + k * HELD_STEP, y + HELD_DY, (int) HELD_ZOOM, 1f);
+            for (int k = 0; k < mine.size() && k < FULL; k++) h.itemCell("items", mine.get(k), cols.held + k * HELD_STEP, y + HELD_DY, (int) HELD_ZOOM, 1f);
             LookFor.Result look = looks.get(r);
             if (look.ids.isEmpty()) continue;
-            if (r == tapRow) { tapped(h, f, y, tapLooks.get(r)); continue; }
+            if (r == tapRow) { tapped(h, f, y, tapLooks.get(r), cols); continue; }
             for (int k = 0; k < look.ids.size(); k++) {
                 final int id = look.ids.get(k), form = f;
-                float x = LOOK_X + k * LOOK_STEP;
-                h.itemCell("items", id, x, y + LOOK_DY, (int) LOOK_ZOOM, 1f);
-                ui.hit(Hud.MX + x + 3, Hud.MY + y + LOOK_DY, LOOK_STEP, 32 * LOOK_ZOOM, () -> { ui.notesForm = form; ui.notesItem = id; });
+                float x = cols.look + k * cols.lookStep;
+                h.itemCell("items", id, x, y + LOOK_DY, (int) cols.lookZoom, 1f);
+                ui.hit(Hud.MX + x + 3, Hud.MY + y + LOOK_DY, cols.lookStep, 32 * cols.lookZoom, () -> { ui.notesForm = form; ui.notesItem = id; });
             }
-            if (look.more) for (int[] b : PLUS) p.rect(PLUS_X + b[0], y + PLUS_DY + b[1], b[2], b[3], Style.INK_3);
+            if (look.more) for (int[] b : PLUS) p.rect(cols.plus + b[0], y + PLUS_DY + b[1], b[2], b[3], Style.INK_3);
         }
     }
 
@@ -152,19 +189,27 @@ final class TabNotes {
     }
 
     /** A row with one of its Look-for icons tapped: the choices at 2x (the others faded), the tapped one's name and pools under them. */
-    private static void tapped(Hud h, int form, float y, LookFor.Result look) {
+    private static void tapped(Hud h, int form, float y, LookFor.Result look, Cols cols) {
         Painter p = h.p();
         Ui ui = h.ui();
         for (int k = 0; k < look.ids.size(); k++) {
             final int id = look.ids.get(k);
-            float x = TAP_X + k * TAP_STEP;
-            h.itemCell("items", id, x, y + TAP_DY, (int) TAP_ZOOM, id == ui.notesItem ? 1f : FADE);
-            ui.hit(Hud.MX + x, Hud.MY + y + TAP_DY, TAP_STEP, 32 * TAP_ZOOM, () -> {
+            float x = cols.tap + k * cols.tapStep;
+            h.itemCell("items", id, x, y + TAP_DY, (int) cols.tapZoom, id == ui.notesItem ? 1f : FADE);
+            ui.hit(Hud.MX + x, Hud.MY + y + TAP_DY, cols.tapStep, 32 * cols.tapZoom, () -> {
                 if (id == ui.notesItem) { ui.notesForm = -1; ui.notesItem = -1; } else ui.notesItem = id;
             });
         }
-        TabItems.spaced(h, Face.SMALL, SMALL_SIZE, TAP_TRACK, SMALL_SIZE, h.words().itemName(ui.notesItem), TAP_X, y + TAP_TITLE_DY);
-        float x = TAP_X;
+        String name = h.words().itemName(ui.notesItem);
+        if (cols.shift == 0) TabItems.spaced(h, Face.SMALL, SMALL_SIZE, TAP_TRACK, SMALL_SIZE, name, cols.tap, y + TAP_TITLE_DY);
+        else {
+            float top = y + TAP_TITLE_DY - (cols.tapZoom == TAP_ZOOM ? 0 : TAP_TITLE_DY - TITLE_WRAP_DY);
+            for (String l : TabItems.wrapSpaced(p, Face.SMALL, SMALL_SIZE, TAP_TRACK, name, TITLE_RIGHT - cols.tap)) {
+                TabItems.spaced(h, Face.SMALL, SMALL_SIZE, TAP_TRACK, TITLE_WRAP_STEP, l, cols.tap, top);
+                top += TITLE_WRAP_STEP;
+            }
+        }
+        float x = cols.tap;
         List<String> regions = GameData.itemPools(p, ui.notesItem);
         for (int i = 0; i < regions.size() && i < 3; i++) {
             int[] sz = p.size(regions.get(i));

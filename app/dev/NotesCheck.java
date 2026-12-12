@@ -98,6 +98,62 @@ public final class NotesCheck {
         return p;
     }
 
+    /** T75c: a wide name moves the held items and the Look-for column right; every real form name leaves every column inside x 230 to 960, no overlaps. */
+    private static void columns(File art, String stateFile, Words w) throws Exception {
+        Painter fp = new LineCheck.Sizes(art);
+        boolean inside = true, gap = true, held = true, mock = true;
+        for (int f = 0; f <= 14; f++) {
+            String n = TabNotes.formName(f);
+            TabNotes.Cols c = TabNotes.cols(fp, Arrays.asList(f));
+            float right = TabNotes.NAME_X + TabItems.spacedWidth(fp, Face.SMALL, TabNotes.NAME_SIZE, TabNotes.NAME_TRACK, n);
+            boolean good = c.fits && c.tapRight() <= 960 && c.plus + 33 <= Hud.SHEET_RIGHT;
+            inside &= good;
+            held &= c.held + 2 * TabNotes.HELD_STEP + 32 * TabNotes.HELD_ZOOM <= 960;
+            // the mock-up's gap: the name may end 7 past the held items' origin (Fun Guy's 413 against 406), and the two held items end before the first Look-for icon
+            gap &= right <= c.held + 8f && c.held + TabNotes.HELD_STEP + 32 * TabNotes.HELD_ZOOM <= c.look;
+            if (right <= TabNotes.NAME_KEEP_RIGHT) mock &= c.shift == 0 && c.lookZoom == TabNotes.LOOK_ZOOM && c.lookStep == TabNotes.LOOK_STEP && c.tapZoom == TabNotes.TAP_ZOOM;
+            System.out.println("    " + n + ": name to " + right + ", held " + c.held + ", look " + c.look + " at " + c.lookZoom + "x step " + c.lookStep + " to " + c.lookRight()
+                    + ", plus " + c.plus + ", tap " + c.tapZoom + "x step " + c.tapStep + " to " + c.tapRight());
+        }
+        ok(inside, "every form name: Look-for icons and the tap state's choices end by x 960, the '+' on the parchment");
+        ok(held, "every form name: three held items end by x 960");
+        ok(gap, "every form name: ends within the mock-up's gap of the held items; two held items end before the Look-for icons");
+        ok(mock, "names within the mock-up's limit (x 414) leave the page as the mock-up has it");
+        // drawn: Yes Mother?, Book Worm and Spider Baby, two held items each, with Look for; then the tap state
+        int[] forms = new int[16];
+        forms[6] = 2; forms[10] = 2; forms[12] = 2;
+        Json.J state = withForms(stateFile, forms, 29, 30, 33, 34, 89, 153);
+        Ui ui = new Ui(); ui.firstDone = true;
+        Rec p = draw(art, state, ui, w);
+        TabNotes.Cols c = TabNotes.cols(fp, Arrays.asList(6, 10, 12));
+        float[] rows = {280, 428, 576};
+        boolean placed = true, clear = true, hits = true;
+        for (float y : rows) {
+            List<float[]> hl = at(p, y + 20, y + 21, 230, 1000), lk = at(p, y + 21, y + 22, 230, 1000);
+            placed &= hl.size() == 2 && near(hl.get(0)[1], c.held) && near(hl.get(1)[1], c.held + 90) && near(hl.get(0)[3], 3);
+            placed &= lk.size() == 3;
+            for (int k = 0; k < lk.size(); k++) placed &= near(lk.get(k)[1], c.look + k * c.lookStep) && near(lk.get(k)[3], c.lookZoom);
+            clear &= !hl.isEmpty() && !lk.isEmpty() && hl.get(1)[1] + 96 <= lk.get(0)[1] && lk.get(2)[1] + 32 * lk.get(2)[3] <= 960;
+        }
+        for (Ui.Hit h : ui.hits) if (h.x >= Hud.MX + c.look && h.y >= Hud.MY + 280 && h.y < Hud.MY + 880 && h.w == c.lookStep) hits &= h.x >= Hud.MX + c.look && h.x + h.w <= Hud.MX + 960 + 8 && h.h == 32 * c.lookZoom;
+        ok(placed && clear && hits, "Yes Mother?, Book Worm, Spider Baby (2 held each): held at x " + c.held + ", Look for at " + c.look + ", " + c.lookZoom + "x step " + c.lookStep + ", clear of each other and inside x 960, hit boxes follow");
+        float[] pl = null;
+        for (float[] r : p.rects) if (near(r[0], c.plus) && near(r[1], rows[0] + TabNotes.PLUS_DY + 12)) pl = r;
+        ok(pl != null && c.plus + 33 <= Hud.SHEET_RIGHT, "the '+' follows the last icon and stays on the parchment (to x " + (c.plus + 33) + ")");
+                ok(p.textBetween(285, 300, 0).contains("Look") && p.texts.stream().anyMatch(t -> ((String) t[0]).equals("L") && near((Float) t[1], c.label)), "the Look for label moves with the column (x " + c.label + ")");
+        // tap the first Look-for icon of the middle row
+        List<float[]> lk = at(p, rows[1] + 21, rows[1] + 22, 230, 1000);
+        ok(tap(ui, lk.get(0)[1] + 20, rows[1] + 40) && ui.notesForm == 10, "a tap on the shifted icon picks it");
+        p = draw(art, state, ui, w);
+        List<float[]> ch = at(p, rows[1], rows[1] + 20, 230, 1000);
+        boolean tapOk = !ch.isEmpty();
+        for (int k = 0; k < ch.size(); k++) tapOk &= near(ch.get(k)[1], c.tap + k * c.tapStep) && near(ch.get(k)[3], c.tapZoom) && ch.get(k)[1] + 32 * ch.get(k)[3] <= 960;
+        String title = p.textBetween(rows[1] + 30, rows[1] + 140, 700);
+        boolean titleIn = !title.isEmpty();
+        for (Object[] t : p.texts) if ((Float) t[1] > c.tap - 1 && (Float) t[2] > rows[1] + 40 && (Float) t[2] < rows[1] + 114) titleIn &= (Float) t[1] + fp.width(Face.SMALL, 38, (String) t[0]) <= TabNotes.TITLE_RIGHT;
+        ok(tapOk && titleIn, "tapped: the item's name wraps inside x " + TabNotes.TITLE_RIGHT + " above the pools; " + ch.size() + " choices at " + c.tapZoom + "x, " + c.tapStep + " apart from x " + c.tap + ", inside x 960");
+    }
+
     private static boolean near(float a, float b) { return Math.abs(a - b) < 0.5f; }
 
     private static List<float[]> at(Rec p, float y0, float y1, float x0, float x1) {
@@ -207,6 +263,7 @@ public final class NotesCheck {
         for (Ui.Hit h : ui.hits) if (h.x >= 600 && h.x < 1000 && h.y >= 280 && h.y < 880) boxes &= h.x >= 230 && h.x + h.w <= 1000 && h.y >= 280 && h.y + h.h <= 880;
         ok(boxes, "the Look-for hit boxes stay on the page");
         scrolling(art, stateFile, w);
+        columns(art, stateFile, w);
     }
 
     /** T75: three rows at a time; past three, the pause menu's arrows above and below scroll a row, dimmed at the ends. */
