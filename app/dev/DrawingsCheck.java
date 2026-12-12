@@ -209,16 +209,6 @@ public final class DrawingsCheck {
                             Hud.MX + left + sx >= 0 && Hud.MY + top + sy >= 0 && Hud.MX + right + sx <= Hud.W && Hud.MY + inkBottom + sy <= Hud.H);
             }
         }
-        // the sketches keep clear of the picture and its line, whatever its size
-        Hud h = new Hud(p, new Ui(), new Words(new HashMap<>(), Json.J.NONE), 0);
-        for (String pic : pool) {
-            h.ui().deathPic = pic;
-            int[] b = TabMap.deathBox(p, pic);
-            float z = TabMap.deathZoom(pic, b);
-            float left = TabMap.DEATH_CX - b[2] * z / 2f, right = left + b[2] * z;
-            ok(pic + ": a sketch under it is left out", TabMap.underGhost(h, left, TabMap.DEATH_CY - 20, right - left, 40));
-            ok(pic + ": one well clear of it stays", !TabMap.underGhost(h, 0, 0, 40, 40));
-        }
         System.out.println("death page: " + pool.size() + " pictures x 2 frames checked");
     }
 

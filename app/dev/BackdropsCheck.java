@@ -435,8 +435,7 @@ public final class BackdropsCheck {
             Hud.draw(recording(painter(new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB)), seen), s, ui, words(), 1000);
             int n = 0;
             for (String r : seen) if (isDoodle(r)) n++;
-            if (tab.equals("map")) check(n == 0, "the Map tab draws no doodles or scribbles (" + seen + ")");
-            else check(n > 0, "the " + tab + " tab still draws its doodles");
+            check(n == 0, "the " + tab + " tab draws no doodles or scribbles of its own (" + seen + ")");
         }
     }
 

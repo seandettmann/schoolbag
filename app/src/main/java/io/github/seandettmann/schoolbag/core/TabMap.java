@@ -63,7 +63,6 @@ final class TabMap {
     static final float DEATH_CX = 620, DEATH_CY = 560, DEATH_GAP = 39, DEATH_INK_TOP = 8, DEATH_INK_H = 40;
     static final float DEATH_CY_MAP = DEATH_CY;
     static final float DEATH_LINE_DX = 4; // the line ends in dots, whose empty space on the right shifts its ink left
-    static final float DEATH_HALF_W = 190, DEATH_HALF_H = 200; // what the sketches keep clear of, round the centre
 
     static void page(Painter p) {
         Hud.sheet(p);
@@ -320,16 +319,6 @@ final class TabMap {
     static float deathCy(Hud h) {
         if (!"map".equals(h.ui().tab)) return DEATH_CY;
         return DEATH_CY_MAP;
-    }
-
-    static boolean underGhost(Hud h, float x, float y, float w, float hh) {
-        float cy = deathCy(h);
-        int[] b = deathBox(h.p(), deathPic(h));
-        int z = deathZoom(deathPic(h), b);
-        float halfW = Math.max(DEATH_HALF_W, b[2] * z / 2f + 17);
-        float halfH = Math.max(DEATH_HALF_H, (b[3] * z + DEATH_GAP + DEATH_INK_H) / 2f + 17);
-        return x < DEATH_CX + halfW && x + w > DEATH_CX - halfW
-                && y < cy + halfH && y + hh > cy - halfH;
     }
 
     /**

@@ -30,7 +30,6 @@ import java.util.Map;
  * picture (otherwise the deck's next), and t=<ms> its frame (167 to 333: a drawing's second frame; the
  * ghost swaps every 350).
  * And for any page:
- *   sketches=0|A|B    the pencil sketches' density (T16 mock): 0 the current layout, A half as many and bigger, B a third
  *   challenge=<id>    a run on that challenge (the state's run.challenge)
  *   curses=<bits>     the floor's curses (floor.curses: 1 Darkness, 2 Labyrinth, 4 Lost, 8 Unknown, 16 Cursed, 32 Maze, 64 Blind, 128 Giant)
  *   info=challenge    the challenge's name and goal showing in the strip (tap on the header's challenge icon)
@@ -92,7 +91,6 @@ public final class Render {
             else pos.add(a[i]);
         }
         if (opt.containsKey("seed")) Hud.seed(Long.parseLong(opt.get("seed")));
-        if (opt.containsKey("sketches")) Hud.SKETCH_DENSITY = opt.get("sketches").charAt(0); // 0 (current), A or B
         if (state != null && opt.containsKey("challenge")) ((Map<String, Object>) state.get("run").raw()).put("challenge", Double.valueOf(opt.get("challenge")));
         if (state != null && opt.containsKey("curses")) ((Map<String, Object>) state.get("floor").raw()).put("curses", Double.valueOf(opt.get("curses")));
         if (state != null && opt.containsKey("roomtype")) ((Map<String, Object>) state.get("room").raw()).put("type", Double.valueOf(opt.get("roomtype")));

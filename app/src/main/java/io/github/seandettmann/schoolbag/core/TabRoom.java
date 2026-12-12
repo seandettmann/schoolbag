@@ -11,24 +11,12 @@ final class TabRoom {
     // T60: the title's place (right of the active item's corner) and where the rows start, on the 3DS parchment
     static final float TITLE_X = 360, TITLE_Y = 272, ROW_TOP = Hud.GRID_TOP;
 
-    // the Room tab's own pencil sketches (see Hud.sketches): {region, x, y, zoom, tilt};
-    // the angel and the poop join them when there are items in the room
-    private static final Object[][] SKETCHES = {
-            {"wm_mushroom", 800, 40, 2, 6}, {"doodle_001", 650, 170, 1, -4}, {"wm_face", 130, 250, 2, -10},
-            {"doodle_039", 110, 440, 1, 5}, {"doodle_030", 760, 410, 1, 10},
-            // scribbles: a drip off the top edge, scratches, and on the strip
-            {"sc_drip1", 470, 28, 3, 0}, {"sc_s12", 880, 200, 3, 0}, {"sc_star", 36, 506, 3, 0}, {"sc_crack", 600, 470, 3, 0},
-            {"sc_blot", 36, 642, 3, 0}, {"sc_s7", 500, 812, 3, 0}, {"sc_s6", 866, 790, 3, 0}};
-    private static final Object[][] WITH_ITEMS = {
-            {"doodle_033", 380, 320, 2, -3}, {"wm_poop", 90, 340, 2, 4}};
-
     static void draw(Hud h, Json.J s, Json.J player) {
         Painter p = h.p();
         Ui ui = h.ui();
         Words w = h.words();
         Hud.sheet(p);
         Json.J room = s.get("room");
-        h.sketches(SKETCHES, TabMap.dead(s), () -> Hud.sheet(p));
         if (TabMap.dead(s)) {
             // the run is over: the death picture, and the strip left blank
             TabMap.ghost(h, player);
@@ -68,7 +56,6 @@ final class TabRoom {
                     "Tap here again for the room", () -> ui.roomDetail = !ui.roomDetail);
             return;
         }
-        h.sketches(WITH_ITEMS, false, () -> Hud.sheet(p));
         // items that share an options group: a pencil line under them all (under their
         // numbers), "Take one" under it
         int g0 = -1, g1 = -1, group = 0;

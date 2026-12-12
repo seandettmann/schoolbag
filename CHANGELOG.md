@@ -37,6 +37,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 
 - The hidden colour test card is gone.
 - The map no longer has paper scratches.
+- The Items and Room pages no longer draw extra doodles over the parchment.
 - The old paper scrap behind the pickups and the stats list in the left column are gone.
 
 ### Mod 0.4.6

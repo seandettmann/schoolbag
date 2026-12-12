@@ -426,89 +426,8 @@ public final class Hud {
         ui.hit(MX + cx - 100, MY + ty - 24, 200, 60, () -> ui.scroll(more ? 1 : back));
     }
 
-    /**
-     * A page's pencil sketches, from a table of {region, x, y, zoom, tilt}: the
-     * game's own doodles, faint (13%) and each turned a few degrees like
-     * something drawn by hand, scattered over the sheet. Drawn before the page's
-     * content, so the map or the items cover them where they need the room. On
-     * the death page, any under the ghost or its line are left out. Scribbles
-     * ("sc_" pieces: scratches, drips, little doodles) go in the same tables, but
-     * a little darker and unturned, as the game's own papers have them. (The scribbles on the tab scraps are
-     * not in it. The Map tab has no table.)
-     */
-    void sketches(Object[][] table, boolean dead, Runnable paper) {
-        p.layer();
-        p.save();
-        p.translate(SKETCH_DX, SKETCH_DY);   // the tables are in the old page's coordinates
-        sketchesIn(table, dead);
-        p.restore();
-        p.mask(true);
-        paper.run();       // the page's own paper: nothing the sketches draw shows outside it
-        p.mask(false);
-        p.endLayer();
-    }
-
-    static final float SKETCH_DX = 170, SKETCH_DY = 125;
-
-    private void sketchesIn(Object[][] table, boolean dead) {
-        int seen = 0;
-        for (Object[] s : table) {
-            String region = (String) s[0];
-            int[] size = p.size(region);
-            if (size == null) continue;
-            float x = ((Number) s[1]).floatValue(), y = ((Number) s[2]).floatValue();
-            int zoom = ((Number) s[3]).intValue();
-            float w = size[0] * zoom, h = size[1] * zoom;
-            int[] dens = SKETCH_DENSITY == 'A' ? DENSITY_A : SKETCH_DENSITY == 'B' ? DENSITY_B : null;
-            if (dens != null && !region.startsWith("sc_")) {
-                // fewer and larger: keep every dens[0]th pencil sketch, one zoom step up, centred where it was
-                if (seen++ % dens[0] != 0) continue;
-                int z2 = zoom < 1 || zoom >= dens.length - 1 ? zoom : dens[zoom + 1];
-                float nw = size[0] * z2, nh = size[1] * z2;
-                x = Math.max(0, Math.min(960 - nw, x + (w - nw) / 2f));
-                y = Math.max(0, Math.min(870 - nh, y + (h - nh) / 2f));
-                zoom = z2; w = nw; h = nh;
-            }
-            if (dead && TabMap.underGhost(this, x + SKETCH_DX, y + SKETCH_DY, w, h)) continue;
-            if (region.startsWith("sc_")) { p.sprite(region, x, y, zoom, SCRIBBLE); continue; }
-            p.save();
-            p.rotate(((Number) s[4]).floatValue(), x + w / 2f, y + h / 2f);
-            p.sprite(region, x, y, zoom, 0.13f);
-            p.restore();
-        }
-    }
-
-    /**
-     * Sean's pick for the pencil sketches' density (T16): '0' the current layout (ships by default),
-     * 'A' about half as many, a zoom step up; 'B' about a third as many, bigger still. One line to change.
-     * Scribbles ("sc_") are not touched. Render's sketches=0|A|B sets it for a mock.
-     */
-    public static char SKETCH_DENSITY = 'A';
-
     /** Fixes the welcome page's hand lettering dice (Render's seed=N). */
     public static void seed(long seed) { Pages.RNG = new java.util.Random(seed); }
-    // {keep every Nth, then the zoom a sketch of zoom 1, 2 is drawn at}
-    private static final int[] DENSITY_A = {2, 0, 2, 3};
-    private static final int[] DENSITY_B = {3, 0, 3, 4};
-
-    /**
-     * How dark the game's paper scribbles are: its menu papers draw their
-     * scratches, drips and little doodles one tone darker than the paper, about
-     * this much ink on our tan.
-     */
-    static final float SCRIBBLE = 0.167f; // T14: the game's doodles are B09C87 on C7B29A = 16.7% of Style.INK_1
-
-    /**
-     * Scribbles on a scrap (the "sc_" pieces, cut from the game's menu papers):
-     * {region, x, y, zoom} from the scrap's top left at x0, y0. Unrotated, at the
-     * scrap's own zoom, as the game draws them.
-     */
-    static void scribbles(Painter p, Object[][] table, float x0, float y0) {
-        for (Object[] s : table)
-            p.sprite((String) s[0], x0 + ((Number) s[1]).floatValue(), y0 + ((Number) s[2]).floatValue(),
-                    ((Number) s[3]).intValue(), SCRIBBLE);
-    }
-
     /** An item's full description, in the space above the card: the game's info lines, or its pickup line. */
     void itemDetail(int id, float top) {
         List<String> lines = new ArrayList<>();

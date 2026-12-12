@@ -32,15 +32,6 @@ final class TabItems {
     // where the grid starts under it
     static final float HEADING_X = 360, HEADING_Y = 290;   // T60: right of the active item's corner (x < 345, y < 305)
     static final float GRID_TOP = Hud.GRID_TOP;
-    // the Items tab's own pencil sketches (see Hud.sketches): {region, x, y, zoom, tilt};
-    // the last is on the strip
-    private static final Object[][] SKETCHES = {
-            {"wm_hanger", 760, 34, 2, -8}, {"doodle_022", 250, 180, 1, 6}, {"doodle_009", 690, 196, 1, -12},
-            {"wm_isaac", 440, 290, 1, -6}, {"wm_knife", 120, 300, 2, 18}, {"doodle_028", 180, 450, 1, -5},
-            {"doodle_017", 700, 420, 1, 7}, {"wm_bible", 790, 660 + 54, 2, -4},
-            // scribbles: a drip off the top edge, scratches, and on the strip
-            {"sc_drip3", 600, 28, 3, 0}, {"sc_s4", 30, 496, 3, 0}, {"sc_s9", 874, 360, 3, 0}, {"sc_star", 40, 40, 3, 0},
-            {"sc_s3", 28, 640, 3, 0}, {"sc_blot", 862, 652, 3, 0}, {"sc_s10", 440, 790, 3, 0}};
 
     // ---- the single player's page (T69, layout B): 5 x 4 items, 3 x 4 beside the detail panel once one is tapped ----
     static final int ROWS = 4, WIDE_COLS = 5, NARROW_COLS = 3;
@@ -96,8 +87,6 @@ final class TabItems {
         int selIndex = ui.sel < 0 || ui.sel >= cells.size() ? cells.size() - 1 : ui.sel;
         boolean dead = TabMap.dead(s);
         boolean detail = ui.detail && selIndex >= 0 && !dead;
-
-        h.sketches(SKETCHES, dead, () -> Hud.sheet(p));
 
         if (dead) { ui.itemsPaged = false; TabMap.ghost(h, player); return; }
 
@@ -226,8 +215,6 @@ final class TabItems {
         boolean dead = TabMap.dead(s);
         boolean detail = ui.detail && selIndex >= 0 && !dead;
         String selHead = ui.selTwin == 0 ? "head_jacob" : "head_esau";
-
-        h.sketches(SKETCHES, dead, () -> Hud.sheet(p));
 
         if (dead) {
             TabMap.ghost(h, tw[0]);
