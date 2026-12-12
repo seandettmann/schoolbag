@@ -6,13 +6,14 @@ package io.github.seandettmann.schoolbag.core;
  * data/challenges.json, each challenge's goal icon (the game's Destination
  * icons), and data/killers.json, English names for monsters and bosses by
  * type and variant, for Isaac's lines that say what killed him; and
- * data/pools.json (tools/artbundle/cut_pools.py), which of ten item pools an item is in.
+ * data/pools.json (tools/artbundle/cut_pools.py), which of ten item pools an item is in;
+ * data/unlocks.json (tools/artbundle/cut_unlocks.py), each item's quality, unlock, transformations and tags.
  */
 final class GameData {
     private GameData() {}
 
     private static Painter loadedFor;
-    private static Json.J challenges = Json.J.NONE, killers = Json.J.NONE, pools = Json.J.NONE;
+    private static Json.J challenges = Json.J.NONE, killers = Json.J.NONE, pools = Json.J.NONE, unlocks = Json.J.NONE;
 
     private static void load(Painter p) {
         if (loadedFor == p) return;
@@ -20,6 +21,7 @@ final class GameData {
         challenges = parse(p.data("data/challenges.json"));
         killers = parse(p.data("data/killers.json"));
         pools = parse(p.data("data/pools.json"));
+        unlocks = parse(p.data("data/unlocks.json"));
     }
 
     private static Json.J parse(String raw) {
@@ -99,4 +101,10 @@ final class GameData {
         }
         return out;
     }
+
+    /** data/unlocks.json ({"items": {id: {q, a, f, t}}}), or NONE for a bundle without it. */
+    static Json.J unlocks(Painter p) { load(p); return unlocks; }
+
+    /** data/pools.json (item id to pool names), or NONE for a bundle without it. */
+    static Json.J pools(Painter p) { load(p); return pools; }
 }

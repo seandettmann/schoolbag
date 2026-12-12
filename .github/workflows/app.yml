@@ -110,6 +110,13 @@ jobs:
           javac -d /tmp/wordink $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/WordInkCheck.java
           java -cp /tmp/wordink io.github.seandettmann.schoolbag.core.WordInkCheck app/src/main/assets/art
 
+      - name: Look for check
+        # the Notes tab's Look for lists (candidates, ranking, first 3 and the "+") on the bundle's unlocks.json and pools.json
+        run: |
+          mkdir -p /tmp/lookfor
+          javac -d /tmp/lookfor $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LookForCheck.java
+          java -cp /tmp/lookfor io.github.seandettmann.schoolbag.core.LookForCheck app/src/main/assets/art
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
