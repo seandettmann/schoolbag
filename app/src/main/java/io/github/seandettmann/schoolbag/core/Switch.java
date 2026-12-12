@@ -93,6 +93,99 @@ final class Switch {
         p.restore();
     }
 
+    private static final java.util.Map<String, float[]> TUCKS = new java.util.HashMap<>();
+
+    /**
+     * T78: a pocket item's art turned as the mock-up does it: the 1x art rotated by the tilt with nearest-neighbour into an
+     * expanded box (PIL's rotate(expand=True)), to be drawn at a whole zoom. cols and rows give, for each pixel of that box
+     * (row-major), the art pixel it shows, or -1 for none.
+     */
+    static final class Tilted {
+        int w, h;
+        int[] cols, rows;
+    }
+
+    private static final java.util.Map<String, Tilted> TILTS = new java.util.HashMap<>();
+
+    /** The art's 1x pixels rotated by -tilt degrees (tilt as p.rotate takes it; negative turns counterclockwise), nearest-neighbour, box expanded. */
+    static Tilted tilted(Painter p, Art b, float tilt) {
+        String key = b.region + "|" + b.sx + "," + b.sy + "," + b.sw + "," + b.sh + "," + tilt;
+        Tilted t = TILTS.get(key);
+        if (t != null) return t;
+        double th = Math.toRadians(-tilt), cs = Math.cos(th), sn = Math.sin(th);
+        t = new Tilted();
+        t.w = 2 * (int) Math.ceil((b.sw * cs + b.sh * sn) / 2 - 1e-9);
+        t.h = 2 * (int) Math.ceil((b.sw * sn + b.sh * cs) / 2 - 1e-9);
+        t.cols = new int[t.w * t.h];
+        t.rows = new int[t.w * t.h];
+        for (int v = 0; v < t.h; v++)
+            for (int u = 0; u < t.w; u++) {
+                double du = u + 0.5 - t.w / 2.0, dv = v + 0.5 - t.h / 2.0;
+                int sx = (int) Math.floor(du * cs - dv * sn + b.sw / 2.0), sy = (int) Math.floor(du * sn + dv * cs + b.sh / 2.0);
+                boolean on = sx >= 0 && sy >= 0 && sx < b.sw && sy < b.sh && p.regionOpaque(b.region, b.sx + sx, b.sy + sy);
+                t.cols[v * t.w + u] = on ? sx : -1;
+                t.rows[v * t.w + u] = on ? sy : -1;
+            }
+        TILTS.put(key, t);
+        return t;
+    }
+
+    /** Draws the tilted art (see tilted) at its art zoom, the box centred on (cx, cy): every rotated pixel a z x z block, so corners clip and edges step as in the mock-up. */
+    static void drawTilted(Painter p, Art b, float tilt, float cx, float cy, float alpha) {
+        Tilted t = tilted(p, b, tilt);
+        float z = b.z, x0 = cx - t.w * z / 2f, y0 = cy - t.h * z / 2f;
+        for (int v = 0; v < t.h; v++)
+            for (int u = 0; u < t.w; u++) {
+                int c = t.cols[v * t.w + u];
+                if (c >= 0) p.spritePart(b.region, b.sx + c, b.sy + t.rows[v * t.w + u], 1, 1, x0 + u * z, y0 + v * z, z, alpha);
+            }
+    }
+
+    /**
+     * T78: the tilted secondary's centre {x, y}, as the mock-up's _tuck(): right-aligned (its tilted box's right edge at
+     * right, then dx) under the primary (upright, its drawn top-left at right - w, top), as high as it can sit with `gap`
+     * px of clear space between the two drawn pixel masks (the secondary's, as drawTilted draws it, grown by gap), then dy
+     * lower. The secondary starts with its box's bottom on the primary's bottom and moves down until nothing touches.
+     */
+    static float[] tuck(Painter p, Art a, Art b, float right, float top, float tilt, int gap, float dx, float dy) {
+        String key = a.region + a.sx + "," + a.sy + "," + a.z + "|" + b.region + b.sx + "," + b.sy + "," + b.z + "|" + right + "," + top + "," + tilt + "," + gap + "," + dx + "," + dy;
+        float[] hit = TUCKS.get(key);
+        if (hit != null) return hit;
+        Tilted t = tilted(p, b, tilt);
+        int z = Math.round(b.z), bw = t.w * z, bh = t.h * z;
+        boolean[][] g = new boolean[bh][bw];
+        for (int v = 0; v < bh; v++)
+            for (int u = 0; u < bw; u++) {
+                if (t.cols[(v / z) * t.w + u / z] < 0) continue;
+                for (int y = Math.max(0, v - gap); y <= Math.min(bh - 1, v + gap); y++)
+                    for (int x = Math.max(0, u - gap); x <= Math.min(bw - 1, u + gap); x++) g[y][x] = true;
+            }
+        int aw = Math.round(a.w), ah = Math.round(a.h);
+        boolean[][] m = new boolean[ah][aw];
+        for (int y = 0; y < ah; y++)
+            for (int x = 0; x < aw; x++) m[y][x] = p.regionOpaque(a.region, a.sx + (int) (x / a.z), a.sy + (int) (y / a.z));
+        int left = Math.round(right - aw);                     // the primary's drawn left
+        int x2 = Math.round(right - bw + dx);                  // the secondary box's left
+        int y2 = Math.round(top + ah - bh);
+        for (int guard = 0; guard < 2000 && touches(g, m, x2 - left, y2 - Math.round(top)); guard++) y2++;
+        float[] r = {x2 + bw / 2f, y2 + bh / 2f + dy};
+        TUCKS.put(key, r);
+        return r;
+    }
+
+    /** Whether the grown secondary mask g, placed at (ox, oy) in the primary mask m's pixels, has a pixel on one of m's. */
+    private static boolean touches(boolean[][] g, boolean[][] m, int ox, int oy) {
+        for (int v = 0; v < g.length; v++) {
+            int y = oy + v;
+            if (y < 0 || y >= m.length) continue;
+            for (int u = 0; u < g[v].length; u++) {
+                int x = ox + u;
+                if (x >= 0 && x < m[y].length && g[v][u] && m[y][x]) return true;
+            }
+        }
+        return false;
+    }
+
     /** A pocket item's drawn art at a nominal zoom (9 or 4): its region's part, the art pixels' zoom, and its place in the 16 x 24 box. */
     static final class Art {
         String region;

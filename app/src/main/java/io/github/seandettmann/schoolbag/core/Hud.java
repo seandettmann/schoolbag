@@ -990,7 +990,9 @@ public final class Hud {
     static final float POCKET_TOP = 22, POCKET_TITLE_OVER = 26, POCKET_TITLE_LEFT = 12, POCKET_TITLE_SIZE = 44;   // the size is for the TTF fallback
     static final int POCKET_TITLE_ZOOM = 5;
     static final float TITLE_MID_Y = 63;   // T71: the line the title's digits centre on (ink y 41 to 85 with the pickup font at 5x, as the mock-up)
-    static final float POCKET2_TILT = -30, POCKET2_TUCK = 24, POCKET2_NUDGE = 5;
+    // T78: the secondary sits as the mock-up's _tuck(): 3 px of clear space between the two drawn pixel masks, then TUCK_DX right and TUCK_DY down
+    static final float POCKET2_TILT = -30, TUCK_DX = -4, TUCK_DY = 5;
+    static final int TUCK_GAP = 3;
     // tab icons at 5x (the game's 32 x 32 frame is 160), 140 apart, the last ending above the draw and erase icons
     static final int TAB_ZOOM = 5;
     static final float TAB_STEP = 140, TAB_Y0 = 602, TAB_DIM = 0.62f;   // T71: the centres of the icons' drawn pixels
@@ -1004,12 +1006,11 @@ public final class Hud {
         return a == null ? new float[]{0, 0, 16 * zoom, 24 * zoom} : new float[]{a.dx, a.dy, a.w, a.h};
     }
 
-    /** The pose of a pocket item's drawn art in the primary's place (0) or the tilted secondary's (1); primaryH: the primary's drawn height. */
-    static Switch.Pose pocketPose(Switch.Art art, int place, float primaryH) {
+    /** The pose of a pocket item's drawn art in the primary's place (0) or the tilted secondary's (1); primary: the primary's art at 9x. */
+    static Switch.Pose pocketPose(Painter p, Switch.Art art, int place, Switch.Art primary) {
         if (place == 0) return new Switch.Pose(COL_RIGHT - art.w / 2f, POCKET_TOP + art.h / 2f, art.z, 0);
-        double r = Math.toRadians(-POCKET2_TILT);
-        float bh = (float) (art.w * Math.sin(r) + art.h * Math.cos(r)), bw = (float) (art.w * Math.cos(r) + art.h * Math.sin(r));
-        return new Switch.Pose(COL_RIGHT - bw / 2f, POCKET_TOP + primaryH - POCKET2_TUCK + POCKET2_NUDGE + bh / 2f, art.z, POCKET2_TILT);
+        float[] c = Switch.tuck(p, primary, art, COL_RIGHT, POCKET_TOP, POCKET2_TILT, TUCK_GAP, TUCK_DX, TUCK_DY);
+        return new Switch.Pose(c[0], c[1], art.z, POCKET2_TILT);
     }
 
     /** The primary pocket item at 9x with its title, and the secondary tilted under it. Not for the twins (their rows are in the header). */
@@ -1041,17 +1042,21 @@ public final class Hud {
         float[] pb = pocketBox(first, POCKET_ZOOM);
         float left = COL_RIGHT - pb[2];               // the drawn part's left edge
         if (pk.size() > 1) {
-            // behind the primary: tilted 30 degrees left, right edges level, its top tucked POCKET2_TUCK under the primary's bottom
+            // behind the primary: tilted 30 degrees left, tucked under it as the mock-up does (Switch.tuck)
             Json.J second = pk.get(1);
             float[] sb = pocketBox(second, POCKET2_ZOOM);
-            double r = Math.toRadians(-POCKET2_TILT);
-            float bw = (float) (sb[2] * Math.cos(r) + sb[3] * Math.sin(r)), bh = (float) (sb[2] * Math.sin(r) + sb[3] * Math.cos(r));
-            float cx = COL_RIGHT - bw / 2f, cy = POCKET_TOP + pb[3] - POCKET2_TUCK + POCKET2_NUDGE + bh / 2f;
-            float bx = cx - sb[2] / 2f - sb[0], by = cy - sb[3] / 2f - sb[1];   // the 4x box's top-left
-            p.save();
-            p.rotate(POCKET2_TILT, cx, cy);
-            TabMap.pocket(this, second, bx, by + 12 * POCKET2_ZOOM, 1f, POCKET2_ZOOM);
-            p.restore();
+            Switch.Art pa = Switch.art(p, first, POCKET_ZOOM), sa = Switch.art(p, second, POCKET2_ZOOM);
+            float[] c = pa != null && sa != null ? Switch.tuck(p, pa, sa, COL_RIGHT, POCKET_TOP, POCKET2_TILT, TUCK_GAP, TUCK_DX, TUCK_DY) : new float[]{COL_RIGHT - sb[2] / 2f, POCKET_TOP + pb[3]};
+            float cx = c[0], cy = c[1];
+            if (pa != null && sa != null) {
+                Switch.drawTilted(p, sa, POCKET2_TILT, cx, cy, 1f);   // rotated at 1x, nearest, then drawn at 4x: the mock-up's shape
+            } else {
+                float bx = cx - sb[2] / 2f - sb[0], by = cy - sb[3] / 2f - sb[1];   // the 4x box's top-left
+                p.save();
+                p.rotate(POCKET2_TILT, cx, cy);
+                TabMap.pocket(this, second, bx, by + 12 * POCKET2_ZOOM, 1f, POCKET2_ZOOM);
+                p.restore();
+            }
         }
         TabMap.pocket(this, first, left - pb[0], POCKET_TOP - pb[1] + 12 * POCKET_ZOOM, 1f, POCKET_ZOOM);
     }
@@ -1074,19 +1079,18 @@ public final class Hud {
         }
         int[] src = TabMap.swapSources(new String[]{ui.swapFrom0, ui.swapFrom1}, keys);
         boolean[] flip = Switch.flips(card, src);
-        float primaryH = art[0].h;
         Switch.Pose[] pose = new Switch.Pose[2];
         float[] ws = new float[2], alpha = new float[2];
         Switch.Art[] shown = new Switch.Art[2];
         for (int i = 0; i < n; i++) {
             shown[i] = art[i];
-            Switch.Pose to = pocketPose(art[i], i, primaryH);
+            Switch.Pose to = pocketPose(p, art[i], i, art[0]);
             Switch.Pose from = to;
             if (src[i] >= 0) {
                 // where it was: its place before, the primary then being whatever now sits at the back (or this item itself)
                 Switch.Art at = Switch.art(p, pk.get(i), src[i] == 0 ? POCKET_ZOOM : POCKET2_ZOOM);
-                float oldPrimaryH = src[1 - i] == 0 && art[1 - i] != null ? Switch.art(p, pk.get(1 - i), POCKET_ZOOM).h : Switch.art(p, pk.get(i), POCKET_ZOOM).h;
-                if (at != null) from = pocketPose(at, src[i], oldPrimaryH);
+                Switch.Art oldPrimary = src[1 - i] == 0 && art[1 - i] != null ? Switch.art(p, pk.get(1 - i), POCKET_ZOOM) : Switch.art(p, pk.get(i), POCKET_ZOOM);
+                if (at != null && oldPrimary != null) from = pocketPose(p, at, src[i], oldPrimary);
             }
             pose[i] = Switch.at(from, to, flip[i], t);
             ws[i] = Switch.widthScale(flip[i], t);
@@ -1096,7 +1100,9 @@ public final class Hud {
         for (int k = 0; k < 2; k++) {
             int i = order[k];
             if (i >= n) continue;
-            Switch.draw(p, shown[i].region, shown[i].sx, shown[i].sy, shown[i].sw, shown[i].sh, pose[i], ws[i], alpha[i]);
+            // the secondary at rest (4x, tilted): the stepped shape the static layout draws (within 1.5 degrees and 0.15 zoom of it), so the last frame does not jump; before that, the smooth turn
+            if (Math.abs(pose[i].tilt - POCKET2_TILT) < 1.5f && Math.abs(pose[i].z - POCKET2_ZOOM) < 0.15f && ws[i] >= 0.999f) Switch.drawTilted(p, shown[i], POCKET2_TILT, pose[i].cx, pose[i].cy, alpha[i]);
+            else Switch.draw(p, shown[i].region, shown[i].sx, shown[i].sy, shown[i].sw, shown[i].sh, pose[i], ws[i], alpha[i]);
         }
         return true;
     }

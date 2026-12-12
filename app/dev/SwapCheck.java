@@ -121,6 +121,16 @@ public final class SwapCheck {
         for (int i = 0; i < r.calls.size(); i++) {
             if (!want.contains(r.names.get(i))) continue;
             float[] c = r.calls.get(i);
+            if (c[2] <= 4.01f && c[3] <= 4.01f && c[4] == 0) {
+                // T78: the tilted secondary at rest is drawn as one 4x block per rotated pixel: merge a run of them into one box
+                float x0 = c[0], y0 = c[1], x1 = c[0] + c[2], y1 = c[1] + c[3];
+                while (i + 1 < r.calls.size() && r.names.get(i + 1).equals(r.names.get(i)) && r.calls.get(i + 1)[2] <= 4.01f && r.calls.get(i + 1)[3] <= 4.01f) {
+                    float[] n = r.calls.get(++i);
+                    x0 = Math.min(x0, n[0]); y0 = Math.min(y0, n[1]); x1 = Math.max(x1, n[0] + n[2]); y1 = Math.max(y1, n[1] + n[3]);
+                }
+                out.add(new float[]{(x0 + x1) / 2f, (y0 + y1) / 2f, x1 - x0, y1 - y0, 0, c[7]});
+                continue;
+            }
             out.add(new float[]{c[0] + c[2] / 2f, c[1] + c[3] / 2f, c[2], c[3], c[4], c[7]});
         }
         return out;
