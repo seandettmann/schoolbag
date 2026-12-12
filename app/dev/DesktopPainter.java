@@ -81,6 +81,7 @@ public final class DesktopPainter implements Painter {
         if (bright < 1f) src = darken(img.getSubimage(sx, sy, sw, sh));
         else src = img.getSubimage(sx, sy, sw, sh);
         if (addRgb != 0) src = lighten(src);
+        if (tintRgb != 0) src = multiply(src);
         AffineTransform t = g.getTransform();
         g.translate(x, y);
         g.scale(zoom, zoom);
@@ -89,7 +90,25 @@ public final class DesktopPainter implements Painter {
         g.setComposite(old);
     }
 
-    private int addRgb;
+    private int addRgb, tintRgb;
+
+    @Override public void spritePartTint(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha, int rgb) {
+        tintRgb = rgb & 0xFFFFFF;
+        try { spritePart(region, sx, sy, sw, sh, x, y, zoom, alpha); } finally { tintRgb = 0; }
+    }
+
+    private BufferedImage multiply(BufferedImage in) {
+        BufferedImage out = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < in.getHeight(); y++)
+            for (int x = 0; x < in.getWidth(); x++) {
+                int c = in.getRGB(x, y), a = c >>> 24;
+                if (a == 0) continue;
+                int r = ((c >> 16) & 255) * ((tintRgb >> 16) & 255) / 255, gg = ((c >> 8) & 255) * ((tintRgb >> 8) & 255) / 255,
+                        b = (c & 255) * (tintRgb & 255) / 255;
+                out.setRGB(x, y, (a << 24) | (r << 16) | (gg << 8) | b);
+            }
+        return out;
+    }
 
     @Override public void spritePartAdd(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha, int rgb) {
         addRgb = rgb;

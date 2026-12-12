@@ -805,13 +805,31 @@ public final class Hud {
     private void clockOnSheet(Json.J s) {
         if (s.get("run").get("difficulty").integer() >= 2 || infoUp && "map".equals(ui.tab)) return;   // the info line takes the clock's place on the Map
         String t = "Time: " + clock(s.get("run").get("timeFrames").lng());
-        // T71: "Time: HH:MM:SS" in the hand font at 4x of the game's pixels (the Team Meat 16 face at 77, which matches the mock-up's 12-pixel bitmap font's ink box within 3 points), centred on the sheet
+        // T76: "Time: HH:MM:SS" in the game's Team Meat 12 bitmap font at 4x, white glyphs tinted to the clock's ink, centred on the sheet by its advances (as the mock-up)
+        BitmapFont cf = clockFont();
+        if (cf != null && cf.has(t)) {
+            cf.draw(p, t, (SHEET_LEFT + SHEET_RIGHT) / 2f - cf.width(t, CLOCK_ZOOM, 0) / 2f, CLOCK_BM_TOP, CLOCK_ZOOM, 0, 1f, Style.CLOCK_INK & 0xFFFFFF);
+            return;
+        }
+        // a bundle without clockfont (an old one): the Team Meat 16 face, which comes within 3 points of the bitmap font's ink box (T71)
         float tw = p.width(Face.SMALL, CLOCK_SIZE, t);
         text(Face.SMALL, CLOCK_SIZE, CLOCK_SIZE, t, (SHEET_LEFT + SHEET_RIGHT) / 2f - tw / 2f, CLOCK_TOP, Style.CLOCK_INK);
     }
 
     // the clock's top: on the sheet's bare paper under the map area (which ends at 910)
     static final float CLOCK_TOP = 942, CLOCK_SIZE = 77;
+    // the bitmap clock: its line's top (the mock-up's parchment bottom less 112) and zoom
+    static final float CLOCK_BM_TOP = 942;
+    static final int CLOCK_ZOOM = 4;
+
+    /** The game's Team Meat 12 font from the bundle, read once; null if the bundle has none (an old one). */
+    BitmapFont clockFont() {
+        if (!ui.clockFontTried) {
+            ui.clockFontTried = true;
+            ui.clockFont = BitmapFont.parse(p.bytes("data/clockfont.fnt"), "clockfont");
+        }
+        return ui.clockFont;
+    }
 
     static String clock(long frames) {
         long secs = frames / 30;

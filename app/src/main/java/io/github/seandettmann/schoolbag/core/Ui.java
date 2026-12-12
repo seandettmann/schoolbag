@@ -161,6 +161,9 @@ public final class Ui {
     /** The chances stack's slide when the held trinkets change (T63). */
     final Chances.Slide chanceSlide = new Chances.Slide();
     boolean pickupFontTried;
+    /** The Time line's font, Team Meat 12 (T76; read once from the bundle; null if there is none). */
+    BitmapFont clockFont;
+    boolean clockFontTried;
 
     /** Until when (System time, ms) to show "Tap the top screen to play". */
     public long focusNoteUntil = 0;

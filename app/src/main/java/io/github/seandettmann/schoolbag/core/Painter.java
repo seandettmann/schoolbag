@@ -24,6 +24,14 @@ public interface Painter {
     }
 
     /**
+     * Part of a named region with every drawn pixel multiplied by rgb (a white glyph becomes that colour, its
+     * soft edges keep their see-through): the Time line's bitmap font (T76). Plain spritePart by default.
+     */
+    default void spritePartTint(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha, int rgb) {
+        spritePart(region, sx, sy, sw, sh, x, y, zoom, alpha);
+    }
+
+    /**
      * A named region of three grey tones recoloured (Tint.map): its black in `outline`, its lighter
      * tone in `fill`, its darker tone in `shade`. The map's rooms. Plain sprite by default.
      */

@@ -110,6 +110,11 @@ public final class BitmapFont {
 
     /** Draws s with the line's top-left at x, y; fixed > 0 makes every glyph's cell that many font pixels wide. Glyphs the font lacks are skipped. */
     public void draw(Painter p, String s, float x, float y, int zoom, int fixed, float alpha) {
+        draw(p, s, x, y, zoom, fixed, alpha, -1);
+    }
+
+    /** As draw, with every glyph multiplied by tintRgb (T76: the clock font's glyphs are plain white); a negative tintRgb draws them as they are. */
+    public void draw(Painter p, String s, float x, float y, int zoom, int fixed, float alpha, int tintRgb) {
         int pen = 0;
         for (int i = 0; i < s.length(); ) {
             int c = s.codePointAt(i);
@@ -119,7 +124,10 @@ public final class BitmapFont {
             int adv = fixed > 0 ? fixed : g.xadv;
             // fixed cells: the glyph centred in its cell (a narrow 1 sits in the middle of the 6)
             float gx = x + (pen + g.xoff + (fixed > 0 ? (fixed - g.xadv) / 2f : 0)) * zoom;
-            if (g.w > 0 && g.h > 0) p.spritePart(region, g.x, g.y, g.w, g.h, gx, y + g.yoff * zoom, zoom, alpha);
+            if (g.w > 0 && g.h > 0) {
+                if (tintRgb < 0) p.spritePart(region, g.x, g.y, g.w, g.h, gx, y + g.yoff * zoom, zoom, alpha);
+                else p.spritePartTint(region, g.x, g.y, g.w, g.h, gx, y + g.yoff * zoom, zoom, alpha, tintRgb);
+            }
             pen += adv;
         }
     }

@@ -137,6 +137,24 @@ final class CanvasPainter implements Painter {
         canvas.drawBitmap(b, src, dst, added);
     }
 
+    private final Paint tint = new Paint();
+    private int tintRgb;
+
+    @Override public void spritePartTint(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha, int rgb) {
+        int[] q = regions.get(region);
+        Bitmap b = q == null ? null : bitmap("sheets/" + regionSheet.get(region));
+        if (b == null || sw <= 0 || sh <= 0) return;
+        if (tint.getColorFilter() == null || tintRgb != rgb) {
+            tint.setFilterBitmap(false);
+            tint.setColorFilter(new android.graphics.LightingColorFilter(0xFF000000 | (rgb & 0xFFFFFF), 0));
+            tintRgb = rgb;
+        }
+        tint.setAlpha(Math.round(Math.max(0, Math.min(1, alpha)) * 255));
+        src.set(q[0] + sx, q[1] + sy, q[0] + sx + sw, q[1] + sy + sh);
+        dst.set(x, y, x + sw * zoom, y + sh * zoom);
+        canvas.drawBitmap(b, src, dst, tint);
+    }
+
     // a region recoloured by Tint.map, made the first time it is drawn in those colours
     private final Map<String, Bitmap> tinted = new HashMap<>();
 
