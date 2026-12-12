@@ -9,13 +9,15 @@ The goal is verified work per unit of subscription usage, not the most capable m
 | Agent | Model / effort | Use for |
 |---|---|---|
 | `schoolbag-mechanical` | Sonnet low | Named file, exact change |
-| `schoolbag-builder` | Sonnet medium (raise to high for multi-file or mod work) | Most tickets |
+| `schoolbag-builder` | Sonnet medium (high only when a ticket is genuinely complex; multi-file or mod work alone isn't enough) | Most tickets |
 | `schoolbag-architect` | Opus high, read-only | Designs, protocol changes, bugs the builder failed twice |
-| `schoolbag-verifier` | Sonnet medium, read-only | Checking finished work against acceptance criteria |
+| `schoolbag-verifier` | Sonnet medium, read-only | Independent check, only for risky or uncertain work (see below) |
 
 - **Escalate** after two failed attempts: builder reports evidence, architect diagnoses and writes a spec, work drops back to the builder.
+- **One agent per ticket by default.** The builder runs its own targeted checks. Use the verifier only for protocol, persistence, compatibility, security or release changes, complex or uncertain work, substantial regression risk, or when Sean asks. Don't spawn separate plan, explore, implement and verify agents for simple work; resume a related agent or batch mechanical changes instead.
 - **Don't escalate** on a hunch. Opus xhigh/max is for problems where high is demonstrably not enough.
 - Every ticket is a self-contained brief. Agents start cold, so decisions and acceptance criteria travel in the ticket, not in anyone's memory.
+- Read only your own ticket's section of `docs/tickets-0.4.md` (finished tickets are in `docs/tickets-0.4-archive.md`; don't read it unless a ticket points there). Search `docs/protocol.md` and other long docs by section instead of reading them whole.
 - A ticket marked **needs decision** or **needs evidence** isn't started until that arrives.
 
 ## Repo rules
