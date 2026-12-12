@@ -37,7 +37,6 @@ The page is dark when Backgrounds is Dirt or Dynamic (`Backdrops.dark(ui)`); Pal
 
 `DIRT` 3F231D (the mean of `floor_basement`, luma 42.6) is the lighter, redder brown: Dirt's flat ground and the one under every Dynamic look (since Dec 6 it replaces the near-black 1D1410 of 0.4.0 to 0.4.4's Brown). 0.4.0's minus, F0504A, fails 4.5 on that, so the dark minus is lighter. `CURSE_WASH_DARK` is the curse room's wash over a dark ground. Wall doodles are cut in `INK_1`: over the pale wall (Pale) they are drawn as they are at `WALL_DOODLE_PALE` (13%); over a dark ground (Dirt, Dynamic) `DOODLE_LIGHT_ADD` is added to them (`INK_1` + it is exactly `WALL`) and they are drawn at `WALL_DOODLE_DARK` (12%), so they show as the wall's own tone.
 
-The Map page's paper scratches (T49, `Scratches`) have two tokens: `SCRATCH_DARK` 7B6E5F (the paper x `SCRATCH_DARK_K` 0.62) drawn at `SCRATCH_DARK_ALPHA` 0.42 times a fade of 0.6 at the ends to 1.4 mid-line, and `SCRATCH_LIGHT` DDC8B0 (the paper + `SCRATCH_LIGHT_ADD` 22 per channel) drawn at `SCRATCH_LIGHT_ALPHA` 0.35. StyleCheck holds both to those rules.
 
 ## Stroke weight
 

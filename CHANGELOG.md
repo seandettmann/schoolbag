@@ -27,6 +27,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 #### Removed
 
 - The hidden colour test card is gone.
+- The map no longer has paper scratches.
 
 ### Mod 0.4.6
 

@@ -60,14 +60,6 @@ public final class Style {
     public static final int MAP_CURRENT = 0xFFF4F4F4, MAP_VISITED = 0xFFA8A8A8, MAP_UNSEEN = 0xFF666666;
     /** A room's shade band (its top and left edge) as a share of its fill, as in the game's own room pictures. */
     public static final float MAP_SHADE = 0.63f;
-    /**
-     * The Map page's paper scratches (T49, Sean's mock-up A): a darker core, the paper x SCRATCH_DARK_K, and on some steps a lighter pixel
-     * one step down-right, the paper + 22 per channel. Both are drawn translucent (core alpha SCRATCH_DARK_ALPHA, itself faded along
-     * the line; light alpha SCRATCH_LIGHT_ALPHA), so they stay quiet. StyleCheck holds the two colours to those rules.
-     */
-    public static final int SCRATCH_DARK = 0xFF7B6E5F, SCRATCH_LIGHT = 0xFFDDC8B0;
-    public static final float SCRATCH_DARK_K = 0.62f, SCRATCH_DARK_ALPHA = 0.42f, SCRATCH_LIGHT_ALPHA = 0.35f;
-    public static final int SCRATCH_LIGHT_ADD = 22;
 
     /** The "something is left" badge on a room that shows a type icon: red, so it reads on the light fills and not as part of the dark outline beside it. */
     public static final int MAP_BADGE = 0xFFC4262E;

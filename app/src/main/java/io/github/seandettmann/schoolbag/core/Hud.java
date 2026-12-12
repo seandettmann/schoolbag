@@ -437,7 +437,7 @@ public final class Hud {
      * the death page, any under the ghost or its line are left out. Scribbles
      * ("sc_" pieces: scratches, drips, little doodles) go in the same tables, but
      * a little darker and unturned, as the game's own papers have them. (The scribbles on the tab scraps are
-     * not in it. The Map tab has no table: its paper has the fixed Scratches instead, T49.)
+     * not in it. The Map tab has no table.)
      */
     void sketches(Object[][] table, boolean dead, Runnable paper) {
         p.layer();
