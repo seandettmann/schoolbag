@@ -265,21 +265,9 @@ The in-run main screen is redone in the New 3DS version's layout (Sean calls the
 - Every ticket adds its player-facing bullet under `## 0.4.7` / `### App` in `CHANGELOG.md` in the same commit (CLAUDE.md, Release notes).
 - Not in these tickets (to be written next, in this order): pocket and second-active switch animation (swap; cards flip; mixed swap flips only when a card moves to the front), tab Pop animation, haptics and Select-to-Map, map follow-by-default with the player always at the centre, passive run icons (needs mod data), Items B and Notes F2 pages, hearts on the top screen (mod), welcome and between-run pages in 3DS+, fades.
 
-### T60 3DS frame: parchment, map area, no floor title, no wall doodles `open`
-- **Agent:** art step first (builder, in `schoolbag-art`, pushed **before** any app change), then schoolbag-builder (Sonnet medium).
-- **Art step:** cut the 3DS bottom-screen paper into the art bundle. The source is on Sean's computer (`SCHOOLBAG/3DS/EXTRACTED - ...zip`, `content0/romfs/resources/`, `bottomscreen_backgrounds/paper.pcx`, 256x240; PCX 32-bit planar RLE, so a small custom decoder is needed). Reach it through the device bridge (stage files from Sean's folder); if the bridge is not connected, stop and ask Sean to attach it. The same pass cuts everything T61 to T64 need: `ui_chargebar_3ds`, `hudpickups_3ds`, `drawing_icons`, and the pickup font (`pftempestasevencondensed`, from the PC `fonts.zip` Sean supplied). Check `schoolbag-art` first; skip what is already there.
-- **Parchment:** the 3DS paper at 4x, **stretched down to about 25 px from the bottom of the screen** (repeat a plain 20 art-px horizontal band) and **slimmed 8 art px** (remove a plain vertical band), so the left column has room. No fold marks or nails.
-- **Map area:** about **x 205 to 1035, y 170 to 910** (centre 620, 540). Replaces `MAP_CX`, `MAP_CY`, `MAP_W`, `MAP_H`, `SHEET_BOTTOM` and the `GROW` arithmetic in `TabMap`; the map renderer itself stays (follow-by-default is a later ticket). Time centred on the sheet at the bottom (it keeps its text padding).
-- **Removed:** the floor title; the app's wall doodles on backgrounds (the 3DS parchment has its own) and the strip under the map (its trinkets go to T63, its pocket items to T64). Backgrounds Pale/Dirt/Dynamic keep working under the new parchment.
-- **Items and Room tabs:** only refit to the new sheet (content inside x 230 to 960, y 280 to 880, clear of the active item's corner about x < 345, y < 305). Their redesign (Items B, Notes F2) is later.
-- **Acceptance:** Render stills at 1240x1080 for Map (a normal floor, an empty floor), Items and Room, each over Pale, Dirt and Dynamic; app compiles; existing checks pass. No Thor photo needed yet.
+- T60 3DS frame: parchment, map area, no floor title, no wall doodles `done` (full text: docs/tickets-0.4-archive.md)
 
-### T61 Active item and charge bars; second active `open` (after T60)
-- **Agent:** schoolbag-builder (Sonnet medium).
-- **Primary active** (mock-up: Yum Heart): **9x**, left edge **x 98, top y 60**, straddling the parchment's top-left corner (overlap intended, see Common), clear of the charge bar.
-- **Charge bar:** the game's own overlay for the item's slot count (`ui_chargebar` overlays for 1, 2, 3, 4, 6 and 12 slots; the 3DS sheet has them at twice the PC size), drawn at **5x at the left** of the item; Yum Heart is 4 slots, shown at 3 of 4. Slot count comes from `actives[].maxCharge` (docs/protocol.md, `actives[]`); keep T7's double-charge (`battery`) bar. **If `maxCharge` cannot give the game's slot count for some item** (timed or special charge types), do not invent a protocol field: list the items and stop for the architect.
-- **Second active** (Schoolbag's second active, `actives[]` slot 1; mock-up: Guppy's Head, 1 slot, shown full): **5x**, up and **behind** the primary, in the gap between the primary's top and the screen's top edge, to the right of the primary's top at **about x 285, y 6**, with **3 px of clear space** between its pixels and the primary's. Its charge bar is the **narrow one (2x)**, to the **left** of it at the same height (**about x 261, y 8**), partly behind the primary. Shown only while a Schoolbag holds a second active.
-- **Acceptance:** Render stills: no active; Yum Heart at 3 of 4; a 1-slot, a 2-slot, a 6-slot and a 12-slot item; a double-charged item; Yum Heart plus Guppy's Head as second active, full and empty. `python3 tests/check_workshop.py` is not needed (app only).
+- T61 Active item and charge bars; second active `done` (full text: docs/tickets-0.4-archive.md)
 
 ### T62 Pickups: the game's font and 3x icons `open` (after T60)
 - **Agent:** schoolbag-builder (Sonnet medium).
@@ -295,12 +283,7 @@ The in-run main screen is redone in the New 3DS version's layout (Sean calls the
 - **The stack slides** up or down when a trinket is picked up or dropped (mock-up `stack_slide.gif`; duration not recorded, use a short ease of about 0.3 s and let Sean judge). With no trinket the stack sits at the bottom margin.
 - **Acceptance:** Render stills: no trinket, one trinket, two trinkets, over each tab; a stub test (like the existing animation checks) that the stack's target moves when the held-trinket count changes and settles.
 
-### T64 Right column: pocket items (still), tab icons, draw and erase icons `open` (after T60)
-- **Agent:** schoolbag-builder (Sonnet medium).
-- **Pocket items:** no black box. Primary at **9x** (about 124x162 px), **22 px in from the top and right edges** of the screen. Its title in the pickup font at **5x**, centred vertically between the screen's top and the parchment's top, **right-aligned so it runs about 26 px over the card's left edge** (drawn on top; legibility over the card's white face is unchecked, report what you see). Secondary at **4x** (same as the secondary trinket), **tilted left 30 degrees**, right-aligned with the primary and tucked under it, then **nudged 5 px down** for a visible gap. Only the primary shows a title. **No switch animation yet** (separate ticket).
-- **Tab icons:** the game's own sprites with their native 1 px black outline: **Map = the treasure map, Items = Box (collectible 198), Notes = Necronomicon (collectible 35)**. Centred together between the parchment's right edge and the screen's right edge, **140 px apart centre to centre**, ending just above the draw and erase icons. **Selected = full brightness, the others dimmed to 62%.** Tap selects the tab (existing behaviour); no Pop animation or haptics yet. Notes selects the existing Room page until the Notes ticket replaces it. The old hand-lettered tab labels (T40) go away.
-- **Draw and erase icons:** from the 3DS `drawing_icons` sheet (4 tilted tools, 16x16 each; pencil and eraser), at the very bottom-right. **Icons only for now**, no function (assumed, Sean said "later").
-- **Acceptance:** Render stills: pocket empty, one card, a card plus a pill, a rune; each tab selected in turn; a long pocket title.
+- T64 Right column: pocket items (still), tab icons, draw and erase icons `done` (full text: docs/tickets-0.4-archive.md)
 
 ### T65 Hidden map picture (Curse of the Lost) positioned from the map area `open` (after T60)
 - **Agent:** schoolbag-builder (Sonnet medium).
