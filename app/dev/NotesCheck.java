@@ -99,46 +99,52 @@ public final class NotesCheck {
         return p;
     }
 
-    /** T75b: every form's name, and every "N of 3", ends clear of the held items, at the real font; the mock-up's three stay as drawn. */
+    /** T75b: every form's name (on two lines where one is too wide), and every "N of 3", ends clear of the held items and inside the row, at the real font; the mock-up's three stay as drawn. */
     private static void names(File art, Words w) throws Exception {
         Painter fp = new LineCheck.Sizes(art);
         float limit = TabNotes.HELD_X - TabNotes.NAME_CLEAR;
-        // too wide for the slot even at the smallest size (T75b, open: they need two lines or more room); listed so any other name that stops fitting fails
-        java.util.Set<String> open = new HashSet<>(Arrays.asList("Yes Mother?", "Book Worm", "Spider Baby"));
-        boolean fits = true, mocks = true, counts = true;
+        boolean fits = true, mocks = true, inRow = true;
         for (int f = 0; f <= 14; f++) {
             String n = TabNotes.formName(f);
-            float[] fit = TabNotes.fit(fp, n, TabNotes.NAME_TRACK);
-            float right = TabNotes.NAME_X + TabItems.spacedWidth(fp, Face.SMALL, fit[0], fit[1], n);
-            boolean kept = fit[0] == TabNotes.NAME_SIZE && fit[1] == TabNotes.NAME_TRACK;
-            boolean clear = right <= limit || (kept && right <= TabNotes.NAME_KEEP_RIGHT);
-            if (open.contains(n)) { ok(!clear && fit[0] == TabNotes.NAME_MIN_SIZE, "KNOWN OPEN " + n + ": still ends at " + right + " at size " + fit[0] + " (over the held items by " + (right - limit) + ")"); continue; }
-            fits &= clear;
-            if (!kept) System.out.println("    " + n + ": size " + fit[0] + ", spacing " + fit[1] + ", ends at " + right);
-            if (n.equals("Spun") || n.equals("Fun Guy") || n.equals("Guppy")) mocks &= kept;
+            for (int prog = 1; prog <= 3; prog++) {
+                String[] t = new String[3];
+                float[][] l = TabNotes.layout(fp, n, prog + " of 3", t);
+                boolean kept = l.length == 2 && l[0][0] == TabNotes.NAME_SIZE && l[0][1] == TabNotes.NAME_TRACK;
+                for (int i = 0; i < l.length; i++) {
+                    float right = TabNotes.NAME_X + TabItems.spacedWidth(fp, Face.SMALL, l[i][0], l[i][1], t[i]);
+                    boolean clear = right <= limit || (kept && i == 0 && right <= TabNotes.NAME_KEEP_RIGHT);
+                    if (!clear || l[i][0] < TabNotes.NAME_MIN_SIZE) System.out.println("    " + n + " line " + i + " ends at " + right + " (size " + l[i][0] + ")");
+                    fits &= clear && l[i][0] >= TabNotes.NAME_MIN_SIZE;
+                }
+                // the lines (name, name, count) stay inside the row's 148 and start at the one-line names' top
+                inRow &= l[0][2] == TabNotes.NAME_DY && l[l.length - 1][2] + l[l.length - 1][0] <= TabNotes.ROW_STEP;
+                if (l.length == 3) inRow &= l[0][0] >= TabNotes.WRAP_SIZE - 8 && l[1][2] >= l[0][2] + l[0][0] - 8 && l[2][2] >= l[1][2] + l[1][0] - 8;
+                if (prog == 1 && l.length == 3) System.out.println("    " + n + ": two lines, sizes " + l[0][0] + " / " + l[1][0] + ", count " + l[2][0]);
+                if (prog == 1 && l.length == 2 && !kept) System.out.println("    " + n + ": one line, size " + l[0][0] + ", spacing " + l[0][1]);
+                if (prog == 1 && (n.equals("Spun") || n.equals("Fun Guy") || n.equals("Guppy"))) mocks &= kept && l[1][0] == TabNotes.NAME_SIZE;
+            }
         }
-        ok(fits, "every other form name ends 12 clear of the held items (or is the mock-up's own size and ends by x 414)");
+        ok(fits, "every form name and \"N of 3\" line ends 12 clear of the held items (or is the mock-up's own size and ends by x 414), none under size 38");
         ok(mocks, "Spun, Fun Guy and Guppy keep the mock-up's size and spacing");
-        for (int n = 0; n <= 3; n++) {
-            String c = n + " of 3";
-            float[] fit = TabNotes.fit(fp, c, TabNotes.COUNT_TRACK);
-            counts &= TabNotes.NAME_X + TabItems.spacedWidth(fp, Face.SMALL, fit[0], fit[1], c) <= limit;
-        }
-        ok(counts, "the \"N of 3\" lines end clear too");
+        ok(inRow, "the lines of every name (one or two, and the count) start at the name's top and end inside the row's 148, the stacked ones less than a line apart");
         // drawn: the longest names in a state, every letter's right edge under the held items' left edge
         int[] forms = new int[16];
-        forms[7] = 3; forms[8] = 2; forms[1] = 1;
+        forms[6] = 3; forms[10] = 2; forms[12] = 1;
         Ui ui = new Ui();
         ui.firstDone = true;
         Rec p = draw(art, withForms(NOTES_STATE, forms, 1), ui, w);
-        boolean drawn = false, clear = true;
+        boolean drawn = false, clear = true, inside = true;
+        java.util.Set<Float> baselines = new HashSet<>();
         for (Object[] t : p.texts) {
             float x = (Float) t[1], b = (Float) t[2];
             if (x < TabNotes.NAME_X || x > TabNotes.HELD_X || b < 280) continue;
             drawn = true;
+            baselines.add(b);
+            inside &= b >= 280 && b <= 280 + 3 * TabNotes.ROW_STEP && (b - 280) % TabNotes.ROW_STEP > 0;
             clear &= x + fp.width(Face.SMALL, (Float) t[3], (String) t[0]) <= limit;
         }
-        ok(drawn && clear, "Conjoined, Leviathan and Beelzebub drawn: every letter ends 12 clear of the held items");
+        ok(drawn && clear, "Yes Mother?, Book Worm and Spider Baby drawn: every letter ends 12 clear of the held items");
+        ok(baselines.size() == 9 && inside, "each of the three is drawn as name, name, count (9 lines), every baseline inside its own row");
     }
 
     private static String NOTES_STATE;

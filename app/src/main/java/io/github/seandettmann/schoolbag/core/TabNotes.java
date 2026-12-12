@@ -30,8 +30,9 @@ final class TabNotes {
     static final float HEAD_X = 350, HEAD_TOP = 200, HEAD_SIZE = 72, HEAD_TRACK = 5.8f;
     static final float NAME_SIZE = 54, NAME_TRACK = 1.2f, COUNT_TRACK = 1, SMALL_SIZE = 38, SMALL_TRACK = 0, TAP_TRACK = -0.3f;
     // T75b: a name or count line that would run to the held items is set smaller. What the mock-up showed (its widest, Fun Guy, ends at
-    // 413) stays as drawn; anything wider must end 12 clear of the first held item, by less letter spacing first, then in steps down in size to the page's smallest (38); Yes Mother?, Book Worm and Spider Baby are still too wide there
+    // 413) stays as drawn; anything wider must end 12 clear of the first held item, by less letter spacing first, then in steps down in size to the page's smallest (38); a two-word name still too wide there goes on two lines, no smaller than 46
     static final float NAME_KEEP_RIGHT = 414, NAME_CLEAR = 12, NAME_MIN_SIZE = 38, NAME_SIZE_STEP = 2;
+    static final float WRAP_SIZE = 46, WRAP_STEP = 40;                                   // a two-line name: its lines 40 apart, the count the third, ending with the row's 148
     static final float[] NAME_TRACK_SHARES = {1f, 0.5f, 0f};        // of the form's own letter spacing
     static final float HELD_X = 406, HELD_STEP = 90, HELD_DY = 20, HELD_ZOOM = 3;
     static final float LOOK_X = 664, LOOK_STEP = 90, LOOK_DY = 21, LOOK_ZOOM = 3;
@@ -51,20 +52,43 @@ final class TabNotes {
         return form >= 0 && form < names.length ? names[form] : "Form " + form;
     }
 
-    /** The size and letter spacing {size, track} a line of the Notes page is set in: the mock-up's where it fits, else shrunk (T75b). */
-    static float[] fit(Painter p, String text, float track) {
+    /** The size and letter spacing {size, track} a line is set in: the mock-up's where it fits (when keep), else shrunk from start down to the minimum; null if it never fits (T75b). */
+    static float[] fit(Painter p, String text, float track, float start, boolean keep) {
         float limit = HELD_X - NAME_CLEAR - NAME_X;
-        if (NAME_X + TabItems.spacedWidth(p, Face.SMALL, NAME_SIZE, track, text) <= NAME_KEEP_RIGHT) return new float[]{NAME_SIZE, track};
-        float size = NAME_SIZE;
-        for (; size >= NAME_MIN_SIZE; size -= NAME_SIZE_STEP)
+        if (keep && NAME_X + TabItems.spacedWidth(p, Face.SMALL, NAME_SIZE, track, text) <= NAME_KEEP_RIGHT) return new float[]{NAME_SIZE, track};
+        for (float size = start; size >= NAME_MIN_SIZE; size -= NAME_SIZE_STEP)
             for (float share : NAME_TRACK_SHARES)
                 if (TabItems.spacedWidth(p, Face.SMALL, size, track * share, text) <= limit) return new float[]{size, track * share};
-        return new float[]{NAME_MIN_SIZE, 0};
+        return null;
     }
 
-    private static void line(Hud h, String text, float track, float top, int color) {
-        float[] f = fit(h.p(), text, track);
-        TabItems.spaced(h, Face.SMALL, f[0], f[1], f[0], text, NAME_X, top + Face.SMALL.ascent * (NAME_SIZE - f[0]), color);
+    /**
+     * A row's lines of lettering, each {size, track, top offset in the row, size its baseline is kept for}: the name and the count,
+     * or, for a two-word name too wide for one line, its two words and the count, stacked tight (T75b2).
+     */
+    static float[][] layout(Painter p, String name, String count, String[] texts) {
+        float[] one = fit(p, name, NAME_TRACK, NAME_SIZE, true), c = fit(p, count, COUNT_TRACK, NAME_SIZE, true);
+        int space = name.indexOf(' ');
+        float[] w1 = null, w2 = null;
+        if (one == null && space > 0) {
+            w1 = fit(p, name.substring(0, space), NAME_TRACK, WRAP_SIZE, false);
+            w2 = fit(p, name.substring(space + 1), NAME_TRACK, WRAP_SIZE, false);
+        }
+        if (w1 != null && w2 != null) {
+            float[] cw = fit(p, count, COUNT_TRACK, WRAP_SIZE, false);
+            texts[0] = name.substring(0, space); texts[1] = name.substring(space + 1); texts[2] = count;
+            return new float[][]{{w1[0], w1[1], NAME_DY, w1[0]}, {w2[0], w2[1], NAME_DY + WRAP_STEP, w2[0]}, {cw[0], cw[1], NAME_DY + 2 * WRAP_STEP, cw[0]}};
+        }
+        if (one == null) one = new float[]{NAME_MIN_SIZE, 0};
+        texts[0] = name; texts[1] = count; texts[2] = null;
+        return new float[][]{{one[0], one[1], NAME_DY, NAME_SIZE}, {c[0], c[1], COUNT_DY, NAME_SIZE}};
+    }
+
+    private static void lines(Hud h, String name, String count, float y) {
+        String[] t = new String[3];
+        float[][] l = layout(h.p(), name, count, t);
+        for (int i = 0; i < l.length; i++)
+            TabItems.spaced(h, Face.SMALL, l[i][0], l[i][1], l[i][0], t[i], NAME_X, y + l[i][2] + Face.SMALL.ascent * (l[i][3] - l[i][0]), i == l.length - 1 ? Style.INK_3 : Style.INK_1);
     }
 
     /**
@@ -143,8 +167,7 @@ final class TabNotes {
         for (int r = 0; r < forms.size(); r++) {
             int f = forms.get(r), progress = player.get("forms").at(f).integer();
             float y = ROW_TOP + r * ROW_STEP;
-            line(h, formName(f), NAME_TRACK, y + NAME_DY, Style.INK_1);
-            line(h, Math.min(progress, FULL) + " of " + FULL, COUNT_TRACK, y + COUNT_DY, Style.INK_3);
+            lines(h, formName(f), Math.min(progress, FULL) + " of " + FULL, y);
             List<Integer> mine = heldFor(unlocks, player, f);
             for (int k = 0; k < mine.size() && k < FULL; k++) h.itemCell("items", mine.get(k), HELD_X + k * HELD_STEP, y + HELD_DY, (int) HELD_ZOOM, 1f);
             LookFor.Result look = looks.get(r);
