@@ -34,6 +34,10 @@ public final class BackdropsCheck {
     static final int[] PLAIN = {1, 4, 5, 6, 11, 16, 17, 20, 22, 29};
 
     public static void main(String[] a) throws Exception {
+        if (a.length < 2) {   // it used to stop here with an ArrayIndexOutOfBoundsException
+            System.err.println("usage: BackdropsCheck <art bundle> <state.json>   (a run's state, e.g. from tools/mock_server.py: curl localhost:8089/state)");
+            System.exit(2);
+        }
         File art = new File(a[0]);
         ART = art;
         table();
@@ -42,6 +46,7 @@ public final class BackdropsCheck {
         migration();
         fadeMaths();
         floorsAreOne();
+        dynamicHasNoDirt(art);
         backgroundsPage();
         Path tmp = Files.createTempDirectory("backdropscheck");
         renders(art, a[1], tmp);
@@ -225,10 +230,9 @@ public final class BackdropsCheck {
         check(floorDiffers(render(art, state, tmp, "palenew", "roomtype=1", "bg=pale"), oldPale), "an old bundle (no bd_wall) draws a flat wall, not the quiet wall");
         byte[] oldDirt = render(oldArt, state, tmp, "olddirt", "roomtype=1", "bg=dirt");
         check(floorDiffers(oldPale, oldDirt), "an old bundle's Dirt differs from its Pale");
-        for (int t : new int[]{2, 14, 24}) check(Arrays.equals(oldDirt, render(oldArt, state, tmp, "olddyn" + t, "roomtype=" + t, "bg=dynamic")), "an old bundle draws Dynamic type " + t + " as flat as Dirt");
         // drawn straight into an image: every pixel of the box is the mode's flat colour
         String[][] flatKeys = {{"pale:default+scatter", "" + Style.WALL_MEAN}, {"dirt:default+scatter", "" + Style.DIRT},
-                {"dynamic:shop+scatter", "" + Style.DIRT}, {"dynamic:caves/curse+scatter", "" + Style.DIRT}};
+                {"dynamic:default+scatter", "" + Style.WALL_MEAN}};
         for (String[] fk : flatKeys) {
             BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
             Backdrops.draw(painter(oldArt, img), fk[0], 0, 0, 1240, 1080);
@@ -298,7 +302,7 @@ public final class BackdropsCheck {
         is(Backdrops.mode(null), "pale", "no settings is Pale");
         for (String mode : Backdrops.MODES) check(Backdrops.dark(settings(mode)) == !mode.equals("pale"), "dark for " + mode);
         check(!Backdrops.dark(null), "no settings is not dark");
-        check(Backdrops.fill("pale") == Style.WALL_MEAN && Backdrops.fill("dirt") == Style.DIRT && Backdrops.fill("dynamic") == Style.DIRT, "the modes' fills");
+        check(Backdrops.fill("pale") == Style.WALL_MEAN && Backdrops.fill("dirt") == Style.DIRT && Backdrops.fill("dynamic") == Style.WALL_MEAN, "the modes' fills (Dirt's brown is Dirt's alone)");
         check(Backdrops.MODES.length == 3 && Backdrops.MODES[0].equals("pale") && Backdrops.MODES[1].equals("dirt") && Backdrops.MODES[2].equals("dynamic"), "the three modes, in the cycle's order");
         // the flat looks of the floor: every one of the 25 has a name an art region can carry
         check(Backdrops.FLOOR_LOOKS.length == 25 && Backdrops.FLOOR_LOOKS[0].equals("basement"), "25 floor looks, the Basement first");
@@ -470,11 +474,11 @@ public final class BackdropsCheck {
     static void contrastOnArt(File art) throws Exception {
         BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
         Painter p = painter(img);
-        // Pale is the plain wall; Dirt the flat brown; Dynamic every dark look, plain and under the curse's wash
+        // Pale is the plain wall; Dirt the flat brown; Dynamic every dark look, plain and under the curse's wash, and
+        // (as "dynamic0") its no-look key, which is the pale wall and takes the pale ground's inks
         List<String> pale = new ArrayList<>(), dirt = new ArrayList<>(), dark = new ArrayList<>();
         pale.add("default");
         dirt.add("default");
-        dark.add("default"); dark.add("curse");
         for (String l : Backdrops.LOOKS) if (!l.equals("curse")) { dark.add(l); dark.add(l + "/curse"); }
         for (String l : Backdrops.FLOOR_LOOKS) { dark.add(l); dark.add(l + "/curse"); }
         // The floors: dark grounds keep the full 4.5 on the mean (3.0 on the worst tenth of pixels). The pale ground's
@@ -486,8 +490,9 @@ public final class BackdropsCheck {
         double[][] worst = {{99, 99, 99, 99, 99, 99}, {99, 99, 99, 99, 99, 99}};
         String[][] at = new String[2][6];
         int n = 0;
-        for (String ground : new String[]{"pale", "dirt", "dynamic"}) {
-            int k = ground.equals("pale") ? 0 : 1;
+        for (String groundName : new String[]{"pale", "dirt", "dynamic", "dynamic0"}) {
+            String ground = groundName.equals("dynamic0") ? "dynamic" : groundName;
+            int k = groundName.equals("pale") || groundName.equals("dynamic0") ? 0 : 1;
             Style.Ground g = Style.onGround(k == 1);
             for (String look : k == 0 ? pale : ground.equals("dirt") ? dirt : dark) {
                 String key = ground + ":" + look;
@@ -500,6 +505,7 @@ public final class BackdropsCheck {
                     check(c[i] >= floor[k][i], key + ": " + metric[i] + " is " + c[i] + ", floor " + floor[k][i]);
                 }
             }
+            if (groundName.equals("dynamic")) continue;   // its dark looks carry the doodle in the light ink (the look keys above); "default" is dynamic0's
             for (String d : new String[]{Backdrops.WALL_DOODLE}) {
                 String key = ground + ":default+" + d;
                 Backdrops.draw(p, key, 0, 0, 1240, 1080);
@@ -543,6 +549,77 @@ public final class BackdropsCheck {
                 check(theirs < 20, what + ": " + theirs + " px of the other set's main ink in the stats box");
             }
         System.out.println("ink probe over " + rendered + " renders: the stats box has at least " + least + " px of its ground's main ink");
+    }
+
+    /**
+     * Dynamic is made of floor and room art alone (T59): no pixel of Dirt's brown in any key it can draw, the art
+     * under it fully opaque, no-look Dynamic is exactly the pale wall, the cross-fade from it starts from that wall,
+     * and the page is pale-inked only on the no-look wall.
+     */
+    static void dynamicHasNoDirt(File art) throws Exception {
+        List<String> looks = new ArrayList<>();
+        for (String l : Backdrops.LOOKS) if (!l.equals("curse")) looks.add(l);   // the curse room is its floor's look under a wash: no art of its own
+        looks.addAll(Arrays.asList(Backdrops.FLOOR_LOOKS));
+        int drawn = 0, regions = 0;
+        for (String l : looks) {
+            String region = "basement".equals(l) ? "floor_basement" : "bdd_" + l;
+            BufferedImage r = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
+            Painter p = painter(art, r);
+            int[] size = p.size(region), bounds = p.regionBounds(region);
+            check(size != null, region + " is in the bundle");
+            if (size == null) continue;
+            check(bounds != null && bounds[0] == 0 && bounds[1] == 0 && bounds[2] == size[0] && bounds[3] == size[1], region + " has no see-through edge");
+            BufferedImage one = new BufferedImage(size[0], size[1], BufferedImage.TYPE_INT_ARGB);
+            painter(art, one).sprite(region, 0, 0, 1, 1f);
+            int clear = 0;
+            for (int y = 0; y < size[1]; y++) for (int x = 0; x < size[0]; x++) if ((one.getRGB(x, y) >>> 24) != 255) clear++;
+            check(clear == 0, region + " is fully opaque (" + clear + " px are not)");
+            regions++;
+            for (String k : new String[]{"dynamic:" + l + "+scatter", "dynamic:" + l + Backdrops.CURSED + "+scatter"}) {
+                BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
+                Backdrops.draw(painter(art, img), k, 0, 0, 1240, 1080);
+                int unpainted = 0;
+                for (int y = 0; y < 1080; y++) for (int x = 0; x < 1240; x++) if ((img.getRGB(x, y) >>> 24) != 255) unpainted++;
+                // no fill of Dirt's brown is asked for (the Basement's own tile has pixels of that colour: it is Dirt's mean)
+                check(dirtFills(art, k) == 0, k + " asks for a flat Dirt fill");
+                check(unpainted == 0, k + " leaves " + unpainted + " px unpainted (the art covers the whole box)");
+                drawn++;
+            }
+        }
+        BufferedImage none = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB), pale = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
+        Backdrops.draw(painter(art, none), "dynamic:default+scatter", 0, 0, 1240, 1080);
+        Backdrops.draw(painter(art, pale), "pale:default+scatter", 0, 0, 1240, 1080);
+        int differ = 0;
+        for (int y = 0; y < 1080; y++) for (int x = 0; x < 1240; x++) if (none.getRGB(x, y) != pale.getRGB(x, y)) differ++;
+        check(dirtFills(art, "dirt:default+scatter") == 1, "Dirt still fills with its flat brown");
+        check(dirtFills(art, "dynamic:default+scatter") == 0, "no-look Dynamic asks for no Dirt fill");
+        check(differ == 0, "no-look Dynamic is the pale wall, pixel for pixel (" + differ + " px differ)");
+        // the cross-fade from no look to a floor's look starts from the pale wall
+        Backdrops.Fade fade = new Backdrops.Fade();
+        fade.set("dynamic:default+scatter", 0, true);
+        fade.set("dynamic:basement+scatter", 1000, false);
+        is(fade.previous(1100), "dynamic:default+scatter", "the fade starts from the no-look key");
+        // the ink follows what is drawn: pale on Pale and on Dynamic's no-look wall, dark on Dirt and on a Dynamic look
+        Json.J inRoom = Json.parse(run(1, 0, 1, false));
+        Json.J noRoom = Json.parse("{\"inRun\":true,\"players\":[{}],\"map\":{\"mirrored\":false}}");
+        check(!Backdrops.dark(null, settings("dynamic")) && !Backdrops.dark(noRoom, settings("dynamic")), "Dynamic with no run or no room: the pale wall's ink");
+        check(Backdrops.dark(inRoom, settings("dynamic")), "Dynamic in a room: the dark ink");
+        check(Backdrops.dark(null, settings("dirt")) && Backdrops.dark(inRoom, settings("dirt")), "Dirt: the dark ink");
+        check(!Backdrops.dark(null, settings("pale")) && !Backdrops.dark(inRoom, settings("pale")), "Pale: the pale ink");
+        System.out.println("Dynamic without Dirt: " + regions + " art regions opaque, " + drawn + " grounds drawn");
+    }
+
+    /** How many flat fills in Dirt's brown drawing this key asks the painter for. */
+    static int dirtFills(File art, String key) throws Exception {
+        BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
+        Painter real = painter(art, img);
+        int[] n = {0};
+        Painter spy = (Painter) java.lang.reflect.Proxy.newProxyInstance(Painter.class.getClassLoader(), new Class<?>[]{Painter.class}, (proxy, m, args) -> {
+            if (m.getName().equals("rect") && ((Integer) args[4]) == Style.DIRT) n[0]++;
+            return m.invoke(real, args);
+        });
+        Backdrops.draw(spy, key, 0, 0, 1240, 1080);
+        return n[0];
     }
 
     // ---- helpers ----

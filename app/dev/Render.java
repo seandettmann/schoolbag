@@ -40,6 +40,7 @@ import java.util.Map;
  *                     with unknown=1 not in the collection yet
  *   roomtype=<n>      the room's type (room.type), for the backdrop: 2 shop, 3 error, 7 and 8 secret, 9 arcade, 10 curse,
  *                     12 library, 13 sacrifice, 14 devil, 15 angel, 18 isaac, 19 barren, 21 dice, 24 planetarium; others the default
+ *   hidehud=0|1       Settings' "Hide the game's HUD" (ui.hideHud; default 1, On)
  *   bg=pale|dirt|dynamic   Settings > Backgrounds (default dynamic); backdrop=0 is the old name for pale
  *   stage=<n>         the floor (floor.stage), for the floor's look (1 Basement ... 12 Void, 13 Home)
  *   stagetype=<n>     floor.stageType (0 normal, 1 and 2 alternates, 4 and 5 the Repentance path)
@@ -108,6 +109,7 @@ public final class Render {
         ui.openedAt = now;
         ui.firstDone = true;
         // Settings > Backgrounds: bg=pale|dirt|dynamic (the default); backdrop=0 is the old name for pale
+        if (opt.containsKey("hidehud")) ui.hideHud = !"0".equals(opt.get("hidehud"));
         ui.bgMode = "0".equals(opt.get("backdrop")) ? "pale" : opt.getOrDefault("bg", "dynamic");
         ui.mapFollow = "follow".equals(opt.get("mapzoom"));
         if (opt.containsKey("followroom")) ui.followRoom = Integer.parseInt(opt.get("followroom"));

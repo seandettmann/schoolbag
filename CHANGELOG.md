@@ -12,6 +12,12 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 
 ### App
 
+#### Changed
+
+- The Hide the game's HUD setting now reads On or Off instead of showing a check box.
+- The Backgrounds setting now shows the pause screen's arrows on either side of its name.
+- The Dynamic background no longer uses the Dirt colour anywhere.
+
 #### Fixed
 
 - The between-runs page no longer appears during a short pause between floors.
@@ -20,6 +26,12 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 #### Removed
 
 - The hidden colour test card is gone.
+
+### Mod 0.4.6
+
+#### Fixed
+
+- Item, card and rune descriptions on the top screen now use the game's own pickup font, in mixed case, with a solid black outline.
 
 ## 0.4.6
 

@@ -43,8 +43,8 @@ public final class Hud {
     private final Words w;
     private final long now;
 
-    /** The inks on this frame's ground: the dark ones when a dark base or the floor looks are on. */
-    final Style.Ground g;
+    /** The inks on this frame's ground: the dark ones on Dirt and on a Dynamic look, the pale ground's on Pale and on Dynamic's no-look wall. */
+    Style.Ground g;
 
     Hud(Painter p, Ui ui, Words w, long now) {
         this.p = p; this.ui = ui; this.w = w; this.now = now;
@@ -95,6 +95,7 @@ public final class Hud {
 
     private void frame(Json.J s) {
         boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
+        g = Style.onGround(Backdrops.dark(live ? s : null, ui)); // what Backdrops.key draws behind it
         if (background) Backdrops.draw(p, Backdrops.key(live ? s : null, ui), 0, 0, W, H);
         if (!live) {
             ui.closeInfo();

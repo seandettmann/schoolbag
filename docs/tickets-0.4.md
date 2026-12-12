@@ -204,12 +204,7 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 
 - T43 Map: leftover marks scale with the room `done` (full text: docs/tickets-0.4-archive.md)
 
-### T44 Banner descriptions: match the game's font, case and outline `needs evidence` (Sean's screenshots, Dec 6: Samson's Chains = the game, Perfection and Rusted Key = ours)
-- **Agent:** schoolbag-builder (medium, mod; new code in its own function, 200-locals limit).
-- **Evidence (three 1920x1080 screenshots, Dec 5 night):** the game writes the pickup line in mixed case, in a heavy, tightly spaced font with a solid black outline about two pixels wide, and about a quarter taller than ours. Ours is written in capitals only, in a lighter, wide-set font with wide gaps between letters and words and a grey outline. Both sit centred under the name on the ink, so placement and colour (white) already match. The cause is in `mod/schoolbag/main.lua`: `DETAIL_FONTS` tries `upheavalmini.fnt` first, which draws only capitals, and the fonts the game really uses for this line were never checked.
-- **Needs evidence:** the game's `resources/font/` folder (all `.fnt` files and their pictures) from the PC with `ResourceExtractor`, into `schoolbag-art/extraction/font/`, so the right font file can be named instead of guessed. Also one more game screenshot of a description with a long line (to see how the game narrows it) and of a card pickup if the card line looks different.
-- **Fix once the font is known:** put the game's own description font first in `DETAIL_FONTS` (keep the old ones as fallbacks), keep the text's own case, draw it with a solid black outline (two pixels, the game's way) instead of the grey one, size so the cap height matches the game's within a pixel, and re-check the squeeze for lines that are too wide.
-- **Acceptance:** the same item (Samson's Chains, Perfection, Rusted Key) pickups side by side with the game's own banner for an item the game does show: same case, weight, outline and spacing; a long line still fits the screen; `python3 tests/check_workshop.py` passes; CHANGELOG `### Mod` `#### Fixed` bullet.
+- T44 Banner descriptions: match the game's font, case and outline `done` (full text: docs/tickets-0.4-archive.md)
 
 ## Dec 6 afternoon feedback (drafted Dec 6 2026, 3 pm)
 
@@ -249,3 +244,11 @@ Source: Sean's message after the Thor session. Mock-ups (made from the art bundl
 - T56 Remove the test card completely `done` (full text: docs/tickets-0.4-archive.md)
 
 - T57 Map: leftovers icons not consistently centred in their rooms `done` (full text: docs/tickets-0.4-archive.md)
+
+- T58 Settings: "Hide the game's HUD" shows On or Off, not a checkbox `done` (full text: docs/tickets-0.4-archive.md)
+
+- T59 Dynamic has no Dirt in it `done` (full text: docs/tickets-0.4-archive.md)
+
+### Standing rule for every top-screen drawing (Sean, Dec 11, 9:38pm; first reported Dec 6, see T46)
+- **Everything the mod draws on the top screen** (hearts, corners, charge bars, boss bar, anything new in 0.4.7) must **follow the game's HUD Offset setting** (every frame, live while the slider moves) and **stay visible and current while the game is paused**. Banners and the offline reminder are notifications, not HUD, and may still hide after a long pause (T46 point 4).
+- **The 0.4.7 hearts ticket must carry this in its acceptance:** hearts at 4× on the top screen shift with `Options.HUDOffset` by the same step the game's own hearts use (`hudShift`), keep drawing while paused (no `hiddenByPause()` check), and a stub test pauses 100 frames and changes the offset between two renders. T46 (mod 0.4.5) covered the twin corners and the boss bar; its Thor photos (offset 0, 5, 10, paused) are still the open check.

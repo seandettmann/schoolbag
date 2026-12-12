@@ -156,9 +156,20 @@ public final class Backdrops {
     /** The page is dark (light text, the dark art): every mode but Pale. */
     public static boolean dark(Ui ui) { return !PALE.equals(mode(ui)); }
 
-    /** What a mode is filled with: the pale wall's mean (its picture drawn over it), or the flat Dirt brown. */
+    /** What a mode is filled with: the pale wall's mean (its picture drawn over it), or Dirt's flat brown. Dynamic has no fill of its own. */
     public static int fill(String mode) {
-        return PALE.equals(mode) ? Style.WALL_MEAN : Style.DIRT;
+        return DIRT.equals(mode) ? Style.DIRT : Style.WALL_MEAN;
+    }
+
+    /**
+     * The page is dark in this frame (light text, the dark art): Dirt, and Dynamic with a look. Pale, and Dynamic with
+     * no look (the pale wall is what it draws then), are not. s is the live run's state, or null when there is none
+     * (what key() gets).
+     */
+    public static boolean dark(Json.J s, Ui ui) {
+        String mode = mode(ui);
+        if (PALE.equals(mode)) return false;
+        return !(DYNAMIC.equals(mode) && DEFAULT.equals(s == null ? DEFAULT : look(s, ui)));
     }
 
     /**
@@ -187,9 +198,10 @@ public final class Backdrops {
     }
 
     /**
-     * Fills the box with the key's ground, then its look's art over it, then the wall doodle. Pale: the wall
-     * picture (a flat wall colour in a bundle without it). Dirt and Dynamic: the flat brown, the dark art of the
-     * look over it (flat where the bundle has none), the curse's wash, and the doodle added in light ink.
+     * Draws the key's ground, then the wall doodle. Pale, and Dynamic with no look: the wall picture over the
+     * wall's mean colour. Dirt: the flat brown, then the doodle added in light ink. Dynamic with a look: no fill at
+     * all, the look's dark art covers the box (it is fully opaque), then the curse's wash and the light doodle. Dirt's
+     * brown is Dirt's alone.
      */
     public static void draw(Painter p, String key, float x, float y, float w, float h) {
         int c = key.indexOf(':');
@@ -197,11 +209,12 @@ public final class Backdrops {
         String rest = c < 0 ? key : key.substring(c + 1);
         int plus = rest.indexOf('+');
         String look = plus < 0 ? rest : rest.substring(0, plus);
-        p.rect(x, y, w, h, fill(mode));
-        boolean dark = !PALE.equals(mode);
+        boolean dark = !PALE.equals(mode) && !(DYNAMIC.equals(mode) && DEFAULT.equals(look));
         if (!dark) {
+            p.rect(x, y, w, h, Style.WALL_MEAN);
             if (p.size("bd_wall") != null) p.sprite("bd_wall", x, y, 4, 1f);   // 316 x 276 game pixels at 4x: the box
         } else {
+            if (DIRT.equals(mode)) p.rect(x, y, w, h, Style.DIRT);
             boolean cursed = "curse".equals(look) || look.endsWith(CURSED);
             String base = look.endsWith(CURSED) ? look.substring(0, look.length() - CURSED.length()) : cursed ? DEFAULT : look;
             String region = "basement".equals(base) ? "floor_basement" : "bdd_" + base;

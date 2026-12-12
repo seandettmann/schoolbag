@@ -354,27 +354,40 @@ final class Pages {
 
     static final String[] MODE_NAMES = {"Pale", "Dirt", "Dynamic"};
 
-    /** The Backgrounds row's value as it is written on the sheet: the mode's name between arrows ("< Dynamic >"). */
+    /** The Backgrounds row's value as text between text arrows ("< Dynamic >"): the fallback when the art has no arrow. */
     static String modeValue(String mode) {
         String[] modes = Backdrops.MODES;
         for (int i = 0; i < modes.length; i++) if (modes[i].equals(mode)) return "< " + MODE_NAMES[i] + " >";
         return "< " + MODE_NAMES[modes.length - 1] + " >";
     }
 
+    /** The Backgrounds row's value without arrows ("Dynamic"). */
+    static String modeName(String mode) {
+        String[] modes = Backdrops.MODES;
+        for (int i = 0; i < modes.length; i++) if (modes[i].equals(mode)) return MODE_NAMES[i];
+        return MODE_NAMES[modes.length - 1];
+    }
+
     private static void settings(Hud h, Hand.Kit k) {
         Ui ui = h.ui();
         float[] b = body(k, title(h, k, "SETTINGS"));
         Object[][] rows = {
-                {"Hide the game’s HUD", ui.hideHud, (Runnable) () -> ui.hideHud = !ui.hideHud},
-                {"Backgrounds", modeValue(Backdrops.mode(ui)), (Runnable) () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui))},
+                {"Hide the game’s HUD", ui.hideHud ? "On" : "Off", (Runnable) () -> ui.hideHud = !ui.hideHud},
+                {"Backgrounds", modeName(Backdrops.mode(ui)), (Runnable) () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui)), Boolean.TRUE},
                 {"Banner language", langName(ui.language), (Runnable) () -> ui.settings = "language"}};
         rows(h, rows, b[0], b[1] + 8, b[2], 84, 50);
         back(h, k, "none");
     }
 
+    /** Space between a list value's word and each of its arrows, in points. */
+    static final int ARROW_GAP = 14;
+    /** The arrows' zoom: 2x, 14 x 40 points once turned. */
+    static final int ARROW_ZOOM = 2;
+
     /**
-     * Settings' rows on the sheet: {label, value, tap}, the value a Boolean (a check box) or a String (words at
-     * the right), each rowH tall from y, the text ts big, on the sheet's slope.
+     * Settings' rows on the sheet: {label, value, tap[, arrows]}, the value words at the right (a list's value,
+     * when arrows is TRUE, between the pause screen's arrow turned to left and right), each rowH tall from y,
+     * the text ts big, on the sheet's slope.
      */
     private static void rows(Hud h, Object[][] rows, float x, float y, float width, float rowH, float ts) {
         Painter p = h.p();
@@ -382,17 +395,37 @@ final class Pages {
         for (Object[] r : rows) {
             float top = y + (rowH - ts) / 2f;
             stepped(h, Face.TITLE, ts, ts, (String) r[0], x, top, Style.INK_1);
-            if (r[1] instanceof Boolean) p.sprite((Boolean) r[1] ? "check_on" : "check_off", x + width - 57, y + (rowH - 51) / 2f + drop(width - 57), 3, 1f);
-            else {
-                String v = (String) r[1];
-                Face f = Face.TITLE;
-                for (char c : v.toCharArray()) if (c > 0x2FF) f = Face.SYSTEM;
-                float vx = x + width - p.width(f, ts, v);
+            String v = (String) r[1];
+            Face f = Face.TITLE;
+            for (char c : v.toCharArray()) if (c > 0x2FF) f = Face.SYSTEM;
+            int[] bounds = r.length > 3 ? p.regionBounds("arrow_up") : null;
+            float right = x + width;
+            if (bounds != null) {
+                // The word sits ARROW_GAP clear of each arrow; the right arrow's far edge is the row's right edge.
+                float aw = bounds[3] * ARROW_ZOOM, ah = bounds[2] * ARROW_ZOOM;
+                float vx = right - aw - ARROW_GAP - p.width(f, ts, v);
+                float lineMid = top + ts / 2f;
+                stepped(h, f, ts, ts, v, vx, top + drop(vx - x), Style.INK_1);
+                arrow(p, bounds, -90, vx - ARROW_GAP - aw / 2f, lineMid + drop(vx - ARROW_GAP - aw - x), ah);
+                arrow(p, bounds, 90, right - aw / 2f, lineMid + drop(right - aw - x), ah);
+            } else {
+                if (r.length > 3) v = "< " + v + " >"; // no arrow in the art: the text arrows
+                float vx = right - p.width(f, ts, v);
                 stepped(h, f, ts, ts, v, vx, top + drop(vx - x), Style.INK_1);
             }
             ui.hit(x - 12, y, width + 24, rowH, (Runnable) r[2]);
             y += rowH;
         }
+    }
+
+    /** The pause screen's up arrow turned by degrees about its drawn part, which ends up centred on cx, cy (ah tall). */
+    private static void arrow(Painter p, int[] b, float degrees, float cx, float cy, float ah) {
+        cy = Math.round(cy - ah / 2f) + ah / 2f; // keep the turned pixels on the sheet's pixel grid
+        float mx = (b[0] + b[2] / 2f) * ARROW_ZOOM, my = (b[1] + b[3] / 2f) * ARROW_ZOOM;
+        p.save();
+        p.rotate(degrees, cx, cy);
+        p.sprite("arrow_up", cx - mx, cy - my, ARROW_ZOOM, 1f);
+        p.restore();
     }
 
     /** The next of a list after the current one (the first for anything not in it). */
