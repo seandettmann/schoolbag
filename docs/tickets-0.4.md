@@ -226,8 +226,7 @@ Source: Sean's message after the Thor session. Mock-ups (made from the art bundl
 
 - T49 Map tab: paper scratches instead of doodles `done` (full text: docs/tickets-0.4-archive.md)
 
-### T50 Map strip: empty trinket and pocket states `needs decision` (Dec 12: the Map strip is gone since T60, so this is only live if Sean still wants empty-state placeholders on the main screen: asked) (Sean rejected `placeholders_A/B/C` on Dec 6, 4 pm: wants an empty spot that looks like it is waiting to be filled; new options `empty_slots_A/B/C`: A empty pedestal, B dotted frames with a plus, C dashed pencil outline of the thing that fits)
-- Two separate states, today plain text ("No trinkets", "Empty pocket" in `TabMap.strip`): nothing in the trinket slots, and nothing in the pocket. Options: A dimmed slot icons and the game's empty-card brackets, B pencilled dashed boxes with a small word, C icon plus the words. Jacob and Esau's header rows (`Hud.twinRow`) also need the same states.
+- T50 Map strip: empty trinket and pocket states `dropped` (Sean, Dec 12: from before the 3DS layout)
 
 - T51 Dirt is the lighter, redder brown `done` (full text: docs/tickets-0.4-archive.md)
 
