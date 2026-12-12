@@ -37,6 +37,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The Map now follows you by default, keeping your room in the middle, and Select switches between that and the whole floor, even on a small floor.
 - The Items page now pages your items five across, and tapping one narrows the grid to show its name, rooms and description.
 - The Items page now follows the New 3DS layout: a bigger "My Stuff!" title, no underline under your newest item, and a detail panel with the item beside its title, a bigger name, shorter room names, a taller description and a rounded scroll bar, while the other items fade.
+- The Notes tab's Look for no longer suggests items you have not unlocked yet.
 - The welcome page, Settings, Help, About and Language now sit on the New 3DS parchment, with Settings, Help, About and Back in the game's HUD font and a plain rule under Isaac's line.
 
 #### Fixed

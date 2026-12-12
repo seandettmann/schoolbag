@@ -39,7 +39,7 @@ A top-level `progress`, built when `collection` is (once per run):
 ## Look for (app; `GameData`, `pools.json`, `unlocks.json`)
 
 For player P and form f with `forms[f] < 3`:
-1. **Candidates:** items i with f in `f(i)` that are in `pools.json`, have a sprite, are not in P's `items[]`, have no `quest` tag, and are unlocked (`a(i) == 0`, or `progress` absent, or `achievements[a(i)] == '1'`). Tainted Lost: must have `offensive`. Keeper or Tainted Keeper: must not have `nokeeper`. `run.difficulty >= 2`: must not have `nogreed`.
+1. **Candidates:** items i with f in `f(i)` that are in `pools.json`, have a sprite, are not in P's `items[]`, have no `quest` tag, and are unlocked (`a(i) == 0`, or `progress` absent, or `achievements[a(i)] == '1'`; an index past the string's end is locked; hiding happens before ranking, so the first 3 and the `+` count only unlocked items; trinkets and cards are not listed). Tainted Lost: must have `offensive`. Keeper or Tainted Keeper: must not have `nokeeper`. `run.difficulty >= 2`: must not have `nogreed`.
 2. **Ranking:** reach = highest pool weight of the item (treasure 3, shop 3, boss 2, library 2, planetarium 2, devil 1, angel 1, curse 1, secret 0, ultra secret 0); score = quality + reach; sort by score, then reach, then number of pools with weight 1 or more, then id (low first), all high first except id.
 3. **Display:** the first 3, plus `+` when more remain. `forms[f] >= 3`: no Look for. No candidates: empty. Adult (11), Stompy (13) and 15 have no items: show them only when `forms[f] > 0`, with no Look for.
 

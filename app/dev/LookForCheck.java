@@ -91,6 +91,24 @@ public final class LookForCheck {
         eq("exactly three: no plus", show(LookFor.of(u, pl, 0, 0, new HashSet<>(Arrays.asList(7, 1, 3, 4)), 0, 0, yes, yes)), "[5, 9]");
         eq("progress 2 still lists", LookFor.of(u, pl, 0, 2, none, 0, 0, yes, yes).ids.isEmpty(), false);
 
+        // unlocked: achievement 0 is always shown; a > 0 needs '1' at index a; null (no progress) hides nothing
+        Json.J lk = Json.parse("{\"items\":{\"1\":{\"q\":3,\"a\":0,\"f\":[0]},\"2\":{\"q\":3,\"a\":2,\"f\":[0]},\"3\":{\"q\":3,\"a\":3,\"f\":[0]},\"4\":{\"q\":3,\"a\":9,\"f\":[0]}}}");
+        Json.J lp = Json.parse("{\"1\":[\"treasure\"],\"2\":[\"treasure\"],\"3\":[\"treasure\"],\"4\":[\"treasure\"]}");
+        eq("no progress: all shown", LookFor.of(lk, lp, 0, 0, none, 0, 0, yes, yes, 3, null).ids, Arrays.asList(1, 2, 3));
+        eq("no progress: more", LookFor.of(lk, lp, 0, 0, none, 0, 0, yes, yes, 3, null).more, true);
+        eq("locked hidden, unlocked shown", LookFor.of(lk, lp, 0, 0, none, 0, 0, yes, yes, 3, "0001").ids, Arrays.asList(1, 3));
+        eq("locked hidden: no plus", LookFor.of(lk, lp, 0, 0, none, 0, 0, yes, yes, 3, "0001").more, false);
+        eq("past the end is locked", LookFor.of(lk, lp, 0, 0, none, 0, 0, yes, yes, 3, "011").ids, Arrays.asList(1, 2));
+        eq("empty string: only a=0", LookFor.of(lk, lp, 0, 0, none, 0, 0, yes, yes, 3, "").ids, Arrays.asList(1));
+        eq("all locked but a=0 row empty", LookFor.of(lk, lp, 0, 0, new HashSet<>(Arrays.asList(1)), 0, 0, yes, yes, 3, "").ids.isEmpty(), true);
+        // the real bundle: hiding never adds, and an all-locked save shows only a=0 items
+        for (int f = 0; f < 15; f++) {
+            if (LookFor.noItemForm(f)) continue;
+            LookFor.Result all = LookFor.of(unlocks, pools, f, 0, none, 0, 0, sprite, yes, 500, null), locked = LookFor.of(unlocks, pools, f, 0, none, 0, 0, sprite, yes, 500, "");
+            eq("form " + f + " subset", all.ids.containsAll(locked.ids), true);
+            for (int id : locked.ids) eq("form " + f + " item " + id + " a", unlocks.get("items").get(String.valueOf(id)).get("a").integer(0), 0);
+        }
+
         System.out.println(bad == 0 ? "LookForCheck: ok" : "LookForCheck: " + bad + " bad");
         if (bad > 0) System.exit(1);
     }

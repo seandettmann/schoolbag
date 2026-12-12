@@ -139,6 +139,7 @@ final class TabNotes {
         IntPredicate known = id -> !unknown.contains(id);
         int type = player.get("type").integer(), difficulty = s.get("run").get("difficulty").integer();
 
+        String ach = s.get("progress").exists() ? s.get("progress").get("achievements").str("") : null;   // null: older mod, nothing hidden
         List<Integer> all = rows(player.get("forms"));
         // a row at a time (a swipe or an arrow); the first in view stays inside what there is
         int first = Math.max(0, Math.min(ui.notesRow, all.size() - SHOWN));
@@ -152,8 +153,8 @@ final class TabNotes {
         List<LookFor.Result> looks = new ArrayList<>(), tapLooks = new ArrayList<>();
         for (int f : forms) {
             int progress = player.get("forms").at(f).integer();
-            looks.add(LookFor.of(unlocks, pools, f, progress, held, type, difficulty, hasSprite, known));
-            tapLooks.add(LookFor.of(unlocks, pools, f, progress, held, type, difficulty, hasSprite, known, TAP_SHOWN));
+            looks.add(LookFor.of(unlocks, pools, f, progress, held, type, difficulty, hasSprite, known, LookFor.SHOWN, ach));
+            tapLooks.add(LookFor.of(unlocks, pools, f, progress, held, type, difficulty, hasSprite, known, TAP_SHOWN, ach));
             anyLook |= !looks.get(looks.size() - 1).ids.isEmpty();
         }
         // the tapped icon must still be a choice of its row

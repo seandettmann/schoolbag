@@ -43,7 +43,7 @@ final class LookFor {
     }
 
     /**
-     * @param unlocks   the unlocks.json table ({"items": {id: {q, a, f, t}}}); progress does not exist yet, so everything counts as unlocked
+     * @param unlocks   the unlocks.json table ({"items": {id: {q, a, f, t}}}); unlock state is the `achievements` argument
      * @param pools     the pools.json table (id -> pool names)
      * @param forms     progress per form, or null
      * @param held      the player's item ids
@@ -60,6 +60,15 @@ final class LookFor {
     /** As above, with the most ids to return (the Notes tab's tapped row lists four). */
     static Result of(Json.J unlocks, Json.J pools, int form, int progress, Set<Integer> held, int playerType,
                      int difficulty, IntPredicate hasSprite, IntPredicate known, int limit) {
+        return of(unlocks, pools, form, progress, held, playerType, difficulty, hasSprite, known, limit, null);
+    }
+
+    /**
+     * As above, hiding what the player has not unlocked: an item with an achievement a is shown only when
+     * {@code achievements} has '1' at index a (past its end counts as locked). null (no `progress`, an older mod): nothing is hidden.
+     */
+    static Result of(Json.J unlocks, Json.J pools, int form, int progress, Set<Integer> held, int playerType,
+                     int difficulty, IntPredicate hasSprite, IntPredicate known, int limit, String achievements) {
         if (progress >= 3 || noItemForm(form)) return Result.NONE;
         final List<int[]> found = new ArrayList<>();   // id, score, reach, poolCount
         for (Map.Entry<String, Object> e : unlocks.get("items").map().entrySet()) {
@@ -69,6 +78,8 @@ final class LookFor {
             if (!hasForm(u.get("f"), form) || held.contains(id) || !pools.has(String.valueOf(id))) continue;
             if (!hasSprite.test(id) || !known.test(id)) continue;
             if (hasTag(u, "quest")) continue;
+            int ach = u.get("a").integer(0);
+            if (achievements != null && ach != 0 && !NextGoal.unlocked(achievements, ach)) continue;
             if (playerType == TAINTED_LOST && !hasTag(u, "offensive")) continue;
             if ((playerType == KEEPER || playerType == TAINTED_KEEPER) && hasTag(u, "nokeeper")) continue;
             if (difficulty >= 2 && hasTag(u, "nogreed")) continue;
