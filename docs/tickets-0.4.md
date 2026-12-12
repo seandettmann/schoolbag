@@ -304,7 +304,36 @@ Design: `docs/notes-data.md` (read only the section named in each ticket). Decis
 - **Constraints:** app only; no mod or protocol change (`progress` does not exist yet, so unlocked-ness is "assume unlocked" for now). Bump nothing: 0.4.7 is already open. CHANGELOG bullet under `## 0.4.7` / `### App` / `#### Added`.
 - **Accept:** Render: Guppy 1 of 3 holding item 145 shows 81, 133, 134 and `+`; Book Worm 0 of 3 shows 78, 292, 58. `StyleCheck` passes; Items and Notes checks still pass.
 
-- A1/A2/N1 written. Waiting: E0 (Sean runs a dump on a copy of his PC save), M1 (mod `progress`), N2 (Next goal).
+### E0: done (Dec 12 2026)
+Sean's PC save dumped; result in the Project doc "E0 result - save format 10R and counter values (Dec 12)". Facts M1 relies on: the save magic is `ISAACNGSAVE10R` (the mod only accepts 09R, so today it cannot read a current save); chunks 1 to 4 keep their layout (chunk 2 = 523 four-byte counters); **mark counters are a bit set: 1 = normal, 2 = hard, 3 = both** (Greed: 1 Greed, 2 or 3 Greedier), confirmed against Sean's in-game marks (all of Isaac, Magdalene, Cain, Judas, Blue Baby, Eve, Samson, Azazel hard Mom's Heart; Tainted Isaac normal Isaac and Blue Baby = counters 235, 292 = 1; Azazel Greed = counter 137 = 1; Mother hard only Isaac = 423 = 3; Beast hard Isaac and T. Isaac = 457, 474 = 3).
+
+### M1: mod `progress` and protocol doc
+- **Agent:** schoolbag-builder (Sonnet medium), then schoolbag-verifier (protocol and persistence change). **Paths:** `mod/schoolbag/main.lua` (`collection.parse`, about lines 789 to 830; new code inside one function hung on `collection`, the main chunk is at 200 locals), `docs/protocol.md`, `docs/notes-data.md` (fix the mark wording), `tests/check_collection.lua`, `tests/schema.py`, `tests/stub_isaac.lua` if needed, `CHANGELOG.md`.
+- **Objective:** the mod sends the additive top-level `progress` field described in `docs/notes-data.md` ("Protocol" and "Mod"), built when `collection` is (once per run). Design stays as written there except these corrections from E0:
+  1. **Accept the 10R save.** The magic check becomes `ISAACNGSAVE` + two digits + `R` (09R and 10R must both parse); keep the chunk-id order check 1 to 4. Today a 10R save is refused ("not a Repentance+ save"), so `collection` itself is also fixed by this.
+  2. **Marks are a bit set.** Decode a counter `v`: 2 if `v & 2 ~= 0`, else 1 if `v & 1 ~= 0`, else 0. The protocol's `marks` values stay 0, 1, 2 (none, normal, hard); `greed` is 1 for Greed and 2 for Greedier by the same rule. Update the "0 none, 1 normal, 2 hard" sentence in `docs/notes-data.md` to say this.
+  3. **Counter table (copy exactly, it is not a formula).** Counter id = start + the character's index in its group. Mark keys and start ids per group:
+
+     | mark | base (14) | The Forgotten | Bethany ... T. Jacob and Esau (19) |
+     |---|---|---|---|
+     | momsHeart | 27 | 203 | 214 |
+     | isaac | 41 | 204 | 233 |
+     | satan | 55 | 205 | 252 |
+     | bossRush | 69 | 206 | 271 |
+     | blueBaby | 83 | 207 | 290 |
+     | lamb | 97 | 208 | 309 |
+     | megaSatan | 116 | 209 | 328 |
+     | greed | 130 | 210 | 347 |
+     | hush | 144 | 211 | 366 |
+     | delirium | 173 | 213 | 404 |
+
+     Base order: Isaac, Magdalene, Cain, Judas, Blue Baby, Eve, Samson, Azazel, Lazarus, Eden, The Lost, Lilith, Keeper, Apollyon. The 19-group order: Bethany, Jacob and Esau, then Tainted Isaac, Magdalene, Cain, Judas, Blue Baby, Eve, Samson, Azazel, Lazarus, Eden, The Lost, Lilith, Keeper, Apollyon, The Forgotten, Bethany, Jacob and Esau. **mother** and **beast** are one 34-entry block each (423 and 457), index order: the 14 base, The Forgotten, Bethany, Jacob and Esau, then the 17 tainted in the same order as above. Source: the REPENTOGON `EventCounter` page (repentogon.com/enums/EventCounter.html); the groups above were read from it entry by entry (Hush base 144 to 157, Delirium base 173 to 186, Forgotten 203 to 213, the 19-groups contiguous).
+  4. `character` mapping per `docs/notes-data.md` (base PlayerType; tainted pairs to their own row: Tainted Lazarus, Tainted Forgotten and so on use their own counters, the two halves map to one character). The Soul maps to The Forgotten, Esau to Jacob and Esau, Lazarus2 to Lazarus, BlackJudas to Judas (non-tainted); Tainted Lazarus's second form and Tainted Forgotten's Soul map to their tainted rows. Leave `progress` out for modded characters.
+- **Evidence for the tests (Sean's real save, 10R):** a fixture built from these counters: counter 27 to 34 (Isaac, Magdalene, Cain, Judas = 3; Blue Baby, Eve, Samson, Azazel = 2); 216 = 3, 235 = 1, 254 = 3, 292 = 1, 311 = 3, 406 = 3; 137 = 1; 423, 457, 474 = 3; everything else 0. Expected for character Tainted Isaac: momsHeart 2, isaac 1, satan 2, blueBaby 1, lamb 2, delirium 2, beast 2, mother 0, hush 0, megaSatan 0, bossRush 0, greed 0; for Azazel: momsHeart 2, greed 1; for Isaac: momsHeart 2, mother 2, beast 2.
+- **Constraints:** `protocol` stays 1; additive only; the mod never sends what the game hides from the player; leave `progress` out (never `null`) if the save was not read, chunk 2 has fewer than 491 entries, or the character is modded; locals at most 200; `/watch` shows one line (`progress: T.Isaac, 5/12 marks, 412 achievements`); `achievements` string of `0`/`1` from chunk 1, index 0 unused. CHANGELOG: a bullet in the current version's `### Mod` block (Added: the mod can read marks; Fixed: the mod could not read newer saves), one sentence, plain language, per CLAUDE.md. Do not change the mod version string beyond what the existing 0.4.7 release gate lists (that is Sean's release step).
+- **Accept:** `tests/check_collection.lua` passes with a 09R case, a 10R case, a short chunk 2 (no `progress`), and the fixture above for Tainted Isaac, Azazel and Isaac; Isaac, The Soul to Forgotten, Esau to Jacob map correctly; `tests/schema.py` and `python3 tests/check_workshop.py` pass; local count at most 200 (the repo's check). Report exactly which checks ran. No Workshop upload and no push of the app; push the mod commit straight to `main` after fetching and fast-forwarding only when all checks pass.
+
+- A1/A2/N1 written. Waiting: M1 (mod `progress`, written), N2 (Next goal, after M1).
 
 ## 0.4.7: build to the final mock-ups (Sean's decisions, Dec 12 2026)
 

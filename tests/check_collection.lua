@@ -108,6 +108,65 @@ check(s.collection and s.collection.status == "read" and s.collection.slot == 1 
 W.items[8] = 0
 W.pedestals = {}
 
+print("marks and achievements (M1, Sean's real 10R save)")
+local function bigSave(magic, counters, n2)
+  local function chunk(id, entries, width)
+    local body = {}
+    for _, v in ipairs(entries) do body[#body + 1] = width == 1 and string.char(v) or string.pack("<i4", v) end
+    return string.pack("<I4I4I4", id, #entries * (width == 1 and 1 or 4), #entries) .. table.concat(body)
+  end
+  local c2 = {}
+  for i = 0, n2 - 1 do c2[#c2 + 1] = counters[i] or 0 end
+  return magic .. "  " .. string.pack("<I4", 1) .. chunk(1, {0, 1, 0, 1}, 1) .. chunk(2, c2, 4)
+    .. chunk(3, {7}, 4) .. chunk(4, {0, 1, 0}, 1)
+end
+local fx = {}
+for i = 27, 30 do fx[i] = 3 end
+for i = 31, 34 do fx[i] = 2 end
+for _, i in ipairs({ 216, 254, 311, 406, 423, 457, 474 }) do fx[i] = 3 end
+fx[235], fx[292], fx[137] = 1, 1, 1
+local save10 = bigSave("ISAACNGSAVE10R", fx, 523)
+local k10, n10, ach10, ctr10 = C.parse(save10)
+check(k10 and n10 == 1 and k10[1], "a 10R save parses")
+check(ach10 == "0101" and ctr10 and ctr10[27] == 3 and ctr10[522] == 0, "its achievements and counters come with it")
+local k09 = C.parse(bigSave("ISAACNGSAVE09R", fx, 523))
+check(k09 and k09[1], "a 09R save still parses")
+check(C.parse(bigSave("ISAACNGSAVEXXR", fx, 523)) == nil, "a made-up magic is refused")
+local function progressFor(ptype, data)
+  return C.makeProgress(ptype, select(3, C.parse(data or save10)), select(4, C.parse(data or save10)))
+end
+local ti = progressFor(21)
+local m = ti and ti.marks or {}
+check(ti and ti.character == 21 and m.momsHeart == 2 and m.isaac == 1 and m.satan == 2 and m.blueBaby == 1 and m.lamb == 2
+  and m.delirium == 2 and m.beast == 2 and m.mother == 0 and m.hush == 0 and m.megaSatan == 0 and m.bossRush == 0 and m.greed == 0,
+  "Tainted Isaac: the fixture's marks (bit set: 3 is hard)")
+local az = progressFor(7)
+check(az and az.marks.momsHeart == 2 and az.marks.greed == 1 and az.marks.isaac == 0, "Azazel: Mom's Heart hard, Greed normal")
+local is = progressFor(0)
+check(is and is.marks.momsHeart == 2 and is.marks.mother == 2 and is.marks.beast == 2 and is.marks.greed == 0, "Isaac: Mom's Heart, Mother and Beast hard")
+check(progressFor(17).character == 16 and progressFor(20).character == 19 and progressFor(11).character == 8
+  and progressFor(12).character == 3 and progressFor(38).character == 29 and progressFor(40).character == 35
+  and progressFor(39).character == 37, "the Soul, Esau, Lazarus2, Black Judas and the tainted halves map to their character")
+check(progressFor(17).marks.momsHeart == progressFor(16).marks.momsHeart and progressFor(20).marks.beast == progressFor(19).marks.beast,
+  "the two halves share one set of counters")
+check(progressFor(41) == nil, "a modded character: no progress")
+check(progressFor(21, bigSave("ISAACNGSAVE10R", fx, 490)) == nil, "a short chunk 2: no progress")
+check(progressFor(21, SAVE) == nil, "the 2-counter test save: no progress")
+check(C.makeProgress(21, nil, nil) == nil, "no save read: no progress")
+
+disk[DOCS .. "log.txt"] = "Loading PersistentGameData from Steam Cloud: rep+persistentgamedata1.dat.\n"
+disk["C:\\Program Files (x86)\\Steam\\userdata\\10\\250900\\remote\\rep+persistentgamedata1.dat"] = save10
+W.playerType = 21
+fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+frames(2)
+local sp = state()
+check(sp.progress and sp.progress.character == 21 and sp.progress.marks.beast == 2 and #sp.progress.achievements == 4, "/state carries progress")
+disk["C:\\Program Files (x86)\\Steam\\userdata\\10\\250900\\remote\\rep+persistentgamedata1.dat"] = SAVE
+fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+frames(2)
+check(state().progress == nil, "a save with short chunk 2: /state leaves progress out")
+W.playerType = nil
+
 if SchoolbagServer then SchoolbagServer:close() end
 print(failures == 0 and "ALL PASSED" or (failures .. " FAILED"))
 os.exit(failures == 0 and 0 or 1)

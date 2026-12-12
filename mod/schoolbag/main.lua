@@ -803,10 +803,13 @@ end
 ------------------------------------------------------------------------------
 local collection = { known = nil, status = "not read", tried = {} }
 
--- The collected item IDs in a save file's text (a set), and how many; or nil and why.
+-- The collected item IDs in a save file's text (a set), and how many; then the
+-- achievements (a string of 0 and 1, index 0 unused) and the counters (a table
+-- by counter ID, chunk 2) when the save has them; or nil and why.
 function collection.parse(data)
-  if type(data) ~= "string" or data:sub(1, 14) ~= "ISAACNGSAVE09R" then return nil, "not a Repentance+ save" end
+  if type(data) ~= "string" or not data:match("^ISAACNGSAVE%d%dR") then return nil, "not a Repentance+ save" end
   local pos = 16 + 4 + 1 -- the header and the checksum; Lua strings count from 1
+  local ach, counters
   for chunk = 1, 4 do
     if #data < pos + 11 then return nil, "cut short" end
     local id, _, count = string.unpack("<I4I4I4", data, pos)
@@ -818,10 +821,59 @@ function collection.parse(data)
       for i = 0, count - 1 do
         if data:byte(pos + i) == 1 then known[i] = true; n = n + 1 end
       end
-      return known, n
+      return known, n, ach, counters
     end
-    pos = pos + count * (chunk == 1 and 1 or 4)
+    local width = chunk == 1 and 1 or 4
+    if chunk == 1 and #data >= pos + count - 1 then
+      ach = data:sub(pos, pos + count - 1):gsub("[^\1]", "0"):gsub("\1", "1")
+      ach = "0" .. ach:sub(2) -- achievement 0 is not one
+    elseif chunk == 2 and #data >= pos + count * 4 - 1 then
+      counters = {}
+      for i = 0, count - 1 do counters[i] = string.unpack("<i4", data, pos + i * 4) end
+    end
+    pos = pos + count * width
   end
+end
+
+-- The marks and achievements of player 1's character from the save (T-M1, Dec 12
+-- 2026), for the app's Notes tab; or nil (never a guess) when the save wasn't read
+-- (no counters), chunk 2 is short, or the character is modded. Counters are bit
+-- sets: 1 = normal, 2 = hard. Table copied from REPENTOGON's EventCounter page.
+function collection.makeProgress(ptype, ach, counters)
+  if type(ptype) ~= "number" or not ach or not counters or ptype < 0 or ptype > 40 then return nil end
+  for i = 0, 490 do if not counters[i] then return nil end end
+  -- ptype -> base row (0-13), the Forgotten's, or a row of the 19-group (0-18);
+  -- mi is the row in the 34-entry mother and beast blocks
+  local base = { [0]=0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, [11]=8, [12]=3, [13]=11, [14]=12, [15]=13 }
+  local kind, row, mi, character = nil, nil, nil, ptype
+  if base[ptype] then
+    kind, row, mi = "base", base[ptype], base[ptype]
+    if ptype == 11 then character = 8 elseif ptype == 12 then character = 3 end
+  elseif ptype == 16 or ptype == 17 then
+    kind, mi, character = "forgotten", 14, 16
+  elseif ptype >= 18 and ptype <= 20 then
+    row = ptype == 18 and 0 or 1
+    kind, mi = "g19", 15 + row
+    character = ptype == 20 and 19 or ptype
+  elseif ptype >= 21 and ptype <= 37 then
+    kind, row, mi = "g19", ptype - 19, ptype - 4
+  else -- 38 Lazarus2_B, 39 Jacob2_B, 40 TheSoul_B
+    local t = ptype == 38 and 29 or ptype == 39 and 37 or 35
+    kind, row, mi, character = "g19", t - 19, t - 4, t
+  end
+  local starts = { -- mark = { base, Forgotten, 19-group }
+    momsHeart = { 27, 203, 214 }, isaac = { 41, 204, 233 }, satan = { 55, 205, 252 },
+    bossRush = { 69, 206, 271 }, blueBaby = { 83, 207, 290 }, lamb = { 97, 208, 309 },
+    megaSatan = { 116, 209, 328 }, greed = { 130, 210, 347 }, hush = { 144, 211, 366 },
+    delirium = { 173, 213, 404 } }
+  local function decode(v) if v & 2 ~= 0 then return 2 elseif v & 1 ~= 0 then return 1 end return 0 end
+  local marks = {}
+  for name, st in pairs(starts) do
+    local at = kind == "base" and st[1] + row or kind == "forgotten" and st[2] or st[3] + row
+    marks[name] = decode(counters[at])
+  end
+  marks.mother, marks.beast = decode(counters[423 + mi]), decode(counters[457 + mi])
+  return { character = character, marks = marks, achievements = ach }
 end
 
 local function readAll(path)
@@ -883,6 +935,7 @@ end
 function collection.load()
   collection.known, collection.tried, collection.path, collection.count = nil, {}, nil, 0
   collection.slot, collection.cloud, collection.status = nil, nil, "not read"
+  collection.progress = nil
   local env = collection.env or (os and os.getenv)
   if not (env and (collection.read ~= readAll or (io and io.open))) then collection.status = "no file access (--luadebug?)"; return end
   local profile = env("USERPROFILE")
@@ -895,9 +948,11 @@ function collection.load()
     collection.tried[#collection.tried + 1] = path
     local data = collection.read(path)
     if data then
-      local known, n = collection.parse(data)
+      local known, n, ach, counters = collection.parse(data)
       if known then
         collection.known, collection.count, collection.path, collection.status = known, n, path, "read"
+        local ok, ptype = pcall(function() return Isaac.GetPlayer(0):GetPlayerType() end)
+        collection.progress = ok and collection.makeProgress(ptype, ach, counters) or nil
         return
       end
       collection.status = path .. ": " .. tostring(n)
@@ -1679,6 +1734,7 @@ local function buildState()
     problems = problems, -- parts of the mod that failed (for /watch and testing)
     misses = misses,     -- game calls that didn't answer (often fine)
     collection = collection.report(), -- how the save's item collection was read (for /watch)
+    progress = collection.progress, -- marks and achievements of player 1's character (left out when unknown)
   }
   if not run.inRun then return s end
 
@@ -1895,6 +1951,14 @@ function lines(s) {
   if (col) out.push("collection: " + col.status + (col.status == "read" ? ", " + col.items + " items in slot " + col.slot +
     (col.cloud ? " (Steam Cloud)" : "") + " from " + col.path : "") +
     (col.status != "read" && col.tried && col.tried.length ? "   looked in: " + col.tried.join(" | ") : ""));
+  var pg = s.progress;
+  if (pg) {
+    var names = ["Isaac","Magdalene","Cain","Judas","Blue Baby","Eve","Samson","Azazel","Lazarus","Eden","The Lost","Lazarus","Judas","Lilith","Keeper","Apollyon","Forgotten","Forgotten","Bethany","Jacob","Esau","T.Isaac","T.Magdalene","T.Cain","T.Judas","T.Blue Baby","T.Eve","T.Samson","T.Azazel","T.Lazarus","T.Eden","T.Lost","T.Lilith","T.Keeper","T.Apollyon","T.Forgotten","T.Bethany","T.Jacob"];
+    var got = 0, total = 0;
+    for (var k in pg.marks) { total++; if (pg.marks[k] > 0) got++; }
+    out.push("progress: " + (names[pg.character] || "character " + pg.character) + ", " + got + "/" + total + " marks, " +
+      (pg.achievements.split("1").length - 1) + " achievements");
+  }
   if (!s.inRun) return out;
   var f = s.floor;
   out.push(f ? "floor: stage " + f.stage + " type " + f.stageType + ", curses " + f.curses +

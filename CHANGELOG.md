@@ -52,8 +52,13 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 
 ### Mod 0.4.6
 
+#### Added
+
+- The mod now reads your character's completion marks and unlocked achievements from your save, so the app can show what is left to do.
+
 #### Fixed
 
+- The mod can now read the newer save files, which it used to refuse.
 - Item, card and rune descriptions on the top screen now use the game's own pickup font, in mixed case, with a solid black outline.
 
 ## 0.4.6

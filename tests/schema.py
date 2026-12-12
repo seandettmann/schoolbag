@@ -64,6 +64,25 @@ def validate(s):
     need(s, "strings", int, "state")  # how many of the game's words the app has sent
     if "hudHidden" in s and not isinstance(s["hudHidden"], bool):
         errs.append("state.hudHidden is not a bool")
+    if "progress" in s:  # optional (mod 0.4.7): the character's marks and achievements, never null
+        g = s["progress"]
+        mark_keys = ("momsHeart", "isaac", "satan", "bossRush", "blueBaby", "lamb", "megaSatan", "greed", "hush",
+                     "delirium", "mother", "beast")
+        if not isinstance(g, dict):
+            errs.append("state.progress is not an object")
+        else:
+            if not isinstance(g.get("character"), int) or isinstance(g.get("character"), bool) or not 0 <= g["character"] <= 40:
+                errs.append("state.progress.character is not a base PlayerType (0 to 40)")
+            mk = g.get("marks")
+            if not isinstance(mk, dict) or set(mk) != set(mark_keys):
+                errs.append("state.progress.marks must hold exactly " + ", ".join(mark_keys))
+            else:
+                for k, v in mk.items():
+                    if isinstance(v, bool) or v not in (0, 1, 2):
+                        errs.append(f"state.progress.marks.{k} is not 0, 1 or 2")
+            a = g.get("achievements")
+            if not isinstance(a, str) or not a or set(a) - set("01") or a[0] != "0":
+                errs.append("state.progress.achievements is not a string of 0 and 1 starting with 0")
     if "options" in s:  # optional (mod 0.4.3): the game's Gamma and HUD Offset
         o = s["options"]
         if not isinstance(o, dict) or not o:
