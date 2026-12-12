@@ -108,7 +108,10 @@ local P = Isaac.GetPlayer(0)
 print("not Jacob & Esau")
 local c = frame()
 check(not W.hudVisible, "the game's HUD is hidden while the app reads")
-check(#heartsOf(c) == 0 and #pathOnly(c, "gfx/ui/schoolbag_bar.anm2") == 0, "another character: no corners drawn")
+-- (H1: a single player now gets hearts of their own at the bottom left, at 4/4.5 scale; check_hearts.lua covers them)
+local cornerHearts = 0
+for _, x in ipairs(heartsOf(c)) do if x.scale == 1 then cornerHearts = cornerHearts + 1 end end
+check(cornerHearts == 0 and #pathOnly(c, "gfx/ui/schoolbag_bar.anm2") == 0, "another character: no corners drawn")
 
 print("Jacob & Esau")
 W.playerType = 19

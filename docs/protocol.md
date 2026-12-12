@@ -202,7 +202,7 @@ The mod never sends what the game is hiding from the player:
 ```json
 {
   "protocol": 1,
-  "mod": { "name": "Schoolbag", "version": "0.3.0" },
+  "mod": { "name": "Schoolbag", "version": "0.3.0", "heartsOnTop": true },
   "inRun": true,
   "paused": false,
   "pauseMenu": false,
@@ -234,6 +234,7 @@ The mod never sends what the game is hiding from the player:
 | `misses` | For testing: game calls the mod tried that didn't answer, each once, at most 30. Often fine (not every call exists for every character or game version), but a surprise here is the first thing to check when a value is missing. The app can ignore it. |
 | `paused` | The game is paused: its pause screen, but also for a moment on every room change, and for boss intros and floor changes. The mod keeps answering while paused. |
 | `pauseMenu` | The game has been paused for 3/4 of a second or more: the pause menu, but also a boss intro or a floor change (the game doesn't let mods see the pause button itself). The app only uses it to poll more slowly (twice a second) while it lasts. |
+| `mod.heartsOnTop` | `true` while the mod itself is drawing the player's hearts, shields and extra lives on the top screen (H1, mod 0.4.7): the game's HUD is hidden, the mod is in a run, player 1 is not Jacob or Esau, and the hearts aren't hidden by Curse of the Unknown. Absent otherwise (and always from an older mod). The app (H2) draws none of its own hearts while it is `true`, and draws them as before when it is absent. |
 | `input.mapAt` | When the Map button (Select) last went down, on any controller, in the game's render frames (`Isaac.GetFrameCount()`, 60 a second, counting from the game's start). Only a change means anything: the app shows its Map tab, and with the Map already open switches between the whole floor and a close-up on the current room. 0 until it's pressed. |
 | `input.mouse` | Whether the game sees the mouse (a tap on the Thor's top screen), for `/watch` only: `x`, `y` (`Input.GetMousePosition(true)`, in the game's coordinates), `down` (`Input.IsMouseBtnPressed(0)`, the left button now) and `presses` (left-button presses seen by the mod since the game started, counted each render frame, so a short tap counts even when the app's read misses it). `{ "available": false }` when the game has no mouse API. Added with mod 0.4.7; the app ignores it. |
 | `perf` | For testing: how long the mod spent answering the app over the last 5 seconds (`seconds`): `answers` sent, the average and worst time building and encoding one (`avgMs`, `maxMs`), the worst time the server took in one frame (`frameMaxMs`), and the last `transport` used (`"udp"` or `"http"`). Missing for the first 5 seconds. Changes every 5 seconds, so leave it out when deciding whether anything changed. |

@@ -54,6 +54,12 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The old paper scrap behind the pickups and the stats list in the left column are gone.
 - The Room page is gone; the Notes page replaces it.
 
+### Mod 0.4.7
+
+#### Added
+
+- While Schoolbag hides the game's HUD, your hearts, shields and extra lives are now drawn in the bottom left corner of the top screen.
+
 ### Mod 0.4.6
 
 #### Added

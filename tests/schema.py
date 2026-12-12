@@ -98,6 +98,8 @@ def validate(s):
     # optional (mod 0.3.0): the pause menu, the Map button, the mod's own timing
     if "pauseMenu" in s and not isinstance(s["pauseMenu"], bool):
         errs.append("state.pauseMenu is not a bool")
+    if isinstance(s.get("mod"), dict) and "heartsOnTop" in s["mod"] and s["mod"]["heartsOnTop"] is not True:  # optional (mod 0.4.7)
+        errs.append("state.mod.heartsOnTop is present but not true")
     if "input" in s and not isinstance(s["input"].get("mapAt") if isinstance(s["input"], dict) else None, int):
         errs.append("state.input.mapAt is not an int")
     if isinstance(s.get("input"), dict) and "mouse" in s["input"]:  # optional: the game's mouse, for /watch

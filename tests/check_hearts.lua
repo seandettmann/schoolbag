@@ -1,0 +1,305 @@
+-- Checks the single-player hearts the mod draws on the top screen (H1) while the
+-- game's HUD is hidden: the player's red, soul, black, bone, eternal, rotten,
+-- golden and broken hearts (Keeper's as coins), shields and extra lives, at 4
+-- screen pixels to a sprite pixel with the block's bottom-left corner 24 pixels
+-- from the left and bottom edges of a 1920 x 1080 screen; that they follow the
+-- HUD Offset and the view's size, stay while paused, and are not drawn with the
+-- game's HUD showing, under Curse of the Unknown, for Jacob & Esau or in co-op.
+-- The expected numbers are worked out in screen pixels (1920 x 1080), not with
+-- the mod's own arithmetic. Usage: lua5.3 tests/check_hearts.lua   (needs LuaSocket)
+local socket = require("socket")
+local failures = 0
+local function check(cond, msg)
+  print((cond and "  ok   " or "  FAIL ") .. msg .. (cond and "" or ("   [" .. tostring(DIAG) .. "]")))
+  if not cond then failures = failures + 1 end
+end
+
+SchoolbagServer, SchoolbagHudHidden = nil, nil
+dofile("tests/stub_isaac.lua")
+local json = require("json")
+W.render = 0
+local calls = {}
+Vector = function(x, y) return { X = x, Y = y } end
+KColor = function(r, g, b, a) return { r, g, b, a } end
+Color = function(r, g, b, a, ro, go, bo) return { r = r, g = g, b = b, a = a, ro = ro or 0, go = go or 0, bo = bo or 0 } end
+Options = { HUDOffset = 0.0 }
+SCREEN_W, SCREEN_H = 426.67, 240
+Isaac.GetScreenWidth = function() return SCREEN_W end
+Isaac.GetScreenHeight = function() return SCREEN_H end
+Isaac.GetTextWidth = function(s) return #s * 6 end
+Isaac.GetTime = function() return 0 end
+Sprite = function()
+  local spr = { Scale = Vector(1, 1), Color = Color(1, 1, 1, 1), FlipX = false }
+  function spr:Load(path) self.path = path end
+  function spr:IsLoaded() return true end
+  function spr:ReplaceSpritesheet(layer, file) self.sheet = file end
+  function spr:LoadGraphics() end
+  function spr:SetFrame(anim, f) self.anim, self.frame = anim, f end
+  function spr:Render(pos, tl, br)
+    calls[#calls + 1] = { path = self.path, anim = self.anim, x = pos.X, y = pos.Y, flip = self.FlipX,
+      scale = self.Scale.X, color = self.Color, sheet = self.sheet, tl = tl, br = br }
+  end
+  return spr
+end
+Font = function()
+  local f = {}
+  function f:Load(path) self.path = path end
+  function f:IsLoaded() return true end
+  function f:DrawString(s, x, y) calls[#calls + 1] = { text = s, x = x, y = y, scale = 1 } end
+  function f:DrawStringScaled(s, x, y, sx, sy) calls[#calls + 1] = { text = s, x = x, y = y, scale = sx, scaleY = sy } end
+  function f:GetStringWidth(s) return #s * 5 end
+  return f
+end
+local itemConfig = Isaac.GetItemConfig()
+local plain = itemConfig.GetCollectible
+function itemConfig.GetCollectible(self, id)
+  local c = plain(self, id)
+  if c then c.GfxFileName = "gfx/items/collectibles/c" .. id .. ".png" end
+  return c
+end
+dofile("mod/schoolbag/main.lua")
+
+local function frames(n)
+  for _ = 1, n do
+    calls = {}
+    W.render = W.render + 1
+    if not W.paused then
+      W.frame = W.frame + 1
+      fire(ModCallbacks.MC_POST_UPDATE)
+    end
+    fire(ModCallbacks.MC_POST_RENDER)
+  end
+  return calls
+end
+local function request(path)
+  local c = assert(socket.connect("127.0.0.1", 8089))
+  c:send("GET " .. path .. " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+  local saved = calls
+  frames(1)
+  c:settimeout(2)
+  c:receive("*a")
+  c:close()
+  calls = saved
+end
+-- one frame with the app reading (so the game's HUD is hidden)
+local function frame()
+  request("/state")
+  return frames(1)
+end
+local function near(a, b) return math.abs(a - b) < 0.01 end
+local function heartsOf(c, side)
+  local out = {}
+  for _, x in ipairs(c) do
+    if x.path == "gfx/ui/ui_hearts.anm2" and (side == nil or (side == "esau") == x.flip) then out[#out + 1] = x end
+  end
+  return out
+end
+local function names(list)
+  local out = {}
+  for _, x in ipairs(list) do out[#out + 1] = x.anim end
+  return table.concat(out, " ")
+end
+local function pathOnly(c, path)
+  local out = {}
+  for _, x in ipairs(c) do if x.path == path then out[#out + 1] = x end end
+  return out
+end
+
+
+-- screen pixels (of 1920 x 1080) to the view's points, and back
+local function pts(px) return px * SCREEN_W / 1920 end
+local function ptsY(px) return px * SCREEN_H / 1080 end
+local function hearts(c)
+  local out = {}
+  for _, x in ipairs(c) do if x.path == "gfx/ui/ui_hearts.anm2" then out[#out + 1] = x end end
+  return out
+end
+local function names(list)
+  local out = {}
+  for _, x in ipairs(list) do if x.anim ~= "WhiteHeartHalf" and x.anim ~= "GoldHeartOverlay" then out[#out + 1] = x.anim end end
+  return table.concat(out, " ")
+end
+local function texts(c)
+  local out = {}
+  for _, x in ipairs(c) do if x.text then out[#out + 1] = x end end
+  return out
+end
+local function stateNow()
+  local con = assert(socket.connect("127.0.0.1", 8089))
+  con:send("GET /state HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+  local saved = calls
+  frames(1)
+  con:settimeout(2)
+  local raw = con:receive("*a")
+  con:close()
+  calls = saved
+  return json.decode(raw:sub(raw:find("\r\n\r\n", 1, true) + 4))
+end
+local function ret(v) return function() return v end end
+local P0 = Isaac.GetPlayer(0)
+local function with(over, fn) -- run fn with some of the player's methods replaced
+  local backup = {}
+  for k, v in pairs(over) do backup[k] = rawget(P0, k) P0[k] = v end
+  local a, b = fn()
+  for k in pairs(over) do P0[k] = backup[k] end
+  return a, b
+end
+-- the representative state: hearts 9 of 12 (6 containers), 6 soul hearts (4 black mask), no extras
+local REP = { GetSoulHearts = ret(6), GetExtraLives = ret(0) }
+
+fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+frames(2)
+local c = frame()
+check(not W.hudVisible, "the game's HUD is hidden while the app reads")
+
+print("the representative state at 1920 x 1080 (426.67 x 240 points), HUD Offset 0")
+local h
+c, h = with(REP, function() local cc = frame() return cc, hearts(cc) end)
+check(#h == 9, "6 red containers and 3 soul hearts = 9 hearts, two rows (" .. #h .. ")")
+check(names(h) == "RedHeartFull RedHeartFull RedHeartFull RedHeartFull RedHeartHalf EmptyHeart BlueHeartFull BlueHeartFull BlackHeartFull",
+  "red 4 and a half, an empty one, then two blue and a black heart (mask 4): " .. names(h))
+local K4 = 4 * 426.67 / 1920 -- 0.8889 points to a sprite pixel
+check(near(h[1].scale, K4) and near(h[9].scale, K4), "scale 4 / 4.5 of the game's point scale (" .. h[1].scale .. ")")
+-- bottom-left corner of the block at (24, 1056) px; two rows: (10 + 16) * 4 = 104 px tall; a heart's centre is 8 sprite pixels (32 px) in
+check(near(h[1].x, pts(24 + 32)) and near(h[1].y, ptsY(1056 - 104 + 32)), "first heart's centre at px (56, 984): " .. h[1].x .. ", " .. h[1].y)
+check(near(h[2].x - h[1].x, pts(48)) and near(h[6].x - h[1].x, pts(240)) and near(h[6].y, h[1].y), "12 sprite pixels (48 px) apart, six to a row")
+check(near(h[7].x, h[1].x) and near(h[7].y - h[1].y, ptsY(40)), "the second row starts under the first, 10 sprite pixels (40 px) down")
+check(near(ptsY(1056) - (h[7].y + ptsY(32)), 0), "and the block's bottom edge is 24 px above the screen's bottom (1056 px)")
+check(not h[1].flip, "not mirrored")
+local tx = texts(c)
+check(#tx == 0, "no extra lives, no text")
+check(stateNow().mod.heartsOnTop == true, "the state says the mod draws the hearts: mod.heartsOnTop")
+
+print("the same with one row, a shield and two extra lives")
+W.items[313], W.effectsMantle = 1, 1
+c, h = with({ GetMaxHearts = ret(4), GetHearts = ret(3), GetSoulHearts = ret(0), GetExtraLives = ret(2) }, function()
+  local cc = frame() return cc, hearts(cc) end)
+check(names(h) == "RedHeartFull RedHeartHalf HolyMantle", "two red hearts then the shield: " .. names(h))
+check(near(h[1].y, ptsY(1056 - 16 * 4 + 32)), "one row: the first row sits at the bottom (centre at 1024 px), so it moves up when a row is added")
+tx = texts(c)
+check(#tx == 1 and tx[1].text == "x2" and near(tx[1].scale, K4), "extra lives: x2 at the same scale")
+check(tx[1] and near(tx[1].x, pts(24 + 3 * 48 + 16)) and near(tx[1].y, ptsY(1056 - 64 + 8)), "after the row (three 48 px steps and 16 px) and 8 px from the block's top: " .. (tx[1] and (tx[1].x .. ", " .. tx[1].y) or "none"))
+W.items[313], W.effectsMantle = nil, 0
+
+print("HUD Offset 0, 5 and 10 (menu steps; Options.HUDOffset is 0 to 1)")
+local function firstHeart(offset, rows)
+  Options.HUDOffset = offset
+  local hh = with(REP, function() return hearts(frame()) end)
+  return hh[1], hh[#hh]
+end
+local o0 = firstHeart(0.0)
+local o5 = firstHeart(0.5)
+local o10 = firstHeart(1.0)
+check(near(o0.x, pts(56)) and near(o0.y, ptsY(984)), "0: at the 24 px margins")
+-- derived units: Jacob's 2 points a step in x, Esau's 0.6 points a step in y, inward (right and up)
+check(near(o5.x - o0.x, 10) and near(o0.y - o5.y, 3), "5: 5 steps inward: 10 points right, 3 points up (" .. (o5.x - o0.x) .. ", " .. (o0.y - o5.y) .. ")")
+check(near(o10.x - o0.x, 20) and near(o0.y - o10.y, 6), "10: 20 points right, 6 points up (" .. (o10.x - o0.x) .. ", " .. (o0.y - o10.y) .. ")")
+Options.HUDOffset = 0.49999991059303 -- what the game reports for menu 5
+check(near(firstHeart(0.49999991059303).x, o5.x), "the game's own 0.4999999 counts as menu 5")
+Options.HUDOffset = 0.0
+
+print("another view size (480 x 270 points, a 4 px scale)")
+SCREEN_W, SCREEN_H = 480, 270
+local h2 = with(REP, function() return hearts(frame()) end)
+check(near(h2[1].scale, 1.0), "hearts scale to 4 screen pixels: 1.0 point to a sprite pixel (" .. h2[1].scale .. ")")
+check(near(h2[1].x, 14) and near(h2[1].y, 270 - 6 - 26 + 8), "first heart's centre at (14, " .. (270 - 6 - 26 + 8) .. "): " .. h2[1].x .. ", " .. h2[1].y)
+check(near(h2[2].x - h2[1].x, 12) and near(h2[7].y - h2[1].y, 10), "12 and 10 points apart")
+Options.HUDOffset = 1.0
+h2 = with(REP, function() return hearts(frame()) end)
+check(near(h2[1].x, 14 + 20) and near(h2[1].y, 270 - 6 - 26 + 8 - 6), "HUD Offset 10 moves it 20 points right and 6 up as well")
+Options.HUDOffset = 0.0
+SCREEN_W, SCREEN_H = 426.67, 240
+
+print("hearts of every kind")
+local function kinds(over)
+  local o = { GetMaxHearts = ret(0), GetHearts = ret(0), GetSoulHearts = ret(0), GetBlackHearts = ret(0), GetExtraLives = ret(0) }
+  for k, v in pairs(over) do o[k] = v end
+  local cc, hh = with(o, function() local c2 = frame() return c2, hearts(c2) end)
+  return hh, cc
+end
+local function has(list, anim) for _, x in ipairs(list) do if x.anim == anim then return x end end end
+h = kinds({ GetMaxHearts = ret(6), GetHearts = ret(5) })
+check(names(h) == "RedHeartFull RedHeartFull RedHeartHalf", "red: " .. names(h))
+h = kinds({ GetMaxHearts = ret(6), GetHearts = ret(6), GetRottenHearts = ret(1) })
+check(names(h) == "RedHeartFull RedHeartFull RottenHeartFull", "rotten: " .. names(h))
+h = kinds({ GetMaxHearts = ret(4), GetHearts = ret(4), GetEternalHearts = ret(1) })
+local white = has(h, "WhiteHeartHalf")
+check(names(h) == "RedHeartFull RedHeartFull" and white and white.flip and white.tl and white.tl.X == 8 and near(white.scale, K4),
+  "eternal: the white half over the last container's right side, at the same scale")
+h = kinds({ GetSoulHearts = ret(3), GetBlackHearts = ret(2), GetBoneHearts = ret(1), GetMaxHearts = ret(2), GetHearts = ret(3),
+  IsBoneHeart = function(_, k) return k == 1 end })
+check(names(h) == "RedHeartFull BlueHeartFull BoneHeartHalf BlackHeartHalf", "soul, black and bone in the order picked up: " .. names(h))
+h = kinds({ GetMaxHearts = ret(2), GetHearts = ret(2), GetGoldenHearts = ret(1), GetBrokenHearts = ret(2) })
+check(names(h) == "RedHeartFull BrokenHeart BrokenHeart" and has(h, "GoldHeartOverlay"), "golden outline and broken hearts: " .. names(h))
+W.items[313], W.effectsMantle = 1, 1
+h = kinds({ GetMaxHearts = ret(2), GetHearts = ret(2) })
+check(names(h) == "RedHeartFull HolyMantle", "shield: " .. names(h))
+W.items[313], W.effectsMantle = nil, 0
+
+print("Keeper's coin hearts")
+W.playerType = 14
+h = kinds({ GetMaxHearts = ret(6), GetHearts = ret(3), GetBrokenHearts = ret(1), GetEternalHearts = ret(1) })
+check(names(h) == "CoinHeartFull CoinHeartHalf CoinEmpty BrokenCoinHeart", "full, half, empty coin and a broken one, no eternal: " .. names(h))
+check(not has(h, "WhiteHeartHalf"), "Keeper gets no eternal overlay")
+W.playerType = 33
+h = kinds({ GetMaxHearts = ret(2), GetHearts = ret(2) })
+check(names(h) == "CoinHeartFull", "Tainted Keeper too: " .. names(h))
+W.playerType = 0
+
+print("hidden by Curse of the Unknown")
+W.curses = 1 | 8
+h = with(REP, function() return hearts(frame()) end)
+check(#h == 0, "no hearts drawn")
+check(stateNow().mod.heartsOnTop == nil, "and the state doesn't say they are")
+W.curses = 1
+h = with(REP, function() return hearts(frame()) end)
+check(#h == 9, "back without the curse")
+
+print("the game's HUD showing, and pausing")
+W.hudVisible = true
+for _ = 1, 3 * 60 + 10 do frames(1) end
+h = with(REP, function() return hearts(frames(1)) end)
+check(W.hudVisible and #h == 0, "with the game's HUD showing, the mod draws nothing")
+check(stateNow().mod ~= nil, "(the app's read brings the HUD down again)")
+h = with(REP, function() return hearts(frame()) end)
+check(not W.hudVisible and #h == 9, "hidden again when the app reads: the hearts are back")
+W.paused = true
+h = with(REP, function() return hearts(frame()) end)
+check(#h == 9, "paused for a moment: they stay")
+for _ = 1, 100 do frame() end
+Options.HUDOffset = 1.0
+h = with(REP, function() return hearts(frame()) end)
+check(#h == 9 and near(h[1].x, pts(56) + 20), "paused for good (the pause menu): still drawn, and a HUD Offset changed meanwhile moves them")
+Options.HUDOffset = 0.0
+W.paused = false
+check(stateNow().mod.heartsOnTop == true, "the state still says so")
+
+print("Jacob & Esau keep their corners")
+W.playerType = 19
+local esau = MakePlayer({ hash = "esau", ControllerIndex = 0 })
+function esau:GetPlayerType() return 20 end
+function esau:GetOtherTwin() return P0 end
+function esau:GetMainTwin() return P0 end
+W.extra = { esau }
+h = with(REP, function() return hearts(frame()) end)
+local big = 0
+for _, x in ipairs(h) do if math.abs(x.scale - 1) > 0.001 then big = big + 1 end end
+check(#h > 0 and big == 0, "only the corners' hearts, all at scale 1 (" .. #h .. " hearts)")
+check(stateNow().mod.heartsOnTop == nil, "and the state doesn't claim the top-screen hearts")
+W.extra = nil
+W.playerType = 0
+
+print("co-op: the game's HUD stays on, so nothing is drawn")
+local second = MakePlayer({ hash = "p2", ControllerIndex = 1 })
+W.extra = { second }
+W.hudVisible = true
+for _ = 1, 3 * 60 + 10 do frames(1) end
+h = with(REP, function() return hearts(frame()) end)
+check(W.hudVisible and #h == 0, "two people: no hearts from the mod")
+check(stateNow().mod.heartsOnTop == nil, "and no heartsOnTop")
+W.extra = nil
+h = with(REP, function() return hearts(frame()) end)
+check(#h == 9, "alone again: back")
+
+print(failures == 0 and "ALL PASSED" or (failures .. " FAILED"))
+os.exit(failures == 0 and 0 or 1)

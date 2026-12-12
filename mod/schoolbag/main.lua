@@ -547,7 +547,7 @@ end
 -- button (ACTION_PAUSE "can only be detected when holding P after closing the
 -- pause menu"). So `pauseMenu` means paused for 3/4 s or more: the pause menu,
 -- but also boss intros and floor changes. The app only uses it to poll more slowly.
-local signals = { pausedFrames = 0, mapAt = 0, mapHeld = false, PAUSE_MENU = 45 }
+local signals = { pausedFrames = 0, mapAt = 0, mapHeld = false, PAUSE_MENU = 45, heartsDrawn = false }
 do
   local ACTION_MAP = enum(ButtonAction, "ACTION_MAP", 13)
   local function mapDown(ci)
@@ -1764,6 +1764,7 @@ local function buildState()
     progress = collection.progress, -- marks and achievements of player 1's character (left out when unknown)
   }
   if not run.inRun then return s end
+  if SchoolbagHudHidden and signals.heartsDrawn then s.mod.heartsOnTop = true end -- the app draws no hearts of its own (H1)
 
   local level = game:GetLevel()
   local curses = level:GetCurses()
@@ -2813,8 +2814,9 @@ local SHIELD_ART = { holyMantle = "HolyMantle", blanket = "HolyMantleBlanket", h
 -- then broken hearts. Each entry: { name = the game's animation, overlay =, eternal = }.
 -- The app's Hearts.java has the same rules, and more for the characters that
 -- need them (Keeper's coins, the Lost, Tainted Magdalene's draining hearts):
--- Jacob and Esau don't, so they aren't here.
-local function heartRow(h)
+-- Jacob and Esau don't, so they aren't here. `keeper` swaps the red containers
+-- for Keeper's coin hearts (H1; same rules as the app's Hearts.java).
+local function heartRow(h, keeper)
   local row = {}
   local redSlots = {} -- { row index, bone? }
   for _ = 1, math.floor((h.maxHearts + 1) / 2) do
@@ -2844,6 +2846,7 @@ local function heartRow(h)
     redLeft = redLeft - fill
     local name
     if s[2] then name = fill == 2 and "BoneHeartFull" or fill == 1 and "BoneHeartHalf" or "BoneHeartEmpty"
+    elseif keeper then name = fill == 2 and "CoinHeartFull" or fill == 1 and "CoinHeartHalf" or "CoinEmpty"
     else name = fill == 2 and "RedHeartFull" or fill == 1 and "RedHeartHalf" or "EmptyHeart" end
     row[s[1]] = { name = name }
     if fill == 2 then fullRed[#fullRed + 1] = s[1] end
@@ -2854,7 +2857,7 @@ local function heartRow(h)
     row[at] = { name = row[at].name:sub(1, 4) == "Bone" and "RottenBoneHeartFull" or "RottenHeartFull" }
   end
   -- an eternal heart sits on the last container or bone heart
-  if h.eternalHearts > 0 and #redSlots > 0 then row[redSlots[#redSlots][1]].eternal = true end
+  if h.eternalHearts > 0 and #redSlots > 0 and not keeper then row[redSlots[#redSlots][1]].eternal = true end
   -- gold hearts: an outline over the rightmost hearts
   local g = h.goldenHearts
   for i = #row, 1, -1 do
@@ -2862,7 +2865,7 @@ local function heartRow(h)
     row[i].overlay = "GoldHeartOverlay"
     g = g - 1
   end
-  for _ = 1, h.brokenHearts do row[#row + 1] = { name = "BrokenHeart" } end
+  for _ = 1, h.brokenHearts do row[#row + 1] = { name = keeper and "BrokenCoinHeart" or "BrokenHeart" } end
   return row
 end
 
@@ -3009,6 +3012,82 @@ local function drawCorner(art, side, p)
   end
 end
 
+-- Single-player hearts on the top screen (H1). While the mod hides the game's HUD
+-- it draws the player's own row where the game's HUD would be: the game's hearts
+-- (twinArt's ui_hearts.anm2), shields and "xN" lives, at 4 screen pixels to a
+-- sprite pixel (the app's top screen is 1920 x 1080 for a 426.67 x 240 view, so
+-- that is 0.889 of the game's point scale), the block's bottom-left corner 24
+-- pixels from the left and bottom edges. Jacob & Esau keep their corners above.
+-- The placement is this one table, so a toggle only has to switch `anchor`
+-- ("bl" bottom-left, "tl" top-left). `offsetAt` is the HUD Offset menu step at
+-- which the margin is exact: each step above it moves the block inward by the
+-- measured per-step units (x: Jacob's 2 points; y from the bottom: Esau's 0.6, from
+-- the top: Jacob's 1.2). The bottom-left y and x are derived, not measured.
+local HEARTS_TOP = { anchor = "bl", margin = { 24, 24 }, px = 4, offsetAt = 0, screen = { 1920, 1080 } }
+local PLAYER_KEEPER = enum(PlayerType, "PLAYER_KEEPER", 14)
+local PLAYER_KEEPER_B = enum(PlayerType, "PLAYER_KEEPERB", 33)
+local heartsTopArt, heartsTopOff = nil, false
+
+local function drawTopHearts()
+  -- no hiddenByPause(): like the game's own hearts, they stay up while it is paused
+  signals.heartsDrawn = false
+  if heartsTopOff then return end
+  local p = Isaac.GetPlayer(0)
+  if not p then return end
+  local t = p:GetPlayerType()
+  if t == PLAYER_JACOB or t == PLAYER_ESAU then return end
+  if try(function() return p.Parent end) ~= nil then return end
+  local level = try(function() return game:GetLevel() end)
+  local curses = level and try(function() return level:GetCurses() end) or 0
+  if curses & K.CURSE_UNKNOWN ~= 0 then return end -- the game hides them, so the mod does not draw them
+  local art = twinArtLoad()
+  if not art.hearts then return end
+  if heartsTopArt == nil then heartsTopArt = loadSprite("gfx/ui/ui_hearts.anm2") or false end
+  local sprite = heartsTopArt
+  if not sprite then return end
+  zero2 = zero2 or Vector(0, 0)
+
+  local row = heartRow(healthInfo(p), t == PLAYER_KEEPER or t == PLAYER_KEEPER_B)
+  for _, kind in ipairs(shieldsInfo(p)) do row[#row + 1] = { name = SHIELD_ART[kind] or "HolyMantle" } end
+  local lives = p:GetExtraLives()
+  signals.heartsDrawn = true
+  if #row == 0 and lives <= 0 then return end
+
+  local place = HEARTS_TOP
+  local sw, sh = Isaac.GetScreenWidth(), Isaac.GetScreenHeight()
+  local pxX, pxY = sw / place.screen[1], sh / place.screen[2] -- points to a screen pixel
+  local k = place.px * math.min(pxX, pxY)                       -- points to a sprite pixel
+  local rows = math.max(1, (#row + TW_PER_ROW - 1) // TW_PER_ROW)
+  local height = ((rows - 1) * TW_ROW_STEP + 16) * k
+  -- HUD Offset steps (0 to 10), read the way the corners do
+  local jx = hudShift("jacob")
+  local steps = jx / TW_OFFSET_UNIT.jacob[1] + TW_OFFSET
+  local more = steps - place.offsetAt
+  local left = place.margin[1] * pxX + TW_OFFSET_UNIT.jacob[1] * more
+  local top
+  if place.anchor == "tl" then
+    top = place.margin[2] * pxY + TW_OFFSET_UNIT.jacob[2] * more
+  else
+    top = sh - place.margin[2] * pxY + TW_OFFSET_UNIT.esau[2] * more - height
+  end
+
+  sprite.Scale = Vector(k, k)
+  for i, entry in ipairs(row) do
+    local n = i - 1
+    drawHeart(sprite, entry, left + (8 + (n % TW_PER_ROW) * TW.jacob.step) * k,
+      top + (8 + (n // TW_PER_ROW) * TW_ROW_STEP) * k, false)
+  end
+  if lives > 0 and art.font then
+    local text = "x" .. lives
+    local n = math.max(1, math.min(#row, TW_PER_ROW))
+    local x, y = left + (n * TW.jacob.step + 4) * k, top + 2 * k
+    local color = KColor(1, 1, 1, 1)
+    if not pcall(art.font.DrawStringScaled, art.font, text, x, y, k, k, color, 0, false) then
+      art.font:DrawString(text, x, y, color, 0, false)
+    end
+  end
+end
+
 local twinsOff = false
 local function drawTwinCorners()
   -- no hiddenByPause(): these are the HUD the game would draw, so they stay up (and
@@ -3030,7 +3109,8 @@ local function drawTwinCorners()
   if esau then drawCorner(art, "esau", esau) end
 end
 
-return { draw = drawTwinCorners, heartRow = heartRow, off = function() twinsOff = true end }
+return { draw = drawTwinCorners, heartRow = heartRow, off = function() twinsOff = true end,
+  hearts = drawTopHearts, heartsOff = function() heartsTopOff = true signals.heartsDrawn = false end }
 end)()
 
 local function drawStandIns()
@@ -3042,6 +3122,8 @@ local function drawStandIns()
   if not ok then boss.max = 0 logOnce("couldn't draw the boss bar: " .. shortErr(err)) end
   ok, err = pcall(twins.draw)
   if not ok then twins.off() logOnce("couldn't draw the Jacob & Esau corners: " .. shortErr(err)) end
+  ok, err = pcall(twins.hearts)
+  if not ok then twins.heartsOff() logOnce("couldn't draw the hearts: " .. shortErr(err)) end
 end
 
 ------------------------------------------------------------------------------
