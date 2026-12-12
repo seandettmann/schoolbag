@@ -141,7 +141,7 @@ public final class DrawingsCheck {
                     else ok(what + ": the frames swap in the same place and size", Math.abs(first[0] - x) < 0.01 && Math.abs(first[1] - y) < 0.01 && first[2] == w && first[3] == h);
                     if (Pictures.drawing(pic) && f == 0) { if (z == Pages.DRAWING_ZOOM) zoomed++; else smaller.add(pic + " (line " + line + ")"); }
                     // the paper: inside its right edge and above its bottom, and the screen, at every shift
-                    float paperRight = Pages.sx(k, k.rightAt((int) Math.floor(y / Pages.Z) + k.margin - k.sheetY, (int) Math.ceil((y + h) / Pages.Z) + k.margin - k.sheetY));
+                    float paperRight = Pages.sx(k, Pages.rightAt((int) Math.floor(y / Pages.Z), (int) Math.ceil((y + h) / Pages.Z)));
                     ok(what + ": the box is tight on what shows", Pictures.drawing(pic) ? tight(p, pic) : true);
                     ok(what + ": inside the paper's right edge", x + w <= paperRight);
                     ok(what + ": above the floor", y + h <= Pages.sy(k, Pages.PICTURE_FLOOR) + 1);

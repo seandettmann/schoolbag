@@ -6,20 +6,15 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * The pages outside a run, as a natural extension of the game's title screen
- * up top (Sean, Nov 27-28 2026): the game's pale menu wall with doodles from
- * its spare sketch sheets and its dark-cornered vignette, and on it the
- * Bestiary's left sheet exactly as the game draws it. On the sheet, the
- * welcome page: SCHOOLBAG as the game's artist lettered it, a line from Isaac
- * for what's going on (Lines), Settings, Help and About in the game's hand
- * lettering (Hand), and one of the loading screen's little pictures, always
- * moving. Settings, Help and About open on the same sheet.
+ * The pages outside a run, on the 3DS paper (T73, Dec 12 2026): the game's pale menu wall with its doodles up
+ * behind, and on it the same parchment the tabs use (Hud.sheet). On the paper, the welcome page: SCHOOLBAG as
+ * the game's artist lettered it, a line from Isaac for what's going on (Lines), Settings, Help and About in
+ * the game's hand lettering (Hand, no icons) and one of the loading screen's little pictures, always moving.
+ * Settings, Help, About and Language open on the same paper, each with its title and a hand-lettered Back.
  *
- * Positions are in the sheet's own pixels (from its top-left in the bundle's
- * wel_bg) and drawn at 4x, like the rest of the game's art. Lines follow the
- * sheet's top edge, which drops about a pixel every 30 to the right, and keep
- * the game's own margins on its menu sheet: 30 from the left edge, 20 from the
- * right, the title 12 below the top edge.
+ * Positions are in sheet pixels, a quarter of a screen point, from the screen's top-left (the 3DS mock-ups'
+ * 1240 x 1080 points), and drawn at 4x like the rest of the game's art. Lines drop a pixel every 33 across,
+ * the slope the hand lettering has always had.
  */
 final class Pages {
     private Pages() {}
@@ -30,11 +25,26 @@ final class Pages {
     static final int LINE_Z = 3;
     static final float SLOPE = 0.03f;
     static final float TILT = (float) Math.toDegrees(Math.atan(SLOPE));
-    static final int LEFT = 30, RIGHT = 20, TOP = 12;
-    // the entries: their first baseline no higher than this, one every 36 pixels
-    // (closer if the last would come below LAST_ENTRY); the back entry's baseline
-    // on the other pages; the lowest the picture's bottom goes
-    static final int ENTRIES_FROM = 100, ENTRY_STEP = 36, LAST_ENTRY = 186, BACK_AT = 196, PICTURE_FLOOR = 200;
+    /** The page's centre across, in sheet pixels (620 points: the 3DS paper's). */
+    static final int CX = 155;
+    /** The width Isaac's line can have, in sheet pixels (the old sheet's, 660 points). */
+    static final int LINE_W = 165;
+    /** The paper's inside edges for the pictures, in sheet pixels: the right one clear of the curl. */
+    static final int PAPER_LEFT = 45, PAPER_RIGHT = 256;
+    // the entries' ink centres (points), left edge (sheet pixels), and the back entry's centre (points)
+    static final int[] ENTRY_Y = {538, 699, 860};
+    static final int ENTRY_X = 80, BACK_X = 74, BACK_Y = 912;
+    // the picture's right edge and bottom (sheet pixels) and the lowest its bottom goes
+    // the welcome title's top and Isaac's line's first row (sheet pixels)
+    static final int TITLE_TOP = 56, LINE_TOP = 91;
+    static final int PICTURE_RIGHT = 240, PICTURE_BOTTOM = 246, PICTURE_FLOOR = 250;
+    // the rule under Isaac's line, in points: its left, width and thickness, and the top of one under a line of one row
+    static final int RULE_X = 454, RULE_W = 332, RULE_H = 3, RULE_Y = 442, RULE_ROW = 44;
+    // the text pages' left edge and width (points) and the pages' title tops (sheet pixels: the paper's top edge slopes)
+    // each page's text top (sheet pixels)
+    static final int SETTINGS_TOP = 89, HELP_TOP = 84, ABOUT_TOP = 88, LANGUAGE_TOP = 88;
+    static final int BODY_X = 304, BODY_W = 656;
+    static final int[] TITLE_Y = {49, 47, 48, 49}; // Settings, Help, About, Language
     // the picture swaps between its two frames every 167 ms, steadily, like the
     // title screen's Press Start drawing (5 of the game's 30 frames a second)
     static final long PICTURE_MS = 167;
@@ -51,8 +61,6 @@ final class Pages {
     static final int SUB = 48, ROW = 12;
     /** Points the line's box is raised, so a row's capitals start about at its row's top. */
     static final int SUB_RAISE = 6;
-    /** The room between Isaac's line and the entries, for the fold crease, in sheet pixels. */
-    private static final int CREASE_GAP = 12;
     static final String[][] ENTRIES = {{"main", "SETTINGS"}, {"help", "HELP"}, {"about", "ABOUT"}};
     // the ink of the game's main menu words (gamemenu.png, statsmenu.png: 55, 43, 45), which the pictures and
     // most hand letters are cut from; the unlock papers' ink (Style.INK_1, 54, 47, 45) is a hair different
@@ -60,8 +68,12 @@ final class Pages {
     // ---- shared ----
 
     /** A sheet x in points on the screen. */
-    static float sx(Hand.Kit k, float x) { return (k.sheetX - k.margin + x) * Z; }
-    static float sy(Hand.Kit k, float y) { return (k.sheetY - k.margin + y) * Z; }
+    static float sx(Hand.Kit k, float x) { return x * Z; }
+    static float sy(Hand.Kit k, float y) { return y * Z; }
+
+    /** The paper's inside edges over rows y0 to y1 (sheet pixels), for what must stay on it. */
+    static int leftAt(int y0, int y1) { return PAPER_LEFT; }
+    static int rightAt(int y0, int y1) { return PAPER_RIGHT; }
 
     // the entries' and pages' titles, lettered once and the same every time
     static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "BACK", "LANGUAGE"};
@@ -87,6 +99,7 @@ final class Pages {
         // the wall reaches 3 game pixels (12 points) past every edge: more than
         // the pixel shift's 8, so the floor never shows (Sean, Nov 27 2026)
         p.sprite("wel_bg", -k.margin * Z, -k.margin * Z, Z, 1f);
+        Hud.sheet(p);
         switch (ui.settings) {
             case "main": settings(h, k); break;
             case "language": language(h, k); break;
@@ -150,23 +163,16 @@ final class Pages {
         return ui.welcomeLine;
     }
 
-    /**
-     * The title's place: centred between the margins, 12 below the top edge's
-     * lowest point under it. {x, y, w, h} in sheet pixels.
-     */
+    /** The title's place: centred across the paper, {x, y, w, h} in sheet pixels. */
     static int[] titleBox(Painter p, Hand.Kit k) {
         int[] ts = p.size("wel_title");
         int tw = ts == null ? 0 : ts[0], th = ts == null ? 0 : ts[1];
-        int tl = k.leftAt(14, 40) + LEFT, tr = k.rightAt(14, 40) - RIGHT;
-        int tx = (tl + tr - tw) / 2;
-        return new int[]{tx, k.topAt(tx, tx + tw) + TOP, tw, th};
+        return new int[]{CX - tw / 2, TITLE_TOP, tw, th};
     }
 
-    /** Where Isaac's line starts (sheet pixels down) and how wide it can be. */
+    /** Where Isaac's line starts (sheet pixels down) and how wide it can be (sheet pixels). */
     static int[] lineBox(Painter p, Hand.Kit k) {
-        int[] t = titleBox(p, k);
-        int y = t[1] + t[3] + 6;
-        return new int[]{y, k.rightAt(y, y + 14) - RIGHT - (k.leftAt(y, y + 14) + LEFT)};
+        return new int[]{LINE_TOP, LINE_W};
     }
 
     private static void home(Hud h, Hand.Kit k) {
@@ -177,54 +183,45 @@ final class Pages {
         int[] t = titleBox(p, k);
         p.sprite("wel_title", sx(k, t[0]), sy(k, t[1]), Z, 1f);
 
-        // Isaac's line under it, in the game's font, centred the same way and stepping down with the sheet;
-        // two rows at most (LineCheck) to stay inside the margins
+        // Isaac's line under it, in the game's font, centred across the paper and stepping down with the slope;
+        // two rows at most (LineCheck)
         int[] lb = lineBox(p, k);
         int y = lb[0], avail = lb[1];
         String killer = ui.killer != null ? ui.killer : GameData.killer(p, ui.killedBy);
         String text = line == null ? "" : line.text.replace("{KILLER}",
                 killer == null ? "" : killer.toUpperCase(Locale.ROOT));
-        float textW = 0, textC = 0; // the line's widest row and its centre, sheet pixels
+        int rows = 0;
         if (!text.isEmpty()) {
             for (String part : h.wrap(Face.SMALL, SUB, text, avail * Z)) {
-                int sl = k.leftAt(y, y + ROW) + LEFT, sr = k.rightAt(y, y + ROW) - RIGHT;
                 float pw = p.width(Face.SMALL, SUB, part);
-                float x = Math.round(sx(k, sl) + ((sr - sl) * Z - pw) / 2f);
+                float x = Math.round(CX * Z - pw / 2f);
                 stepped(h, Face.SMALL, SUB, SUB, part, x, sy(k, y) - SUB_RAISE, Style.INK_1);
-                if (pw / Z > textW) { textW = pw / Z; textC = (sl + sr) / 2f; }
                 y += ROW;
+                rows++;
             }
         }
+        // the rule under it: flat, a little lower under a second row
+        p.rect(RULE_X, RULE_Y + Math.max(0, rows - 1) * RULE_ROW, RULE_W, RULE_H, Style.RULE);
 
-        // the entries, from the left margin (which follows the sheet's edge), spread down the sheet like
-        // the game's menu; a little closer together under a line in two
-        int gap = CREASE_GAP;
-        int first = Math.max(y + 22, ENTRIES_FROM) + gap, aboveBottom = first, lineBottom = y;
+        // the entries, hand-lettered, no icons, at the mock-up's rows
         int[][] words = new int[ENTRIES.length][]; // each entry's ink, in sheet pixels: left, top, right, bottom
-        int step = Math.min(ENTRY_STEP, (LAST_ENTRY - first) / (ENTRIES.length - 1));
         for (int i = 0; i < ENTRIES.length; i++) {
-            int by = first + i * step;
-            int ex = k.leftAt(by - 20, by) + LEFT;
             Hand.Line w = word(k, ENTRIES[i][1]);
-            Hand.draw(p, w, sx(k, ex), sy(k, by), Z);
+            int by = Math.round(ENTRY_Y[i] / (float) Z - (w.top + w.bottom) / 2f);
+            Hand.draw(p, w, sx(k, ENTRY_X), sy(k, by), Z);
             final String page = ENTRIES[i][0];
-            ui.hit(sx(k, ex - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, () -> open(ui, page));
-            if (i == ENTRIES.length - 2) aboveBottom = by + w.bottom;
-            words[i] = new int[]{ex, by + w.top, ex + w.width, by + w.bottom};
+            ui.hit(sx(k, ENTRY_X - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, () -> open(ui, page));
+            words[i] = new int[]{ENTRY_X, by + w.top, ENTRY_X + w.width, by + w.bottom};
         }
+        int lineBottom = y;
 
-        // the fold crease, between Isaac's line (its ink ends 3 above lineBottom) and the first entry's ink
-        int lineInk = lineBottom - 3, entryInk = first + word(k, ENTRIES[0][1]).top;
-        crease(p, k, (lineInk + entryInk) / 2, textW > 0 ? textW : t[2] / 2f, textW > 0 ? textC : t[0] + t[2] / 2f);
-
-        // the picture: right of the last entry, clear of the one above it, inside the margins
-        // and above the sheet's torn bottom edge
+        // the picture: bottom right, clear of the entries, inside the paper and above its torn bottom edge
         String frame = (h.now() / PICTURE_MS) % 2 == 0 ? "_a" : "_b";
         String pic = ui.picture == null ? "run" : ui.picture;
         int[] ps = p.size(Pictures.region(pic, "_a"));
         if (ps != null && !Pictures.drawing(pic)) {
-            int py = Math.min(Math.max(aboveBottom + 5, BACK_AT - ps[1]), PICTURE_FLOOR - ps[1]);
-            int px = k.rightAt(py, py + ps[1]) - RIGHT - ps[0] - 2;
+            int py = PICTURE_BOTTOM - ps[1];
+            int px = PICTURE_RIGHT - ps[0];
             p.sprite(Pictures.region(pic, frame), sx(k, px), sy(k, py), Z, 1f);
         } else if (ps != null) {
             // a drawing from the loading screens (bigger than the little pictures): the biggest whole zoom
@@ -232,13 +229,13 @@ final class Pages {
             // leave above, so a tall narrow drawing goes up beside the entries and a wide one sits lower
             for (int z = DRAWING_ZOOM; z >= 1; z--) {
                 int w = (int) Math.ceil(ps[0] * z / (double) Z), hh = (int) Math.ceil(ps[1] * z / (double) Z);
-                int bottom = BACK_AT, px = 0, clear = 0;
+                int bottom = PICTURE_BOTTOM, px = 0, clear = 0;
                 boolean fits = false;
                 for (int round = 0; round < 4 && !fits; round++) {
-                    px = k.rightAt(bottom - hh, bottom) - RIGHT - w - 2;
+                    px = PICTURE_RIGHT - w;
                     clear = lineBottom + 5;
                     for (int[] e : words) if (e != null && e[2] + 6 > px && e[0] - 6 < px + w) clear = Math.max(clear, e[3] + 5);
-                    int want = Math.max(BACK_AT, clear + hh);
+                    int want = Math.max(PICTURE_BOTTOM, clear + hh);
                     if (want > PICTURE_FLOOR) break;
                     fits = want == bottom;
                     bottom = want;
@@ -254,29 +251,6 @@ final class Pages {
         ui.wake((h.now() / PICTURE_MS + 1) * PICTURE_MS);
     }
 
-
-    /**
-     * The fold crease at sheet row my: a faint dark line with a light one under it, as wide as Isaac's line
-     * (8% more each side), 4 inside the paper's edges, rising with the sheet and a pixel up or down every 25
-     * across, as if folded by hand.
-     */
-    private static void crease(Painter p, Hand.Kit k, int my, float textW, float textC) {
-        int l0 = k.leftAt(my - 2, my + 3), r0 = k.rightAt(my - 2, my + 3);
-        int l = Math.max(l0 + 4, Math.round(textC - textW * 1.16f / 2));
-        int r = Math.min(r0 - 4, Math.round(textC + textW * 1.16f / 2));
-        for (int x = l; x < r; x++) {
-            int dy = creaseDy(x - l);
-            p.rect(sx(k, x), sy(k, my + dy), Z, Z, Style.CREASE_DARK);
-            p.rect(sx(k, x), sy(k, my + dy + 1), Z, Z, Style.CREASE_LIGHT);
-        }
-    }
-
-    /** The crease's rise at dx across: the sheet's slope, and a step up or down every 25 pixels. */
-    private static int creaseDy(int dx) {
-        int[] wob = {0, -1, 0, 1};
-        return Math.round(SLOPE * dx) + wob[(dx / 25) % 4];
-    }
-
     private static void open(Ui ui, String page) {
         ui.settings = page;
         ui.lastOpened = page;
@@ -285,33 +259,29 @@ final class Pages {
 
     // ---- Settings, Help and About: on the same sheet ----
 
-    /** A page's title in the big hand lettering, where SCHOOLBAG goes; its bottom (sheet pixels). */
-    private static int title(Hud h, Hand.Kit k, String text) {
+    /** A page's title in the big hand lettering, centred across the paper, its ink top at TITLE_Y[page]; its bottom (sheet pixels). */
+    private static int title(Hud h, Hand.Kit k, String text, int page) {
         Hand.Line w = word(k, text);
-        int tl = k.leftAt(14, 40) + LEFT, tr = k.rightAt(14, 40) - RIGHT;
-        int tx = (tl + tr - w.width) / 2;
-        int ty = k.topAt(tx, tx + w.width) + TOP;
+        int tx = CX - w.width / 2, ty = TITLE_Y[page];
         Hand.draw(h.p(), w, sx(k, tx), sy(k, ty - w.top), Z);
         return ty + w.height();
     }
 
-    /** BACK, in the entries' place at the bottom left: to the welcome page, or to Settings. */
+    /** BACK, hand-lettered at the bottom left: to the welcome page, or to Settings. */
     private static void back(Hud h, Hand.Kit k, String to) {
         Ui ui = h.ui();
-        int ex = k.leftAt(BACK_AT - 20, BACK_AT) + LEFT;
         Hand.Line w = word(k, "BACK");
-        Hand.draw(h.p(), w, sx(k, ex), sy(k, BACK_AT), Z);
-        ui.hit(sx(k, ex - 12), sy(k, BACK_AT - 26), (w.width + 36) * Z, 34 * Z, () -> {
+        int by = Math.round(BACK_Y / (float) Z - (w.top + w.bottom) / 2f);
+        Hand.draw(h.p(), w, sx(k, BACK_X), sy(k, by), Z);
+        ui.hit(sx(k, BACK_X - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, () -> {
             ui.settings = to;
             if ("none".equals(to)) ui.welcomeFresh = true;
         });
     }
 
-    /** The text area under a page's title: {left, top, width} in points. */
-    private static float[] body(Hand.Kit k, int titleBottom) {
-        int top = titleBottom + 8;
-        int left = k.leftAt(top, BACK_AT) + LEFT, right = k.rightAt(top, BACK_AT) - RIGHT;
-        return new float[]{sx(k, left), sy(k, top), (right - left) * Z};
+    /** The text area on a page: {left, top, width} in points, its top a sheet pixel row. */
+    private static float[] body(int top) {
+        return new float[]{BODY_X, top * Z, BODY_W};
     }
 
     /**
@@ -370,7 +340,8 @@ final class Pages {
 
     private static void settings(Hud h, Hand.Kit k) {
         Ui ui = h.ui();
-        float[] b = body(k, title(h, k, "SETTINGS"));
+        title(h, k, "SETTINGS", 0);
+        float[] b = body(SETTINGS_TOP);
         Object[][] rows = {
                 {"Hide the game’s HUD", ui.hideHud ? "On" : "Off", (Runnable) () -> ui.hideHud = !ui.hideHud},
                 {"Backgrounds", modeName(Backdrops.mode(ui)), (Runnable) () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui)), Boolean.TRUE},
@@ -406,8 +377,10 @@ final class Pages {
                 float vx = right - aw - ARROW_GAP - p.width(f, ts, v);
                 float lineMid = top + ts / 2f;
                 stepped(h, f, ts, ts, v, vx, top + drop(vx - x), Style.INK_1);
-                arrow(p, bounds, -90, vx - ARROW_GAP - aw / 2f, lineMid + drop(vx - ARROW_GAP - aw - x), ah);
-                arrow(p, bounds, 90, right - aw / 2f, lineMid + drop(right - aw - x), ah);
+                // both arrows level, at the left one's drop (the mock-up's: the right one no lower for the slope)
+                float arrowY = lineMid + drop(vx - ARROW_GAP - aw - x);
+                arrow(p, bounds, -90, vx - ARROW_GAP - aw / 2f, arrowY, ah);
+                arrow(p, bounds, 90, right - aw / 2f, arrowY, ah);
             } else {
                 if (r.length > 3) v = "< " + v + " >"; // no arrow in the art: the text arrows
                 float vx = right - p.width(f, ts, v);
@@ -437,7 +410,8 @@ final class Pages {
     private static void language(Hud h, Hand.Kit k) {
         Painter p = h.p();
         Ui ui = h.ui();
-        float[] b = body(k, title(h, k, "LANGUAGE"));
+        title(h, k, "LANGUAGE", 3);
+        float[] b = body(LANGUAGE_TOP);
         float x = b[0], y = b[1], width = b[2];
         tilted(h, Face.SMALL, 32, 36, "For the banners the mod draws up top", x, y);
         y += 44 + 18;
@@ -465,7 +439,8 @@ final class Pages {
             "In Cocoon, make Schoolbag Isaac’s companion app, so it opens down here with the game."};
 
     private static void help(Hud h, Hand.Kit k) {
-        float[] b = body(k, title(h, k, "HELP"));
+        title(h, k, "HELP", 1);
+        float[] b = body(HELP_TOP);
         float x = b[0], y = b[1] + 4, width = b[2], ts = 44, lead = 50, indent = 44;
         for (int i = 0; i < STEPS.length; i++) {
             tilted(h, Face.TITLE, ts, lead, (i + 1) + ".", x, y);
@@ -492,7 +467,8 @@ final class Pages {
 
     private static void about(Hud h, Hand.Kit k) {
         Ui ui = h.ui();
-        float[] b = body(k, title(h, k, "ABOUT"));
+        title(h, k, "ABOUT", 2);
+        float[] b = body(ABOUT_TOP);
         float x = b[0], y = b[1], width = b[2];
         tilted(h, Face.SMALL, 32, 36, "Schoolbag app " + ui.appVersion + " · mod "
                 + (ui.modVersion.isEmpty() ? "?" : ui.modVersion) + " · GPL-3.0", x, y);

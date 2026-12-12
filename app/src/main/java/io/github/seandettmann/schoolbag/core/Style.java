@@ -104,10 +104,9 @@ public final class Style {
 
     public static Ground onGround(boolean dark) { return dark ? ON_DARK : ON_PALE; }
 
-    // ---- the welcome page's fold crease: ink and light, translucent ----
+    // ---- the welcome page's rule under Isaac's line, on the 3DS paper ----
 
-    public static final int CREASE_DARK = fade(INK_1, 0x59);
-    public static final int CREASE_LIGHT = 0x8CFFFFFF;
+    public static final int RULE = 0xFF9F9698;
 
     // ---- stroke weight ----
 
