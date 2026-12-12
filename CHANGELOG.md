@@ -60,6 +60,10 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 
 - While Schoolbag hides the game's HUD, your hearts, shields and extra lives are now drawn in the bottom left corner of the top screen.
 
+#### Fixed
+
+- The Lost's starting Holy Mantle now shows the plain Holy Mantle icon instead of the Holy Card's.
+
 ### Mod 0.4.6
 
 #### Added

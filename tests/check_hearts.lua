@@ -145,6 +145,7 @@ local function with(over, fn) -- run fn with some of the player's methods replac
   return a, b
 end
 -- the representative state: hearts 9 of 12 (6 containers), 6 soul hearts (4 black mask), no extras
+local st
 local REP = { GetSoulHearts = ret(6), GetExtraLives = ret(0) }
 
 fire(ModCallbacks.MC_POST_GAME_STARTED, false)
@@ -235,6 +236,32 @@ W.items[313], W.effectsMantle = 1, 1
 h = kinds({ GetMaxHearts = ret(2), GetHearts = ret(2) })
 check(names(h) == "RedHeartFull HolyMantle", "shield: " .. names(h))
 W.items[313], W.effectsMantle = nil, 0
+
+print("The Lost's Holy Mantle (H1b)")
+local NOHEART = { GetMaxHearts = ret(0), GetHearts = ret(0), GetSoulHearts = ret(0), GetBlackHearts = ret(0), GetExtraLives = ret(0) }
+local function lost(typ, count, items)
+  W.playerType, W.effectsMantle = typ, count
+  for id, n in pairs(items or {}) do W.items[id] = n end
+  local cc, hh = with(NOHEART, function() local c2 = frame() return c2, hearts(c2) end)
+  local st = stateNow().players[1].shields
+  W.playerType, W.effectsMantle = 0, 0
+  for id in pairs(items or {}) do W.items[id] = nil end
+  return hh, st
+end
+h, st = lost(10, 1)
+check(#h == 1 and h[1].anim == "HolyMantle", "The Lost with the mantle effect: one plain HolyMantle (" .. names(h) .. ")")
+check(near(h[1].x, pts(56)) and near(h[1].y, ptsY(1056 - 16 * 4 + 32)), "at the first heart's place: px (56, 1024) for a one-row block: " .. h[1].x .. ", " .. h[1].y)
+check(#st == 1 and st[1] == "holyMantle", "the state's shields say holyMantle for the app too")
+h, st = lost(10, 0)
+check(#h == 0 and #st == 0, "mantle broken (count 0): nothing drawn, no shields")
+h, st = lost(10, 2, { [313] = 1 })
+check(names(h) == "HolyMantle HolyMantle" and #st == 2 and st[1] == "holyMantle" and st[2] == "holyMantle", "holding Holy Mantle too (count 2): two shields: " .. names(h))
+h, st = lost(10, 2, { [313] = 1, [535] = 1 })
+check(#h == 2, "(the Blanket only counts in a boss room)")
+h, st = lost(31, 1)
+check(names(h) == "HolyMantleHolyCard" and st[1] == "holyCard", "Tainted Lost: his mantle is the Holy Card's: " .. names(h))
+h, st = lost(0, 1)
+check(names(h) == "HolyMantleHolyCard" and st[1] == "holyCard", "Isaac with an unexplained shield: still holyCard")
 
 print("Keeper's coin hearts")
 W.playerType = 14

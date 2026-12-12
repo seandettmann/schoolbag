@@ -1345,7 +1345,12 @@ local function shieldsInfo(p)
     breakOrder[#breakOrder + 1] = "blanket"
   end
   if p:HasCollectible(K.HOLY_MANTLE) then breakOrder[#breakOrder + 1] = "holyMantle" end
-  while #breakOrder < n do breakOrder[#breakOrder + 1] = "holyCard" end
+  -- a shield nothing above explains: The Lost starts with the plain Holy Mantle as an
+  -- effect (H1b); for anyone else it is a Holy Card's. Tainted Lost uses a real Holy
+  -- Card, so his stays "holyCard".
+  local filler = try(function() return p:GetPlayerType() end) == enum(PlayerType, "PLAYER_THELOST", 10)
+    and "holyMantle" or "holyCard"
+  while #breakOrder < n do breakOrder[#breakOrder + 1] = filler end
   -- shields that already broke are the first ones in break order
   local draw = {}
   for k = #breakOrder, #breakOrder - n + 1, -1 do draw[#draw + 1] = breakOrder[k] end
