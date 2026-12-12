@@ -100,6 +100,15 @@ def validate(s):
         errs.append("state.pauseMenu is not a bool")
     if "input" in s and not isinstance(s["input"].get("mapAt") if isinstance(s["input"], dict) else None, int):
         errs.append("state.input.mapAt is not an int")
+    if isinstance(s.get("input"), dict) and "mouse" in s["input"]:  # optional: the game's mouse, for /watch
+        mo = s["input"]["mouse"]
+        if not isinstance(mo, dict):
+            errs.append("state.input.mouse is not an object")
+        elif mo.get("available") is False:
+            pass
+        elif (any(not isinstance(mo.get(k), (int, float)) or isinstance(mo.get(k), bool) for k in ("x", "y"))
+              or not isinstance(mo.get("down"), bool) or not isinstance(mo.get("presses"), int)):
+            errs.append("state.input.mouse needs numbers x and y, a bool down and an int presses (or available: false)")
     if "perf" in s:
         perf = s["perf"]
         if not isinstance(perf, dict) or any(not isinstance(perf.get(k), (int, float))

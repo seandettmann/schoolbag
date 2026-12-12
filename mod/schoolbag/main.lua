@@ -563,6 +563,31 @@ do
   function signals.pauseMenu()
     return signals.pausedFrames >= signals.PAUSE_MENU
   end
+
+  -- The mouse (M2): does the game see a tap on the Thor's top screen? Read each
+  -- render frame, so a press that is over before the app's next read still
+  -- counts. `signals.mouse` stays nil when the game has no mouse API.
+  local mouseHeld, mousePresses = false, 0
+  function signals.watchMouse()
+    if type(Input) ~= "table" or type(Input.GetMousePosition) ~= "function"
+      or type(Input.IsMouseBtnPressed) ~= "function" then
+      signals.mouse = nil
+      return
+    end
+    local m = signals.mouse or {}
+    local okP, pos = pcall(Input.GetMousePosition, true)
+    local okD, down = pcall(Input.IsMouseBtnPressed, 0)
+    if not okP or not okD or type(pos) ~= "table" then
+      signals.mouse = nil
+      return
+    end
+    m.x, m.y = round(num(pos.X), 1), round(num(pos.Y), 1)
+    m.down = down == true
+    if m.down and not mouseHeld then mousePresses = mousePresses + 1 end
+    mouseHeld = m.down
+    m.presses = mousePresses
+    signals.mouse = m
+  end
 end
 
 ------------------------------------------------------------------------------
@@ -1712,7 +1737,9 @@ local function buildState()
     inRun = run.inRun,
     paused = try(function() return game:IsPaused() end) == true,
     pauseMenu = signals.pauseMenu(), -- paused for 3/4 s or more (the pause menu, a boss intro, a floor change)
-    input = { mapAt = signals.mapAt }, -- Isaac.GetFrameCount() of the last Map button press
+    input = { mapAt = signals.mapAt, -- Isaac.GetFrameCount() of the last Map button press
+      mouse = signals.mouse and { x = signals.mouse.x, y = signals.mouse.y, down = signals.mouse.down,
+        presses = signals.mouse.presses } or { available = false } }, -- the game's mouse, for /watch
     perf = perf.last and { answers = perf.last.answers, avgMs = perf.last.avgMs, maxMs = perf.last.maxMs,
       frameMaxMs = perf.last.frameMaxMs, seconds = perf.last.seconds, transport = perf.transport } or nil,
     strings = stringCount, -- 0 means the app should send POST /strings
@@ -1937,6 +1964,14 @@ function hearts(h) {
     "), bone " + h.boneHearts + ", gold " + h.goldenHearts + ", eternal " + h.eternalHearts +
     ", rotten " + h.rottenHearts + ", broken " + h.brokenHearts;
 }
+var mouseBase = null;
+function mouseLine(s) {
+  var m = s.input && s.input.mouse;
+  if (!m || m.available === false) return "mouse: not available";
+  if (mouseBase === null || m.presses < mouseBase) mouseBase = m.presses;
+  return "mouse: " + m.x + ", " + m.y + ", left button " + (m.down ? "down" : "up") + " (" + (m.presses - mouseBase) +
+    " presses since the page loaded)";
+}
 function pct(v) { return v == null ? "?" : Math.round(v * 1000) / 10 + "%"; }
 function lines(s) {
   var out = ["mod " + (s.mod ? s.mod.version : "?") + "   time " + new Date().toLocaleTimeString() + "   in run: " + s.inRun +
@@ -1947,6 +1982,7 @@ function lines(s) {
   out.push("speed: " + (pf ? pf.answers + " answers in " + pf.seconds + " s via " + pf.transport + ", " + pf.avgMs +
     " ms each (worst " + pf.maxMs + " ms), worst frame " + pf.frameMaxMs + " ms" : "measuring (5 s)") +
     "   pause menu: " + s.pauseMenu + "   map button at frame " + (s.input ? s.input.mapAt : "?"));
+  out.push(mouseLine(s));
   var col = s.collection;
   if (col) out.push("collection: " + col.status + (col.status == "read" ? ", " + col.items + " items in slot " + col.slot +
     (col.cloud ? " (Steam Cloud)" : "") + " from " + col.path : "") +
@@ -3153,6 +3189,7 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
     end
   end
   if run.inRun then pcall(signals.watchMap) end
+  pcall(signals.watchMouse)
   serve()
   if run.inRun and not game:IsPaused() then pcall(watchBagCycle) end
   updateGameHud()
