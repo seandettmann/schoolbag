@@ -281,14 +281,4 @@ The in-run main screen is redone in the New 3DS version's layout (Sean calls the
 
 - T67 Tab Pop, haptics and Select-to-Map `done` (full text: docs/tickets-0.4-archive.md)
 - T68 Map follows the player by default, always centred; Select toggles `done` (full text: docs/tickets-0.4-archive.md)
-
-### T69 Items tab, layout B: a 5x4 grid that reflows to 3x4 with a detail panel `open` (after T60)
-- **Agent:** schoolbag-builder (Sonnet medium; High if the reflow gets hairy). Art: the game's own pause-menu arrows are already in the bundle (`arrow_up`, `arrow_down`); no new art expected.
-- **Decisions (Sean, Dec 11 and Dec 12):**
-  - **First view: a grid of the player's items, 5 wide by 4 tall (20 per page), larger icons (about 4x, tight cells about 124 px).** Sean, Dec 12: the page "starts at 5 wide by 4 tall, then reflows when an item is selected to 3 wide by 4 tall with the description on the right".
-  - **When an item is tapped:** the grid reflows to **3 wide by 4 tall (12 per page)**, centred in the left half (x 205 to 650), and the **detail panel** appears on the right: the item at 5x, its name, its pools as the game's pool icons with names (only the 10 pools that have a game room icon: treasure, shop, boss, devil, angel, secret, library, curse, planetarium, ultra secret), then the entire description, scrolling when long, with a scroll bar. A vertical pencil line divides the halves. The grid keeps the selected item on screen (recompute its page when the layout changes).
-  - **Paging:** the game's own pause-menu arrows (`arrow_up` above, `arrow_down` below the grid, 4x, centred on it). Up is dimmed to 35% on the first page, down on the last. Tap to change page.
-  - **Heading:** "My Stuff!" (hand font, 3x), to the right of the active item's corner. Nothing in the active item's corner (about x < 345, y < 305). Content keeps a margin of about 40 px from the parchment's torn edges (x 230 to 960, y 280 to 880).
-  - Today's tap-the-card-at-the-bottom behaviour goes away. No mod change: pools from `itempools.xml` / `pools.json`, descriptions from `info_display.xml`, filtered by character and held items, as today.
-- **Not specified (do not invent silently; report what you chose):** how to go back from the 3x4 view to 5x4 (proposal: tap the selected item again), whether the reflow animates (proposal: no animation in this ticket), and what to show when the whole vertical stack of 4 rows plus the two arrows does not fit y 280 to 880 at 4x (report the numbers and the nearest layout; do not go below 3x without saying).
-- **Acceptance:** Render stills into `/home/claude/out/t69/`, each looked at: 5x4 first view with 20 items; 3x4 with an item selected (short description, long description with scroll bar); first page, a middle page and the last page (arrow dimming); a character with few items (under 12); Jacob & Esau Items. A check that the page and selection logic is right (selected item stays visible across the reflow; paging bounds). Existing Items checks still pass.
+- T69 Items tab, layout B: a 5x4 grid that reflows to 3x4 with a detail panel `done` (full text: docs/tickets-0.4-archive.md)
