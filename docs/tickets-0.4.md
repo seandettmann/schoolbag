@@ -282,3 +282,26 @@ The in-run main screen is redone in the New 3DS version's layout (Sean calls the
 - T67 Tab Pop, haptics and Select-to-Map `done` (full text: docs/tickets-0.4-archive.md)
 - T68 Map follows the player by default, always centred; Select toggles `done` (full text: docs/tickets-0.4-archive.md)
 - T69 Items tab, layout B: a 5x4 grid that reflows to 3x4 with a detail panel `done` (full text: docs/tickets-0.4-archive.md)
+
+## 0.4.7: Notes tab data (Sean's decisions, Dec 12 2026)
+
+Design: `docs/notes-data.md` (read only the section named in each ticket). Decisions: Next goal **prefers** marks reachable this run, then falls back to any pending mark; a Look-for item not in the collection **stays hidden** (as on the Room tab); mark names **English for now**. Order is **A1, A2, N1**: N1 reads `unlocks.json`, so A2 comes first. E0, M1 and N2 are written after A2 (M1 and N2 need E0's evidence: Sean's PC save dump). No appearance change here beyond the Look for text, so no mock-up; N1 ends with Render stills.
+
+### A1: `marks.csv` (art repo)
+- **Agent:** schoolbag-builder (Sonnet medium). **Repo:** private `seandettmann/schoolbag-art` only; nothing goes in the schoolbag repo.
+- **Objective:** hand-made `tables/marks.csv`: which completion marks unlock which achievements, per character. Columns `character,need,difficulty,achievements` (`need` = mark keys joined with `+`: momsHeart, isaac, satan, blueBaby, lamb, bossRush, hush, megaSatan, delirium, mother, beast, greed; `difficulty` 1 or 2, Greed rows 1 = Greed, 2 = Greedier; `achievements` = ids joined with `+`; "all marks" rows list every mark in `need`). About 350 to 450 rows covering all 34 characters.
+- **Sources:** the wiki's Completion Marks page (CC BY-SA; note it in the art README), cross-checked against `achievements.xml` text. Flag rows you are unsure of in a `notes` file beside the CSV rather than guessing; tainted rows are the hardest.
+- **Accept:** a check script (`tools/check_marks.py`, in the art repo) passes: every achievement id exists in `achievements.xml`, every `need` key is valid, all 34 characters appear, Sean's rule difficulty in {1,2}. Report the unsure-row list so Sean can spot-check 10 rows.
+
+### A2: `cut_unlocks.py` and `unlocks.json` (art repo)
+- **Agent:** schoolbag-builder. **Needs:** A1 done. **Repo:** art repo; pushed **before** N1.
+- **Objective:** `tools/artbundle/cut_unlocks.py` writes `art/data/unlocks.json` (under 40 KB): `items {id:{q,a,f:[forms],t:[tags]}}`, `trinkets {id:a}`, `cards {id:a}`, `characters {type:a}`, `marks [{c,n:[...],d,a:[...]}]`. Quality `q` and `a` (achievement id, 0 = never locked) come from `items.xml` / `pocketitems.xml` / `players.xml`. Form tags f: guppy 0, fly 1, mushroom 2, angel 3, bob 4, syringe 5, mom 6, baby 7, devil 8, poop 9, book 10, spider 12. Tags t: `nokeeper`, `offensive`, `nogreed`, `quest`. Wire into `build_bundle.py` like the other data files. Full field spec: `docs/notes-data.md`, "Art data".
+- **Accept:** item 20 has `a: 8`; Sacred Heart 182 has `a: 0`; Guppy form lists 7 items; file under 40 KB; bundle builds.
+
+### N1: Look for column (app)
+- **Agent:** schoolbag-builder. **Needs:** A2 pushed. **Paths:** `GameData`, `pools.json`, the Notes transformations page.
+- **Objective:** in the Notes tab's Transformations list, show **Look for** per `docs/notes-data.md`, section "Look for": candidates are items with the form tag that are in `pools.json`, have a sprite, are not already held, have no `quest` tag, and are unlocked (`a == 0`, or `progress` absent so everything counts). Tainted Lost needs `offensive`; Keeper and Tainted Keeper exclude `nokeeper`; `run.difficulty >= 2` excludes `nogreed`. Rank by score (quality + reach), then reach, pool count, id. Show the first 3 and `+` when more remain; `forms[f] >= 3` or no candidates: nothing. An item not in the collection stays hidden, as on the Room tab.
+- **Constraints:** app only; no mod or protocol change (`progress` does not exist yet, so unlocked-ness is "assume unlocked" for now). Bump nothing: 0.4.7 is already open. CHANGELOG bullet under `## 0.4.7` / `### App` / `#### Added`.
+- **Accept:** Render: Guppy 1 of 3 holding item 145 shows 81, 133, 134 and `+`; Book Worm 0 of 3 shows 78, 292, 58. `StyleCheck` passes; Items and Notes checks still pass.
+
+- A1/A2/N1 written. Waiting: E0 (Sean runs a dump on a copy of his PC save), M1 (mod `progress`), N2 (Next goal).
