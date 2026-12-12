@@ -110,6 +110,7 @@ public final class Hud {
         int challenge = s.get("run").get("challenge").integer();
         infoUp = ChallengeInfo.update(this, s, challenge, TabMap.dead(s));
         TabMap.trackPocket(this, player);
+        trackActives(player);
         TabMap.trackRoom(ui, s);
         // the parchment first: the header, pickups and tabs overlap its edge and draw over it (T60)
         p.save();
@@ -553,12 +554,13 @@ public final class Hud {
         boolean hasActive = primary.exists() && primary.get("id").integer() > 0;
         // T61: the second active and its narrow bar go first, so the primary covers them where they meet
         primaryCharged = hasActive && charged(primary);
-        if (hasBag) {
-            charge(bag, BAG_BAR_X, BAG_BAR_Y, BAG_BAR_ZOOM);
-            bagItem(bag, hasActive ? primary.get("id").integer() : 0);
-        }
-        if (hasActive) {
-            activeItem(primary);
+        if (hasBag) charge(bag, BAG_BAR_X, BAG_BAR_Y, BAG_BAR_ZOOM);
+        float swapT = Switch.progress(now, ui.activeSwapAt);
+        if (hasBag && hasActive && swapT < 1 && switchActives(primary, bag, swapT)) {
+            ui.wake(now + 16);
+        } else {
+            if (hasBag) bagItem(bag, hasActive ? primary.get("id").integer() : 0);
+            if (hasActive) activeItem(primary);
         }
         float heartsX = HEARTS_X; // the active's space stays reserved with or without one (T6)
         boolean unknown = (s.get("floor").get("curses").integer() & 8) != 0 || player.get("health").get("hidden").bool();
@@ -588,6 +590,23 @@ public final class Hud {
             left = Math.max(left, lx + p.width(Face.NUMBER, 52, t));
         }
         headerRight(s, left + 24);
+    }
+
+    /** Notices the primary and the second active exchanging places (T66), as trackPocket does for the pocket. */
+    private void trackActives(Json.J player) {
+        String a = "", b = "";
+        for (Json.J it : player.get("actives").items()) {
+            String id = it.get("id").integer() > 0 ? String.valueOf(it.get("id").integer()) : "";
+            if (it.get("slot").integer() == 0) a = id;
+            if (it.get("slot").integer() == 1) b = id;
+        }
+        if (!a.isEmpty() && !b.isEmpty() && a.equals(ui.active1) && b.equals(ui.active0) && !a.equals(b)) {
+            ui.activeFrom0 = ui.active0;
+            ui.activeFrom1 = ui.active1;
+            ui.activeSwapAt = now;
+        }
+        ui.active0 = a;
+        ui.active1 = b;
     }
 
     private static Hearts.Heart heart(String name) { return new Hearts.Heart(name); }
@@ -650,22 +669,32 @@ public final class Hud {
             return;
         }
         float fx = BAG_INK_X - b[0] * BAG_ZOOM, fy = BAG_INK_Y - b[1] * BAG_ZOOM; // its 32 x 32 frame
-        float m = charged(active) ? BAG_ZOOM : 0; // the white outline reaches one game pixel further
-        int x0 = (int) Math.floor(fx + b[0] * BAG_ZOOM - m), y0 = (int) Math.floor(fy + b[1] * BAG_ZOOM - m);
-        int x1 = (int) Math.ceil(fx + (b[0] + b[2]) * BAG_ZOOM + m), y1 = (int) Math.ceil(fy + (b[1] + b[3]) * BAG_ZOOM + m);
         int[] pb = primaryId > 0 ? p.pictureBounds("items", primaryId) : null;
         float[] pat = pb == null ? null : activeAt(p, primaryId);
-        float pm = pb != null && primaryCharged ? ACTIVE_ZOOM : 0;
+        maskedItem(active, b, fx, fy, BAG_ZOOM, primaryId, pat, ACTIVE_ZOOM, pb != null && primaryCharged, 1f);
+    }
+
+    /**
+     * An active's picture (drawn bounds b, its 32 x 32 frame at fx, fy, at the zoom) kept BAG_GAP clear of the front
+     * item's drawn pixels (primaryId, its frame at pat at the zoom pz; pm: its white outline counts). The Schoolbag's
+     * second active, at rest and while it switches.
+     */
+    private void maskedItem(Json.J active, int[] b, float fx, float fy, float zoom, int primaryId, float[] pat, float pz, boolean frontCharged, float alpha) {
+        int id = active.get("id").integer();
+        float m = charged(active) ? zoom : 0; // the white outline reaches one game pixel further
+        int x0 = (int) Math.floor(fx + b[0] * zoom - m), y0 = (int) Math.floor(fy + b[1] * zoom - m);
+        int x1 = (int) Math.ceil(fx + (b[0] + b[2]) * zoom + m), y1 = (int) Math.ceil(fy + (b[1] + b[3]) * zoom + m);
+        float pm = frontCharged ? pz : 0;
         for (int y = y0; y < y1; y++) {
             int runFrom = -1;
             for (int x = x0; x <= x1; x++) {
-                boolean ok = x < x1 && !nearPrimary(primaryId, pat, pm, x + 0.5f, y + 0.5f);
+                boolean ok = x < x1 && !nearPrimary(primaryId, pat, pz, pm, x + 0.5f, y + 0.5f);
                 if (ok && runFrom < 0) runFrom = x;
                 if (!ok && runFrom >= 0) {
                     p.save();
                     p.clip(runFrom, y, x - runFrom, 1);
-                    if (charged(active)) chargedOutline("items", id, fx, fy, BAG_ZOOM, false);
-                    p.picture("items", id, fx, fy, BAG_ZOOM, 1f, false);
+                    if (charged(active)) chargedOutline("items", id, fx, fy, zoom, false);
+                    p.picture("items", id, fx, fy, zoom, alpha, false);
                     p.restore();
                     runFrom = -1;
                 }
@@ -673,14 +702,55 @@ public final class Hud {
         }
     }
 
+    /**
+     * The primary and the second active changing places (T66; they swap, never flip): each slides to the other's spot,
+     * its size going between ACTIVE_ZOOM and BAG_ZOOM, the smaller kept clear of the bigger as at rest. False when
+     * either picture is missing (the "?" ones just jump).
+     */
+    private boolean switchActives(Json.J primary, Json.J bag, float t) {
+        Json.J[] now = {primary, bag};
+        int[][] b = new int[2][];
+        String[] keys = new String[2];
+        for (int i = 0; i < 2; i++) {
+            b[i] = p.pictureBounds("items", now[i].get("id").integer());
+            if (b[i] == null) return false;
+            keys[i] = String.valueOf(now[i].get("id").integer());
+        }
+        int[] src = TabMap.swapSources(new String[]{ui.activeFrom0, ui.activeFrom1}, keys);
+        Switch.Pose[] pose = new Switch.Pose[2];
+        for (int i = 0; i < 2; i++) {
+            Switch.Pose to = activePose(b[i], i), from = src[i] < 0 ? to : activePose(b[i], src[i]);
+            pose[i] = Switch.at(from, to, false, t);
+        }
+        int back = pose[0].z <= pose[1].z ? 0 : 1, front = 1 - back; // the smaller one is drawn first, and kept clear of the bigger
+        float[] fat = frame(pose[front], b[front]);
+        float[] bat = frame(pose[back], b[back]);
+        maskedItem(now[back], b[back], bat[0], bat[1], pose[back].z, now[front].get("id").integer(), fat, pose[front].z, charged(now[front]), 1f);
+        if (charged(now[front])) chargedOutline("items", now[front].get("id").integer(), fat[0], fat[1], pose[front].z, false);
+        p.picture("items", now[front].get("id").integer(), fat[0], fat[1], pose[front].z, 1f, false);
+        return true;
+    }
+
+    /** The pose of an active's drawn art (bounds b) in the primary's place (0) or the second active's (1). */
+    static Switch.Pose activePose(int[] b, int place) {
+        float z = place == 0 ? ACTIVE_ZOOM : BAG_ZOOM;
+        float x = place == 0 ? ACTIVE_INK_X : BAG_INK_X, y = place == 0 ? ACTIVE_INK_Y : BAG_INK_Y;
+        return new Switch.Pose(x + b[2] * z / 2f, y + b[3] * z / 2f, z, 0);
+    }
+
+    /** The 32 x 32 frame's top-left for an active drawn at the pose. */
+    static float[] frame(Switch.Pose pose, int[] b) {
+        return new float[]{pose.cx - (b[0] + b[2] / 2f) * pose.z, pose.cy - (b[1] + b[3] / 2f) * pose.z};
+    }
+
     private boolean primaryCharged; // set by header(): the primary's white outline counts as part of it
 
     /** Whether the point is within BAG_GAP of a drawn pixel of the primary (or of its white outline, margin pm). */
-    private boolean nearPrimary(int primaryId, float[] pat, float pm, float x, float y) {
+    private boolean nearPrimary(int primaryId, float[] pat, float pz, float pm, float x, float y) {
         if (pat == null) return false;
         float r = BAG_GAP + pm;
-        int cx0 = (int) Math.floor((x - r - pat[0]) / ACTIVE_ZOOM), cx1 = (int) Math.floor((x + r - pat[0]) / ACTIVE_ZOOM);
-        int cy0 = (int) Math.floor((y - r - pat[1]) / ACTIVE_ZOOM), cy1 = (int) Math.floor((y + r - pat[1]) / ACTIVE_ZOOM);
+        int cx0 = (int) Math.floor((x - r - pat[0]) / pz), cx1 = (int) Math.floor((x + r - pat[0]) / pz);
+        int cy0 = (int) Math.floor((y - r - pat[1]) / pz), cy1 = (int) Math.floor((y + r - pat[1]) / pz);
         for (int cy = cy0; cy <= cy1; cy++)
             for (int cx = cx0; cx <= cx1; cx++)
                 if (p.pictureOpaque("items", primaryId, cx, cy)) return true;
@@ -985,19 +1055,33 @@ public final class Hud {
 
     /** What a pocket item draws as: {left offset, top offset, width, height} in its 9x or 4x box. */
     private float[] pocketBox(Json.J it, int zoom) {
-        if (it.get("kind").str().equals("pill")) {
-            int[] s = p.size("pill-" + (it.get("color").integer() & 2047));
-            if (s == null) return new float[]{0, 0, 16 * zoom, 24 * zoom};
-            return new float[]{(16 * zoom - s[0] * zoom) / 2f, (24 * zoom - s[1] * zoom) / 2f, s[0] * zoom, s[1] * zoom};
-        }
-        Cards.Layout l = Cards.layout(p, it.get("id").integer(), zoom);
-        return l == null ? new float[]{0, 0, 16 * zoom, 24 * zoom} : new float[]{l.dx, l.dy, l.w, l.h};
+        Switch.Art a = Switch.art(p, it, zoom);
+        return a == null ? new float[]{0, 0, 16 * zoom, 24 * zoom} : new float[]{a.dx, a.dy, a.w, a.h};
+    }
+
+    /** The pose of a pocket item's drawn art in the primary's place (0) or the tilted secondary's (1); primaryH: the primary's drawn height. */
+    static Switch.Pose pocketPose(Switch.Art art, int place, float primaryH) {
+        if (place == 0) return new Switch.Pose(COL_RIGHT - art.w / 2f, POCKET_TOP + art.h / 2f, art.z, 0);
+        double r = Math.toRadians(-POCKET2_TILT);
+        float bh = (float) (art.w * Math.sin(r) + art.h * Math.cos(r)), bw = (float) (art.w * Math.cos(r) + art.h * Math.sin(r));
+        return new Switch.Pose(COL_RIGHT - bw / 2f, POCKET_TOP + primaryH - POCKET2_TUCK + POCKET2_NUDGE + bh / 2f, art.z, POCKET2_TILT);
     }
 
     /** The primary pocket item at 9x with its title, and the secondary tilted under it. Not for the twins (their rows are in the header). */
     private void pocketColumn(Json.J player) {
         List<Json.J> pk = player.get("pockets").items();
         if (pk.isEmpty()) return;   // empty: nothing drawn (T50 has not decided)
+        Json.J first = pk.get(0);
+        float t = Switch.progress(now, ui.pocketSwapAt);
+        if (t < 1 && switchPockets(pk, t)) {
+            ui.wake(now + 16);
+        } else {
+            drawPocketsAtRest(pk);
+        }
+        pocketTitle(player, first);
+    }
+
+    private void drawPocketsAtRest(List<Json.J> pk) {
         Json.J first = pk.get(0);
         float[] pb = pocketBox(first, POCKET_ZOOM);
         float left = COL_RIGHT - pb[2];               // the drawn part's left edge
@@ -1015,6 +1099,56 @@ public final class Hud {
             p.restore();
         }
         TabMap.pocket(this, first, left - pb[0], POCKET_TOP - pb[1] + 12 * POCKET_ZOOM, 1f, POCKET_ZOOM);
+    }
+
+    /**
+     * The two pocket items changing places (T66): each slides to the other's place, its size and tilt going between 9x
+     * upright and 4x tilted; cards flip instead (Switch.flips); an item that wasn't showing fades in. False when a
+     * picture is missing.
+     */
+    private boolean switchPockets(List<Json.J> pk, float t) {
+        int n = Math.min(2, pk.size());
+        Switch.Art[] art = new Switch.Art[2];
+        String[] keys = {"", ""};
+        boolean[] card = new boolean[2];
+        for (int i = 0; i < n; i++) {
+            art[i] = Switch.art(p, pk.get(i), i == 0 ? POCKET_ZOOM : POCKET2_ZOOM);
+            if (art[i] == null) return false;
+            keys[i] = TabMap.pocketKey(pk.get(i));
+            card[i] = Switch.isCard(pk.get(i).get("kind").str(), pk.get(i).get("id").integer());
+        }
+        int[] src = TabMap.swapSources(new String[]{ui.swapFrom0, ui.swapFrom1}, keys);
+        boolean[] flip = Switch.flips(card, src);
+        float primaryH = art[0].h;
+        Switch.Pose[] pose = new Switch.Pose[2];
+        float[] ws = new float[2], alpha = new float[2];
+        Switch.Art[] shown = new Switch.Art[2];
+        for (int i = 0; i < n; i++) {
+            shown[i] = art[i];
+            Switch.Pose to = pocketPose(art[i], i, primaryH);
+            Switch.Pose from = to;
+            if (src[i] >= 0) {
+                // where it was: its place before, the primary then being whatever now sits at the back (or this item itself)
+                Switch.Art at = Switch.art(p, pk.get(i), src[i] == 0 ? POCKET_ZOOM : POCKET2_ZOOM);
+                float oldPrimaryH = src[1 - i] == 0 && art[1 - i] != null ? Switch.art(p, pk.get(1 - i), POCKET_ZOOM).h : Switch.art(p, pk.get(i), POCKET_ZOOM).h;
+                if (at != null) from = pocketPose(at, src[i], oldPrimaryH);
+            }
+            pose[i] = Switch.at(from, to, flip[i], t);
+            ws[i] = Switch.widthScale(flip[i], t);
+            alpha[i] = Switch.alpha(src[i] >= 0, t);
+        }
+        int[] order = n == 2 && pose[1].z > pose[0].z ? new int[]{0, 1} : new int[]{1, 0}; // the bigger on top
+        for (int k = 0; k < 2; k++) {
+            int i = order[k];
+            if (i >= n) continue;
+            Switch.draw(p, shown[i].region, shown[i].sx, shown[i].sy, shown[i].sw, shown[i].sh, pose[i], ws[i], alpha[i]);
+        }
+        return true;
+    }
+
+    private void pocketTitle(Json.J player, Json.J first) {
+        float[] pb = pocketBox(first, POCKET_ZOOM);
+        float left = COL_RIGHT - pb[2];
         // the title in the game's pickup font at 5x, right-aligned, its middle between the screen's top and the parchment's
         String name = TabMap.pocketName(this, player, first);
         float right = left + POCKET_TITLE_OVER;

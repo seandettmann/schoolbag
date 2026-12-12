@@ -197,6 +197,9 @@ public final class Ui {
      */
     public String pocket0 = "", pocket1 = "", swapFrom0 = "", swapFrom1 = "";
     public long pocketSwapAt = Long.MIN_VALUE;
+    /** The same for the primary and the Schoolbag's second active (their item ids), for T66's switch animation. */
+    public String active0 = "", active1 = "", activeFrom0 = "", activeFrom1 = "";
+    public long activeSwapAt = Long.MIN_VALUE;
 
     /**
      * The Map tab's follow view (Select while the Map is open: zoomed on the room you're in; docs/map-zoom.md),

@@ -506,24 +506,23 @@ final class TabMap {
         return from;
     }
 
-    static final long SWAP_MS = 280;   // how long two pocket items take to switch places
+    static final long SWAP_MS = Switch.MS;   // how long two pocket items take to switch places
     static final float DIM = 0.45f;     // the next pocket item, waiting its turn
 
-    private static String pocketKey(Json.J it) {
+    static String pocketKey(Json.J it) {
         return it.get("kind").str() + ":" + it.get("id").integer() + ":" + it.get("color").integer();
     }
 
     /**
      * Every frame, on any tab: notices the pocket's first item becoming what was
-     * second (the drop button switching them, or the first used up), so the Map
-     * strip can show them switching places. Only starts it while the Map tab is
-     * open, so coming back to the tab later doesn't replay it.
+     * second (the drop button switching them, or the first used up), so the pocket
+     * column can show them switching places (T66; on every tab, as the column is).
      */
     static void trackPocket(Hud h, Json.J player) {
         Ui ui = h.ui();
         List<Json.J> pk = player.get("pockets").items();
         String a = pk.size() > 0 ? pocketKey(pk.get(0)) : "", b = pk.size() > 1 ? pocketKey(pk.get(1)) : "";
-        if (!a.isEmpty() && !b.isEmpty() && a.equals(ui.pocket1) && !a.equals(ui.pocket0) && ui.tab.equals("map")) {
+        if (!a.isEmpty() && a.equals(ui.pocket1) && !a.equals(ui.pocket0)) {
             ui.swapFrom0 = ui.pocket0;
             ui.swapFrom1 = ui.pocket1;
             ui.pocketSwapAt = h.now();
