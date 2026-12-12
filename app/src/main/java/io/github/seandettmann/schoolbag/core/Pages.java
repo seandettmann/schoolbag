@@ -9,8 +9,9 @@ import java.util.Random;
  * The pages outside a run, on the 3DS paper (T73, Dec 12 2026): the game's pale menu wall with its doodles up
  * behind, and on it the same parchment the tabs use (Hud.sheet). On the paper, the welcome page: SCHOOLBAG as
  * the game's artist lettered it, a line from Isaac for what's going on (Lines), Settings, Help and About in
- * the game's hand lettering (Hand, no icons) and one of the loading screen's little pictures, always moving.
- * Settings, Help, About and Language open on the same paper, each with its title and a hand-lettered Back.
+ * the game's HUD font (the pickup font, 10x, no icons; Sean, Dec 11 2026) and one of the loading screen's little
+ * pictures, always moving. Settings, Help, About and Language open on the same paper, each with its
+ * hand-lettered title and a Back in the HUD font. (A bundle without the font keeps the hand lettering.)
  *
  * Positions are in sheet pixels, a quarter of a screen point, from the screen's top-left (the 3DS mock-ups'
  * 1240 x 1080 points), and drawn at 4x like the rest of the game's art. Lines drop a pixel every 33 across,
@@ -34,6 +35,12 @@ final class Pages {
     // the entries' ink centres (points), left edge (sheet pixels), and the back entry's centre (points)
     static final int[] ENTRY_Y = {538, 699, 860};
     static final int ENTRY_X = 80, BACK_X = 74, BACK_Y = 912;
+    // the entries and Back in the pickup font (T73b), at 10x: the pen's left (points) and each line's top (points); the
+    // white fill's left lands on x 320 (160 in from the parchment's edge) for the entries, x 300 for Back
+    static final int PF_ZOOM = 10;
+    static final int PF_X = 320, PF_BACK_X = 300;
+    static final int[] PF_Y = {480, 640, 800};
+    static final int PF_BACK_Y = 840;
     // the picture's right edge and bottom (sheet pixels) and the lowest its bottom goes
     // the welcome title's top and Isaac's line's first row (sheet pixels)
     static final int TITLE_TOP = 56, LINE_TOP = 91;
@@ -61,7 +68,7 @@ final class Pages {
     static final int SUB = 48, ROW = 12;
     /** Points the line's box is raised, so a row's capitals start about at its row's top. */
     static final int SUB_RAISE = 6;
-    static final String[][] ENTRIES = {{"main", "SETTINGS"}, {"help", "HELP"}, {"about", "ABOUT"}};
+    static final String[][] ENTRIES = {{"main", "SETTINGS", "Settings"}, {"help", "HELP", "Help"}, {"about", "ABOUT", "About"}};
     // the ink of the game's main menu words (gamemenu.png, statsmenu.png: 55, 43, 45), which the pictures and
     // most hand letters are cut from; the unlock papers' ink (Style.INK_1, 54, 47, 45) is a hair different
 
@@ -203,13 +210,23 @@ final class Pages {
         // the rule under it: flat, a little lower under a second row
         p.rect(RULE_X, RULE_Y + Math.max(0, rows - 1) * RULE_ROW, RULE_W, RULE_H, Style.RULE);
 
-        // the entries, hand-lettered, no icons, at the mock-up's rows
+        // the entries in the game's HUD font at 10x, no icons, at the mock-up's rows
         int[][] words = new int[ENTRIES.length][]; // each entry's ink, in sheet pixels: left, top, right, bottom
+        BitmapFont pf = h.pickupFont();
         for (int i = 0; i < ENTRIES.length; i++) {
+            final String page = ENTRIES[i][0];
+            String label = ENTRIES[i][2];
+            if (pf != null && pf.has(label)) {
+                int[] box = pfBox(pf, label, PF_X, PF_Y[i]);
+                pf.draw(p, label, PF_X, PF_Y[i], PF_ZOOM, 0, 1f);
+                ui.hit(box[0] - 24, box[1] - 24, box[2] - box[0] + 48, box[3] - box[1] + 48, () -> open(ui, page));
+                words[i] = new int[]{box[0] / Z, box[1] / Z, (box[2] + Z - 1) / Z, (box[3] + Z - 1) / Z};
+                continue;
+            }
+            // a bundle without the font: the hand lettering
             Hand.Line w = word(k, ENTRIES[i][1]);
             int by = Math.round(ENTRY_Y[i] / (float) Z - (w.top + w.bottom) / 2f);
             Hand.draw(p, w, sx(k, ENTRY_X), sy(k, by), Z);
-            final String page = ENTRIES[i][0];
             ui.hit(sx(k, ENTRY_X - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, () -> open(ui, page));
             words[i] = new int[]{ENTRY_X, by + w.top, ENTRY_X + w.width, by + w.bottom};
         }
@@ -267,16 +284,47 @@ final class Pages {
         return ty + w.height();
     }
 
-    /** BACK, hand-lettered at the bottom left: to the welcome page, or to Settings. */
+    /**
+     * A line of pickup-font text's ink (the white fill, the glyph cells' padding left out: 3 font pixels on the left and
+     * top, 5 on the right and bottom) at pen x, line top y: left, top, right, bottom, in points.
+     */
+    static int[] pfBox(BitmapFont f, String s, int x, int y) {
+        int l = Integer.MAX_VALUE, t = Integer.MAX_VALUE, r = Integer.MIN_VALUE, b = Integer.MIN_VALUE, pen = 0;
+        for (int i = 0; i < s.length(); ) {
+            int c = s.codePointAt(i);
+            i += Character.charCount(c);
+            BitmapFont.Glyph g = f.glyphs.get(c);
+            if (g == null) continue;
+            if (g.w > 0 && g.h > 0) {
+                l = Math.min(l, x + (pen + g.xoff) * PF_ZOOM);
+                r = Math.max(r, x + (pen + g.xoff + g.w) * PF_ZOOM);
+                t = Math.min(t, y + g.yoff * PF_ZOOM);
+                b = Math.max(b, y + (g.yoff + g.h) * PF_ZOOM);
+            }
+            pen += g.xadv;
+        }
+        return l == Integer.MAX_VALUE ? new int[]{x, y, x, y}
+                : new int[]{l + 3 * PF_ZOOM, t + 3 * PF_ZOOM, r - 5 * PF_ZOOM, b - 5 * PF_ZOOM};
+    }
+
+    /** Back, in the HUD font at the bottom left (hand-lettered without the font): to the welcome page, or to Settings. */
     private static void back(Hud h, Hand.Kit k, String to) {
         Ui ui = h.ui();
+        Runnable go = () -> {
+            ui.settings = to;
+            if ("none".equals(to)) ui.welcomeFresh = true;
+        };
+        BitmapFont pf = h.pickupFont();
+        if (pf != null) {
+            int[] box = pfBox(pf, "Back", PF_BACK_X, PF_BACK_Y);
+            pf.draw(h.p(), "Back", PF_BACK_X, PF_BACK_Y, PF_ZOOM, 0, 1f);
+            ui.hit(box[0] - 24, box[1] - 24, box[2] - box[0] + 48, box[3] - box[1] + 48, go);
+            return;
+        }
         Hand.Line w = word(k, "BACK");
         int by = Math.round(BACK_Y / (float) Z - (w.top + w.bottom) / 2f);
         Hand.draw(h.p(), w, sx(k, BACK_X), sy(k, by), Z);
-        ui.hit(sx(k, BACK_X - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, () -> {
-            ui.settings = to;
-            if ("none".equals(to)) ui.welcomeFresh = true;
-        });
+        ui.hit(sx(k, BACK_X - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, go);
     }
 
     /** The text area on a page: {left, top, width} in points, its top a sheet pixel row. */

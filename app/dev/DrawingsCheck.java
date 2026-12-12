@@ -52,6 +52,11 @@ public final class DrawingsCheck {
 
         final Map<String, String> sheetOf = new HashMap<>();
 
+        /** The bundle's files (the pickup font the entries are drawn in), as the app reads them. */
+        @Override public byte[] bytes(String path) {
+            try { return java.nio.file.Files.readAllBytes(new File(art, path).toPath()); } catch (java.io.IOException e) { return null; }
+        }
+
         @Override public int[] regionBounds(String region) {
             if (bounds.containsKey(region)) return bounds.get(region);
             int[] q = box.get(region);
@@ -149,11 +154,11 @@ public final class DrawingsCheck {
                         ok(what + ": on the screen at shift " + sx + "," + sy,
                                 x + sx >= 0 && y + sy >= 0 && x + w + sx <= Hud.W && y + h + sy <= Hud.H);
                     }
-                    // not on an entry's lettering (its tap area runs 12 sheet pixels left of the word and 24 right of it)
+                    // not on an entry's lettering (its tap area runs 24 points past the ink all round)
                     for (Ui.Hit hit : ui.hits) {
-                        float inkL = hit.x + 12 * Pages.Z, inkR = hit.x + hit.w - 24 * Pages.Z;
+                        float inkL = hit.x + 24, inkR = hit.x + hit.w - 24, inkT = hit.y + 24, inkB = hit.y + hit.h - 24;
                         ok(what + ": clear of the entry at " + hit.x + "," + hit.y,
-                                x + w <= inkL || x >= inkR || y + h <= hit.y || y >= hit.y + hit.h);
+                                x + w <= inkL || x >= inkR || y + h <= inkT || y >= inkB);
                     }
                     // the line's rows are above it
                 }
