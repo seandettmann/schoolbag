@@ -230,15 +230,26 @@ final class TabNotes {
             if (p.size(NextGoal.SHEET) != null) p.spritePart(NextGoal.SHEET, c[0], c[1], NextGoal.CROP_SIZE, NextGoal.CROP_SIZE, G_MARK_X, G_MARK_Y, G_MARK_ZOOM, 1f);
             TabItems.spaced(h, Face.SMALL, NAME_SIZE, NAME_TRACK, NAME_SIZE, g.boss(), G_NAME_X, G_NAME_Y);
         } else {
-            // a goal that needs several marks together (Tainted): the missing ones in a row where the mark goes, 3x for two and 2x for more,
-            // vertically centred on the 64 px slot; the names follow, joined; line 2 moves with them (the picked mock group_A)
+            // a goal that needs several marks together (Tainted): the missing ones in a row where the mark goes, 3x for two and 2x for three,
+            // vertically centred on the 64 px slot, four in a 2 x 2 grid; the names follow, joined; line 2 moves with them (the picked mock group_A)
             float k = g.marks.size() <= 2 ? 3 : 2, x = G_MARK_X;
-            for (int m : g.marks) {
-                int[] c = NextGoal.crop(m, g.d);
-                if (p.size(NextGoal.SHEET) != null) p.spritePart(NextGoal.SHEET, c[0], c[1], NextGoal.CROP_SIZE, NextGoal.CROP_SIZE, x, G_MARK_Y + (64 - NextGoal.CROP_SIZE * k) / 2, k, 1f);
-                x += NextGoal.CROP_SIZE * k + G_GROUP_GAP;
+            if (g.marks.size() == 4) {
+                // four marks: a 2 x 2 grid at 2x (70 x 70), centred on the slot, in reading order; the names start 20 after it, as for a single goal
+                float cell = NextGoal.CROP_SIZE * k, top = G_MARK_Y + (64 - (2 * cell + G_GROUP_GAP)) / 2;
+                for (int i = 0; i < 4; i++) {
+                    int[] c = NextGoal.crop(g.marks.get(i), g.d);
+                    if (p.size(NextGoal.SHEET) != null) p.spritePart(NextGoal.SHEET, c[0], c[1], NextGoal.CROP_SIZE, NextGoal.CROP_SIZE,
+                            G_MARK_X + (i % 2) * (cell + G_GROUP_GAP), top + (i / 2) * (cell + G_GROUP_GAP), k, 1f);
+                }
+                nameX = G_NAME_X;
+            } else {
+                for (int m : g.marks) {
+                    int[] c = NextGoal.crop(m, g.d);
+                    if (p.size(NextGoal.SHEET) != null) p.spritePart(NextGoal.SHEET, c[0], c[1], NextGoal.CROP_SIZE, NextGoal.CROP_SIZE, x, G_MARK_Y + (64 - NextGoal.CROP_SIZE * k) / 2, k, 1f);
+                    x += NextGoal.CROP_SIZE * k + G_GROUP_GAP;
+                }
+                nameX = x + G_GROUP_AFTER;
             }
-            nameX = x + G_GROUP_AFTER;
             String title = g.title();
             float room = (n == 2 ? G_SLOT_LEFT - 24 : G_SLOT_RIGHT - 24) - nameX;
             if (fitsLarge(p, title, room)) TabItems.spaced(h, Face.SMALL, NAME_SIZE, NAME_TRACK, NAME_SIZE, title, nameX, G_NAME_Y);

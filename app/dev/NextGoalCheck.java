@@ -409,13 +409,17 @@ public final class NextGoalCheck {
         if (widget) {
             List<Object[]> ms = new ArrayList<>();
             for (Object[] q : p.parts) if (NextGoal.SHEET.equals(q[0])) ms.add(q);
-            ok(ms.size() == 4 && (Float) ms.get(0)[7] == 2f && near((Float) ms.get(0)[6], 812) && near((Float) ms.get(3)[5], 252 + 3 * 38), "four marks at 2x, 38 apart (6 between), y 812");
+            ok(ms.size() == 4 && (Float) ms.get(0)[7] == 2f && near((Float) ms.get(0)[5], 252) && near((Float) ms.get(0)[6], 793) && near((Float) ms.get(1)[5], 290) && near((Float) ms.get(1)[6], 793)
+                    && near((Float) ms.get(2)[5], 252) && near((Float) ms.get(2)[6], 831) && near((Float) ms.get(3)[5], 290) && near((Float) ms.get(3)[6], 831),
+                    "four marks as a 2 x 2 grid at 2x (32 px, 6 apart, 70 x 70, left 252, top 793), reading order");
+            ok((Integer) ms.get(0)[1] == 0 + 32 && (Integer) ms.get(1)[1] == 0 && (Integer) ms.get(2)[1] == 48 && (Integer) ms.get(3)[1] == 16, "in the group's order: Isaac (x 32), Blue Baby (x 0), Satan (x 48), The Lamb (x 16)");
         }
         Painter fp = new LineCheck.Sizes(art);
-        boolean longTitle = !TabNotes.fitsLarge(fp, "Isaac, Blue Baby, Satan, The Lamb", 834 - 418);
-        ok(longTitle && p.line(418, 788, 38).equals("Isaac, Blue Baby, Satan, The Lamb"), "the four names do not fit at the large size (room " + (834 - 418) + "), so line 1 drops to 2x: " + p.line(418, 788, 38));
-        float smallW = TabItems.spacedWidth(fp, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, "Isaac, Blue Baby, Satan, The Lamb");
-        System.out.println("    OPEN (not counted): the four names are " + smallW + " wide at the smaller size, the room left of the icon is " + (834 - 418) + ": the line runs under the icon (the mock says \"Lamb\", not \"The Lamb\")");
+        String four4 = "Isaac, Blue Baby, Satan, The Lamb";
+        ok(p.line(342, 832, 54).startsWith("Unlocks:") || p.line(342, 838, 38).startsWith("Unlocks:"), "names and line 2 start at x 342 (20 after the grid), as for a single goal");
+        float smallW = TabItems.spacedWidth(fp, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, four4);
+        ok(!TabNotes.fitsLarge(fp, four4, TabNotes.G_ROOM_ONE) && p.line(342, 788, 38).equals(four4), "the four names (" + smallW + " wide small, " + TabItems.spacedWidth(fp, Face.SMALL, TabNotes.NAME_SIZE, TabNotes.NAME_TRACK, four4) + " large) are drawn at the smaller size at (342, 788)");
+        ok(342 + smallW <= TabNotes.G_SLOT_RIGHT, "and end at x " + (342 + smallW) + ", clear of the icon at x 858 (" + (TabNotes.G_ROOM_ONE - smallW) + " px inside the 24 px gap rule's room of " + TabNotes.G_ROOM_ONE + ")");
         // a group with one mark left is a plain goal
         Json.J rest = progress(unlocks, 21, marks("isaac", 1, "blueBaby", 1, "satan", 1), "isaac+blueBaby+satan+lamb/1");
         gr = NextGoal.of(unlocks, rest, 0, 0);
