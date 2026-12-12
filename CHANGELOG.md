@@ -17,6 +17,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The Notes tab now lists your transformations with the items you hold and the items to look for, and a tap shows where one turns up.
 - The Notes page shows three transformations at a time, with arrows above and below to scroll when there are more.
 - The Notes page now suggests the next completion mark to go for and shows what it unlocks, with a tap on an icon to read its name.
+- A Next goal that needs several marks together, as for the Tainted characters, now shows all the marks still missing side by side.
 
 #### Changed
 

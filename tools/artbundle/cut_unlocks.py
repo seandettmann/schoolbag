@@ -74,7 +74,7 @@ def build(data, marks_csv):
 
 
 # Names the pop-up text gets wrong: {achievement id: name}.
-NAME_OVERRIDES = {108: "Black Judas", 191: "Keeper's Penny", 236: "Keeper's Wooden Nickel", 237: "Keeper's Store Key", 240: "Sticky Nickels"}
+NAME_OVERRIDES = {191: "Keeper's Penny", 236: "Keeper's Wooden Nickel", 237: "Keeper's Store Key", 240: "Sticky Nickels"}
 
 
 def achievements(data):
@@ -90,7 +90,9 @@ def others(data, u):
         | {int(v) for v in u['cards'].values()} | {int(v) for v in u['characters'].values()}
     ach = achievements(data)
     out = {}
-    chars = {int(v) for v in u['characters'].values()}   # a character's unlock gets an icon and a name too (the Next goal draws it)
+    # a character's unlock gets an icon and a name too (the Next goal draws it), unless an item carries the same achievement
+    # (Black Judas comes with Judas' Shadow: the item is the unlock shown)
+    chars = {int(v) for v in u['characters'].values()} - {int(v['a']) for v in u['items'].values()}
     for r in u['marks']:
         for a in r['a']:
             if (a in known and a not in chars) or a in out:
@@ -149,6 +151,28 @@ def icon(path, grid=32):
     return Image.fromarray(out)
 
 
+def portrait_icon(path, grid=32):
+    """Bethany's icon ("B1", Sean, Dec 12): the game's stage portrait cropped to its drawn pixels, fitted to 30 px (BOX),
+    alpha cut at 110, with a 1 px outline in LINE, centred on grid x grid. (Her pop-up is mostly lettering.)"""
+    im = Image.open(path).convert('RGBA')
+    im = im.crop(im.getchannel('A').getbbox())
+    k = (grid - 2) / max(im.size)
+    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.BOX)
+    im.putalpha(im.getchannel('A').point(lambda v: 255 if v > 110 else 0))
+    a = np.zeros((im.height + 2, im.width + 2), bool)
+    a[1:-1, 1:-1] = np.array(im.getchannel('A')) > 0
+    out = np.zeros((a.shape[0], a.shape[1], 4), 'uint8')
+    out[ndi.binary_dilation(a, structure=np.ones((3, 3), bool))] = LINE
+    o = Image.fromarray(out)
+    o.alpha_composite(im, (1, 1))
+    c = Image.new('RGBA', (grid, grid), (0, 0, 0, 0))
+    c.alpha_composite(o, ((grid - o.width) // 2, (grid - o.height) // 2))
+    return c
+
+
+PORTRAIT_ICONS = {404: 'stage/playerportrait_bethany.png'}   # achievement id: file in gfx/ui, used in place of the pop-up cut
+
+
 def find(folder, name):
     for f in os.listdir(folder):
         if f.lower() == name.lower():
@@ -164,7 +188,10 @@ def add(data, marks_csv, out, ui=None):
         for f in os.listdir(folder):
             os.remove(os.path.join(folder, f))
         for a, (name, gfx) in others(data, u).items():
-            icon(find(os.path.join(ui, 'achievement'), gfx)).save(os.path.join(folder, '%d.png' % a))
+            if a in PORTRAIT_ICONS:
+                portrait_icon(os.path.join(ui, PORTRAIT_ICONS[a])).save(os.path.join(folder, '%d.png' % a))
+            else:
+                icon(find(os.path.join(ui, 'achievement'), gfx)).save(os.path.join(folder, '%d.png' % a))
     os.makedirs(os.path.join(out, 'data'), exist_ok=True)
     p = os.path.join(out, 'data', 'unlocks.json')
     with open(p, 'w') as f:

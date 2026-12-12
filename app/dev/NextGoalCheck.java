@@ -368,8 +368,14 @@ public final class NextGoalCheck {
         draw(art, stateWith(art, progress(unlocks, 0, marks("momsHeart", 1), "isaac/1"), 0, 0), ui, w);
         ok(ui.goalTap == -1, "a tapped unlock that the goal no longer has rests the block");
 
-        // the three goals that unlock a character: icon (unlocks/<achievement>.png) and name, no question tile
-        Object[][] chars = {{3, "bossRush/1", 108, "Black Judas", "Judas"}, {7, "greed/1", 199, "Lilith", "Azazel"}, {8, "momsHeart/2", 404, "Bethany", "Lazarus"}};
+        // N2c: no separate Black Judas: achievement 108 is Judas' Shadow's, and no "108" unlock exists anywhere
+        boolean any108 = false;
+        for (NextGoal.Unlock u : NextGoal.things(unlocks, 108)) any108 |= u.kind == 'o';
+        ok(!any108 && !unlocks.get("others").get("108").exists() && !new File(art, "unlocks/108.png").exists(), "no Black Judas entry: nothing in others, no unlocks/108.png");
+        NextGoal.Result jr = NextGoal.of(unlocks, progress(unlocks, 3, marks(), "bossRush/1"), 0, 0);
+        ok(jr.goal != null && jr.goal.unlocks.size() == 1 && jr.goal.unlocks.get(0).kind == 'i' && jr.goal.unlocks.get(0).id == 311, "Judas' Boss Rush goal shows Judas' Shadow only: " + (jr.goal == null ? jr.text : jr.goal.unlocks));
+        // the two goals that unlock a character: icon (unlocks/<achievement>.png) and name, no question tile
+        Object[][] chars = {{7, "greed/1", 199, "Lilith", "Azazel"}, {8, "momsHeart/2", 404, "Bethany", "Lazarus"}};
         for (Object[] c : chars) {
             Map<String, Integer> mk = marks();
             if (((String) c[1]).startsWith("momsHeart")) mk.put("momsHeart", 1);
@@ -382,6 +388,50 @@ public final class NextGoalCheck {
             ok(icon(rp, "unlocks", (Integer) c[2]) != null && rp.sprites.stream().noneMatch(q -> "c_question".equals(q[0])), c[3] + " is drawn from unlocks/" + c[2] + ".png, no c_question tile");
             ok(new File(art, "unlocks/" + c[2] + ".png").isFile(), "unlocks/" + c[2] + ".png is in the bundle");
         }
+
+        // N2c: grouped goals (Tainted Isaac, character 21): two marks at 3x, four at 2x, 6 apart, centred on the 64 px slot; names joined, one icon
+        Json.J two = progress(unlocks, 21, marks(), "bossRush+hush/1");
+        NextGoal.Result gr = NextGoal.of(unlocks, two, 0, 0);
+        ok(gr.goal != null && gr.goal.marks.size() == 2 && gr.goal.title().equals("Boss Rush + Hush") && gr.goal.unlocks.size() == 1 && gr.goal.unlocks.get(0).kind == 'c', "two-mark group: Boss Rush + Hush, one unlock (a card): " + (gr.goal == null ? gr.text : gr.goal.title()));
+        p = draw(art, stateWith(art, two, 0, 0), new Ui(), w);
+        if (widget) {
+            List<Object[]> ms = new ArrayList<>();
+            for (Object[] q : p.parts) if (NextGoal.SHEET.equals(q[0])) ms.add(q);
+            ok(ms.size() == 2 && near((Float) ms.get(0)[5], 252) && near((Float) ms.get(0)[6], 804) && (Float) ms.get(0)[7] == 3f && near((Float) ms.get(1)[5], 306) && (Integer) ms.get(0)[1] == 80 && (Integer) ms.get(1)[1] == 128,
+                    "two marks (Star x 80, Hush x 128) at 3x, x 252 and 306 (6 apart), y 804 (centred on 796 to 860)");
+        }
+        ok(p.line(374, 788, 54).equals("Boss Rush + Hush") && (p.line(374, 832, 54) + p.line(374, 838, 38)).startsWith("Unlocks: "), "the names start at x 374, line 2 (one unlock: its name) with them: " + p.line(374, 788, 54) + " / " + p.line(374, 832, 54) + p.line(374, 838, 38));
+        ok(icon(p, "cards", 81) != null || p.parts.stream().anyMatch(q -> ((String) q[0]).length() > 0 && (Float) q[6] >= 774 && (Float) q[6] < 800 && (Float) q[5] >= 858), "its one icon sits in the right slot");
+        Json.J four = progress(unlocks, 21, marks(), "isaac+blueBaby+satan+lamb/1");
+        gr = NextGoal.of(unlocks, four, 0, 0);
+        ok(gr.goal != null && gr.goal.marks.size() == 4 && gr.goal.title().equals("Isaac, Blue Baby, Satan, The Lamb"), "four-mark group: Isaac, Blue Baby, Satan, The Lamb: " + (gr.goal == null ? gr.text : gr.goal.title()));
+        p = draw(art, stateWith(art, four, 0, 0), new Ui(), w);
+        if (widget) {
+            List<Object[]> ms = new ArrayList<>();
+            for (Object[] q : p.parts) if (NextGoal.SHEET.equals(q[0])) ms.add(q);
+            ok(ms.size() == 4 && (Float) ms.get(0)[7] == 2f && near((Float) ms.get(0)[6], 812) && near((Float) ms.get(3)[5], 252 + 3 * 38), "four marks at 2x, 38 apart (6 between), y 812");
+        }
+        Painter fp = new LineCheck.Sizes(art);
+        boolean longTitle = !TabNotes.fitsLarge(fp, "Isaac, Blue Baby, Satan, The Lamb", 834 - 418);
+        ok(longTitle && p.line(418, 788, 38).equals("Isaac, Blue Baby, Satan, The Lamb"), "the four names do not fit at the large size (room " + (834 - 418) + "), so line 1 drops to 2x: " + p.line(418, 788, 38));
+        float smallW = TabItems.spacedWidth(fp, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, "Isaac, Blue Baby, Satan, The Lamb");
+        System.out.println("    OPEN (not counted): the four names are " + smallW + " wide at the smaller size, the room left of the icon is " + (834 - 418) + ": the line runs under the icon (the mock says \"Lamb\", not \"The Lamb\")");
+        // a group with one mark left is a plain goal
+        Json.J rest = progress(unlocks, 21, marks("isaac", 1, "blueBaby", 1, "satan", 1), "isaac+blueBaby+satan+lamb/1");
+        gr = NextGoal.of(unlocks, rest, 0, 0);
+        ok(gr.goal != null && gr.goal.marks.size() == 1 && gr.goal.title().equals("The Lamb"), "one mark left of the group: a plain goal, The Lamb");
+        p = draw(art, stateWith(art, rest, 0, 0), new Ui(), w);
+        if (widget) {
+            Object[] m = p.mark();
+            ok(m != null && near((Float) m[5], 252) && near((Float) m[6], 796) && (Float) m[7] == 4f, "and its one mark at the usual (252, 796), 4x");
+        }
+        ok(p.line(342, 788, 54).equals("The Lamb"), "its name at the usual (342, 788)");
+        // Delirium: sheet column 192, black row (Normal) y 112, red row (Hard) y 96
+        ok(NextGoal.crop(8, 1)[0] == 192 && NextGoal.crop(8, 1)[1] == 112 && NextGoal.crop(8, 2)[0] == 192 && NextGoal.crop(8, 2)[1] == 96 && NextGoal.MARKS[8].equals("delirium"), "Delirium's mark: column 192, row 112 Normal and row 96 Hard");
+        Json.J del = progress(unlocks, 0, marks("momsHeart", 1), "delirium/1");
+        p = draw(art, stateWith(art, del, 0, 0), new Ui(), w);
+        if (widget) { Object[] m = p.mark(); ok(m != null && (Integer) m[1] == 192 && (Integer) m[2] == 112, "a Delirium goal draws x 192, y 112"); }
+        ok(p.line(342, 788, 54).equals("Delirium"), "named Delirium");
 
         // one unlock: its name on line 2, no tap
         Json.J tears = progress(unlocks, 0, marks("momsHeart", 1), "isaac/1");

@@ -31,6 +31,7 @@ final class TabNotes {
     static final float G_LABEL_X = 252, G_LABEL_Y = 740, G_MARK_X = 252, G_MARK_Y = 796, G_MARK_ZOOM = 4;
     static final float G_NAME_X = 342, G_NAME_Y = 788, G_LINE2_Y = 832, G_SMALL_DROP = 6;   // the smaller size is drawn 6 lower
     static final float G_ICON_Y = 774, G_ICON_ZOOM = 3, G_SLOT_RIGHT = 858, G_SLOT_LEFT = 738, G_SLOT_W = 96;
+    static final float G_GROUP_GAP = 6, G_GROUP_AFTER = 14;            // between a group's marks, and from the last one to the names (after its gap)
     static final float G_ROOM_ONE = 492, G_ROOM_TWO = 372;           // line 2's width left of one icon, of two
     static final float NAME_X = 248, NAME_DY = 22, COUNT_DY = 80;   // the form's name and "N of 3" under it
     static final float HEAD_X = 350, HEAD_TOP = 200, HEAD_SIZE = 72, HEAD_TRACK = 5.8f;
@@ -222,10 +223,27 @@ final class TabNotes {
             return;
         }
         NextGoal.Goal g = r.goal;
-        int[] c = NextGoal.crop(g.mark, g.d);
-        if (p.size(NextGoal.SHEET) != null) p.spritePart(NextGoal.SHEET, c[0], c[1], NextGoal.CROP_SIZE, NextGoal.CROP_SIZE, G_MARK_X, G_MARK_Y, G_MARK_ZOOM, 1f);
-        TabItems.spaced(h, Face.SMALL, NAME_SIZE, NAME_TRACK, NAME_SIZE, g.boss(), G_NAME_X, G_NAME_Y);
         int n = g.unlocks.size();
+        float nameX = G_NAME_X;
+        if (g.marks.size() < 2) {
+            int[] c = NextGoal.crop(g.mark, g.d);
+            if (p.size(NextGoal.SHEET) != null) p.spritePart(NextGoal.SHEET, c[0], c[1], NextGoal.CROP_SIZE, NextGoal.CROP_SIZE, G_MARK_X, G_MARK_Y, G_MARK_ZOOM, 1f);
+            TabItems.spaced(h, Face.SMALL, NAME_SIZE, NAME_TRACK, NAME_SIZE, g.boss(), G_NAME_X, G_NAME_Y);
+        } else {
+            // a goal that needs several marks together (Tainted): the missing ones in a row where the mark goes, 3x for two and 2x for more,
+            // vertically centred on the 64 px slot; the names follow, joined; line 2 moves with them (the picked mock group_A)
+            float k = g.marks.size() <= 2 ? 3 : 2, x = G_MARK_X;
+            for (int m : g.marks) {
+                int[] c = NextGoal.crop(m, g.d);
+                if (p.size(NextGoal.SHEET) != null) p.spritePart(NextGoal.SHEET, c[0], c[1], NextGoal.CROP_SIZE, NextGoal.CROP_SIZE, x, G_MARK_Y + (64 - NextGoal.CROP_SIZE * k) / 2, k, 1f);
+                x += NextGoal.CROP_SIZE * k + G_GROUP_GAP;
+            }
+            nameX = x + G_GROUP_AFTER;
+            String title = g.title();
+            float room = (n == 2 ? G_SLOT_LEFT - 24 : G_SLOT_RIGHT - 24) - nameX;
+            if (fitsLarge(p, title, room)) TabItems.spaced(h, Face.SMALL, NAME_SIZE, NAME_TRACK, NAME_SIZE, title, nameX, G_NAME_Y);
+            else TabItems.spaced(h, Face.SMALL, SMALL_SIZE, SMALL_TRACK, SMALL_SIZE, title, nameX, G_NAME_Y);
+        }
         if (ui.goalTap >= n || n < 2) ui.goalTap = -1;
         if (ui.goalTap >= 0) ui.hit(Hud.SHEET_LEFT, Hud.SHEET_TOP, Hud.SHEET_RIGHT - Hud.SHEET_LEFT, Hud.SHEET_BOTTOM - Hud.SHEET_TOP,
                 () -> { ui.goalTap = -1; ui.notesForm = -1; ui.notesItem = -1; });
@@ -237,8 +255,8 @@ final class TabNotes {
         }
         Json.J table = unlocks;
         if (n == 0) return;
-        if (n == 1) line2(h, "Unlocks: " + NextGoal.name(h.words(), table, g.unlocks.get(0)), G_NAME_X, G_ROOM_ONE);
-        else line2(h, ui.goalTap < 0 ? "Unlocks:" : NextGoal.name(h.words(), table, g.unlocks.get(ui.goalTap)), G_NAME_X, G_ROOM_TWO);
+        if (n == 1) line2(h, "Unlocks: " + NextGoal.name(h.words(), table, g.unlocks.get(0)), nameX, G_ROOM_ONE - (nameX - G_NAME_X));
+        else line2(h, ui.goalTap < 0 ? "Unlocks:" : NextGoal.name(h.words(), table, g.unlocks.get(ui.goalTap)), nameX, G_ROOM_TWO - (nameX - G_NAME_X));
     }
 
     /** The arrows over and under the rows, dimmed at the first and the last page; a tap scrolls one row. */

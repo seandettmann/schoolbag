@@ -26,8 +26,7 @@ final class NextGoal {
     /**
      * Where each mark's 16 x 16 picture starts (x) in the game's completion_widget.png, in MARKS order. Eleven come from
      * the layers of completion_widget.anm2 (Heart 64, Cross 32, UpsideDownCross 48, Polaroid 0, Negative 16, Star 80, Hush 128,
-     * MegaSatan 112, Knife 160, DadsNote 176, Greed 144). The anm2 has no layer for Delirium: 192 is the one column of the sheet
-     * that no layer uses and that has all four colour rows (96 is the other); not confirmed, flagged for Sean.
+     * MegaSatan 112, Knife 160, DadsNote 176, Greed 144). The anm2 has no layer for Delirium: Sean picked column 192 (Dec 12).
      */
     static final int[] CROP_X = {64, 32, 48, 0, 16, 80, 128, 112, 192, 160, 176, 144};
     /** The rows of that sheet: the black mark (a Normal goal) and the red-outlined one (a Hard or Greedier goal). */
@@ -48,10 +47,18 @@ final class NextGoal {
 
     static final class Goal {
         final int mark, d;
+        /** The marks the goal still needs, in the row's order (one for a plain goal; two or four for a Tainted group). */
+        List<Integer> marks = new ArrayList<>();
         final List<Unlock> unlocks;   // best first, at most SHOWN
         final int total;              // all of them
         Goal(int mark, int d, List<Unlock> unlocks, int total) { this.mark = mark; this.d = d; this.unlocks = unlocks; this.total = total; }
         String boss() { return BOSS[mark]; }
+        /** Line 1: the boss names of the missing marks, "A + B" for two, "A, B, C" for more. */
+        String title() {
+            StringBuilder b = new StringBuilder();
+            for (int m : marks) b.append(b.length() == 0 ? "" : marks.size() == 2 ? " + " : ", ").append(BOSS[m]);
+            return b.toString();
+        }
     }
 
     /** One answer: a goal, or a special case's text (line 1 and, for "Marks left", line 2). */
@@ -85,7 +92,7 @@ final class NextGoal {
         Json.J marks = progress.get("marks");
         String ach = progress.get("achievements").str("");
         boolean any = false;
-        final List<Object[]> found = new ArrayList<>();   // row, mark shown, reachable, best, count, need size, lowest achievement
+        final List<Object[]> found = new ArrayList<>();   // row, first mark, reachable, best, count, marks missing, lowest achievement, unlocks, d, need[0], missing marks
         for (Json.J row : unlocks.get("marks").items()) {
             if (row.get("c").integer(-1) != character) continue;
             any = true;
@@ -93,7 +100,8 @@ final class NextGoal {
             for (Json.J n : row.get("n").items()) need.add(n.str(""));
             if (need.size() >= MARKS.length) continue;                    // "All Marks": never a goal
             int d = row.get("d").integer(1), first = -1;
-            for (String n : need) if (marks.get(n).integer() < d) { first = markIndex(n); break; }
+            List<Integer> missing = new ArrayList<>();                    // the marks of the group still short, in the row's order
+            for (String n : need) if (marks.get(n).integer() < d) { if (first < 0) first = markIndex(n); missing.add(markIndex(n)); }
             if (first < 0) continue;                                      // satisfied
             int best = -1, count = 0, low = Integer.MAX_VALUE;
             List<Unlock> list = new ArrayList<>();
@@ -106,7 +114,7 @@ final class NextGoal {
             if (low == Integer.MAX_VALUE) continue;                       // nothing locked: not pending
             for (Unlock u : list) { count++; if (u.kind == 'i') best = Math.max(best, u.q); }
             boolean greed = need.contains("greed");
-            found.add(new Object[]{row, first, reachable(difficulty, greed, d), best, count, need.size(), low, list, d, markIndex(need.get(0))});
+            found.add(new Object[]{row, first, reachable(difficulty, greed, d), best, count, missing.size(), low, list, d, markIndex(need.get(0)), missing});
         }
         if (!any) return new Result(null, UNREADABLE, null);
         if (found.isEmpty()) {
@@ -136,7 +144,10 @@ final class NextGoal {
             }
         });
         int total = list.size();
-        return new Result(new Goal((Integer) top[1], (Integer) top[8], new ArrayList<>(list.subList(0, Math.min(SHOWN, total))), total), null, null);
+        Goal g = new Goal((Integer) top[1], (Integer) top[8], new ArrayList<>(list.subList(0, Math.min(SHOWN, total))), total);
+        @SuppressWarnings("unchecked") List<Integer> miss = (List<Integer>) top[10];
+        g.marks = miss;
+        return new Result(g, null, null);
     }
 
     /** Whether a mark's goal can be finished on this run: Normal runs reach non-Greed Normal marks, Hard runs every non-Greed mark, Greed runs the Greed ones likewise. */
