@@ -280,13 +280,4 @@ The in-run main screen is redone in the New 3DS version's layout (Sean calls the
 - T66 Pocket and second-active switch animation `done` (full text: docs/tickets-0.4-archive.md)
 
 - T67 Tab Pop, haptics and Select-to-Map `done` (full text: docs/tickets-0.4-archive.md)
-
-### T68 Map: follow the player by default, always centred; Select toggles `open` (after T60)
-- **Agent:** schoolbag-builder (Sonnet medium; High only if `TabMap.layout` proves hairy). Spec history: docs/map-zoom.md (T38, T52); this ticket **replaces** its rules where they disagree. Update that doc, `MapZoomCheck` (its numbers are tied to the 3DS map area from T60) and the Render options.
-- **Decisions (Sean, Dec 11, 11:13 to 11:21am):**
-  - **Follow by default.** Every run starts in follow mode: `Ui.mapFollow` defaults to true and resets to true on a new run. Fixed zoom 14, so the scale does not change as the floor grows.
-  - **The player's room is always at the exact centre of the map area, on both axes**, with the rooms moving around it as in the game's own minimap. This replaces T38's rule that an axis whose floor fits is centred as the floor. Clip to the map area; empty paper shows past the floor's edge.
-  - **Select toggles on the Map tab:** follow, whole floor, follow. **It always toggles, even when both views would look the same (a small floor)**, for predictability; this replaces T38 Q2 ("ignore the press"). Whole floor = the largest whole zoom at which the whole floor fits the map area. From Items or Notes, Select goes to the Map in the last-used mode (T67 already does; keep it). No toggle with the death page, a hidden map or no rooms.
-  - Off-map rooms (devil, angel, crawlspace, Black Market): follow stays on the last room stood in (as T38).
-- **Map area** (T60): about x 205 to 1035, y 170 to 910 of 1240x1080, centre (620, 540), constants `MAP_CX/CY/W/H` in `TabMap`. A 13-wide floor fits the whole view at zoom 7 (zoom 8 would touch the parchment's torn edges); check that claim with the real constants and report the largest whole zoom per floor size.
-- **Acceptance:** `MapZoomCheck` rewritten for the new rules: follow is the default and after a new run; the current room's box centre is exactly (620, 540) in follow on small, wide, tall and XL floors; Select toggles on a one-room floor; whole zoom is the largest that fits; off-map rooms keep the last room. Render stills (follow on a wide floor and a small floor, whole view on both, the Void and the mirror world if the Render tool has states for them) into `/home/claude/out/t68/`; look at each.
+- T68 Map follows the player by default, always centred; Select toggles `done` (full text: docs/tickets-0.4-archive.md)
