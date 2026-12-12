@@ -5,9 +5,10 @@ import java.util.Map;
 
 /**
  * A minimal BMFont reader and drawer (the binary .fnt format, version 3): the game's pickup font
- * (T62), whose glyph cells carry the white fill, black outline and grey shadow already, so text is
- * drawn as it is, never recoloured. The glyphs are cut out of the font's page, a region in the art
- * bundle, with Painter.spritePart at a whole-number zoom.
+ * (T62), whose glyph cells carry the white fill, black outline and grey shadow already, so its text
+ * is drawn as it is, and the Time line's Team Meat 12 (T76), whose white glyphs are tinted to one
+ * colour with the draw overload that takes a tint. The glyphs are cut out of the font's page, a
+ * region in the art bundle, with Painter.spritePart (or spritePartTint) at a whole-number zoom.
  *
  * Positions are in the font's own pixels times the zoom. y is the top of the line (the line's
  * height is lineHeight); a fixed advance puts every glyph in a cell of that many font pixels, the
