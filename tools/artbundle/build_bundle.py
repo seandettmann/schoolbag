@@ -235,6 +235,8 @@ def main():
         cut_paper3ds.add(a.ui3ds, out)
         import cut_icons3ds
         cut_icons3ds.add(a.ui3ds, out)
+        import cut_chargebar3ds
+        cut_chargebar3ds.add(a.ui3ds, out)
         if a.font:
             import cut_pickups3ds
             cut_pickups3ds.add(a.ui3ds, a.font, out)

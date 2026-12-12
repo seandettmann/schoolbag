@@ -1156,13 +1156,10 @@ public final class Hud {
             p.restore();
             ui.hit(COL_CX - 75, cy - TAB_STEP / 2f, 150, TAB_STEP, () -> { if (!ui.selectTab(key)) ui.quiet = true; });
         }
-        // the draw and erase icons: pictures only for now. T71: the pencil lit and the eraser dark (the bundle has the lit
-        // art only, so the eraser is dimmed like an unselected tab), the eraser's right edge 12 in from the screen's, 4 between them
+        // the draw and erase icons: pictures only for now. T71b: the pencil lit and the eraser dark, both the game's own cells
+        // (as the mock-up draws them), the eraser's right edge 12 in from the screen's, 4 between them
         float ex = W - DRAW_RIGHT_MARGIN - 16 * DRAW_ZOOM, px = ex - 4 - 16 * DRAW_ZOOM;
         p.sprite("draw_pencil3ds", px, DRAW_Y, DRAW_ZOOM, 1f);
-        p.save();
-        p.brightness(TAB_DIM);
-        p.sprite("draw_eraser3ds", ex, DRAW_Y, DRAW_ZOOM, 1f);
-        p.restore();
+        p.sprite("draw_eraser3ds_dark", ex, DRAW_Y, DRAW_ZOOM, 1f);
     }
 }
