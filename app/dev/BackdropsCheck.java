@@ -525,7 +525,7 @@ public final class BackdropsCheck {
                 System.out.printf("  %-5s %-28s %.2f (%.1f) at %s%n", k == 0 ? "pale" : "dark", metric[i], worst[k][i], floor[k][i], at[k][i]);
     }
 
-    /** The stats box's pixels exactly this colour. */
+    /** The left column's pixels exactly this colour. */
     static int count(BufferedImage img, int argb) {
         int n = 0;
         for (int y = 444; y < 1030; y++) for (int x = 114; x < 300; x++) if (img.getRGB(x, y) == argb) n++;
@@ -534,7 +534,7 @@ public final class BackdropsCheck {
 
     static BufferedImage image(byte[] png) throws Exception { return ImageIO.read(new java.io.ByteArrayInputStream(png)); }
 
-    /** The stats and the header's text are the ground's own ink and the other set's is not there. */
+    /** The other set's main ink is not in the left column. */
     static void inkOnEveryGround(File art, String state, Path tmp) throws Exception {
         int rendered = 0, least = Integer.MAX_VALUE;
         for (String mode : Backdrops.MODES)
@@ -546,10 +546,11 @@ public final class BackdropsCheck {
                 rendered++;
                 least = Math.min(least, mine);
                 String what = mode + " room type " + t;
-                check(mine >= 300, what + ": " + mine + " px of the ground's own main ink in the stats box");
-                check(theirs < 20, what + ": " + theirs + " px of the other set's main ink in the stats box");
+                // T62: the left column is now the game's pickup font, drawn as it is (not in the ground's ink), so only
+                // what the HUD still draws in the ground's inks (hearts' counts, the header's line) could show up here
+                check(theirs < 20, what + ": " + theirs + " px of the other set's main ink in the left column");
             }
-        System.out.println("ink probe over " + rendered + " renders: the stats box has at least " + least + " px of its ground's main ink");
+        System.out.println("ink probe over " + rendered + " renders: the left column has no pixel of the other ground's main ink (it has at least " + least + " of its own: the game's font is not in the ground's ink since T62)");
     }
 
     /**

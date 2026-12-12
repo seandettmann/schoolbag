@@ -82,6 +82,7 @@ def main():
         ap.add_argument('--' + k, required=True)
     ap.add_argument('--characters', help="the game's gfx/characters folder: adds Jacob's and Esau's heads (cut_twins.py)")
     ap.add_argument('--ui3ds', help="the art repo's extraction/3ds/gfx/ui folder: adds the 3DS parchment (cut_paper3ds.py)")
+    ap.add_argument('--font', help="the art repo's extraction/font folder (with --ui3ds): adds the pickup font and the 3DS pickup icons (cut_pickups3ds.py)")
     ap.add_argument('--backdrop', help="the game's gfx/backdrop folder: adds the special rooms' floors (cut_backdrops.py)")
     a = ap.parse_args()
     out = a.out
@@ -229,6 +230,9 @@ def main():
         cut_paper3ds.add(a.ui3ds, out)
         import cut_icons3ds
         cut_icons3ds.add(a.ui3ds, out)
+        if a.font:
+            import cut_pickups3ds
+            cut_pickups3ds.add(a.ui3ds, a.font, out)
     regions = json.load(open(os.path.join(out, 'regions.json')))
     print(len(regions), 'regions,', len(data['collectibles']), 'items,', len(data['trinkets']), 'trinkets,',
           {c: len(w) for c, w in words.items()}, 'words')

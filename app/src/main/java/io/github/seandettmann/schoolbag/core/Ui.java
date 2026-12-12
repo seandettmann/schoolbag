@@ -159,6 +159,9 @@ public final class Ui {
     final Map<String, Double> lastStats = new HashMap<>();
     final Map<String, double[]> changes = new HashMap<>(); // key -> {difference, at ms}
     String statsOf = null;
+    /** The game's pickup font (read once from the bundle; null if there is none). */
+    BitmapFont pickupFont;
+    boolean pickupFontTried;
 
     /** Until when (System time, ms) to show "Tap the top screen to play". */
     public long focusNoteUntil = 0;

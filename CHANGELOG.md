@@ -20,6 +20,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The Map, Items and Room pages now sit on the New 3DS parchment, with the time at its bottom, and the floor's name and the wall doodles are gone.
 - The active item is now bigger and straddles the parchment's corner, with its charge bar to its left and a Schoolbag's second active behind it.
 - The tabs are now a map, a box and a book down the right edge, with the pocket item above and pencil and eraser icons below.
+- Coins, bombs and keys are now drawn in the game's own number font with the 3DS icons, in a column under the active item, and the pocket item's name uses that font too.
 
 #### Fixed
 
@@ -30,6 +31,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 
 - The hidden colour test card is gone.
 - The map no longer has paper scratches.
+- The old paper scrap behind the pickups and the stats list in the left column are gone.
 
 ### Mod 0.4.6
 

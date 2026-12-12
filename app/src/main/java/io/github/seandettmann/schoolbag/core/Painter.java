@@ -62,6 +62,9 @@ public interface Painter {
     /** A text file from the art bundle ("data/welcome.json"), or null if the bundle doesn't have it. */
     String data(String path);
 
+    /** A file from the art bundle as it is (a binary one, like the pickup font's .fnt), or null. */
+    default byte[] bytes(String path) { return null; }
+
     void rect(float x, float y, float w, float h, int argb);
 
     /** Text with its baseline at y. */

@@ -248,6 +248,16 @@ final class CanvasPainter implements Painter {
         try { return App.read(assets, "art/" + path); } catch (Exception e) { return null; }
     }
 
+    @Override public byte[] bytes(String path) {
+        try (InputStream in = assets.open("art/" + path)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return out.toByteArray();
+        } catch (Exception e) { return null; }
+    }
+
     private int shade(int argb) {
         if (bright >= 1f) return argb;
         int a = argb >>> 24;

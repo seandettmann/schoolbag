@@ -111,7 +111,7 @@ public final class Hud {
         infoUp = ChallengeInfo.update(this, s, challenge, TabMap.dead(s));
         TabMap.trackPocket(this, player);
         TabMap.trackRoom(ui, s);
-        // the parchment first: the header, pickups, stats and tabs overlap its edge and draw over it (T60)
+        // the parchment first: the header, pickups and tabs overlap its edge and draw over it (T60)
         p.save();
         p.translate(MX, MY);
         switch (ui.tab) {
@@ -122,8 +122,7 @@ public final class Hud {
         p.restore();
         if (twins != null) headerTwins(s); else header(s, player);
         pickups(player);
-        if (twins != null) statsTwins(s, twins); else stats(s, player);
-        for (Json.J a : player.get("actives").items()) // T61: the primary's bar over the pickups' and stats' scraps (T62 moves that clear of it)
+        for (Json.J a : player.get("actives").items()) // T61: the primary's bar
             if (a.get("slot").integer() == 0 && a.get("id").integer() > 0 && twins == null) charge(a, BAR_X, BAR_Y, BAR_ZOOM);
         rightColumn(player);
         p.save();
@@ -894,158 +893,62 @@ public final class Hud {
         return end;
     }
 
-    // Stats, option B (Sean, Nov 28): Jacob's numbers and Esau's side by side under their heads at
-    // 40; speed and the devil, angel and Planetarium chances once, at 44.
-    static final float TW_TOP = 485, TW_ROW = 60, TW_JACOB_X = 114, TW_ESAU_X = 206, TW_HEADS_Y = 453;
+    // ---- pickups (T62) ----
 
-    private void statsTwins(Json.J s, Json.J[] tw) {
-        Json.J ch = s.get("chances");
-        String[][] rows = {
-                {"stat_speed", "speed"}, {"stat_tears", "tears"}, {"stat_damage", "damage"}, {"stat_range", "range"},
-                {"stat_shotspeed", "shotSpeed"}, {"stat_luck", "luck"}, {"stat_devil", "devil"}, {"stat_angel", "angel"},
-                {"stat-planet", "planetarium"}};
-        String who = "twins:" + s.get("run").get("seed").str();
-        boolean fresh = !who.equals(ui.statsOf);
-        ui.statsOf = who;
-        // the two heads over their columns
-        String[] heads = {"head_jacob", "head_esau"};
-        float[] cols = {TW_JACOB_X, TW_ESAU_X};
-        for (int k = 0; k < 2; k++) {
-            int[] hs = p.size(heads[k]);
-            if (hs == null) continue;
-            p.sprite(heads[k], cols[k] + 33 - hs[0] * HEAD_ZOOM / 2f, TW_HEADS_Y - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
+    // The counters under the active item, in the game's pickup font at 6x with every digit in a 6-font-pixel cell, and the
+    // 3DS pickup icons at 3x. Rows are PK_STEP (14 art px at 4.5x) apart; a row's centre is its digits' middle. The coin and
+    // key icons sit 5 points below that centre, the bomb's 6 points further left (so it has a gap before its number).
+    static final float PK_X = 40, PK_Y0 = 300, PK_STEP = 63, PK_GAP = 14, PK_ICON_CX = 24;   // the icon's middle, from PK_X
+    static final int PK_FONT_ZOOM = 6, PK_CELL = 6;
+    static final float PK_ICON_DY = 5, PK_BOMB_DX = -6;
+
+    /** The game's pickup font from the bundle, read once; null if the bundle has none (an old one). */
+    BitmapFont pickupFont() {
+        if (!ui.pickupFontTried) {
+            ui.pickupFontTried = true;
+            ui.pickupFont = BitmapFont.parse(p.bytes("data/pickupfont.fnt"), "pickupfont");
         }
-        for (int i = 0; i < rows.length; i++) {
-            float y = TW_TOP + i * TW_ROW;
-            String key = rows[i][1];
-            boolean chance = i >= 6, two = i >= 1 && i <= 5;
-            p.save();
-            p.brightness(STATIC);
-            p.sprite(rows[i][0], 30, y + (TW_ROW - 64) / 2f, 4, 1f);
-            p.restore();
-            if (two) {
-                for (int k = 0; k < 2; k++) {
-                    Json.J v = tw[k].get("stats").get(key);
-                    String value = !v.exists() ? "-" : String.format(Locale.ROOT, "%.2f", v.num());
-                    outlined(Face.NUMBER, 39, 39, value, cols[k], y + (TW_ROW - 39) / 2f, g.main, 3);
-                }
-                continue;
-            }
-            Json.J v = chance ? ch.get(key) : tw[0].get("stats").get(key); // speed: the game shows it once
-            String value = !v.exists() ? "-" : chance ? Math.round(v.num() * 100) + "%" : String.format(Locale.ROOT, "%.2f", v.num());
-            float tx = cols[0];
-            outlined(Face.NUMBER, 39, 44, value, tx, y + (TW_ROW - 39) / 2f, g.main, 4);
-            // the difference beside a stat that just changed, green up, red down
-            if (v.exists()) {
-                double nowV = chance ? Math.round(v.num() * 100) : Math.round(v.num() * 100) / 100.0;
-                Double was = ui.lastStats.get(key);
-                if (!fresh && was != null && Math.abs(nowV - was) > 1e-9) ui.changes.put(key, new double[]{nowV - was, this.now});
-                ui.lastStats.put(key, nowV);
-                double[] c = ui.changes.get(key);
-                if (fresh) ui.changes.remove(key);
-                else if (c != null && this.now - c[1] < 2500) {
-                    String d = chance ? (c[0] > 0 ? "+" : "") + Math.round(c[0]) + "%" : String.format(Locale.ROOT, "%+.2f", c[0]);
-                    float dx = tx + p.width(Face.NUMBER, 39, value) + 20 - 8;
-                    float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
-                    int col = c[0] > 0 ? g.plus : g.minus;
-                    int alpha = Math.round(a * 255);
-                    outlined(Face.NUMBER, 26, 26, d, dx, y + (TW_ROW - 26) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
-                    ui.wake(this.now - c[1] < 2000 ? (long) c[1] + 2000 : this.now + 50);
-                }
-            }
-        }
+        return ui.pickupFont;
     }
-
-    // ---- pickups ----
 
     private void pickups(Json.J player) {
         Json.J pk = player.get("pickups");
         int type = player.get("type").integer();
-        List<String[]> rows = new ArrayList<>(); // {sprite, text}
-        String coins = two(pk.get("coins").integer());
-        rows.add(new String[]{"p-coin", coins});
-        if (type == 25) rows.add(new String[]{"p-poop", two(pk.get("poopMana").integer())});   // Tainted ???
-        else rows.add(new String[]{"p-bomb", two(pk.get("bombs").integer())});
-        rows.add(new String[]{"p-key", two(pk.get("keys").integer())});
+        List<Object[]> rows = new ArrayList<>(); // {sprite, text, dx, dy, zoom}
+        float none = 0;
+        rows.add(new Object[]{"pk3_coin", two(pk.get("coins").integer()), none, PK_ICON_DY, 3f});
+        if (type == 25) rows.add(new Object[]{"p-poop", two(pk.get("poopMana").integer()), none, none, 5f});   // Tainted ???
+        else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk_giga", two(pk.get("gigaBombs").integer()), PK_BOMB_DX, none, 5f});
+        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), PK_BOMB_DX, none, pk.get("goldenBomb").bool() ? 5f : 3f});
+        rows.add(new Object[]{pk.get("goldenKey").bool() ? "pk3_goldkey" : "pk3_key", two(pk.get("keys").integer()), none, PK_ICON_DY, 3f});
         // the game sends both charges for everyone; only the Bethanys use them
-        if (type == 18) rows.add(new String[]{"p-soul", two(pk.get("soulCharge").integer())});
-        if (type == 36) rows.add(new String[]{"p-blood", two(pk.get("bloodCharge").integer())});
-        boolean poops = type == 25 && player.has("poops");
-        boolean tall = rows.size() > 3 || poops;
-        float x0 = 22, y0 = 176;
-        if (tall) p.sprite("scrap-res4", x0, y0, 2, 1f);
-        else p.sprite("scrap_res", x0, y0, 2, 1f);
+        if (type == 18) rows.add(new Object[]{"p-soul", two(pk.get("soulCharge").integer()), none, none, 5f});
+        if (type == 36) rows.add(new Object[]{"p-blood", two(pk.get("bloodCharge").integer()), none, none, 5f});
+        BitmapFont f = pickupFont();
+        float last = PK_Y0;
         for (int i = 0; i < rows.size(); i++) {
-            float ry = y0 + 30 + i * 62;
-            p.save();
-            p.brightness(STATIC);
-            p.sprite(rows.get(i)[0], x0 + 34, ry + 4, 3, 1f);
-            p.restore();
-            String t = rows.get(i)[1];
-            float fs = t.length() > 2 ? 52 : 65;
-            text(Face.NUMBER, fs, fs, t, x0 + 34 + 48 + 16, ry + (56 - fs) / 2f, Style.INK_1);
+            Object[] r = rows.get(i);
+            float cy = PK_Y0 + i * PK_STEP;
+            last = cy;
+            // every icon is centred on its cell's middle: the 3DS sheet's 32 x 32 cells at 3x, the PC art's 16 x 16 at 5x (the 3DS art is twice the PC's size, and 6x would run into the next row)
+            int[] sz = p.size((String) r[0]);
+            float z = (Float) r[4], iw = (sz == null ? 16 : sz[0]) * z, ih = (sz == null ? 16 : sz[1]) * z;
+            p.sprite((String) r[0], PK_X + PK_ICON_CX - iw / 2f + (Float) r[2], cy + (Float) r[3] - ih / 2f, z, 1f);
+            float nx = PK_X + 2 * PK_ICON_CX + PK_GAP;
+            if (f != null) f.draw(p, (String) r[1], nx, cy - f.digitMidY(PK_FONT_ZOOM), PK_FONT_ZOOM, PK_CELL, 1f);
+            else outlined(Face.NUMBER, 52, 52, (String) r[1], nx, cy - 26, g.main, 4);   // a bundle without the font
         }
-        if (poops) {
+        if (type == 25 && player.has("poops")) {
             Json.J q = player.get("poops").get("queue");
             int have = pk.get("poopMana").integer();
             String[] names = {"", "poop", "corny", "burning", "stone", "stinky", "black", "holy", "liquid", "fart", "bomb", "diarrhea"};
-            float qx = x0 + 26, qy = y0 + 220;
+            float qx = PK_X, qy = last + 48;
             p.sprite("pb-frame-ink", qx, qy, 2, 1f);
             int first = q.at(0).integer();
             if (first > 0 && first < names.length) p.sprite("pb-" + names[first], qx, qy, 2, have >= 1 ? 1f : 0.4f);
             for (int i = 1; i < 3; i++) {
                 int k = q.at(i).integer();
                 if (k > 0 && k < names.length) p.sprite("pb-" + names[k], qx + 48 + (i - 1) * 32, qy + 8, 2, i + 1 > have ? 0.4f : 1f);
-            }
-        }
-        statsTall = tall;
-    }
-
-    private boolean statsTall;
-
-    // ---- stats ----
-
-    private void stats(Json.J s, Json.J player) {
-        Json.J st = player.get("stats"), ch = s.get("chances");
-        String[][] rows = {
-                {"stat_speed", "speed"}, {"stat_tears", "tears"}, {"stat_damage", "damage"}, {"stat_range", "range"},
-                {"stat_shotspeed", "shotSpeed"}, {"stat_luck", "luck"}, {"stat_devil", "devil"}, {"stat_angel", "angel"},
-                {"stat-planet", "planetarium"}};
-        float top = statsTall ? 494 : 444, rowH = statsTall ? 60 : 64, gap = statsTall ? 0 : 4;
-        String who = player.get("type").integer() + ":" + s.get("run").get("seed").str();
-        boolean fresh = !who.equals(ui.statsOf);
-        ui.statsOf = who;
-        for (int i = 0; i < rows.length; i++) {
-            float y = top + i * (rowH + gap);
-            String key = rows[i][1];
-            boolean chance = i >= 6;
-            Json.J v = chance ? ch.get(key) : st.get(key);
-            String value = !v.exists() ? "-" : chance ? Math.round(v.num() * 100) + "%" : String.format(Locale.ROOT, "%.2f", v.num());
-            // icons that never change sit a little darker than the numbers (OLED care)
-            p.save();
-            p.brightness(STATIC);
-            p.sprite(rows[i][0], 30, y + (rowH - 64) / 2f, 4, 1f);
-            p.restore();
-            float tx = 30 + 64 + 20;
-            outlined(Face.NUMBER, 52, 52, value, tx, y + (rowH - 52) / 2f, g.main, 4);
-            // the difference beside a stat that just changed, green up, red down
-            if (v.exists()) {
-                double now = chance ? Math.round(v.num() * 100) : Math.round(v.num() * 100) / 100.0;
-                Double was = ui.lastStats.get(key);
-                if (!fresh && was != null && Math.abs(now - was) > 1e-9) ui.changes.put(key, new double[]{now - was, this.now});
-                ui.lastStats.put(key, now);
-                double[] c = ui.changes.get(key);
-                if (fresh) ui.changes.remove(key);
-                else if (c != null && this.now - c[1] < 2500) {
-                    String d = chance ? (c[0] > 0 ? "+" : "") + Math.round(c[0]) + "%" : String.format(Locale.ROOT, "%+.2f", c[0]);
-                    float dx = tx + p.width(Face.NUMBER, 52, value) + 20 - 8;
-                    float a = (float) Math.min(1, (2500 - (this.now - c[1])) / 500.0);
-                    int col = c[0] > 0 ? g.plus : g.minus;
-                    int alpha = Math.round(a * 255);
-                    outlined(Face.NUMBER, 26, 26, d, dx, y + (rowH - 26) / 2f, (alpha << 24) | (col & 0xFFFFFF), 3);
-                    // full for 2 s, then a half-second fade
-                    ui.wake(this.now - c[1] < 2000 ? (long) c[1] + 2000 : this.now + 50);
-                }
             }
         }
     }
@@ -1056,7 +959,8 @@ public final class Hud {
     static final float COL_CX = 1160, COL_RIGHT = W - 22;
     // pocket items: the primary at 9x, 22 in from the top and right; its title 26 over the card's left edge
     static final int POCKET_ZOOM = 9, POCKET2_ZOOM = 4;
-    static final float POCKET_TOP = 22, POCKET_TITLE_OVER = 26, POCKET_TITLE_LEFT = 590, POCKET_TITLE_SIZE = 44;
+    static final float POCKET_TOP = 22, POCKET_TITLE_OVER = 26, POCKET_TITLE_LEFT = 590, POCKET_TITLE_SIZE = 44;   // the size is for the TTF fallback
+    static final int POCKET_TITLE_ZOOM = 5;
     static final float POCKET2_TILT = -30, POCKET2_TUCK = 24, POCKET2_NUDGE = 5;
     // tab icons at 5x (the game's 32 x 32 frame is 160), 140 apart, the last ending above the draw and erase icons
     static final int TAB_ZOOM = 5;
@@ -1097,9 +1001,19 @@ public final class Hud {
             p.restore();
         }
         TabMap.pocket(this, first, left - pb[0], POCKET_TOP - pb[1] + 12 * POCKET_ZOOM, 1f, POCKET_ZOOM);
-        // the title in the pickup font at 5x: TODO(T62) draw it in the game's pickup font (until then Face.NUMBER, white with a black outline)
+        // the title in the game's pickup font at 5x, right-aligned, its middle between the screen's top and the parchment's
         String name = TabMap.pocketName(this, player, first);
-        float size = POCKET_TITLE_SIZE, right = left + POCKET_TITLE_OVER;
+        float right = left + POCKET_TITLE_OVER;
+        BitmapFont f = pickupFont();
+        if (f != null && f.has(name)) {
+            int z = POCKET_TITLE_ZOOM;
+            float room = right - POCKET_TITLE_LEFT;
+            name = f.fit(name, z, room);
+            f.draw(p, name, right - f.inkWidth(name, z), SHEET_TOP / 2f - f.digitMidY(z), z, 0, 1f);
+            return;
+        }
+        // a language the font has no letters for (Japanese, Korean, Chinese): the TTF as before
+        float size = POCKET_TITLE_SIZE;
         while (size > 24 && p.width(Face.NUMBER, size, name) > right - POCKET_TITLE_LEFT) size -= 4;
         name = fit(Face.NUMBER, size, name, right - POCKET_TITLE_LEFT);
         float tx = right - p.width(Face.NUMBER, size, name);
