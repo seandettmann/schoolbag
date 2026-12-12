@@ -407,3 +407,6 @@ Unlock icons and names for unlocks that are not collectibles: 69 PNGs (32x32, Se
 
 ### N2c addendum (Sean, Dec 12): four-mark groups as a 2x2 grid
 - Replaces the four-mark row in decision 2. Four marks draw as a **2x2 grid at 2x** (32 px each, 6 px gap, 70x70 total, centred on the 64-px mark slot, left edge x252, order left-to-right then top-to-bottom). Names and line 2 start **20 px** after the grid (x342, the same as a single goal). The full `Isaac, Blue Baby, Satan, The Lamb` ("The Lamb", not "Lamb") then fits at the large size beside the icon; keep the shrink rule for anything that still does not fit. Two- and three-mark groups stay a row. Remove the "OPEN" line in `NextGoalCheck`; assert the fit. New still of the four-mark group. Same acceptance and rules as N2c; do not push.
+
+### N2, N2b, N2c: done (Dec 12)
+Notes tab Next goal block, shipped on main. Taps persist for the run (cleared on a new run); character, Baby and other non-item unlocks have icons; grouped goals (two and three marks in a row, four as a 2x2 grid); Delirium mark is sheet column x192 (no Hard Delirium row exists, so the Hard crop is checked by function only). Open: Thor check (tap, resting state, long names, group layouts), Lilith's icon is a rough cut.
