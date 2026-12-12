@@ -200,6 +200,8 @@ public final class Ui {
     /** The same for the primary and the Schoolbag's second active (their item ids), for T66's switch animation. */
     public String active0 = "", active1 = "", activeFrom0 = "", activeFrom1 = "";
     public long activeSwapAt = Long.MIN_VALUE;
+    /** T79: the actives as last drawn, and as they were before the last move (null before any), to fade the old bars from. */
+    public Json.J activeSeen0, activeSeen1, activeOld0, activeOld1;
 
     /**
      * The Map tab's follow view (the default: zoomed on the room you're in, which stays centred; docs/map-zoom.md),

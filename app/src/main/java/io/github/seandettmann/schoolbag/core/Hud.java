@@ -121,11 +121,11 @@ public final class Hud {
             default: TabItems.draw(this, s, player);
         }
         p.restore();
+        activeBars.clear();
         if (twins != null) headerTwins(s); else header(s, player);
         pickups(player);
         trinketsAndChances(s, player);
-        for (Json.J a : player.get("actives").items()) // T61: the primary's bar
-            if (a.get("slot").integer() == 0 && a.get("id").integer() > 0 && twins == null) charge(a, BAR_X, BAR_Y, BAR_ZOOM, BAR3_INK_X, BAR3_INK_Y, BAR_ZOOM);
+        for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); // T79: the actives' bars, fading when the actives move
         rightColumn(player);
         p.save();
         p.translate(MX, MY);
@@ -456,16 +456,7 @@ public final class Hud {
         }
         boolean hasBag = bag.exists() && bag.get("id").integer() > 0;
         boolean hasActive = primary.exists() && primary.get("id").integer() > 0;
-        // T61: the second active and its narrow bar go first, so the primary covers them where they meet
-        primaryCharged = hasActive && charged(primary);
-        if (hasBag) charge(bag, BAG_BAR_X, BAG_BAR_Y, BAG_BAR_ZOOM, BAG_BAR3_INK_X, BAG_BAR3_INK_Y, BAG_BAR_ZOOM);
-        float swapT = Switch.progress(now, ui.activeSwapAt);
-        if (hasBag && hasActive && swapT < 1 && switchActives(primary, bag, swapT)) {
-            ui.wake(now + 16);
-        } else {
-            if (hasBag) bagItem(bag, hasActive ? primary.get("id").integer() : 0);
-            if (hasActive) activeItem(primary);
-        }
+        actives(primary, bag, hasActive, hasBag);
         float heartsX = HEARTS_X; // the active's space stays reserved with or without one (T6)
         // H2: the mod draws the hearts, shields and lives on the top screen (mod.heartsOnTop); absent from an older mod
         boolean heartsOnTop = s.get("mod").get("heartsOnTop").bool();
@@ -501,21 +492,32 @@ public final class Hud {
         headerRight(s, left + 24);
     }
 
-    /** Notices the primary and the second active exchanging places (T66), as trackPocket does for the pocket. */
+    /**
+     * Notices the actives moving (T66, T79): the primary and the second active exchanging places, or a second one being
+     * picked up or dropped (one held becomes two, or two become one). Remembers what was held before, to animate from.
+     */
     private void trackActives(Json.J player) {
         String a = "", b = "";
+        Json.J ja = Json.J.NONE, jb = Json.J.NONE;
         for (Json.J it : player.get("actives").items()) {
             String id = it.get("id").integer() > 0 ? String.valueOf(it.get("id").integer()) : "";
-            if (it.get("slot").integer() == 0) a = id;
-            if (it.get("slot").integer() == 1) b = id;
+            if (it.get("slot").integer() == 0) { a = id; ja = it; }
+            if (it.get("slot").integer() == 1) { b = id; jb = it; }
         }
-        if (!a.isEmpty() && !b.isEmpty() && a.equals(ui.active1) && b.equals(ui.active0) && !a.equals(b)) {
+        int before = (ui.active0.isEmpty() ? 0 : 1) + (ui.active1.isEmpty() ? 0 : 1), nowN = (a.isEmpty() ? 0 : 1) + (b.isEmpty() ? 0 : 1);
+        boolean swap = !a.isEmpty() && !b.isEmpty() && a.equals(ui.active1) && b.equals(ui.active0) && !a.equals(b);
+        boolean count = before > 0 && nowN > 0 && before != nowN;
+        if (swap || count) {
             ui.activeFrom0 = ui.active0;
             ui.activeFrom1 = ui.active1;
+            ui.activeOld0 = ui.activeSeen0;
+            ui.activeOld1 = ui.activeSeen1;
             ui.activeSwapAt = now;
         }
         ui.active0 = a;
         ui.active1 = b;
+        ui.activeSeen0 = ja;
+        ui.activeSeen1 = jb;
     }
 
     private static Hearts.Heart heart(String name) { return new Hearts.Heart(name); }
@@ -531,125 +533,34 @@ public final class Hud {
         if (h.overlay != null) p.sprite("h-" + h.overlay, x, y, zoom, a);
     }
 
-    // T61, the 3DS+ layout, in screen points on the 1240 x 1080 bottom screen. The primary active is the game's art at
-    // 9x with its drawn pixels' top-left corner at (98, 60), so it straddles the parchment's top-left corner; its charge bar
-    // (ui_chargebar, a 16 x 32 frame whose ink is 8 wide, x 4 to 12, and 30 high, y 1 to 31) is at 5x to its left, the bar's
-    // top level with the item's top. The second active (the Schoolbag's) is at 5x, its drawn corner at (285, 6), behind the
-    // primary with 3 points clear all round it, and its bar is the 2x one at (261, 8), partly behind the primary too.
-    static final float ACTIVE_INK_X = 98, ACTIVE_INK_Y = 60, ACTIVE_ZOOM = 9;
-    static final float BAR_ZOOM = 5, BAR_GAP = 10;
-    static final float BAR_X = ACTIVE_INK_X - BAR_GAP - 12 * BAR_ZOOM, BAR_Y = ACTIVE_INK_Y - 1 * BAR_ZOOM;
-    static final float BAG_INK_X = 285, BAG_INK_Y = 6, BAG_ZOOM = 5, BAG_GAP = 3;
-    static final float BAG_BAR_X = 261, BAG_BAR_Y = 8, BAG_BAR_ZOOM = 2;
+    // T79, the 3DS+ layout's two active templates, in screen points on the 1240 x 1080 bottom screen. With one active held it is
+    // the primary at 10x, its drawn pixels' top-left corner at (86, 60). With two, the primary (slot 0) is at 8x with its
+    // corner at (120, 76) and the Schoolbag's second active at 4x with its corner at (38, 10); the primary is drawn over the
+    // second where they meet. Each spot is 0 (single), 1 (primary of two) or 2 (second of two).
+    static final float[] SPOT_X = {86, 120, 38}, SPOT_Y = {60, 76, 10}, SPOT_Z = {10, 8, 4};
     // T71: the 3DS charge bar (bar3-*, a 32 x 64 cell whose empty bar's ink is x 12 to 21, y 4 to 55; the fill and overlays' ink
-    // is x 12 to 19, y 4 to 53), placed by its ink's top-left corner: the primary's at 5x, the second active's at 2x. A bundle
-    // without it (before the art repo has it) keeps the PC bar above.
-    static final float BAR3_INK_X = 12, BAR3_INK_Y = 18, BAG_BAR3_INK_X = 261, BAG_BAR3_INK_Y = 8;
+    // is x 12 to 19, y 4 to 53), placed by its ink's top-left corner. The single template's bar is at 5x, ink at (12, 18).
+    // In the two template the bar's zoom follows its item's drawn height (the ink is 50 cells tall), its top level with the
+    // item's drawn top: the primary's 10 points right of the item, the second's 15 points left of it (never left of x 4).
+    // A bundle without bar3 keeps the PC bar (ui_chargebar, ink x 4 to 12, y 1 to 31 of a 16 x 32 frame).
+    static final float BAR3_INK_X = 12, BAR3_INK_Y = 18, BAR_ZOOM = 5;
+    static final float BAR_GAP_RIGHT = 10, BAR_GAP_LEFT = 15, BAR_MIN_X = 4, BAR_INK_W = 9, BAR_INK_H = 50;
     static final int BAR3_CELL_INK_X = 12, BAR3_CELL_INK_Y = 4, BAR3_FILL_TOP = 4, BAR3_FILL_BOTTOM = 54;
     // the hearts are still the old header's (until the top-screen hearts ticket): where the old active and bar left them
     static final float HEARTS_X = 204, HEARTS_Y = 24;
 
-    /** Where the primary active's 32 x 32 frame goes: its drawn pixels' top-left corner at (ACTIVE_INK_X, ACTIVE_INK_Y). */
-    static float[] activeAt(Painter p, int id) {
-        int[] b = p.pictureBounds("items", id);
-        if (b == null) return new float[]{ACTIVE_INK_X, ACTIVE_INK_Y};
-        return new float[]{ACTIVE_INK_X - b[0] * ACTIVE_ZOOM, ACTIVE_INK_Y - b[1] * ACTIVE_ZOOM};
+    /** The bar's ink corner and zoom {inkX, inkY, zoom} for an active with drawn bounds b at the spot. */
+    static float[] barAt(int[] b, int spot) {
+        if (spot == 0) return new float[]{BAR3_INK_X, BAR3_INK_Y, BAR_ZOOM};
+        float z = SPOT_Z[spot], zoom = Math.max(1f, b[3] * z / BAR_INK_H);
+        float x = spot == 1 ? SPOT_X[spot] + b[2] * z + BAR_GAP_RIGHT : Math.max(BAR_MIN_X, SPOT_X[spot] - BAR_GAP_LEFT - BAR_INK_W * zoom);
+        return new float[]{x, SPOT_Y[spot], zoom};
     }
 
-    /** The main active item, the game's whole picture frame at ACTIVE_ZOOM, white-outlined when it is fully charged. */
-    private void activeItem(Json.J active) {
-        int id = active.get("id").integer();
-        if (p.pictureBounds("items", id) == null) { // a modded item: the "?" picture
-            int[] q = p.regionBounds("c_question");
-            if (q == null) q = new int[]{0, 0, 32, 32};
-            p.sprite("c_question", ACTIVE_INK_X - q[0] * ACTIVE_ZOOM, ACTIVE_INK_Y - q[1] * ACTIVE_ZOOM, ACTIVE_ZOOM, 1f);
-            return;
-        }
-        float[] at = activeAt(p, id);
-        if (charged(active)) chargedOutline("items", id, at[0], at[1], ACTIVE_ZOOM, false);
-        p.picture("items", id, at[0], at[1], ACTIVE_ZOOM, 1f, false);
-    }
-
-    /**
-     * The Schoolbag's second active at BAG_ZOOM, its drawn pixels' corner at (BAG_INK_X, BAG_INK_Y), kept BAG_GAP points
-     * clear of the primary's drawn pixels (primaryId, 0 for none): the part of it nearer than that is not drawn, as if
-     * the primary had a margin round it.
-     */
-    private void bagItem(Json.J active, int primaryId) {
-        int id = active.get("id").integer();
-        int[] b = p.pictureBounds("items", id);
-        if (b == null) { // a modded item: the "?" picture
-            p.sprite("c_question", BAG_INK_X, BAG_INK_Y, BAG_ZOOM, 1f);
-            return;
-        }
-        float fx = BAG_INK_X - b[0] * BAG_ZOOM, fy = BAG_INK_Y - b[1] * BAG_ZOOM; // its 32 x 32 frame
-        int[] pb = primaryId > 0 ? p.pictureBounds("items", primaryId) : null;
-        float[] pat = pb == null ? null : activeAt(p, primaryId);
-        maskedItem(active, b, fx, fy, BAG_ZOOM, primaryId, pat, ACTIVE_ZOOM, pb != null && primaryCharged, 1f);
-    }
-
-    /**
-     * An active's picture (drawn bounds b, its 32 x 32 frame at fx, fy, at the zoom) kept BAG_GAP clear of the front
-     * item's drawn pixels (primaryId, its frame at pat at the zoom pz; pm: its white outline counts). The Schoolbag's
-     * second active, at rest and while it switches.
-     */
-    private void maskedItem(Json.J active, int[] b, float fx, float fy, float zoom, int primaryId, float[] pat, float pz, boolean frontCharged, float alpha) {
-        int id = active.get("id").integer();
-        float m = charged(active) ? zoom : 0; // the white outline reaches one game pixel further
-        int x0 = (int) Math.floor(fx + b[0] * zoom - m), y0 = (int) Math.floor(fy + b[1] * zoom - m);
-        int x1 = (int) Math.ceil(fx + (b[0] + b[2]) * zoom + m), y1 = (int) Math.ceil(fy + (b[1] + b[3]) * zoom + m);
-        float pm = frontCharged ? pz : 0;
-        for (int y = y0; y < y1; y++) {
-            int runFrom = -1;
-            for (int x = x0; x <= x1; x++) {
-                boolean ok = x < x1 && !nearPrimary(primaryId, pat, pz, pm, x + 0.5f, y + 0.5f);
-                if (ok && runFrom < 0) runFrom = x;
-                if (!ok && runFrom >= 0) {
-                    p.save();
-                    p.clip(runFrom, y, x - runFrom, 1);
-                    if (charged(active)) chargedOutline("items", id, fx, fy, zoom, false);
-                    p.picture("items", id, fx, fy, zoom, alpha, false);
-                    p.restore();
-                    runFrom = -1;
-                }
-            }
-        }
-    }
-
-    /**
-     * The primary and the second active changing places (T66; they swap, never flip): each slides to the other's spot,
-     * its size going between ACTIVE_ZOOM and BAG_ZOOM, the smaller kept clear of the bigger as at rest. False when
-     * either picture is missing (the "?" ones just jump).
-     */
-    private boolean switchActives(Json.J primary, Json.J bag, float t) {
-        Json.J[] now = {primary, bag};
-        int[][] b = new int[2][];
-        String[] keys = new String[2];
-        for (int i = 0; i < 2; i++) {
-            b[i] = p.pictureBounds("items", now[i].get("id").integer());
-            if (b[i] == null) return false;
-            keys[i] = String.valueOf(now[i].get("id").integer());
-        }
-        int[] src = TabMap.swapSources(new String[]{ui.activeFrom0, ui.activeFrom1}, keys);
-        Switch.Pose[] pose = new Switch.Pose[2];
-        for (int i = 0; i < 2; i++) {
-            Switch.Pose to = activePose(b[i], i), from = src[i] < 0 ? to : activePose(b[i], src[i]);
-            pose[i] = Switch.at(from, to, false, t);
-        }
-        int back = pose[0].z <= pose[1].z ? 0 : 1, front = 1 - back; // the smaller one is drawn first, and kept clear of the bigger
-        float[] fat = frame(pose[front], b[front]);
-        float[] bat = frame(pose[back], b[back]);
-        maskedItem(now[back], b[back], bat[0], bat[1], pose[back].z, now[front].get("id").integer(), fat, pose[front].z, charged(now[front]), 1f);
-        if (charged(now[front])) chargedOutline("items", now[front].get("id").integer(), fat[0], fat[1], pose[front].z, false);
-        p.picture("items", now[front].get("id").integer(), fat[0], fat[1], pose[front].z, 1f, false);
-        return true;
-    }
-
-    /** The pose of an active's drawn art (bounds b) in the primary's place (0) or the second active's (1). */
-    static Switch.Pose activePose(int[] b, int place) {
-        float z = place == 0 ? ACTIVE_ZOOM : BAG_ZOOM;
-        float x = place == 0 ? ACTIVE_INK_X : BAG_INK_X, y = place == 0 ? ACTIVE_INK_Y : BAG_INK_Y;
-        return new Switch.Pose(x + b[2] * z / 2f, y + b[3] * z / 2f, z, 0);
+    /** The pose of an active's drawn art (bounds b) at the spot (or, with outside, the same height and size off the left edge). */
+    static Switch.Pose spotPose(int[] b, int spot, boolean outside) {
+        float z = SPOT_Z[spot], x = outside ? -b[2] * z : SPOT_X[spot];
+        return new Switch.Pose(x + b[2] * z / 2f, SPOT_Y[spot] + b[3] * z / 2f, z, 0);
     }
 
     /** The 32 x 32 frame's top-left for an active drawn at the pose. */
@@ -657,18 +568,81 @@ public final class Hud {
         return new float[]{pose.cx - (b[0] + b[2] / 2f) * pose.z, pose.cy - (b[1] + b[3] / 2f) * pose.z};
     }
 
-    private boolean primaryCharged; // set by header(): the primary's white outline counts as part of it
+    /** A charge bar to draw after the pickups: the active, its ink corner, zoom and opacity (T79: the bars fade). */
+    private static final class BarJob {
+        final Json.J active; final float inkX, inkY, zoom, alpha;
+        BarJob(Json.J active, float[] at, float alpha) { this.active = active; inkX = at[0]; inkY = at[1]; zoom = at[2]; this.alpha = alpha; }
+    }
+    private final List<BarJob> activeBars = new ArrayList<>();
 
-    /** Whether the point is within BAG_GAP of a drawn pixel of the primary (or of its white outline, margin pm). */
-    private boolean nearPrimary(int primaryId, float[] pat, float pz, float pm, float x, float y) {
-        if (pat == null) return false;
-        float r = BAG_GAP + pm;
-        int cx0 = (int) Math.floor((x - r - pat[0]) / pz), cx1 = (int) Math.floor((x + r - pat[0]) / pz);
-        int cy0 = (int) Math.floor((y - r - pat[1]) / pz), cy1 = (int) Math.floor((y + r - pat[1]) / pz);
-        for (int cy = cy0; cy <= cy1; cy++)
-            for (int cx = cx0; cx <= cx1; cx++)
-                if (p.pictureOpaque("items", primaryId, cx, cy)) return true;
-        return false;
+    /** The drawn bounds of an active's picture, or of the "?" for a modded item (its id has no picture). */
+    private int[] activeBounds(int id) {
+        int[] b = p.pictureBounds("items", id);
+        if (b != null) return b;
+        b = p.regionBounds("c_question");
+        return b != null ? b : new int[]{0, 0, 32, 32};
+    }
+
+    /** An active's picture at the pose, white-outlined when it is fully charged; a modded item shows the "?". */
+    private void activePicture(Json.J active, int[] b, Switch.Pose pose) {
+        int id = active.get("id").integer();
+        float[] f = frame(pose, b);
+        if (p.pictureBounds("items", id) == null) { p.sprite("c_question", f[0], f[1], pose.z, 1f); return; }
+        if (charged(active)) chargedOutline("items", id, f[0], f[1], pose.z, false);
+        p.picture("items", id, f[0], f[1], pose.z, 1f, false);
+    }
+
+    /**
+     * T79: the held actives, by how many are held: one is the primary of the single template, two the primary and the
+     * second of the two template. When the count changes (or they swap), items slide and resize from their old spot to the
+     * new: a new one in from the left edge, a dropped one out to it. Their bars fade out over the first half and in over the
+     * second (queued for after the pickups, with the bar jobs).
+     */
+    private void actives(Json.J primary, Json.J bag, boolean hasActive, boolean hasBag) {
+        Json.J[] cur = {hasActive ? primary : Json.J.NONE, hasBag ? bag : Json.J.NONE};
+        int n = (hasActive ? 1 : 0) + (hasBag ? 1 : 0);
+        float t = Switch.progress(now, ui.activeSwapAt);
+        boolean moving = t < 1 && ui.activeSwapAt != Long.MIN_VALUE;
+        String[] from = {ui.activeFrom0, ui.activeFrom1};
+        Json.J[] old = {ui.activeOld0, ui.activeOld1};
+        int nBefore = (from[0].isEmpty() ? 0 : 1) + (from[1].isEmpty() ? 0 : 1);
+        if (moving && (nBefore == 0 || old[0] == null || old[1] == null)) moving = false;
+        String[] keys = {hasActive ? String.valueOf(primary.get("id").integer()) : "", hasBag ? String.valueOf(bag.get("id").integer()) : ""};
+        int[] src = moving ? TabMap.swapSources(from, keys) : new int[]{-1, -1};
+        boolean[] claimed = new boolean[2];
+        for (int i = 0; i < 2; i++) if (src[i] >= 0) claimed[src[i]] = true;
+        // one entry per item drawn: the active, its bounds, from spot (-1 coming in), to spot (-1 leaving), and the active as it was
+        java.util.ArrayList<Object[]> items = new java.util.ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            if (cur[i] == Json.J.NONE || !cur[i].exists()) continue;
+            int to = n == 1 ? 0 : 1 + i;
+            int fromSpot = !moving ? to : src[i] < 0 ? -1 : (nBefore == 1 ? 0 : 1 + src[i]);
+            items.add(new Object[]{cur[i], activeBounds(cur[i].get("id").integer()), fromSpot, to, moving && src[i] >= 0 ? old[src[i]] : cur[i]});
+        }
+        if (moving)
+            for (int j = 0; j < 2; j++) {
+                if (claimed[j] || from[j].isEmpty() || old[j] == null || !old[j].exists()) continue;
+                items.add(new Object[]{old[j], activeBounds(old[j].get("id").integer()), nBefore == 1 ? 0 : 1 + j, -1, old[j]});
+            }
+        // the smaller is drawn first, so the bigger covers it where they meet
+        java.util.List<Object[]> drawn = new java.util.ArrayList<>();
+        for (Object[] it : items) {
+            int[] b = (int[]) it[1];
+            int fs = (Integer) it[2], ts = (Integer) it[3];
+            Switch.Pose to = spotPose(b, ts < 0 ? fs : ts, ts < 0), fromPose = fs < 0 ? spotPose(b, ts, true) : spotPose(b, fs, false);
+            Switch.Pose pose = moving ? Switch.at(fromPose, to, false, t) : to;
+            drawn.add(new Object[]{it[0], b, pose, fs, ts, it[4]});
+        }
+        drawn.sort((x, y) -> Float.compare(((Switch.Pose) x[2]).z, ((Switch.Pose) y[2]).z));
+        for (Object[] it : drawn) activePicture((Json.J) it[0], (int[]) it[1], (Switch.Pose) it[2]);
+        for (Object[] it : drawn) {
+            int[] b = (int[]) it[1];
+            int fs = (Integer) it[3], ts = (Integer) it[4];
+            if (!moving || fs == ts) { if (ts >= 0) activeBars.add(new BarJob((Json.J) it[0], barAt(b, ts), 1f)); continue; }
+            if (fs >= 0 && t < 0.5f) activeBars.add(new BarJob((Json.J) it[5], barAt(b, fs), 1 - 2 * t));
+            if (ts >= 0 && t > 0.5f) activeBars.add(new BarJob((Json.J) it[0], barAt(b, ts), 2 * t - 1));
+        }
+        if (moving) ui.wake(now + 16);
     }
 
     /** An active that takes charges and has them all: the game outlines it in white. */
@@ -693,7 +667,7 @@ public final class Hud {
      * The charge bar filled to charge / maxCharge, with its notches: the 3DS bar (bar3-*) with its ink's top-left corner at
      * (inkX, inkY) when the bundle has it, otherwise the PC bar (ui_chargebar) with its 16 x 32 frame at (x, y).
      */
-    void charge(Json.J active, float x, float y, float zoom, float inkX, float inkY, float zoomInk) {
+    void charge(Json.J active, float x, float y, float zoom, float inkX, float inkY, float zoomInk, float alpha) {
         int max = active.get("maxCharge").integer();
         if (max <= 0) return;
         int cur = Math.min(max, active.get("charge").integer());
@@ -702,16 +676,17 @@ public final class Hud {
         int fw = bar3 ? 32 : 16, fh = bar3 ? 64 : 32;
         int top = bar3 ? BAR3_FILL_TOP : 3, bot = bar3 ? BAR3_FILL_BOTTOM : 29;
         if (bar3) { x = inkX - BAR3_CELL_INK_X * zoomInk; y = inkY - BAR3_CELL_INK_Y * zoomInk; zoom = zoomInk; }
-        p.sprite(pre + "Empty", x, y, zoom, 1f);
+        else { x = inkX - 4 * zoomInk; y = inkY - zoomInk; zoom = zoomInk; }
+        p.sprite(pre + "Empty", x, y, zoom, alpha);
         int cut = bot - Math.round((bot - top) * (float) cur / max);
-        if (cur > 0) p.spritePart(pre + "Full", 0, cut, fw, fh - cut, x, y + cut * zoom, zoom, 1f);
+        if (cur > 0) p.spritePart(pre + "Full", 0, cut, fw, fh - cut, x, y + cut * zoom, zoom, alpha);
         // The Battery's extra charge: a second fill over the first, from the bottom up, in gold
         int extra = Math.min(max, active.get("battery").integer());
         if (extra > 0 && cur >= max) {
             int cutB = bot - Math.round((bot - top) * (float) extra / max);
-            p.spritePartAdd(pre + "Full", 0, cutB, fw, fh - cutB, x, y + cutB * zoom, zoom, 1f, Style.BATTERY_ADD);
+            p.spritePartAdd(pre + "Full", 0, cutB, fw, fh - cutB, x, y + cutB * zoom, zoom, alpha, Style.BATTERY_ADD);
         }
-        if (p.size(pre + "Overlay" + max) != null) p.sprite(pre + "Overlay" + max, x, y, zoom, 1f);
+        if (p.size(pre + "Overlay" + max) != null) p.sprite(pre + "Overlay" + max, x, y, zoom, alpha);
     }
 
     /**

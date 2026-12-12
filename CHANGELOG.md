@@ -34,6 +34,8 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - Your trinkets now sit in the bottom left corner, with the devil, angel and Planetarium chances stacked just above them on every tab, sliding as you pick up or drop a trinket.
 - The question mark and message shown while the map is hidden are bigger and centred on the map area.
 - Swapping two pocket items, or the Schoolbag's two actives, now slides them to each other's place, and cards turn over instead.
+- Holding one active now shows it large at the top left, and holding two shows the first big and the Schoolbag's second small beside it, each with a charge bar matched to its height.
+- Picking up or dropping an active now slides and resizes them between those layouts, and the charge bars fade out and back in instead of sliding.
 - The main screen no longer draws your hearts, shields and extra lives when the Schoolbag mod is drawing them on the top screen.
 - Tapping a tab icon, or pressing Select to return to the Map, makes the icon pop bigger for a moment, and a tap on a tab buzzes the Thor.
 - The Map now follows you by default, keeping your room in the middle, and Select switches between that and the whole floor, even on a small floor.

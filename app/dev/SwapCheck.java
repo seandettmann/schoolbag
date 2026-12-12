@@ -200,6 +200,7 @@ public final class SwapCheck {
             }
         }
         actives(base, w, p);
+        templates(base, w, p);
     }
 
     /** The primary and the Schoolbag's second active exchanging places: they slide (never flip) and end on the static layout. */
@@ -237,6 +238,130 @@ public final class SwapCheck {
         boolean between = mid.size() == 2;
         for (float[] m : mid) between &= m[2] <= big[2] + 1 && m[2] >= small[2] - 1 && m[4] == 0;
         ok(between, "actives: halfway they are between the two sizes and upright (slide, no flip)");
+    }
+
+    /** The state with the player's actives set to {id, charge, maxCharge} per slot (a slot is left out when its id is 0). */
+    @SuppressWarnings("unchecked")
+    private static Json.J withActives(String base, int[]... acts) {
+        Json.J st = Json.parse(base);
+        java.util.List<Object> l = (java.util.List<Object>) st.get("players").at(0).get("actives").raw();
+        l.clear();
+        for (int i = 0; i < acts.length; i++) {
+            if (acts[i][0] == 0) continue;
+            java.util.Map<String, Object> m = new java.util.HashMap<>();
+            m.put("slot", (double) i); m.put("id", (double) acts[i][0]); m.put("name", ""); m.put("charge", (double) acts[i][1]);
+            m.put("maxCharge", (double) acts[i][2]); m.put("chargeType", 0.0); m.put("battery", 0.0);
+            l.add(m);
+        }
+        return st;
+    }
+
+    /** The picture frame {x, y, zoom} drawn for the active id (its first call), or null. */
+    private static float[] pictureAt(Rec r, int id) {
+        for (int i = 0; i < r.calls.size(); i++)
+            if (r.names.get(i).equals("items" + id)) { float[] c = r.calls.get(i); return new float[]{c[0], c[1], c[2] / 32f}; }
+        return null;
+    }
+
+    /** The charge bars drawn (the empty bar's calls): {x, y, zoom, alpha}. */
+    private static java.util.List<float[]> bars(Rec r) {
+        java.util.List<float[]> out = new java.util.ArrayList<>();
+        for (int i = 0; i < r.calls.size(); i++)
+            if (r.names.get(i).equals("bar3-Empty")) { float[] c = r.calls.get(i); out.add(new float[]{c[0], c[1], c[2] / 32f, c[7]}); }
+        return out;
+    }
+
+    /** T79: the single and two templates, the bars' places, and the moves between them (pick up, drop, swap) with fading bars. */
+    private static void templates(String base, Words w, Rec p) {
+        final int d6 = 105, yum = 45;
+        int[] bd = p.pictureBounds("items", d6), by = p.pictureBounds("items", yum);
+        // single: the primary at 10x, drawn corner (86, 60); its bar at 5x, ink at (12, 18) (the cell's ink starts at 12, 4)
+        Ui ui = new Ui(); ui.firstDone = true;
+        p.clear(); Hud.draw(p, withActives(base, new int[]{d6, 3, 6}), ui, w, 1000);
+        float[] f = pictureAt(p, d6);
+        ok(f != null && near(f[2], 10, 0.01f) && near(f[0] + bd[0] * 10, 86, 0.5f) && near(f[1] + bd[1] * 10, 60, 0.5f), "single: the active is at 10x with its drawn corner at (86, 60)");
+        java.util.List<float[]> b = bars(p);
+        ok(b.size() == 1 && near(b.get(0)[2], 5, 0.01f) && near(b.get(0)[0] + 12 * 5, 12, 0.5f) && near(b.get(0)[1] + 4 * 5, 18, 0.5f) && b.get(0)[3] == 1f, "single: the bar is at 5x with its ink at (12, 18)");
+        // two: the primary at 8x, corner (120, 76); the second at 4x, corner (38, 10); bars follow the drawn heights
+        ui = new Ui(); ui.firstDone = true;
+        p.clear(); Hud.draw(p, withActives(base, new int[]{d6, 6, 6}, new int[]{yum, 4, 6}), ui, w, 1000);
+        float[] fp = pictureAt(p, d6), fs = pictureAt(p, yum);
+        ok(fp != null && near(fp[2], 8, 0.01f) && near(fp[0] + bd[0] * 8, 120, 0.5f) && near(fp[1] + bd[1] * 8, 76, 0.5f), "two: the primary is at 8x with its drawn corner at (120, 76)");
+        ok(fs != null && near(fs[2], 4, 0.01f) && near(fs[0] + by[0] * 4, 38, 0.5f) && near(fs[1] + by[1] * 4, 10, 0.5f), "two: the second is at 4x with its drawn corner at (38, 10)");
+        b = bars(p);
+        float zp = Math.max(1f, bd[3] * 8 / 50f), zs = Math.max(1f, by[3] * 4 / 50f);
+        float inkP = 120 + bd[2] * 8 + 10, inkS = Math.max(4f, 38 - 15 - 9 * zs);
+        boolean gotP = false, gotS = false;
+        for (float[] x : b) {
+            if (near(x[2], zp, 0.01f) && near(x[0] + 12 * zp, inkP, 0.5f) && near(x[1] + 4 * zp, 76, 0.5f)) gotP = true;
+            if (near(x[2], zs, 0.01f) && near(x[0] + 12 * zs, inkS, 0.5f) && near(x[1] + 4 * zs, 10, 0.5f)) gotS = true;
+        }
+        ok(b.size() == 2 && gotP && gotS, "two: the primary's bar (zoom " + zp + ") is 10 right of it, the second's (zoom " + zs + ") 15 left of it, tops level with their items");
+        ok(inkS >= 4 && near(zp, bd[3] * 8 / 50f, 0.01f), "two: the bar zoom is the drawn height over 50, and the second's bar is never left of x 4");
+        // pick up: d6 alone, then d6 and yum
+        ui = new Ui(); ui.firstDone = true;
+        Json.J one = withActives(base, new int[]{d6, 6, 6}), two = withActives(base, new int[]{d6, 6, 6}, new int[]{yum, 4, 6});
+        p.clear(); Hud.draw(p, one, ui, w, 1000);
+        p.clear(); Hud.draw(p, two, ui, w, 2000);
+        fs = pictureAt(p, yum);
+        ok(fs != null && fs[0] + (by[0] + by[2]) * fs[2] <= 0.5f, "pick up: at the start the new second is off the left edge");
+        b = bars(p);
+        ok(b.size() == 1 && near(b.get(0)[3], 1f, 0.01f) && near(b.get(0)[2], 5, 0.01f), "pick up: at the start only the old (single) bar shows, at full strength");
+        p.clear(); Hud.draw(p, two, ui, w, 2000 + Switch.MS / 4);
+        b = bars(p);
+        ok(b.size() == 1 && near(b.get(0)[2], 5, 0.01f) && near(b.get(0)[3], 0.5f, 0.02f), "pick up: a quarter in the old bar is half faded and the new bars are not there yet");
+        p.clear(); Hud.draw(p, two, ui, w, 2000 + Switch.MS / 2);
+        ok(bars(p).isEmpty() || bars(p).get(0)[3] < 0.02f, "pick up: halfway no bar shows");
+        p.clear(); Hud.draw(p, two, ui, w, 2000 + 3 * Switch.MS / 4);
+        b = bars(p);
+        boolean newOnly = b.size() == 2;
+        for (float[] x : b) newOnly &= near(x[3], 0.5f, 0.02f) && !near(x[2], 5, 0.01f);
+        ok(newOnly, "pick up: three quarters in the two new bars are half faded in");
+        fp = pictureAt(p, d6);
+        ok(fp != null && fp[2] < 10 && fp[2] > 8, "pick up: the primary is shrinking from 10x towards 8x");
+        p.clear(); Hud.draw(p, two, ui, w, 2000 + Switch.MS - 1);
+        fp = pictureAt(p, d6); float[] fs2 = pictureAt(p, yum);
+        p.clear(); ui.wakeAt = Long.MAX_VALUE; Hud.draw(p, two, ui, w, 2000 + 5000);
+        float[] rp = pictureAt(p, d6), rs = pictureAt(p, yum);
+        ok(ui.wakeAt == Long.MAX_VALUE && near(fp[0], rp[0], 1.5f) && near(fp[1], rp[1], 1.5f) && near(fs2[0], rs[0], 1.5f) && near(fs2[1], rs[1], 1.5f) && bars(p).size() == 2 && bars(p).get(0)[3] == 1f,
+                "pick up: the last frame is the two template (no jump), the bars at full strength, and no more frames asked for");
+        // drop back: the second goes out to the left, the remaining one grows to the single template
+        ui = new Ui(); ui.firstDone = true;
+        p.clear(); Hud.draw(p, two, ui, w, 1000);
+        p.clear(); Hud.draw(p, one, ui, w, 2000);
+        fs = pictureAt(p, yum);
+        ok(fs != null && near(fs[2], 4, 0.01f) && near(fs[0] + by[0] * 4, 38, 0.5f), "drop: at the start the dropped second is still where it was");
+        b = bars(p);
+        ok(b.size() == 2, "drop: at the start both old bars show");
+        p.clear(); Hud.draw(p, one, ui, w, 2000 + 3 * Switch.MS / 4);
+        b = bars(p);
+        ok(b.size() == 1 && near(b.get(0)[2], 5, 0.01f) && near(b.get(0)[3], 0.5f, 0.02f), "drop: three quarters in one bar, the single one, is half faded in");
+        fs = pictureAt(p, yum);
+        ok(fs != null && fs[0] + (by[0] + by[2]) * fs[2] < 38 + by[2] * 4, "drop: the dropped second is on its way out to the left");
+        p.clear(); Hud.draw(p, one, ui, w, 2000 + Switch.MS - 1);
+        fp = pictureAt(p, d6);
+        p.clear(); ui.wakeAt = Long.MAX_VALUE; Hud.draw(p, one, ui, w, 2000 + 5000);
+        rp = pictureAt(p, d6);
+        ok(ui.wakeAt == Long.MAX_VALUE && pictureAt(p, yum) == null && near(fp[0], rp[0], 1.5f) && near(fp[1], rp[1], 1.5f) && near(rp[2], 10, 0.01f), "drop: the last frame is the single template with only the remaining item, no more frames asked for");
+        // swap: each item's bar fades out at its old place and in at its new one
+        ui = new Ui(); ui.firstDone = true;
+        Json.J sw = withActives(base, new int[]{yum, 4, 6}, new int[]{d6, 6, 6});
+        p.clear(); Hud.draw(p, two, ui, w, 1000);
+        p.clear(); Hud.draw(p, sw, ui, w, 2000);
+        p.clear(); Hud.draw(p, sw, ui, w, 2000 + Switch.MS / 4);
+        b = bars(p);
+        boolean oldTwo = b.size() == 2;
+        for (float[] x : b) oldTwo &= near(x[3], 0.5f, 0.02f);
+        ok(oldTwo, "swap: a quarter in the two old bars are half faded out");
+        p.clear(); Hud.draw(p, sw, ui, w, 2000 + 3 * Switch.MS / 4);
+        b = bars(p);
+        float zy = Math.max(1f, by[3] * 8 / 50f), zd = Math.max(1f, bd[3] * 4 / 50f);   // the yum heart is now the primary
+        boolean newTwo = b.size() == 2;
+        for (float[] x : b) newTwo &= near(x[3], 0.5f, 0.02f) && (near(x[2], zy, 0.01f) || near(x[2], zd, 0.01f));
+        ok(newTwo, "swap: three quarters in the two new bars (zooms " + zy + " and " + zd + ") are half faded in");
+        p.clear(); ui.wakeAt = Long.MAX_VALUE; Hud.draw(p, sw, ui, w, 2000 + 5000);
+        fp = pictureAt(p, yum);
+        ok(ui.wakeAt == Long.MAX_VALUE && near(fp[2], 8, 0.01f) && near(fp[0] + by[0] * 8, 120, 0.5f) && bars(p).size() == 2, "swap: once over, the Yum Heart is the primary at 8x with both bars at rest");
     }
 
     /** The first call for each name (the second active is drawn in row runs, all at the same place), in the order given. */
