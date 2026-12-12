@@ -78,20 +78,30 @@ final class TabMap {
         if (dead(s)) {
             ghost(h, player);
         } else if (map.get("hidden").bool()) {
-            // positioned from the map area (T65 refines it)
-            int[] q = p.size("map_question");
-            float qw = q == null ? 0 : q[0] * 9, qh = q == null ? 0 : q[1] * 9;
-            p.sprite("map_question", MAP_CX - qw / 2f, MAP_CY - qh / 2f - 60, 9, 1f);
-            String why = map.get("hiddenReason").str().equals("lost")
-                    ? "Curse of the Lost: the map returns next floor" : "The map is hidden for now";
-            // wrapped: at today's text size the Curse of the Lost line is wider than the page
-            List<String> lines = h.wrap(Face.SMALL, Hud.BODY, why, MAP_W - 90);
-            for (int i = 0; i < lines.size() && i < 2; i++)
-                h.centered(Face.SMALL, Hud.BODY, Hud.BODY, lines.get(i), AX0, MAP_CY + qh / 2f - 40 + i * 64, MAP_W, Style.INK_1);
+            hiddenBlock(h, map);
         } else {
             rooms(h, map, tw);
         }
         // T60: the strip under the map is gone; its trinkets and pocket items come back in T63 and T64 (strip() is kept for them)
+    }
+
+    // T65: the hidden-map picture. The question mark at 12x, a gap, then the line at 72 wrapped to two lines (line
+    // boxes of size + 4), the whole block centred on the map area and nudged up. 72 is Sean's pick (off Team Meat's 16 grid).
+    static final int HIDDEN_ZOOM = 12;
+    static final float HIDDEN_TEXT = 72, HIDDEN_LINE = HIDDEN_TEXT + 4, HIDDEN_GAP = 30, HIDDEN_W = 740, HIDDEN_UP = 10;
+
+    static void hiddenBlock(Hud h, Json.J map) {
+        Painter p = h.p();
+        int[] q = p.size("map_question");
+        float qw = q == null ? 0 : q[0] * HIDDEN_ZOOM, qh = q == null ? 0 : q[1] * HIDDEN_ZOOM;
+        String why = map.get("hiddenReason").str().equals("lost")
+                ? "Curse of the Lost: the map returns next floor" : "The map is hidden for now";
+        List<String> lines = h.wrap(Face.SMALL, HIDDEN_TEXT, why, HIDDEN_W);
+        float total = qh + HIDDEN_GAP + lines.size() * HIDDEN_LINE;
+        float top = MAP_CY - total / 2f - HIDDEN_UP;
+        p.sprite("map_question", MAP_CX - qw / 2f, top, HIDDEN_ZOOM, 1f);
+        for (int i = 0; i < lines.size(); i++)
+            h.centered(Face.SMALL, HIDDEN_TEXT, HIDDEN_LINE, lines.get(i), MAP_CX - HIDDEN_W / 2f, top + qh + HIDDEN_GAP + i * HIDDEN_LINE, HIDDEN_W, Style.INK_1);
     }
 
     // the map area full view fits into, across (down it is centreY +- areaH / 2, which depends on the page)
