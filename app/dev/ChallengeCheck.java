@@ -90,8 +90,11 @@ public final class ChallengeCheck {
 
     static void tapOn(Ui ui, Ui.Hit t) { ui.tap(t.x + t.w / 2, t.y + t.h / 2); }
 
-    /** A strip tap: the middle of the strip. */
-    static void tapStrip(Ui ui) { ui.tap(Hud.MX + (ChallengeInfo.X0 + ChallengeInfo.X1) / 2, 930); }
+    /** Where the info draws (T60): on the Map the sheet's bottom, on Items and Room where the item card sits. */
+    static float infoMid(String tab) { return tab.equals("map") ? TabMap.STRIP_MID : Hud.CARD_MID; }
+
+    /** A tap on the info: the middle of its line. */
+    static void tapStrip(Ui ui) { ui.tap(Hud.MX + (ChallengeInfo.X0 + ChallengeInfo.X1) / 2, Hud.MY + infoMid(ui.tab) - 50); }
 
     static void taps(String state, Painter p, Json.J items) throws Exception {
         String base = new String(Files.readAllBytes(new File(state).toPath()), "UTF-8");
@@ -123,7 +126,7 @@ public final class ChallengeCheck {
             ui.openChallengeInfo();
             Hud.draw(p, s, ui, w, 1300);
             int stripHits = 0;
-            for (Ui.Hit t : ui.hits) if (t.y + t.h >= 1020) stripHits++;
+            for (Ui.Hit t : ui.hits) if (t.y + t.h >= infoMid(tab) + 40 && t.x < Hud.MX + ChallengeInfo.X1 && t.x + t.w > Hud.MX + ChallengeInfo.X0) stripHits++;
             if (stripHits != 1) fail(tab + ": " + stripHits + " taps in the strip while the info shows (want only its own)");
             // another tab closes it
             String other = tab.equals("map") ? "items" : "map";
