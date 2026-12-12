@@ -24,6 +24,7 @@ libraries.
   one doesn't fit in two lines, `...core.WelcomeCheck <art folder>` walks
   the welcome page through an evening's states, and `...core.CardCheck <art
   folder>` fits every card's name on the Map strip in every language.
+  `TabsCheck <art folder> <state.json>` (no package) checks that a tap on each tab icon selects its tab.
   `...core.MapMarksCheck` (no art folder needed) checks the layout of the
   marks on the Map's rooms: their slots for every room shape, mirrored or
   not, and that nothing is drawn outside its slot. `...core.DrawingsCheck

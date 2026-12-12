@@ -27,15 +27,6 @@ public final class Hud {
     static final float SHEET_TOP = SHEET_Y + 23 * SHEET_ZOOM, SHEET_BOTTOM = SHEET_Y + (240 + STRETCH_ROWS) * SHEET_ZOOM;
     // where the Items and Room tabs' content goes on it (the active item's corner, x < 345 and y < 305, is kept clear)
     static final float PX0 = 230, PX1 = 960, PY0 = 280, PY1 = 880;
-    // the tabs: beside the hearts, under the header's line
-    static final float TABS_X = 620, TABS_Y = 84;
-    // the tab labels' size and the gap between tabs; each scrap keeps TAB_WIDEN
-    // more columns of its art's middle (at 2x), so the words have room inside
-    // the torn edges
-    static final float TAB_TEXT = 64, TAB_GAP = 6;
-    static final int TAB_WIDEN = 6;
-    // the labels' hand lettering (Hand's big letters) is drawn at this zoom; the bitmap font is the fallback
-    static final float TAB_HAND_ZOOM = 2;
     // text sizes, a step up from the mock-ups after the first look on the Thor
     static final float LINE = 54;      // the header's line
     static final float NAME = 72;      // an item's name on its card
@@ -134,7 +125,7 @@ public final class Hud {
         if (twins != null) statsTwins(s, twins); else stats(s, player);
         for (Json.J a : player.get("actives").items()) // T61: the primary's bar over the pickups' and stats' scraps (T62 moves that clear of it)
             if (a.get("slot").integer() == 0 && a.get("id").integer() > 0 && twins == null) charge(a, BAR_X, BAR_Y, BAR_ZOOM);
-        tabs();
+        rightColumn(player);
         p.save();
         p.translate(MX, MY);
         clockOnSheet(s);
@@ -1059,70 +1050,79 @@ public final class Hud {
         }
     }
 
-    // ---- tabs ----
+    // ---- the right column (T64): pocket items, tab icons, draw and erase icons ----
 
-    /**
-     * The three tabs, beside the hearts. Each is the game's paper scrap with a
-     * plain band out of its middle (keep the first columns, carry on from a
-     * later one), so all three fit between the hearts and the page's edge.
-     */
-    private final java.util.Map<String, Hand.Line> tabWords = new java.util.HashMap<>();
-    private Hand.Kit tabWordsKit;
+    // the strip right of the parchment (x 1080 to 1240, centre 1160)
+    static final float COL_CX = 1160, COL_RIGHT = W - 22;
+    // pocket items: the primary at 9x, 22 in from the top and right; its title 26 over the card's left edge
+    static final int POCKET_ZOOM = 9, POCKET2_ZOOM = 4;
+    static final float POCKET_TOP = 22, POCKET_TITLE_OVER = 26, POCKET_TITLE_LEFT = 590, POCKET_TITLE_SIZE = 44;
+    static final float POCKET2_TILT = -30, POCKET2_TUCK = 24, POCKET2_NUDGE = 5;
+    // tab icons at 5x (the game's 32 x 32 frame is 160), 140 apart, the last ending above the draw and erase icons
+    static final int TAB_ZOOM = 5;
+    static final float TAB_STEP = 140, TAB_Y0 = 600, TAB_DIM = 0.62f;
+    // draw and erase icons (16 x 16 art) at 5x, side by side at the bottom right
+    static final int DRAW_ZOOM = 5;
+    static final float DRAW_Y = 980;
 
-    /** A tab's label, in the game's hand lettering when the art has it, otherwise in the bitmap font. */
-    private void tabLabel(String label, float x, float y, float w, float h) {
-        Hand.Kit k = Hand.kit(p);
-        String word = label.toUpperCase(java.util.Locale.ROOT);
-        String tier = Hand.BIG;
-        if (k != null) {
-            if (tabWordsKit != k) { tabWordsKit = k; tabWords.clear(); }
-            Hand.Line line = tabWords.get(tier + word);
-            if (line == null && new Hand.Writer(k, 0).can(word, tier)) {
-                // one writer for all the labels, so a repeated letter changes drawing; lettered once, the same every time
-                line = new Hand.Writer(k, 40 + word.hashCode()).line(word, tier, 0);
-                tabWords.put(tier + word, line);
-            }
-            if (line != null && line.glyphs.size() > 0) {
-                float z = TAB_HAND_ZOOM;
-                float baseline = y + h / 2f - (line.top + line.bottom) * z / 2f;
-                Hand.draw(p, line, x + (w - line.width * z) / 2f, baseline, z);
-                return;
-            }
+    /** What a pocket item draws as: {left offset, top offset, width, height} in its 9x or 4x box. */
+    private float[] pocketBox(Json.J it, int zoom) {
+        if (it.get("kind").str().equals("pill")) {
+            int[] s = p.size("pill-" + (it.get("color").integer() & 2047));
+            if (s == null) return new float[]{0, 0, 16 * zoom, 24 * zoom};
+            return new float[]{(16 * zoom - s[0] * zoom) / 2f, (24 * zoom - s[1] * zoom) / 2f, s[0] * zoom, s[1] * zoom};
         }
-        float size = TAB_TEXT;
-        float ty = y + (h - size) / 2f;
-        centered(Face.SMALL, size, size, label, x, ty, w, Style.INK_1);
+        Cards.Layout l = Cards.layout(p, it.get("id").integer(), zoom);
+        return l == null ? new float[]{0, 0, 16 * zoom, 24 * zoom} : new float[]{l.dx, l.dy, l.w, l.h};
     }
 
-    private void tabs() {
-        // key, label, art, tilt, (unused), art height, columns kept, carry on from, scribbles
-        Object[][] t = {
-                {"map", "Map", "tab_map", -1.5f, 2f, 112f, 68, 90, new Object[][]{{"sc_s3", 160, 18, 2}}},
-                // the Items scrap came with scratches of its own
-                {"items", "Items", "tab_items", 0.8f, -3f, 114f, 57, 100, new Object[][]{}},
-                {"room", "Room", "tab_room", -0.7f, 4f, 122f, 59, 100, new Object[][]{{"sc_s7", 12, 88, 2}}}};
-        float x = TABS_X;
-        for (Object[] tab : t) {
-            final String key = (String) tab[0];
-            String art = (String) tab[2];
-            int[] size = p.size(art);
-            if (size == null) continue;
-            int keep = (Integer) tab[6] + TAB_WIDEN, from = (Integer) tab[7];
-            float w = (keep + size[0] - from) * 2, h = (Float) tab[5];
-            // every scrap stays where it is; the open one is bright and the others are dimmed
-            boolean active = key.equals(ui.tab);
-            float y = TABS_Y;
+    /** The primary pocket item at 9x with its title, and the secondary tilted under it. Not for the twins (their rows are in the header). */
+    private void pocketColumn(Json.J player) {
+        List<Json.J> pk = player.get("pockets").items();
+        if (pk.isEmpty()) return;   // empty: nothing drawn (T50 has not decided)
+        Json.J first = pk.get(0);
+        float[] pb = pocketBox(first, POCKET_ZOOM);
+        float left = COL_RIGHT - pb[2];               // the drawn part's left edge
+        if (pk.size() > 1) {
+            // behind the primary: tilted 30 degrees left, right edges level, its top tucked POCKET2_TUCK under the primary's bottom
+            Json.J second = pk.get(1);
+            float[] sb = pocketBox(second, POCKET2_ZOOM);
+            double r = Math.toRadians(-POCKET2_TILT);
+            float bw = (float) (sb[2] * Math.cos(r) + sb[3] * Math.sin(r)), bh = (float) (sb[2] * Math.sin(r) + sb[3] * Math.cos(r));
+            float cx = COL_RIGHT - bw / 2f, cy = POCKET_TOP + pb[3] - POCKET2_TUCK + POCKET2_NUDGE + bh / 2f;
+            float bx = cx - sb[2] / 2f - sb[0], by = cy - sb[3] / 2f - sb[1];   // the 4x box's top-left
             p.save();
-            p.rotate((Float) tab[3], x + w / 2f, y + h / 2f);
-            p.brightness(active ? STATIC : 0.76f); // T14: 998675, the game's darker paper tone, is 0.76 of C7B29A
-            p.spritePart(art, 0, 0, keep, size[1], x, y, 2, 1f);
-            p.spritePart(art, from, 0, size[0] - from, size[1], x + keep * 2, y, 2, 1f);
-            scribbles(p, (Object[][]) tab[8], x, y);
-            tabLabel((String) tab[1], x, y, w, h);
+            p.rotate(POCKET2_TILT, cx, cy);
+            TabMap.pocket(this, second, bx, by + 12 * POCKET2_ZOOM, 1f, POCKET2_ZOOM);
             p.restore();
-            // the tap area reaches down into the page a little: easier to hit with a thumb
-            ui.hit(x, y, w, h + 36, () -> ui.tab = key);
-            x += w + TAB_GAP;
         }
+        TabMap.pocket(this, first, left - pb[0], POCKET_TOP - pb[1] + 12 * POCKET_ZOOM, 1f, POCKET_ZOOM);
+        // the title in the pickup font at 5x: TODO(T62) draw it in the game's pickup font (until then Face.NUMBER, white with a black outline)
+        String name = TabMap.pocketName(this, player, first);
+        float size = POCKET_TITLE_SIZE, right = left + POCKET_TITLE_OVER;
+        while (size > 24 && p.width(Face.NUMBER, size, name) > right - POCKET_TITLE_LEFT) size -= 4;
+        name = fit(Face.NUMBER, size, name, right - POCKET_TITLE_LEFT);
+        float tx = right - p.width(Face.NUMBER, size, name);
+        outlined(Face.NUMBER, size, size, name, tx, SHEET_TOP / 2f - size / 2f, Style.HUD_TEXT, 4);
+    }
+
+    /** The three tab icons (Map, Items, Notes), the selected one bright, and the draw and erase icons under them. */
+    private void rightColumn(Json.J player) {
+        if (twins == null) pocketColumn(player);
+        Object[][] t = {{"map", null, 0}, {"items", "items", 198}, {"room", "items", 35}};   // Notes selects the Room page for now
+        for (int i = 0; i < t.length; i++) {
+            String key = (String) t[i][0];
+            float cy = TAB_Y0 + i * TAB_STEP, x = COL_CX - 16 * TAB_ZOOM, y = cy - 16 * TAB_ZOOM;
+            p.save();
+            p.brightness(key.equals(ui.tab) ? STATIC : TAB_DIM);
+            if (t[i][1] == null) p.sprite("map_treasure3ds", x, y, TAB_ZOOM, 1f);
+            else p.picture("items", (Integer) t[i][2], x, y, TAB_ZOOM, 1f, false);
+            p.restore();
+            ui.hit(COL_CX - 75, cy - TAB_STEP / 2f, 150, TAB_STEP, () -> ui.tab = key);
+        }
+        // the draw and erase icons: pictures only for now
+        float dy = DRAW_Y, dx = COL_CX - 16 * DRAW_ZOOM;
+        p.sprite("draw_pencil3ds", dx, dy, DRAW_ZOOM, 1f);
+        p.sprite("draw_eraser3ds", dx + 16 * DRAW_ZOOM, dy, DRAW_ZOOM, 1f);
     }
 }

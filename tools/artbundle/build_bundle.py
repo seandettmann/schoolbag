@@ -227,6 +227,8 @@ def main():
     if a.ui3ds:
         import cut_paper3ds
         cut_paper3ds.add(a.ui3ds, out)
+        import cut_icons3ds
+        cut_icons3ds.add(a.ui3ds, out)
     regions = json.load(open(os.path.join(out, 'regions.json')))
     print(len(regions), 'regions,', len(data['collectibles']), 'items,', len(data['trinkets']), 'trinkets,',
           {c: len(w) for c, w in words.items()}, 'words')

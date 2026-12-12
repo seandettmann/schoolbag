@@ -25,17 +25,34 @@ final class Cards {
 
     /** The same, faded to `alpha`. */
     static void draw(Painter p, int id, float x, float y, int zoom, float alpha) {
+        Layout l = layout(p, id, zoom);
+        if (l == null) return;
+        p.spritePart(l.region, l.sx, l.sy, l.sw, l.sh, x + l.dx, y + l.dy, l.z, alpha);
+    }
+
+    /** Where draw() puts the picture: the region's drawn part, its zoom, and its offset and size inside the box. */
+    static final class Layout {
+        String region;
+        int sx, sy, sw, sh, z;
+        float dx, dy, w, h;
+    }
+
+    static Layout layout(Painter p, int id, int zoom) {
         String region = "card-" + id;
         int max = zoom;
-        float boxW = 16 * zoom, boxH = 24 * zoom;
+        float boxW = 16 * zoom, boxH = 24 * zoom, shift = 0;
         if (rune(id)) { region = "i-rune"; max = zoom * 2; }
-        else if (id >= 81 && id <= 97) { boxW = 22 * zoom; x -= 3 * zoom; } // soul stones: pickups, a little wider than a card
+        else if (id >= 81 && id <= 97) { boxW = 22 * zoom; shift = -3 * zoom; } // soul stones: pickups, a little wider than a card
         else if (p.size(region) == null) region = "cardfront-Outline";
         int[] b = p.regionBounds(region);
-        if (b == null) return;
+        if (b == null) return null;
         int z = max;
         while (z > 1 && (b[2] * z > boxW || b[3] * z > boxH)) z--;
-        p.spritePart(region, b[0], b[1], b[2], b[3],
-                x + (float) Math.floor((boxW - b[2] * z) / 2), y + (float) Math.floor((boxH - b[3] * z) / 2), z, alpha);
+        Layout l = new Layout();
+        l.region = region; l.sx = b[0]; l.sy = b[1]; l.sw = b[2]; l.sh = b[3]; l.z = z;
+        l.w = b[2] * z; l.h = b[3] * z;
+        l.dx = shift + (float) Math.floor((boxW - l.w) / 2);
+        l.dy = (float) Math.floor((boxH - l.h) / 2);
+        return l;
     }
 }
