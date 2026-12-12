@@ -69,7 +69,12 @@ def build(data, marks_csv):
                       'a': [int(x) for x in r['achievements'].split('+')]})
     u = {'items': items, 'trinkets': trinkets, 'cards': cards, 'characters': chars, 'marks': marks}
     u['others'] = {str(a): n for a, (n, _) in others(data, u).items()}
+    u['others'].update({str(a): n for a, n in NAME_OVERRIDES.items()})
     return u
+
+
+# Names the pop-up text gets wrong: {achievement id: name}.
+NAME_OVERRIDES = {191: "Keeper's Penny", 236: "Keeper's Wooden Nickel", 237: "Keeper's Store Key", 240: "Sticky Nickels"}
 
 
 def achievements(data):
