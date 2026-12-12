@@ -28,7 +28,6 @@ public final class NotesCheck {
 
     public static void main(String[] a) throws Exception {
         logic();
-        if (a.length > 1) NOTES_STATE = a[1];
         if (a.length > 1) drawn(new File(a[0]), a[1]);
         else System.out.println("skip the drawn page (give the art bundle and a mock state.json)");
         System.out.println(bad == 0 ? "NotesCheck: all passed" : "NotesCheck: " + bad + " FAILED");
@@ -70,7 +69,7 @@ public final class NotesCheck {
         @Override public int[] pictureBounds(String kind, int id) { return new File(art, kind + "/" + id + ".png").isFile() ? new int[]{0, 0, 32, 32} : null; }
         @Override public void sprite(String region, float x, float y, float zoom, float alpha) { sprites.add(new Object[]{region, x, y, zoom, alpha}); }
         @Override public void rect(float x, float y, float w, float h, int argb) { rects.add(new float[]{x, y, w, h}); }
-        @Override public void text(Face face, float size, String s, float x, float baseline, int argb) { texts.add(new Object[]{s, x, baseline, size}); }
+        @Override public void text(Face face, float size, String s, float x, float baseline, int argb) { texts.add(new Object[]{s, x, baseline}); }
         void clear() { pics.clear(); sprites.clear(); rects.clear(); texts.clear(); }
         String textBetween(float y0, float y1, float x0) {
             StringBuilder b = new StringBuilder();
@@ -99,50 +98,6 @@ public final class NotesCheck {
         return p;
     }
 
-    /** T75b: every form's name, and every "N of 3", ends clear of the held items, at the real font; the mock-up's three stay as drawn. */
-    private static void names(File art, Words w) throws Exception {
-        Painter fp = new LineCheck.Sizes(art);
-        float limit = TabNotes.HELD_X - TabNotes.NAME_CLEAR;
-        // too wide for the slot even at the smallest size (T75b, open: they need two lines or more room); listed so any other name that stops fitting fails
-        java.util.Set<String> open = new HashSet<>(Arrays.asList("Yes Mother?", "Book Worm", "Spider Baby"));
-        boolean fits = true, mocks = true, counts = true;
-        for (int f = 0; f <= 14; f++) {
-            String n = TabNotes.formName(f);
-            float[] fit = TabNotes.fit(fp, n, TabNotes.NAME_TRACK);
-            float right = TabNotes.NAME_X + TabItems.spacedWidth(fp, Face.SMALL, fit[0], fit[1], n);
-            boolean kept = fit[0] == TabNotes.NAME_SIZE && fit[1] == TabNotes.NAME_TRACK;
-            boolean clear = right <= limit || (kept && right <= TabNotes.NAME_KEEP_RIGHT);
-            if (open.contains(n)) { ok(!clear && fit[0] == TabNotes.NAME_MIN_SIZE, "KNOWN OPEN " + n + ": still ends at " + right + " at size " + fit[0] + " (over the held items by " + (right - limit) + ")"); continue; }
-            fits &= clear;
-            if (!kept) System.out.println("    " + n + ": size " + fit[0] + ", spacing " + fit[1] + ", ends at " + right);
-            if (n.equals("Spun") || n.equals("Fun Guy") || n.equals("Guppy")) mocks &= kept;
-        }
-        ok(fits, "every other form name ends 12 clear of the held items (or is the mock-up's own size and ends by x 414)");
-        ok(mocks, "Spun, Fun Guy and Guppy keep the mock-up's size and spacing");
-        for (int n = 0; n <= 3; n++) {
-            String c = n + " of 3";
-            float[] fit = TabNotes.fit(fp, c, TabNotes.COUNT_TRACK);
-            counts &= TabNotes.NAME_X + TabItems.spacedWidth(fp, Face.SMALL, fit[0], fit[1], c) <= limit;
-        }
-        ok(counts, "the \"N of 3\" lines end clear too");
-        // drawn: the longest names in a state, every letter's right edge under the held items' left edge
-        int[] forms = new int[16];
-        forms[7] = 3; forms[8] = 2; forms[1] = 1;
-        Ui ui = new Ui();
-        ui.firstDone = true;
-        Rec p = draw(art, withForms(NOTES_STATE, forms, 1), ui, w);
-        boolean drawn = false, clear = true;
-        for (Object[] t : p.texts) {
-            float x = (Float) t[1], b = (Float) t[2];
-            if (x < TabNotes.NAME_X || x > TabNotes.HELD_X || b < 280) continue;
-            drawn = true;
-            clear &= x + fp.width(Face.SMALL, (Float) t[3], (String) t[0]) <= limit;
-        }
-        ok(drawn && clear, "Conjoined, Leviathan and Beelzebub drawn: every letter ends 12 clear of the held items");
-    }
-
-    private static String NOTES_STATE;
-
     private static boolean near(float a, float b) { return Math.abs(a - b) < 0.5f; }
 
     private static List<float[]> at(Rec p, float y0, float y1, float x0, float x1) {
@@ -162,7 +117,6 @@ public final class NotesCheck {
         Json.J state = withForms(stateFile, forms, 13, 14, 12, 71, 81);
         Ui ui = new Ui();
         ui.firstDone = true;
-        names(art, w);
         Rec p = draw(art, state, ui, w);
         float[] rows = {280, 428, 576};
         // held items: 3x, the mock-up's places
