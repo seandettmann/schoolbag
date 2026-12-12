@@ -28,13 +28,12 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The eraser under the tab icons now uses the game's own dark drawing instead of a dimmed copy of the light one.
 - The main screen's charge bar, pickups, chances, trinkets, time line and tab icons now follow the new 3DS-style layout.
 - The Map, Items and Room pages now sit on the New 3DS parchment, with the time at its bottom, and the floor's name and the wall doodles are gone.
-- The active item is now bigger and straddles the parchment's corner, with its charge bar to its left and a Schoolbag's second active behind it.
 - The tabs are now a map, a box and a book down the right edge, with the pocket item above and pencil and eraser icons below.
 - Coins, bombs and keys are now drawn in the game's own number font with the 3DS icons, in a column under the active item, and the pocket item's name uses that font too.
 - Your trinkets now sit in the bottom left corner, with the devil, angel and Planetarium chances stacked just above them on every tab, sliding as you pick up or drop a trinket.
 - The question mark and message shown while the map is hidden are bigger and centred on the map area.
 - Swapping two pocket items, or the Schoolbag's two actives, now slides them to each other's place, and cards turn over instead.
-- Holding one active now shows it large at the top left, and holding two shows the first big and the Schoolbag's second small beside it, each with a charge bar matched to its height.
+- One active now shows large at the top left; two show the first big and the second small, each with a charge bar matched to its height.
 - Picking up or dropping an active now slides and resizes them between those layouts, and the charge bars fade out and back in instead of sliding.
 - The main screen no longer draws your hearts, shields and extra lives when the Schoolbag mod is drawing them on the top screen.
 - Tapping a tab icon, or pressing Select to return to the Map, makes the icon pop bigger for a moment, and a tap on a tab buzzes the Thor.
