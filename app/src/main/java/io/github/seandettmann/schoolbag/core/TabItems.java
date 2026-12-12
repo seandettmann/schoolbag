@@ -36,13 +36,19 @@ final class TabItems {
     // ---- the single player's page (T69, layout B): 5 x 4 items, 3 x 4 beside the detail panel once one is tapped ----
     static final int ROWS = 4, WIDE_COLS = 5, NARROW_COLS = 3;
     static final float ZOOM = 4, STEP = 124, FRAME = 128;           // an item's picture at 4x is 128 square; cells 124 apart (tight)
-    static final float TOP = 362;                                    // the first row's top; four rows end at 862
-    static final float WIDE_CX = 595, NARROW_CX = 427.5f;            // the grid's middle: the content area's, then the left half's (x 205 to 650)
-    static final float PANEL_DIVIDER_X = 650, PANEL_X = 670, PANEL_X1 = 940, BAR_X = 952, BAR_W = 8;
-    static final float ARROW_UP_Y = 312, ARROW_DOWN_Y = 844;         // the 4x arrow's 128 x 64 frame; its ink is 80 x 28, 20 down in it (so 332 to 360, 864 to 892)
+    static final float TOP = 314;                                    // the first row's top (T72, the 3DS mock-up); four rows end at 814
+    static final float WIDE_CX = 595, NARROW_CX = 435;               // the grid's middle: the content area's, then the left half's (x 205 to 650)
+    static final float PANEL_DIVIDER_X = 650, PANEL_DIVIDER_TOP = 305, PANEL_DIVIDER_H = 611;
+    static final float PANEL_X = 672, PANEL_X1 = 960, BAR_X = 950, BAR_W = 9;
+    static final float ARROW_UP_Y = 256, ARROW_DOWN_Y = 806;         // the 4x arrow's 128 x 64 frame; its ink is 80 x 28, 20 down in it (so 276 to 304, 826 to 854)
     static final float ARROW_DIM = 0.35f;
-    static final float PANEL_TOP = 322, ICON_5X = 160, DESC_BOTTOM = Hud.PY1;
-    static final int SCROLL_STEP = 108;                              // two lines of the description
+    static final float ICON_5X_X = 736, ICON_5X_Y = 188, ICON_5X = 160;   // the 5x item sits in the header row, beside "My Stuff!"
+    static final float NAME_TOP = 325, NAME_SIZE = 78, NAME_LEAD = 61;   // the name in the big face, wrapping to two lines
+    static final float POOL_SIZE = 34, POOL_TRACK = 2, DESC_SIZE = 56, DESC_TRACK = 0.8f, DESC_LEAD = 45, DESC_GAP = 12, DESC_BOTTOM = 895, POOL_STEP = 47;
+    static final float TITLE_TRACK = 4.1f, NAME_TRACK = 2.5f;        // letter spacing of the big face (px)
+    static final float FADE = 0.4f;                                  // the items that are not the selected one, while the panel is open
+    static final int SCROLL_STEP = 90;                               // two lines of the description
+    static final float TITLE_X = 353, TITLE_TOP = 198, TITLE_SIZE = 76;   // "My Stuff!" in the big hand face
 
     static int cols(boolean detail) { return detail ? NARROW_COLS : WIDE_COLS; }
     static int perPage(boolean detail) { return cols(detail) * ROWS; }
@@ -56,14 +62,14 @@ final class TabItems {
     /** The English name beside a pool's icon (the game's string tables have no room names). */
     static String poolName(String region) {
         switch (region) {
-            case "pool_treasure": return "Treasure Room";
+            case "pool_treasure": return "Treasure";
             case "pool_shop": return "Shop";
-            case "pool_boss": return "Boss Room";
-            case "pool_devil": return "Devil Room";
-            case "pool_angel": return "Angel Room";
-            case "pool_secret": return "Secret Room";
+            case "pool_boss": return "Boss";
+            case "pool_devil": return "Devil";
+            case "pool_angel": return "Angel";
+            case "pool_secret": return "Secret";
             case "pool_library": return "Library";
-            case "pool_curse": return "Curse Room";
+            case "pool_curse": return "Curse";
             case "pool_planetarium": return "Planetarium";
             case "pool_ultraSecret": return "Ultra Secret";
             default: return region.startsWith("pool_") ? region.substring(5) : region;
@@ -76,7 +82,7 @@ final class TabItems {
         Painter p = h.p();
         // the page without its "My Stuff!", which goes back on a little lower, clear of the top edge
         Hud.sheet(p);
-        p.spritePart("paper", 45, 15, 69, 13, HEADING_X, HEADING_Y, 3, 1f);
+        spaced(h, Face.TITLE, TITLE_SIZE, TITLE_TRACK, TITLE_SIZE, "My Stuff!", TITLE_X, TITLE_TOP);
         List<Cell> cells = cells(player);
         // a new item: jump to it
         if (cells.size() != ui.itemCountSeen) {
@@ -108,32 +114,33 @@ final class TabItems {
         if (back) ui.hit(Hud.MX + cx - 100, Hud.MY + ARROW_UP_Y, 200, TOP - ARROW_UP_Y, () -> ui.page(-1));
         if (more) ui.hit(Hud.MX + cx - 100, Hud.MY + TOP + 3 * STEP + FRAME, 200, 50, () -> ui.page(1));
         if (detail) {
-            Hud.pencilDown(p, PANEL_DIVIDER_X, TOP - 6, 3 * STEP + FRAME + 12);
+            p.rect(PANEL_DIVIDER_X - 1, PANEL_DIVIDER_TOP, 3, PANEL_DIVIDER_H, Style.INK_4);   // a plain light line, as the mock-up draws it
             panel(h, cells.get(selIndex));
         }
     }
 
-    /** The detail panel (right of the divider): the item at 5x, its name, its pools and the whole description. */
+    /** The detail panel (right of the divider): the item at 5x in the header row, its name in the big face, its pools and the description. */
     private static void panel(Hud h, Cell c) {
         Painter p = h.p();
         Ui ui = h.ui();
         Words w = h.words();
-        float x = PANEL_X, width = PANEL_X1 - PANEL_X, y = PANEL_TOP;
-        h.itemCell("items", c.id, x, y, 5, 1f);
-        y += ICON_5X + 6;
+        float x = PANEL_X, width = PANEL_X1 - PANEL_X, y = NAME_TOP;
+        h.itemCell("items", c.id, ICON_5X_X, ICON_5X_Y, 5, 1f);
         String name = w.text(c.name);
-        float ns = p.width(Face.TITLE, 60, name) <= width ? 60 : 40;
-        List<String> nameLines = p.width(Face.TITLE, ns, name) <= width ? java.util.Collections.singletonList(name) : h.wrap(Face.TITLE, 40, name, width);
-        float lead = ns == 60 ? 64 : Hud.NAME_LEAD;
-        for (String l : nameLines) { h.text(Face.TITLE, ns, lead, l, x, y, Style.INK_1); y += lead; }
-        y += 6;
+        List<String> nameLines = wrapSpaced(p, Face.TITLE, NAME_SIZE, NAME_TRACK, name, width);
+        // a single word wider than the panel ("Experimental"): the whole name shrinks to fit it
+        float widest = 0;
+        for (String l : nameLines) widest = Math.max(widest, spacedWidth(p, Face.TITLE, NAME_SIZE, NAME_TRACK, l));
+        float k = widest > width - 3 ? (width - 3) / widest : 1;
+        for (String l : nameLines) { spaced(h, Face.TITLE, NAME_SIZE * k, NAME_TRACK * k, NAME_LEAD, l, x + 3, y + (1 - k) * 14); y += NAME_LEAD; }
+        y += 1;
         for (String region : GameData.itemPools(p, c.id)) {
             int[] sz = p.size(region);
-            p.sprite(region, x, y + (40 - sz[1] * 3) / 2f, 3, 1f);
-            h.text(Face.SMALL, 32, 40, h.fit(Face.SMALL, 32, poolName(region), width - 48), x + 48, y, Style.INK_1);
-            y += 40;
+            p.sprite(region, x, y + (POOL_STEP - 14 - sz[1] * 3) / 2f, 3, 1f);
+            spaced(h, Face.SMALL, POOL_SIZE, POOL_TRACK, 40, poolName(region), x + 50, y + (POOL_STEP - 14 - 40) / 2f);
+            y += POOL_STEP;
         }
-        y += 10;
+        y += 29;
         // the description, scrolled by swipes over this half, with a bar at the edge when it is longer than the room
         List<String> lines = new ArrayList<>();
         for (Json.J l : w.lines(c.id)) lines.add(l.str());
@@ -141,13 +148,13 @@ final class TabItems {
         List<String> rows = new ArrayList<>();
         List<Boolean> gap = new ArrayList<>();
         for (String line : lines) {
-            List<String> wrapped = h.wrap(Face.SMALL, Hud.DETAIL, line, width);
+            List<String> wrapped = wrapSpaced(p, Face.SMALL, DESC_SIZE, DESC_TRACK, line, width - 22);
             for (int i = 0; i < wrapped.size(); i++) { rows.add(wrapped.get(i)); gap.add(i == wrapped.size() - 1); }
         }
         float total = 0;
-        for (Boolean g : gap) total += 54 + (g ? 10 : 0);
-        total -= 10;
-        float view = DESC_BOTTOM - y;
+        for (Boolean g : gap) total += DESC_LEAD + (g ? DESC_GAP : 0);
+        total -= DESC_GAP;
+        float view = Math.max(0, (float) Math.floor((DESC_BOTTOM - y) / DESC_LEAD)) * DESC_LEAD;   // whole lines
         int max = (int) Math.max(0, Math.ceil(total - view));
         ui.detailScrollMax = max;
         ui.detailScroll = Math.max(0, Math.min(max, ui.detailScroll));
@@ -155,23 +162,61 @@ final class TabItems {
         p.clip(x - 8, y - 4, width + 16, view + 4);
         float ty = y - ui.detailScroll;
         for (int i = 0; i < rows.size(); i++) {
-            h.text(Face.SMALL, Hud.DETAIL, 54, rows.get(i), x, ty, Style.INK_1);
-            ty += 54 + (gap.get(i) ? 10 : 0);
+            spaced(h, Face.SMALL, DESC_SIZE, DESC_TRACK, DESC_LEAD, rows.get(i), x, ty);
+            ty += DESC_LEAD + (gap.get(i) ? DESC_GAP : 0);
         }
         p.restore();
         if (max > 0) {
-            Hud.pencilDown(p, BAR_X + BAR_W / 2f - 2, y, view);
-            float thumb = Math.max(40, view * view / (total + 0));
-            p.rect(BAR_X, y + (view - thumb) * ui.detailScroll / max, BAR_W, thumb, Style.INK_1);
+            // a rounded grey bar on a faint track, from just under the first line down to the divider's end
+            float top = y + 22, bottom = PANEL_DIVIDER_TOP + PANEL_DIVIDER_H - 10, track = bottom - top;
+            float thumb = Math.max(40, track * view / (total + 0));
+            roundBar(p, BAR_X, top, BAR_W, track, Style.fade(Style.INK_1, 0x18));
+            roundBar(p, BAR_X, top + (track - thumb) * ui.detailScroll / max, BAR_W, thumb, Style.INK_3);
         }
     }
 
-    /** One cell of the 4x grid, cells 124 apart: the picture, a pencil line under the selected one, "x2" for repeats. */
+    /** The big face's letters set a little apart, to the mock-up's wider bitmap lettering (the TrueType face is narrower at the same height). */
+    static float spacedWidth(Painter p, Face f, float size, float track, String s) {
+        float w = 0;
+        for (int i = 0; i < s.length(); i++) w += p.width(f, size, s.substring(i, i + 1)) + track;
+        return w - track;
+    }
+
+    /** Greedy word wrap on the letter-spaced width. */
+    static List<String> wrapSpaced(Painter p, Face f, float size, float track, String text, float width) {
+        List<String> out = new ArrayList<>();
+        String cur = "";
+        for (String word : text.split(" ")) {
+            String t = cur.isEmpty() ? word : cur + " " + word;
+            if (!cur.isEmpty() && spacedWidth(p, f, size, track, t) > width) { out.add(cur); cur = word; } else cur = t;
+        }
+        out.add(cur);
+        return out;
+    }
+
+    static void spaced(Hud h, Face f, float size, float track, float lineHeight, String s, float x, float top) {
+        Painter p = h.p();
+        float base = f.baseline(top, size, lineHeight);
+        for (int i = 0; i < s.length(); i++) {
+            String ch = s.substring(i, i + 1);
+            p.text(f, size, ch, x, base, Style.INK_1);
+            x += p.width(f, size, ch) + track;
+        }
+    }
+
+    /** A bar with rounded ends, from rectangles only (the corners cut two steps in). */
+    private static void roundBar(Painter p, float x, float y, float w, float h, int color) {
+        p.rect(x, y + 3, w, h - 6, color);
+        p.rect(x + 1, y + 1, w - 2, h - 2, color);
+        p.rect(x + 2, y, w - 4, h, color);
+    }
+
+    /** One cell of the 4x grid, cells 124 apart: the picture, "x2" for repeats. */
     private static void cell4(Hud h, Cell c, int i, boolean selected, int selIndex, boolean detail, float x, float y) {
         Painter p = h.p();
         Ui ui = h.ui();
-        h.itemCell("items", c.id, x, y, 4, 1f);
-        if (selected) h.underItem("items", c.id, false, x, y, 4);
+        // with the panel open the other items fade, so the chosen one stands out (no underline at rest or open, T72)
+        h.itemCell("items", c.id, x, y, 4, detail && !selected ? FADE : 1f);
         if (c.count > 1) {
             float tx = x + 66, ty = y + 76, fs = 48;
             String t = "x" + c.count;

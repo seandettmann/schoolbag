@@ -29,6 +29,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - Tapping a tab icon, or pressing Select to return to the Map, makes the icon pop bigger for a moment, and a tap on a tab buzzes the Thor.
 - The Map now follows you by default, keeping your room in the middle, and Select switches between that and the whole floor, even on a small floor.
 - The Items page now pages your items five across, and tapping one narrows the grid to show its name, rooms and description.
+- The Items page now follows the New 3DS layout: a bigger "My Stuff!" title, no underline under your newest item, and a detail panel with the item beside its title, a bigger name, shorter room names, a taller description and a rounded scroll bar, while the other items fade.
 
 #### Fixed
 

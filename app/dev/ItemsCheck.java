@@ -68,14 +68,14 @@ public final class ItemsCheck {
         ok(ui.itemsPaged && ui.itemsPages == 3 && ui.itemsPageShown == 2, "45 items, nothing chosen: 3 pages, the newest's (the last) showing");
         // arrows: the last page's down arrow has no target, the up arrow turns back one page
         float cx = 595;
-        ok(!tap(ui, cx, 880), "last page: the dimmed down arrow does nothing");
-        ok(tap(ui, cx, 340) && ui.itemsPage == 1, "up arrow: page 2");
+        ok(!tap(ui, cx, 840), "last page: the dimmed down arrow does nothing");
+        ok(tap(ui, cx, 290) && ui.itemsPage == 1, "up arrow: page 2");
         draw(art, state, ui, w);
         ok(ui.itemsPageShown == 1, "page 2 drawn");
-        ok(tap(ui, cx, 340) && ui.itemsPage == 0, "up arrow: page 1");
+        ok(tap(ui, cx, 290) && ui.itemsPage == 0, "up arrow: page 1");
         draw(art, state, ui, w);
-        ok(!tap(ui, cx, 340), "first page: the dimmed up arrow does nothing");
-        ok(tap(ui, cx, 880) && ui.itemsPage == 1, "down arrow: page 2");
+        ok(!tap(ui, cx, 290), "first page: the dimmed up arrow does nothing");
+        ok(tap(ui, cx, 840) && ui.itemsPage == 1, "down arrow: page 2");
         // a swipe pages too
         draw(art, state, ui, w);
         ok(ui.scroll(1) && ui.itemsPage == 2, "swipe up: the next page");
@@ -84,7 +84,7 @@ public final class ItemsCheck {
         ok(ui.scroll(-1) && ui.itemsPage == 1, "swipe down: the page before");
         // tap the first cell on this page (item 20 of 45; index 20): the panel opens, the grid reflows to 3 wide, the item stays on screen
         draw(art, state, ui, w);
-        ok(tap(ui, 283 + 60, 362 + 60) && ui.detail && ui.sel == 20, "a tap on a cell selects it and opens the panel");
+        ok(tap(ui, 283 + 60, TabItems.TOP + 60) && ui.detail && ui.sel == 20, "a tap on a cell selects it and opens the panel");
         draw(art, state, ui, w);
         ok(ui.itemsPages == 4 && ui.itemsPageShown == 1, "3 wide: 4 pages, and item 20 (index 20) is on page 2 (12 a page)");
         ok(ui.itemsPageShown == TabItems.pageOf(20, true), "the shown page holds the selected item");
@@ -122,7 +122,7 @@ public final class ItemsCheck {
         Ui u2 = new Ui();
         u2.firstDone = true;
         draw(art, few, u2, w);
-        ok(u2.itemsPages == 1 && !tap(u2, cx, 340) && !tap(u2, cx, 880), "8 items: one page, both arrows dimmed");
+        ok(u2.itemsPages == 1 && !tap(u2, cx, 290) && !tap(u2, cx, 840), "8 items: one page, both arrows dimmed");
     }
 
     private static boolean tap(Ui ui, float x, float y) { return ui.tap(x, y); }
