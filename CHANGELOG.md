@@ -15,6 +15,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 #### Fixed
 
 - The between-runs page no longer appears during a short pause between floors.
+- Items left on the map now sit in the middle of their rooms.
 
 #### Removed
 

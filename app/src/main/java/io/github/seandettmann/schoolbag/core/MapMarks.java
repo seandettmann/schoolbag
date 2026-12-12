@@ -10,7 +10,7 @@ import java.util.List;
  *
  * A room that shows a type icon never gets a grid: its icon is drawn as ever, full size and
  * centred, and one small badge (badge()) in its last corner says something is left. Any other room
- * places its marks by place(): one mark centred in the room's lit area (in an L, midway between its
+ * places its marks by place(): one mark centred between the room's black outlines (in an L, midway between its
  * corners); 2 or 3 in a grid centred the same way, as big as a whole-number zoom allows with a game
  * pixel between marks (3 in a 1x1 room: two over one at the slot size); an L's marks corner cell first,
  * then its legs; otherwise the box is split into 2x2 slots (top-left, top-right, bottom-left, bottom-right;
@@ -133,17 +133,18 @@ final class MapMarks {
      * mirrored the L shapes are turned over first, as the app draws them. An L shape has
      * no slot where its missing cell is.
      *
-     * The slots lie inside the room's lit interior, away from its black outline: measured on
+     * The slots lie inside the room's interior, away from its black outline: measured on
      * the game's room pictures (m-v1 and the rest; MapMarksCheck checks them pixel by pixel).
-     * INTERIOR holds the lit box of each plain shape (and of a 2x2 room, shape 8), in game pixels from
-     * the room's top-left, split in halves each way: {x from, x to, y from, y to}, the ends exclusive. The
-     * bright fill covers columns 2 to 7 of a 9-wide room (2 to 15 of an 18-wide one) and the shade band
-     * lies along its left and top edge, so the box ends at column 8 (16): its centre is the fill's centre.
-     * A 2x2 room's slots and the L shapes' (8 to 12) are one to each cell, 6 x 5 game pixels, since the
-     * outline cuts into every cell's corner.
+     * INTERIOR holds the box between the black outlines of each plain shape (and of a 2x2 room, shape 8), in
+     * game pixels from the room's top-left, split in halves each way: {x from, x to, y from, y to}, the ends
+     * exclusive. Everything between the outline pixels counts, the grey shade band along the left and top
+     * edge as much as the bright fill (a 1x1 room: columns 1 to 7, rows 1 to 6), so the box's centre is the
+     * middle of the room as the player sees it between its outlines, and every mark is centred on it. A 2x2
+     * room's slots and the L shapes' (8 to 12) are one to each cell, 7 x 6 game pixels (a 1x1 room's
+     * interior), since the outline cuts into every cell's corner.
      */
-    static final int[][] INTERIOR = {null, {2, 8, 2, 7}, {2, 8, 2, 6}, {3, 7, 2, 7}, {2, 8, 2, 14}, {3, 7, 2, 14},
-            {2, 16, 2, 7}, {2, 16, 2, 6}, {2, 16, 2, 14}};
+    static final int[][] INTERIOR = {null, {1, 8, 1, 7}, {1, 8, 2, 6}, {2, 7, 1, 7}, {1, 8, 1, 14}, {2, 7, 1, 14},
+            {1, 16, 1, 7}, {1, 16, 2, 6}, {1, 16, 1, 14}};
 
     static float[][] slots(float rx, float ry, int ms, int shape, boolean mirrored) {
         int sw = cellsW(shape), sh = cellsH(shape);
@@ -157,7 +158,7 @@ final class MapMarks {
                 if (!there) continue;
                 float x0, x1, y0, y1;
                 if (shape >= 8) {
-                    x0 = 8 * cx + 2; x1 = 8 * cx + 8; y0 = 7 * cy + 2; y1 = 7 * cy + 7;
+                    x0 = 8 * cx + 1; x1 = 8 * cx + 8; y0 = 7 * cy + 1; y1 = 7 * cy + 7;
                 } else {
                     int[] b = INTERIOR[shape];
                     float mx = (b[0] + b[1]) / 2f, my = (b[2] + b[3]) / 2f;
@@ -240,10 +241,10 @@ final class MapMarks {
     /**
      * Where a room with no type icon puts its marks (their visible pixels b = {x, y, w, h}, in the room's
      * order); rx, ry is the room's top-left on the page. Sean's picks (T43), by the shape the room is drawn in:
-     *  - one mark: centred in the room's lit area at the size a type icon has (62% of a cell; in a 2x2 room
-     *    62% of the lit area); in an L midway between its outer and its inner corner;
+     *  - one mark: centred between the room's outlines at the size a type icon has (62% of a cell; in a 2x2 room
+     *    62% of that space); in an L midway between its outer and its inner corner;
      *  - 2 or 3 marks in a 1x2, 2x1 or 2x2 room, or 2 in a 1x1 room: the grid with the biggest whole-number
-     *    zoom that leaves one game pixel between marks, centred in the lit area;
+     *    zoom that leaves one game pixel between marks, centred the same way;
      *  - 3 in a 1x1 room: two over one, the third centred under them, at the slot size;
      *  - 2 or more in an L: the corner cell first, then the legs in reading order, each in its cell's slot;
      *  - anything else: the slots in reading order, a "+" in the last when they don't all fit.
@@ -295,12 +296,14 @@ final class MapMarks {
     }
 
     /**
-     * The point of an L room (drawn as `drawn`, 9 to 12) midway between its outer corner and its inner corner, in game
-     * pixels from the room's top-left: 12, 10.5 for the L with its notch top-left.
+     * The point of an L room (drawn as `drawn`, 9 to 12) midway between the corners of the space between its
+     * outlines (the far corner of the room and the inner corner by its notch), in game pixels from the
+     * room's top-left: 12.5, 11 for the L with its notch top-left.
      */
     static float[] elbowMid(int drawn) {
-        float nx = drawn == 10 || drawn == 12 ? 16 : 0, ny = drawn == 11 || drawn == 12 ? 14 : 0; // the notch's corner of the 2 x 2 box
-        return new float[]{((16 - nx) + 8) / 2f, ((14 - ny) + 7) / 2f};
+        boolean left = drawn == 9 || drawn == 11, top = drawn == 9 || drawn == 10; // the notch's side
+        // x: the room's interior runs 1 to 16, the notch's edge is 9 (notch on the left) or 8; y: 1 to 14, the notch's edge 8 (top) or 7
+        return new float[]{left ? (16 + 9) / 2f : (1 + 8) / 2f, top ? (14 + 8) / 2f : (1 + 7) / 2f};
     }
 
     /** An L's slots (in reading order, as slots() gives them) with the corner cell, the one that has both legs beside it, first. */

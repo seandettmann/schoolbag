@@ -247,3 +247,5 @@ Source: Sean's message after the Thor session. Mock-ups (made from the art bundl
 - T55 Silence grace 5 s to 10 s `done` (full text: docs/tickets-0.4-archive.md)
 
 - T56 Remove the test card completely `done` (full text: docs/tickets-0.4-archive.md)
+
+- T57 Map: leftovers icons not consistently centred in their rooms `done` (full text: docs/tickets-0.4-archive.md)
