@@ -467,31 +467,36 @@ public final class Hud {
             if (hasActive) activeItem(primary);
         }
         float heartsX = HEARTS_X; // the active's space stays reserved with or without one (T6)
-        boolean unknown = (s.get("floor").get("curses").integer() & 8) != 0 || player.get("health").get("hidden").bool();
-        boolean dead = s.get("death").get("gameOver").bool();
-        List<Hearts.Heart> slots = new ArrayList<>();
-        if (dead) {
-            for (int i = 0; i < 6; i++) slots.add(heart("EmptyHeart"));
-        } else if (unknown) {
-            slots.add(heart("CurseHeart"));
-        } else {
-            slots.addAll(Hearts.of(player));
-            for (Json.J sh : player.get("shields").items()) slots.add(heart(Hearts.shield(sh.str())));
-        }
-        for (int i = 0; i < slots.size() && i < 12; i++)
-            drawHeart(slots.get(i), heartsX + (i % 6) * 60, HEARTS_Y + (i / 6) * 50, 5);
-        for (int i = 12; i < slots.size(); i++)
-            drawHeart(slots.get(i), heartsX + 360 + (i - 12) * 60, HEARTS_Y + 50, 5);
-        // the header's line stops short of the hearts' first row and the lives
-        int row1 = Math.min(Math.min(slots.size(), 12), 6);
+        // H2: the mod draws the hearts, shields and lives on the top screen (mod.heartsOnTop); absent from an older mod
+        boolean heartsOnTop = s.get("mod").get("heartsOnTop").bool();
+        int row1 = 0;
         float left = heartsX;
-        if (row1 > 0) left = heartsX + (row1 - 1) * 60 + 75;
-        int lives = player.get("lives").integer();
-        if (lives > 0 && !dead) {
-            float lx = heartsX + row1 * 60 + 22;
-            String t = "x" + lives + (player.get("livesMaybe").bool() ? "?" : "");
-            outlined(Face.NUMBER, 52, 52, t, lx, HEARTS_Y + 14, g.main, 4);
-            left = Math.max(left, lx + p.width(Face.NUMBER, 52, t));
+        if (!heartsOnTop) {
+            boolean dead = s.get("death").get("gameOver").bool();
+            boolean unknown = (s.get("floor").get("curses").integer() & 8) != 0 || player.get("health").get("hidden").bool();
+            List<Hearts.Heart> slots = new ArrayList<>();
+            if (dead) {
+                for (int i = 0; i < 6; i++) slots.add(heart("EmptyHeart"));
+            } else if (unknown) {
+                slots.add(heart("CurseHeart"));
+            } else {
+                slots.addAll(Hearts.of(player));
+                for (Json.J sh : player.get("shields").items()) slots.add(heart(Hearts.shield(sh.str())));
+            }
+            for (int i = 0; i < slots.size() && i < 12; i++)
+                drawHeart(slots.get(i), heartsX + (i % 6) * 60, HEARTS_Y + (i / 6) * 50, 5);
+            for (int i = 12; i < slots.size(); i++)
+                drawHeart(slots.get(i), heartsX + 360 + (i - 12) * 60, HEARTS_Y + 50, 5);
+            // the header's line stops short of the hearts' first row and the lives
+            row1 = Math.min(Math.min(slots.size(), 12), 6);
+            if (row1 > 0) left = heartsX + (row1 - 1) * 60 + 75;
+            int lives = player.get("lives").integer();
+            if (lives > 0 && !dead) {
+                float lx = heartsX + row1 * 60 + 22;
+                String t = "x" + lives + (player.get("livesMaybe").bool() ? "?" : "");
+                outlined(Face.NUMBER, 52, 52, t, lx, HEARTS_Y + 14, g.main, 4);
+                left = Math.max(left, lx + p.width(Face.NUMBER, 52, t));
+            }
         }
         headerRight(s, left + 24);
     }
