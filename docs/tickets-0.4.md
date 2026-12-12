@@ -342,6 +342,7 @@ Gap list with every measurement: `docs/mockup-gaps-0.4.7.md` (read the section f
 - T73 welcome, between-run, win, death, saved, Settings, Help, About, Language pages on the 3DS paper (with T73b) `done` (full text: docs/tickets-0.4-archive.md)
 
 - Not yet ticketed: fades (mock `fade_B`), passive run icons (mod data first), top-screen hearts (Thor mouse test), E0, M1, N2.
+- To do later (Sean, Dec 12 2026): apply the T80 alignment logic (a mask-based 6 point clearance, computed per pair, with the items' real drawn sizes) to the trinket spots and the pocket item spots, so differently sized items there sit the same way. Needs mock-ups first (appearance change); start from `Trinkets.java` (`CLEAR = 3`) and `Switch.tuck` (`TUCK_GAP = 3`), which use 3 points today.
 
 - T74 Notes tab, layout F2 (Transformations + Look for) `done` (full text: docs/tickets-0.4-archive.md)
 
