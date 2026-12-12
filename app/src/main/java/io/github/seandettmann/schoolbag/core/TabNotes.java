@@ -11,7 +11,8 @@ import java.util.function.IntPredicate;
 /**
  * The Notes tab (T74, layout F2): "Transformations", one row per transformation the player has started (its name and
  * "N of 3", the items held toward it, and on the right what to look for), then the time line. Plain information on the
- * parchment: no boxes, lines or arrows. A tap on a Look-for icon shows that item's name and pools under the row.
+ * parchment: no boxes or lines. A tap on a Look-for icon shows that item's name and pools under the row.
+ * T75: three rows show at a time; with more, the game's pause-menu arrows above and below the rows scroll one row.
  * The block under the rows (y 730 to 880) is kept free for the Next goal (tickets N2 and M1): nothing draws there yet.
  */
 final class TabNotes {
@@ -19,7 +20,11 @@ final class TabNotes {
 
     // the page's coordinates (the mock-up's, notes2_F2m.png): content inside x 230 to 960, y 280 to 880
     static final float ROW_TOP = 280, ROW_STEP = 148;
-    static final int MAX_ROWS = 4;                                  // rows 280 to 872; the Next goal's block (730 to 880) is empty until N2, so a fourth row may use it
+    static final int SHOWN = 3;                                     // rows in view (T75); the Next goal's block (730 to 880) stays free
+    // the pause menu's arrows at 4x (a 128 x 64 frame, ink 80 x 28 and 20 down in it), centred on the content (x 230 to 960) as the Items tab's are on its grid:
+    // the up arrow's ink (270 to 298) ends 2 above the first row's pictures (300), the down arrow's (700 to 728) starts 8 under the last row's (692)
+    static final float ARROW_CX = 595, ARROW_UP_Y = 250, ARROW_DOWN_Y = 680, ARROW_DIM = TabItems.ARROW_DIM;
+    static final float ARROW_HIT_W = 140, ARROW_HIT_H = 52;
     static final float GOAL_TOP = 730, GOAL_BOTTOM = 880;           // reserved for the Next goal
     static final float NAME_X = 248, NAME_DY = 22, COUNT_DY = 80;   // the form's name and "N of 3" under it
     static final float HEAD_X = 350, HEAD_TOP = 200, HEAD_SIZE = 72, HEAD_TRACK = 5.8f;
@@ -82,7 +87,7 @@ final class TabNotes {
         Json.J unlocks = GameData.unlocks(p), pools = GameData.pools(p);
         Set<Integer> held = new HashSet<>();
         for (Json.J it : player.get("items").items()) held.add(it.get("id").integer());
-        // items the save hasn't collected yet are hidden, as on the Room tab: only those the mod has said so for are known to be
+        // items the save hasn't collected yet are hidden: only those the mod has said so for are known to be
         final Set<Integer> unknown = new HashSet<>();
         for (Json.J ped : s.get("room").get("pedestals").items()) if (ped.get("known").exists() && !ped.get("known").bool()) unknown.add(ped.get("id").integer());
         for (Json.J it : s.get("map").get("items").items()) if (it.get("known").exists() && !it.get("known").bool()) unknown.add(it.get("id").integer());
@@ -91,8 +96,13 @@ final class TabNotes {
         IntPredicate known = id -> !unknown.contains(id);
         int type = player.get("type").integer(), difficulty = s.get("run").get("difficulty").integer();
 
-        List<Integer> forms = rows(player.get("forms"));
-        if (forms.size() > MAX_ROWS) forms = forms.subList(0, MAX_ROWS);
+        List<Integer> all = rows(player.get("forms"));
+        // a row at a time (a swipe or an arrow); the first in view stays inside what there is
+        int first = Math.max(0, Math.min(ui.notesRow, all.size() - SHOWN));
+        ui.notesRow = first;
+        ui.gridRows = all.size();
+        ui.gridFirst = first;
+        List<Integer> forms = all.subList(first, Math.min(all.size(), first + SHOWN));
         boolean anyLook = false;
         final List<int[]> hits = new ArrayList<>();   // form, id of every Look-for icon drawn, for the tap state's check
         List<LookFor.Result> looks = new ArrayList<>(), tapLooks = new ArrayList<>();
@@ -109,6 +119,7 @@ final class TabNotes {
         else ui.hit(Hud.SHEET_LEFT, Hud.SHEET_TOP, Hud.SHEET_RIGHT - Hud.SHEET_LEFT, Hud.SHEET_BOTTOM - Hud.SHEET_TOP, () -> { ui.notesForm = -1; ui.notesItem = -1; });
         if (anyLook) TabItems.spaced(h, Face.SMALL, SMALL_SIZE, SMALL_TRACK, SMALL_SIZE, "Look for", LABEL_X, LABEL_Y, Style.INK_3);
 
+        if (all.size() > SHOWN) arrows(h, all.size(), first);
         for (int r = 0; r < forms.size(); r++) {
             int f = forms.get(r), progress = player.get("forms").at(f).integer();
             float y = ROW_TOP + r * ROW_STEP;
@@ -127,6 +138,17 @@ final class TabNotes {
             }
             if (look.more) for (int[] b : PLUS) p.rect(PLUS_X + b[0], y + PLUS_DY + b[1], b[2], b[3], Style.INK_3);
         }
+    }
+
+    /** The arrows over and under the rows, dimmed at the first and the last page; a tap scrolls one row. */
+    private static void arrows(Hud h, int rows, int first) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        boolean back = first > 0, more = first < rows - SHOWN;
+        p.sprite("arrow_up", ARROW_CX - 64, ARROW_UP_Y, 4, back ? 1f : ARROW_DIM);
+        p.sprite("arrow_down", ARROW_CX - 64, ARROW_DOWN_Y, 4, more ? 1f : ARROW_DIM);
+        if (back) ui.hit(Hud.MX + ARROW_CX - ARROW_HIT_W / 2, Hud.MY + ARROW_UP_Y, ARROW_HIT_W, ARROW_HIT_H, () -> ui.scroll(-1));
+        if (more) ui.hit(Hud.MX + ARROW_CX - ARROW_HIT_W / 2, Hud.MY + ARROW_DOWN_Y - 4, ARROW_HIT_W, ARROW_HIT_H, () -> ui.scroll(1));
     }
 
     /** A row with one of its Look-for icons tapped: the choices at 2x (the others faded), the tapped one's name and pools under them. */

@@ -15,6 +15,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 #### Added
 
 - The Notes tab now lists your transformations with the items you hold and the items to look for, and a tap shows where one turns up.
+- The Notes page shows three transformations at a time, with arrows above and below to scroll when there are more.
 
 #### Changed
 
@@ -47,6 +48,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The map no longer has paper scratches.
 - The Items and Room pages no longer draw extra doodles over the parchment.
 - The old paper scrap behind the pickups and the stats list in the left column are gone.
+- The Room page is gone; the Notes page replaces it.
 
 ### Mod 0.4.6
 

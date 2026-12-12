@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * The challenge's name and goal, or a curse's name (T12, Sean's decision Dec 4 2026, second version): tap the challenge
  * icon in the header and the strip under the page, where the pockets and trinkets (Map) or the item's
- * card (Items, Room) are, shows the challenge's name on the left and its goal on the right, the game's
+ * card (Items) are, shows the challenge's name on the left and its goal on the right, the game's
  * own goal icon and the boss's name in the game's words (the Blue Baby goal's name is the game's "???").
  * While it shows, it takes the strip over: what the strip held is not drawn (and so not tappable).
  * It closes on a tap on the icon or on the strip, on a change of tab, when the run or the challenge
@@ -167,7 +167,7 @@ final class ChallengeInfo {
         Layout l = ui.challengeInfo ? layout(h, challenge) : curseLayout(h, ui.curseInfo);
         if (l == null) { ui.closeInfo(); return; }
         boolean map = ui.tab.equals("map");
-        float cy = map ? TabMap.STRIP_MID : Hud.CARD_MID;   // the item card sits a little higher on Items and Room
+        float cy = map ? TabMap.STRIP_MID : Hud.CARD_MID;   // the item card sits a little higher on Items
         // the name, on the left
         float top = cy - l.name.size() * l.nameLead / 2f;
         for (String line : l.name) {

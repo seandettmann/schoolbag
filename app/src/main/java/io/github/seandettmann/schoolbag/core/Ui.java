@@ -18,10 +18,8 @@ public final class Ui {
     /** "run", "trinket" or "card": what the item card shows. -1 = the newest item. */
     public String selKind = "run";
     public int sel = -1;
-    public int roomSel = 0;
     /** The item card swapped for the item's full description. */
     public boolean detail = false;
-    public boolean roomDetail = false;
     /** The challenge's name and goal are showing in the strip (a tap on the header's challenge icon). */
     public boolean challengeInfo = false;
     /** When the open info's clock started (first frame drawn; -1 before it), and the tab it opened on. */
@@ -38,7 +36,6 @@ public final class Ui {
     public void closeInfo() { challengeInfo = false; curseInfo = -1; }
     /** Either info is up (or about to be, on the next frame). */
     public boolean infoOpen() { return challengeInfo || curseInfo >= 0; }
-    public int roomIndexSeen = -1;
     public int itemCountSeen = -1;
     /** Jacob & Esau's My Stuff!: whose item the card shows (0 Jacob, 1 Esau; `sel` indexes his list), and Esau's count. */
     public int selTwin = 0;
@@ -225,8 +222,8 @@ public final class Ui {
     /** The Notes tab (T74): the Look-for icon tapped (its form and the item's id), or -1 for the page at rest. */
     public int notesForm = -1, notesItem = -1;
 
-    /** The first row of 7 in view on the Items tab (-1: the newest rows) and on the Room tab. */
-    public int itemsRow = -1, roomRow = 0;
+    /** The first row of 7 in view on the Items tab (-1: the newest rows), and the first Notes row in view (T75). */
+    public int itemsRow = -1, notesRow = 0;
     // the grid on the tab last drawn: how many rows it has, and the first in view
     int gridRows, gridFirst;
 
@@ -249,7 +246,7 @@ public final class Ui {
         int first = Math.max(0, Math.min(gridRows - Hud.GRID_ROWS, gridFirst + dir));
         if (first == gridFirst) return false;
         if (tab.equals("items")) itemsRow = first;
-        else if (tab.equals("room")) roomRow = first;
+        else if (tab.equals("notes")) { notesRow = first; notesForm = -1; notesItem = -1; }
         else return false;
         gridFirst = first;
         return true;

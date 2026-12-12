@@ -162,7 +162,6 @@ final class HudView extends View implements Poller.Listener {
             ui.detail = false;
             ui.itemsPage = -1;
             ui.detailScroll = 0;
-            ui.roomDetail = false;
             ui.settings = "none";
         } else if (inRun && wasInRun && lastMapAt >= 0 && mapAt != lastMapAt) {
             // the game's Map button (Select): the Map tab. Otherwise the tabs stay

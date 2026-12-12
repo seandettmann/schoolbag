@@ -67,5 +67,5 @@ For player P and form f with `forms[f] < 3`:
 - Marks earned during a run stay stale until the next run (the save is read once per run); re-reading each floor is possible if cheap.
 - `marks.csv` is typed by hand from the wiki; expect mistakes; tainted group rows are hardest.
 - Greed runs use greed pools, which `pools.json` leaves out, so Look for is approximate in Greed.
-- **Decisions (Sean, Dec 12):** Next goal **prefers** marks reachable this run and **falls back** to any pending mark (the sort order above); a Look-for item not in the collection **stays hidden** (as on the Room tab); mark names are **English for now**.
+- **Decisions (Sean, Dec 12):** Next goal **prefers** marks reachable this run and **falls back** to any pending mark (the sort order above); a Look-for item not in the collection **stays hidden** (the Room tab it came from is gone); mark names are **English for now**.
 - Not confirmed: `IsAvailable()` behaviour in vanilla.

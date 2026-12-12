@@ -166,9 +166,9 @@ public final class MapZoomCheck {
         ui.tab = "items";
         ui.mapButton(s);
         ok("map".equals(ui.tab) && ui.mapFollow, "from Items: the Map opens, the view is as it was (follow)");
-        ui.tab = "room"; ui.mapFollow = false;
+        ui.tab = "notes"; ui.mapFollow = false;
         ui.mapButton(s);
-        ok("map".equals(ui.tab) && !ui.mapFollow, "from Room: the Map opens, the view is as it was (whole)");
+        ok("map".equals(ui.tab) && !ui.mapFollow, "from Notes: the Map opens, the view is as it was (whole)");
         ui.mapButton(s);
         ok(ui.mapFollow, "on the Map: whole floor to follow");
         ui.mapButton(s);

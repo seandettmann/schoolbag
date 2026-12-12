@@ -25,7 +25,7 @@ public final class Hud {
     static final int STRETCH_FROM = 100, STRETCH_ROWS = 20, SLIM_FROM = 100, SLIM_COLS = 8;
     static final float SHEET_LEFT = SHEET_X + 12 * SHEET_ZOOM, SHEET_RIGHT = SHEET_X + (250 - SLIM_COLS) * SHEET_ZOOM;
     static final float SHEET_TOP = SHEET_Y + 23 * SHEET_ZOOM, SHEET_BOTTOM = SHEET_Y + (240 + STRETCH_ROWS) * SHEET_ZOOM;
-    // where the Items and Room tabs' content goes on it (the active item's corner, x < 345 and y < 305, is kept clear)
+    // where the Items and Notes tabs' content goes on it (the active item's corner, x < 345 and y < 305, is kept clear)
     static final float PX0 = 230, PX1 = 960, PY0 = 280, PY1 = 880;
     // text sizes, a step up from the mock-ups after the first look on the Thor
     static final float LINE = 54;      // the header's line
@@ -117,7 +117,6 @@ public final class Hud {
         p.translate(MX, MY);
         switch (ui.tab) {
             case "map": TabMap.draw(this, s, player); break;
-            case "room": TabRoom.draw(this, s, player); break;   // no tab icon opens it since T74; kept for where pedestal info goes
             case "notes": TabNotes.draw(this, s, player); break;
             default: TabItems.draw(this, s, player);
         }
@@ -287,46 +286,28 @@ public final class Hud {
             p.sprite("c_question", x, y, zoom, alpha);
     }
 
-    // The card in the strip at the bottom of the Items and Room tabs: its left
+    // The card in the strip at the bottom of the Items tab: its left
     // and right ends (the strip's torn edges) and the middle of its height.
     static final float CARD_X0 = PX0 + 5, CARD_X1 = PX1 - 5, CARD_MID = 816;
 
     /**
-     * The card at the bottom of the Items and Room tabs: the item's picture at 4x,
+     * The card at the bottom of the Items tab: the item's picture at 4x,
      * its name and pickup line beside it, in ink. Tapping it opens (or closes)
      * the item's full description above; while that's open, the full text is
      * already there, so a line saying how to close it takes the pickup line's
      * place (Nov 27 2026: bigger lettering, and both lines no longer fit).
-     */
-    void itemCard(int id, String nameCode, boolean blind, boolean open, String back, Runnable toggle) {
-        itemCard(id, nameCode, blind, false, open, back, toggle);
-    }
-
-    /**
-     * As above; unknown is an item not in the save's collection yet (Nov 27 2026):
-     * its picture shows, as on its pedestal, but not its name or what it does,
-     * as the game's own Item Descriptions do.
-     */
-    void itemCard(int id, String nameCode, boolean blind, boolean unknown, boolean open, String back, Runnable toggle) {
-        itemCard(id, nameCode, blind, unknown, open, back, toggle, null);
-    }
-
-    /**
-     * As above; head is a twin's head (head_jacob or head_esau) drawn after the name, to show
+     * head is a twin's head (head_jacob or head_esau) drawn after the name, to show
      * whose item it is on a Jacob & Esau run, or null.
      */
-    void itemCard(int id, String nameCode, boolean blind, boolean unknown, boolean open, String back, Runnable toggle, String head) {
+    void itemCard(int id, String nameCode, boolean open, String back, Runnable toggle, String head) {
         float x0 = CARD_X0, cy = CARD_MID;
-        // the pools the item is in, as a block of the game's room icons at the strip's right end; never
-        // for an item the player doesn't know (hidden by Curse of the Blind, or not in the collection)
-        List<String> pools = blind || unknown ? new ArrayList<String>() : GameData.itemPools(p, id);
+        // the pools the item is in, as a block of the game's room icons at the strip's right end
+        List<String> pools = GameData.itemPools(p, id);
         float[] block = poolBlockSize(p, pools);
         float bx = poolBlockX(block[0]);
-        if (blind) p.sprite("c_question", x0, cy - 64, 4, 1f);
-        else itemCell("items", id, x0, cy - 64, 4, 1f);
-        String name = blind || unknown ? "???" : w.text(nameCode);
-        String quote = blind ? "Curse of the Blind hides this one"
-                : unknown ? "Not in your collection yet" : w.quote("collectibles", id);
+        itemCell("items", id, x0, cy - 64, 4, 1f);
+        String name = w.text(nameCode);
+        String quote = w.quote("collectibles", id);
         float tx = x0 + 128 + 32, tw = (pools.isEmpty() ? CARD_X1 : bx - POOL_GAP_LEFT) - tx;
         float top = cy - (70 + 64) / 2f;
         int[] hs = head == null ? null : p.size(head);
@@ -351,7 +332,7 @@ public final class Hud {
         }
         float[][] spots = poolSpots(p, pools, cy);
         for (int i = 0; i < spots.length; i++) p.sprite(pools.get(i), spots[i][0], spots[i][1], POOL_ZOOM, 1f);
-        if (!blind && !unknown) ui.hit(MX + x0 - 6, MY + cy - 112, CARD_X1 - x0 + 12, 224, toggle);
+        ui.hit(MX + x0 - 6, MY + cy - 112, CARD_X1 - x0 + 12, 224, toggle);
     }
 
     // The pool icons at the right end of the card's strip (T17; moved from under the text in 0.4.2): the
@@ -401,7 +382,7 @@ public final class Hud {
         return out;
     }
 
-    // the Items and Room grids: 6 items a row at 3x, 120 apart, three rows in view,
+    // the Items grids on a Jacob & Esau run: 6 items a row at 3x, 120 apart, three rows in view,
     // centred across the content area (PX0 to PX1), from GRID_LEFT, GRID_TOP down
     static final int GRID_COLS = 6, GRID_ROWS = 3;
     static final float GRID_LEFT = 247, GRID_STEP_X = 120, GRID_STEP_Y = 126, GRID_TOP = 336;

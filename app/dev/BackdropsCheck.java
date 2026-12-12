@@ -419,15 +419,15 @@ public final class BackdropsCheck {
         });
     }
 
-    /** A pencil sketch or scribble of a page's table (the tab scraps' own scribbles, sc_s3 on the Map's and sc_s7 on the Room's, are not). */
+    /** A pencil sketch or scribble of a page's table (the tab scraps' own scribbles, sc_s3 on the Map's, are not). */
     static boolean isDoodle(String region) {
-        if (region.equals("sc_s3") || region.equals("sc_s7")) return false;
+        if (region.equals("sc_s3")) return false;
         return region.startsWith("doodle_") || region.startsWith("sc_") || region.equals("wm_spider") || region.equals("wm_stick");
     }
 
     static void mapHasNoDoodles(String state) throws Exception {
         Json.J s = Json.parse(new String(Files.readAllBytes(new File(state).toPath()), "UTF-8"));
-        for (String tab : new String[]{"map", "items", "room", "notes"}) {
+        for (String tab : new String[]{"map", "items", "notes"}) {
             java.util.Set<String> seen = new java.util.TreeSet<>();
             Ui ui = new Ui();
             ui.firstDone = true;

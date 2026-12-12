@@ -34,10 +34,9 @@ import java.util.Map;
  *   curses=<bits>     the floor's curses (floor.curses: 1 Darkness, 2 Labyrinth, 4 Lost, 8 Unknown, 16 Cursed, 32 Maze, 64 Blind, 128 Giant)
  *   info=challenge    the challenge's name and goal showing in the strip (tap on the header's challenge icon)
  *   info=curse<n>     the strip showing that curse's name (n from 0: Darkness; tap on its header icon)
- *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected;
- *                     with blind=1 the Room tab with that item on a pedestal, hidden by Curse of the Blind, or
- *                     with unknown=1 not in the collection yet
+ *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected
  *   notestap=<form>:<id>   the Notes tab (T74) with that Look-for icon tapped (the form's number, the item's id)
+ *   notesrow=<n>      the Notes tab's first row in view (from 0; T75)
  *   sel=<n>           the Items tab's selected item (its place among the cells, from 0; the default is the newest)
  *   page=<n>          the Items tab's page (from 0; the default is the selected item's); with the 4th argument "open" the panel is up
  *   detailscroll=<px> how far the open panel's description is scrolled
@@ -61,19 +60,10 @@ public final class Render {
     /** The item=<id> mock: see the class comment. */
     @SuppressWarnings("unchecked")
     static void pickItem(File art, Json.J state, int id, Map<String, String> opt, java.util.List<String> pos) throws Exception {
-        boolean hide = opt.containsKey("blind") || opt.containsKey("unknown");
         Map<String, Object> it = new java.util.LinkedHashMap<>();
         it.put("id", Double.valueOf(id));
         Json.J data = Json.parse(new String(Files.readAllBytes(new File(art, "data/items.json").toPath()), "UTF-8"));
         it.put("name", data.get("collectibles").get(String.valueOf(id)).get("name").str());
-        if (hide) {
-            Map<String, Object> room = (Map<String, Object>) state.get("room").raw();
-            if (opt.containsKey("blind")) it.put("blind", Boolean.TRUE); else it.put("known", Boolean.FALSE);
-            it.put("group", Double.valueOf(0));
-            room.put("pedestals", new java.util.ArrayList<Object>(java.util.Collections.singletonList(it)));
-            if (pos.isEmpty()) pos.add("room");
-            return;
-        }
         java.util.List<Object> items = (java.util.List<Object>) state.get("players").at(0).get("items").raw();
         items.removeIf(o -> ((Number) ((Map<String, Object>) o).get("id")).intValue() == id);
         items.add(it); // the newest is the one selected
@@ -122,10 +112,11 @@ public final class Render {
             ui.notesForm = Integer.parseInt(k[0]);
             ui.notesItem = Integer.parseInt(k[1]);
         }
+        if (opt.containsKey("notesrow")) ui.notesRow = Integer.parseInt(opt.get("notesrow"));
         if (opt.containsKey("sel")) ui.sel = Integer.parseInt(opt.get("sel"));
         if (opt.containsKey("page")) ui.itemsPage = Integer.parseInt(opt.get("page"));
         if (opt.containsKey("detailscroll")) ui.detailScroll = Integer.parseInt(opt.get("detailscroll"));
-        if (pos.size() > 3 && pos.get(3).equals("open")) { ui.detail = true; ui.roomDetail = true; } // the item card opened
+        if (pos.size() > 3 && pos.get(3).equals("open")) { ui.detail = true; } // the item card opened
         if (pos.size() > 2 && pos.get(2).equals("speed")) { // the About page with the longest speed lines likely
             ui.viewW = 1240; ui.viewH = 1080; ui.viewScale = 1; ui.framesLastMinute = 3600; ui.frameMs = 12.4f;
             ui.transport = "UDP (sent on changes)"; ui.modVersion = "0.3.0";

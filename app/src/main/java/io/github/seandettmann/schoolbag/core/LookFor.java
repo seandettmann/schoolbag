@@ -12,7 +12,7 @@ import java.util.function.IntPredicate;
  * The Notes tab's "Look for" (docs/notes-data.md): for a transformation not yet reached, the items worth
  * looking for, from data/unlocks.json (quality q, unlock a, transformations f, tags t) and data/pools.json.
  * Pure: no drawing. The page passes what it knows (held items, which items have a sprite and are in the
- * collection, the way the Room tab decides).
+ * collection, as the mod says for a pedestal).
  */
 final class LookFor {
     private LookFor() {}
@@ -50,7 +50,7 @@ final class LookFor {
      * @param playerType PlayerType number
      * @param difficulty run.difficulty
      * @param hasSprite the item has a picture in the bundle
-     * @param known     the item is in the collection (hidden otherwise, as on the Room tab)
+     * @param known     the item is in the collection (hidden otherwise)
      */
     static Result of(Json.J unlocks, Json.J pools, int form, int progress, Set<Integer> held, int playerType,
                      int difficulty, IntPredicate hasSprite, IntPredicate known) {

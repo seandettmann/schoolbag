@@ -69,7 +69,7 @@ The game's own HUD comes back by itself:
   under a red tint. Light text.
 
 Backgrounds fade when you walk into a room, and a faint pencil-doodle layer sits on the wall in all three.
-The Items and Room pages keep their pencil sketches; the Map page's paper is plain.
+The Items page keeps its pencil sketches; the Map page's paper is plain.
 
 **More:**
 
@@ -208,8 +208,8 @@ other mod too. When the mod can't listen, its offline banner says why:
 
 The game's mod API can't tell which items you've collected on a save
 (REPENTOGON can, but isn't out for Repentance+). So the mod reads the game's
-save file itself, once each run, and the Room tab only names and describes
-items the save has. Items you're holding count too, since the game only
+save file itself, once each run, and the Notes tab only names items the
+save has. Items you're holding count too, since the game only
 saves between runs. If the save can't be found or read, every item is
 described. The test page (`/watch`, below) shows how it went, or where it
 looked.
@@ -267,13 +267,14 @@ itself to the bottom one.
   item you'll use next is on the right with a line under it, and the next
   one is dimmed beside it; they swap places when you switch. Between floors
   the map stays until the next one's arrives.
-- **Items and Room:** 7 items a row, numbered in the order you picked them
-  up (on the Room tab, left to right in the room). Tap one to see it on the
-  card underneath (the selected one has a line under it), and tap the card
-  for the game's whole description. In a room where you can take only one,
-  one line runs under all of them, with "Take one". With more than three
-  rows, tap the arrow near the bottom of the page or swipe up or down to
-  scroll.
+- **Items:** the items you have picked up, in the order you picked them
+  up. Tap one to see it on the card underneath (the selected one has a line
+  under it), and tap the card for the game's whole description. With more
+  than one page, tap the arrows above and below the items or swipe up or
+  down.
+- **Notes:** the transformations you have started, with the items you hold
+  and the items to look for. With more than three, tap the arrows above and
+  below the list or swipe up or down to scroll.
 - **Along the top:** in Greed mode, the wave instead of the clock. Extra
   lives show with the hearts.
 - **Screen care:** the picture creeps a pixel at a time, up to 8 pixels

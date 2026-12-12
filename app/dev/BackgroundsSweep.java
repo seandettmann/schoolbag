@@ -11,7 +11,7 @@ import java.lang.reflect.Method;
  * Contact sheets of Settings > Backgrounds (docs/backgrounds-settings.md, "Sweep"), through Render:
  *   java -cp <classes> BackgroundsSweep <art bundle> <state.json> <outdir>
  * One sheet per scene: the three modes (Pale, Dirt, Dynamic) side by side, half scale. Plus tabs.png: the Map,
- * Items and Room tabs (rows) in each mode (columns). The state is a mock_server "normal" state; each scene sets
+ * Items and Notes tabs (rows) in each mode (columns). The state is a mock_server "normal" state; each scene sets
  * its floor and room through Render's options. The output is the game's art: keep it out of the repo (use /tmp).
  */
 public final class BackgroundsSweep {
@@ -22,7 +22,7 @@ public final class BackgroundsSweep {
     static final String[][] SCENES = {
         {"basement_ordinary_map", "map", "stage=1", "roomtype=1"},
         {"caves_shop_items", "items", "stage=3", "roomtype=2"},
-        {"depths_curse_room", "room", "stage=5", "roomtype=10"},
+        {"depths_curse_room", "notes", "stage=5", "roomtype=10"},
         {"mirror_downpour_map", "map", "stage=4", "stagetype=1", "mirrored=1", "roomtype=1"},
         {"planetarium_map", "map", "stage=2", "roomtype=24"},
     };
@@ -102,7 +102,7 @@ public final class BackgroundsSweep {
             save(s, sc[0] + ".png");
         }
         // the tabs in each mode: Basement ordinary
-        String[] tabs = {"map", "items", "room"};
+        String[] tabs = {"map", "items", "notes"};
         BufferedImage s = sheet("tabs in each mode (Basement)", tabs.length, MODES.length);
         for (int c = 0; c < MODES.length; c++) label(s, MODES[c], LEFT + c * CW + 8, TOP - 10);
         for (int r = 0; r < tabs.length; r++) {

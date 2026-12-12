@@ -283,7 +283,7 @@ final class TabItems {
         }
         if (selIndex >= 0 && !dead && !h.infoUp()) { // after a death the strip is left blank
             Cell c = sel.get(selIndex);
-            h.itemCard(c.id, c.name, false, false, detail, "Tap here again for all your items", () -> ui.detail = !ui.detail, selHead);
+            h.itemCard(c.id, c.name, detail, "Tap here again for all your items", () -> ui.detail = !ui.detail, selHead);
         }
     }
 

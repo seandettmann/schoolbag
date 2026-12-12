@@ -100,7 +100,7 @@ public final class ChallengeCheck {
         String base = new String(Files.readAllBytes(new File(state).toPath()), "UTF-8");
         Words w = new Words(new HashMap<String, String>(), items);
         // ---- the challenge icon
-        for (String tab : new String[]{"map", "items", "room", "notes"}) {
+        for (String tab : new String[]{"map", "items", "notes"}) {
             Json.J s = Json.parse(base);
             put(s, "run", "challenge", 1);
             put(s, "floor", "curses", 0);
@@ -162,9 +162,9 @@ public final class ChallengeCheck {
             Hud.draw(p, s, u2, w, 1000);
             for (Ui.Hit t : u2.hits) if (t.y < 10 && t.h < 80 && t.w < 100) fail(tab + ": a run with no challenge has a tappable header icon");
         }
-        System.out.println("ok   challenge taps (map, items, room): icon opens and closes, strip, tab, time-out, run end close; no challenge no icon");
+        System.out.println("ok   challenge taps (map, items, notes): icon opens and closes, strip, tab, time-out, run end close; no challenge no icon");
         // ---- the curse icons: two curses, each its own target, one info at a time
-        for (String tab : new String[]{"map", "items", "room", "notes"}) {
+        for (String tab : new String[]{"map", "items", "notes"}) {
             Json.J s = Json.parse(base);
             put(s, "run", "challenge", 1);
             put(s, "floor", "curses", 1 + 64);   // Darkness and Blind
@@ -220,7 +220,7 @@ public final class ChallengeCheck {
             Hud.draw(p, null, ui, w, 20400);
             if (ui.infoOpen()) fail(tab + ": the curse stayed open with no run");
         }
-        System.out.println("ok   curse taps (map, items, room): each icon its own target, one info at a time, icon again, strip, tab, floor, time-out, run end close");
+        System.out.println("ok   curse taps (map, items, notes): each icon its own target, one info at a time, icon again, strip, tab, floor, time-out, run end close");
     }
 
     static Json.J parse(File f) throws Exception { return Json.parse(new String(Files.readAllBytes(f.toPath()), "UTF-8")); }

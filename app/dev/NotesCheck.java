@@ -56,7 +56,7 @@ public final class NotesCheck {
     /** A painter that remembers what was drawn: item pictures, sprites, rectangles and each text call. */
     private static final class Rec extends LineCheck.Sizes {
         final List<float[]> pics = new ArrayList<>();    // id, x, y, zoom, alpha
-        final List<Object[]> sprites = new ArrayList<>(); // region, x, y, zoom
+        final List<Object[]> sprites = new ArrayList<>(); // region, x, y, zoom, alpha
         final List<float[]> rects = new ArrayList<>();
         final List<Object[]> texts = new ArrayList<>();   // string, x, baseline
 
@@ -67,7 +67,7 @@ public final class NotesCheck {
             return true;
         }
         @Override public int[] pictureBounds(String kind, int id) { return new File(art, kind + "/" + id + ".png").isFile() ? new int[]{0, 0, 32, 32} : null; }
-        @Override public void sprite(String region, float x, float y, float zoom, float alpha) { sprites.add(new Object[]{region, x, y, zoom}); }
+        @Override public void sprite(String region, float x, float y, float zoom, float alpha) { sprites.add(new Object[]{region, x, y, zoom, alpha}); }
         @Override public void rect(float x, float y, float w, float h, int argb) { rects.add(new float[]{x, y, w, h}); }
         @Override public void text(Face face, float size, String s, float x, float baseline, int argb) { texts.add(new Object[]{s, x, baseline}); }
         void clear() { pics.clear(); sprites.clear(); rects.clear(); texts.clear(); }
@@ -206,5 +206,63 @@ public final class NotesCheck {
         boolean boxes = true;
         for (Ui.Hit h : ui.hits) if (h.x >= 600 && h.x < 1000 && h.y >= 280 && h.y < 880) boxes &= h.x >= 230 && h.x + h.w <= 1000 && h.y >= 280 && h.y + h.h <= 880;
         ok(boxes, "the Look-for hit boxes stay on the page");
+        scrolling(art, stateFile, w);
+    }
+
+    /** T75: three rows at a time; past three, the pause menu's arrows above and below scroll a row, dimmed at the ends. */
+    private static void scrolling(File art, String stateFile, Words w) throws Exception {
+        float[] rows = {280, 428, 576};
+        int[] forms;
+        for (int n = 1; n <= 3; n++) {
+            forms = new int[16];
+            for (int k = 0; k < n; k++) forms[new int[]{5, 2, 0}[k]] = 1;
+            Ui u = new Ui(); u.firstDone = true;
+            Rec q = draw(art, withForms(stateFile, forms, 13), u, w);
+            boolean arrows = false;
+            for (Object[] sp : q.sprites) arrows |= ((String) sp[0]).startsWith("arrow_");
+            ok(!arrows && u.hits.stream().noneMatch(h -> h.w == TabNotes.ARROW_HIT_W), n + " rows: no arrows and no arrow hit boxes");
+        }
+        forms = new int[16];
+        forms[5] = 3; forms[2] = 2; forms[0] = 2; forms[1] = 1; forms[7] = 1;   // five rows: 5, 2, 0, then 7, 1 (by progress, then form number)
+        Json.J state = withForms(stateFile, forms, 13, 14, 12, 71, 81);
+        Ui ui = new Ui(); ui.firstDone = true;
+        Rec p = draw(art, state, ui, w);
+        ok(ui.gridRows == 5 && ui.gridFirst == 0 && ui.notesRow == 0, "five rows: the first page shows rows 0 to 2 (" + ui.gridRows + ", " + ui.gridFirst + ")");
+        Object[] up = null, down = null;
+        for (Object[] sp : p.sprites) { if (sp[0].equals("arrow_up")) up = sp; if (sp[0].equals("arrow_down")) down = sp; }
+        ok(up != null && down != null, "five rows: both arrows are drawn");
+        if (up == null || down == null) return;
+        ok(near((Float) up[1] + 64, TabNotes.ARROW_CX) && near((Float) down[1] + 64, TabNotes.ARROW_CX) && near((Float) up[3], 4) && near((Float) down[3], 4), "the arrows are the pause menu's at 4x, centred on the content");
+        ok((Float) up[2] < rows[0] + 20 && (Float) down[2] >= rows[2] + 96 && (Float) down[2] + 64 <= TabNotes.GOAL_BOTTOM && (Float) down[2] + 28 + 20 <= TabNotes.GOAL_TOP + 2, "the up arrow is above the rows, the down arrow under them and clear of the Next goal's block");
+        ok(near((Float) up[4], TabNotes.ARROW_DIM) && near((Float) down[4], 1f), "first page: the up arrow is dimmed, the down arrow is not");
+        float cx = TabNotes.ARROW_CX;
+        ok(!tap(ui, cx, TabNotes.ARROW_UP_Y + 20) && ui.notesRow == 0, "first page: the dimmed up arrow does nothing");
+        ui.notesForm = 2; ui.notesItem = 12;
+        ok(tap(ui, cx, TabNotes.ARROW_DOWN_Y + 20) && ui.notesRow == 1 && ui.notesForm == -1 && ui.notesItem == -1, "the down arrow scrolls one row and clears the tap state");
+        p = draw(art, state, ui, w);
+        ok(ui.gridFirst == 1 && p.pics.stream().anyMatch(c -> c[2] >= rows[2] + 21 && c[2] < rows[2] + 22 && c[1] >= 600), "one row down: rows 1 to 3 show");
+        ok(ui.scroll(1) && ui.notesRow == 2 && !ui.scroll(1) && ui.notesRow == 2, "a swipe scrolls a row too, and stops at the last page");
+        p = draw(art, state, ui, w);
+        up = null; down = null;
+        for (Object[] sp : p.sprites) { if (sp[0].equals("arrow_up")) up = sp; if (sp[0].equals("arrow_down")) down = sp; }
+        ok(near((Float) up[4], 1f) && near((Float) down[4], TabNotes.ARROW_DIM), "last page: the down arrow is dimmed, the up arrow is not");
+        int before = ui.notesRow;
+        ok(!tap(ui, cx, TabNotes.ARROW_DOWN_Y + 20) && ui.notesRow == before, "last page: the dimmed down arrow does nothing");
+        boolean upHit = false, downHit = false;
+        for (Ui.Hit h : ui.hits) {
+            if (h.w == TabNotes.ARROW_HIT_W && near(h.y, Hud.MY + TabNotes.ARROW_UP_Y)) upHit = true;
+            if (h.w == TabNotes.ARROW_HIT_W && near(h.y, Hud.MY + TabNotes.ARROW_DOWN_Y - 4)) downHit = true;
+            if (h.w == TabNotes.ARROW_HIT_W) ok(h.x >= 230 && h.x + h.w <= 960 && h.y >= 240 && h.y + h.h <= 880 && h.x + h.w <= 660 + 20, "an arrow's hit box stays on the page and clear of the Look-for icons");
+        }
+        ok(upHit && !downHit, "last page: only the up arrow has a hit box");
+        ok(tap(ui, cx, TabNotes.ARROW_UP_Y + 20) && ui.notesRow == 1, "the up arrow scrolls one row back");
+        // fewer forms than the page was scrolled to: the window comes back inside what there is
+        ui.notesRow = 4;
+        draw(art, withForms(stateFile, new int[]{1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 13), ui, w);
+        ok(ui.notesRow == 1 && ui.gridRows == 4, "a scroll past the end is brought back inside (4 rows: the first in view is 1)");
+        // a tapped Look-for choice that scrolled out of view rests
+        ui.notesForm = 5; ui.notesItem = 13;
+        draw(art, withForms(stateFile, new int[]{1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 13), ui, w);
+        ok(ui.notesForm == -1 && ui.notesItem == -1, "a tapped row that is not in view is not kept");
     }
 }
