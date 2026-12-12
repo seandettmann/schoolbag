@@ -1168,19 +1168,30 @@ public final class Hud {
         outlined(Face.NUMBER, size, size, name, tx, SHEET_TOP / 2f - size / 2f, Style.HUD_TEXT, 4);
     }
 
+    /** The Pop's icon zoom this long (ms) after a tab was selected (T67; Pop is package-private, for the checks). */
+    public static float popScale(long sinceMs) { return Pop.scale(sinceMs); }
+
     /** The three tab icons (Map, Items, Notes), the selected one bright, and the draw and erase icons under them. */
     private void rightColumn(Json.J player) {
         if (twins == null) pocketColumn(player);
         Object[][] t = {{"map", null, 0}, {"items", "items", 198}, {"room", "items", 35}};   // Notes selects the Room page for now
+        if (ui.popPending) { ui.tabPopAt = now; ui.popPending = false; }
+        long since = now - ui.tabPopAt;
+        if (since >= 0 && since < Pop.MS) ui.wake(now + 16);
         for (int i = 0; i < t.length; i++) {
             String key = (String) t[i][0];
-            float cy = TAB_Y0 + i * TAB_STEP, x = COL_CX - 16 * TAB_ZOOM, y = cy - 16 * TAB_ZOOM;
+            float cy = TAB_Y0 + i * TAB_STEP;
+            boolean selected = key.equals(ui.tab), leaving = key.equals(ui.tabPrev) && !selected;
+            // the Pop (T67): the selected icon grows about its own centre and lights; the one left dims
+            float z = selected ? Pop.scale(since) : TAB_ZOOM;
+            float light = selected ? Pop.lighting(TAB_DIM, since) : leaving ? Pop.dimming(TAB_DIM, since) : TAB_DIM;
+            float x = COL_CX - 16 * z, y = cy - 16 * z;
             p.save();
-            p.brightness(key.equals(ui.tab) ? STATIC : TAB_DIM);
-            if (t[i][1] == null) p.sprite("map_treasure3ds", x, y, TAB_ZOOM, 1f);
-            else p.picture("items", (Integer) t[i][2], x, y, TAB_ZOOM, 1f, false);
+            p.brightness(light >= 1f ? STATIC : light);
+            if (t[i][1] == null) p.sprite("map_treasure3ds", x, y, z, 1f);
+            else p.picture("items", (Integer) t[i][2], x, y, z, 1f, false);
             p.restore();
-            ui.hit(COL_CX - 75, cy - TAB_STEP / 2f, 150, TAB_STEP, () -> ui.tab = key);
+            ui.hit(COL_CX - 75, cy - TAB_STEP / 2f, 150, TAB_STEP, () -> { if (!ui.selectTab(key)) ui.quiet = true; });
         }
         // the draw and erase icons: pictures only for now
         float dy = DRAW_Y, dx = COL_CX - 16 * DRAW_ZOOM;

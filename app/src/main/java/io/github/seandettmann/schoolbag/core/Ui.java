@@ -219,7 +219,7 @@ public final class Ui {
         Json.J map = s.get("map");
         boolean roomsShow = !TabMap.dead(s) && !map.get("hidden").bool() && map.get("rooms").items().size() > 0;
         if (onMap && roomsShow && TabMap.followDiffers(s)) mapFollow = !mapFollow;
-        tab = "map";
+        selectTab("map");
     }
 
     /** The first row of 7 in view on the Items tab (-1: the newest rows) and on the Room tab. */
@@ -241,6 +241,23 @@ public final class Ui {
         gridFirst = first;
         return true;
     }
+
+    /**
+     * A tab icon was tapped, or the game's Map button asked for the Map (T67): selects it and starts its Pop
+     * (Hud stamps the time at the next frame). False for the tab already open: nothing changes, and no buzz.
+     */
+    public boolean selectTab(String key) {
+        if (key.equals(tab)) return false;
+        tabPrev = tab;
+        tab = key;
+        popPending = true;
+        return true;
+    }
+
+    /** The tab left by selectTab, the Pop waiting for its frame and when the last one began (T67). */
+    public String tabPrev = "map";
+    boolean popPending = false;
+    public long tabPopAt = Long.MIN_VALUE;
 
     /** Switches to the next tab (+1) or the previous one (-1), as a swipe does. */
     public void stepTab(int dir) {
@@ -269,7 +286,14 @@ public final class Ui {
     }
 
     /** Runs whatever is under a tap (in HUD points). True if something was there. */
-    public boolean tap(float x, float y) { return run(hits, x, y); }
+    public boolean tap(float x, float y) {
+        quiet = false;
+        boolean hit = run(hits, x, y);
+        return hit && !quiet;
+    }
+
+    /** Set by a tap's action that changed nothing (the open tab's icon again): the tap is not acted on, so no buzz. */
+    boolean quiet = false;
 
     private static boolean run(List<Hit> list, float x, float y) {
         for (int i = list.size() - 1; i >= 0; i--) {

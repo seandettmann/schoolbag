@@ -73,6 +73,22 @@ public final class SwitchStills {
         run(art, w, base, "swap_pill_rune", "pill:0:3,card:32:0", "card:32:0,pill:0:3", false, dir, 140);
         run(art, w, base, "flip_card_front_pill_back", "pill:0:3,card:1:0", "card:1:0,pill:0:3", false, dir, 70, 110);
         run(art, w, base, "actives", null, null, true, dir, 0, 70, 140, 210);
+        // T67: the Pop at its largest frame (7x, frame 4 of 12) on each tab, and a rest frame beside it
+        String[][] tabs = {{"map", "items"}, {"items", "map"}, {"room", "items"}};
+        String[] names = {"map", "items", "notes"};
+        for (int i = 0; i < 3; i++) {
+            Ui ui = new Ui();
+            ui.firstDone = true;
+            ui.bgMode = "pale";
+            ui.tab = tabs[i][1];
+            Json.J st = Json.parse(base);
+            frame(art, w, ui, st, 1000, new File(dir, "_x.png"));
+            ui.selectTab(tabs[i][0]);
+            frame(art, w, ui, st, 2000, new File(dir, "_x.png"));
+            frame(art, w, ui, st, 2000 + 4 * 45 + 5, new File(dir, "pop_" + names[i] + ".png"));
+            frame(art, w, ui, st, 2000 + 1000, new File(dir, "_rest_" + names[i] + ".png"));
+        }
+        new File(dir, "_x.png").delete();
         new File(dir, "_before.png").delete();
         new File(dir, "_t0.png").delete();
     }
