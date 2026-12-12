@@ -215,7 +215,7 @@ def main():
     # what needs unlocking, and the completion marks table (docs/notes-data.md)
     if a.marks:
         import cut_unlocks
-        cut_unlocks.add(a.data, a.marks, out)
+        cut_unlocks.add(a.data, a.marks, out, a.ui)
     # the loading-screen drawings for the welcome and death pages (docs/loading-drawings.md)
     import cut_drawings
     cut_drawings.add(a.ui, out)
