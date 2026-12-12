@@ -44,7 +44,7 @@ final class Pages {
     // the picture's right edge and bottom (sheet pixels) and the lowest its bottom goes
     // the welcome title's top and Isaac's line's first row (sheet pixels)
     static final int TITLE_TOP = 56, LINE_TOP = 91;
-    static final int PICTURE_RIGHT = 240, PICTURE_BOTTOM = 246, PICTURE_FLOOR = 250;
+    static final int PICTURE_RIGHT = 230, PICTURE_BOTTOM = 233, PICTURE_FLOOR = 237;
     // the rule under Isaac's line, in points: its left, width and thickness, and the top of one under a line of one row
     static final int RULE_X = 454, RULE_W = 332, RULE_H = 3, RULE_Y = 442, RULE_ROW = 44;
     // the text pages' left edge and width (points) and the pages' title tops (sheet pixels: the paper's top edge slopes)
