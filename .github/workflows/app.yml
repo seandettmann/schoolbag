@@ -91,6 +91,13 @@ jobs:
           javac -d /tmp/itemscheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/ItemsCheck.java
           java -cp /tmp/itemscheck io.github.seandettmann.schoolbag.core.ItemsCheck
 
+      - name: Notes check
+        # the Notes tab (T74): which forms get a row and in what order, names, held items; the drawn-page part needs the art and a mock state, so CI runs the logic only
+        run: |
+          mkdir -p /tmp/notescheck
+          javac -d /tmp/notescheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/NotesCheck.java
+          java -cp /tmp/notescheck io.github.seandettmann.schoolbag.core.NotesCheck
+
       - name: Art (private repo)
         uses: actions/checkout@v4
         with:

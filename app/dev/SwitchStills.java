@@ -74,7 +74,7 @@ public final class SwitchStills {
         run(art, w, base, "flip_card_front_pill_back", "pill:0:3,card:1:0", "card:1:0,pill:0:3", false, dir, 70, 110);
         run(art, w, base, "actives", null, null, true, dir, 0, 70, 140, 210);
         // T67: the Pop at its largest frame (7x, frame 4 of 12) on each tab, and a rest frame beside it
-        String[][] tabs = {{"map", "items"}, {"items", "map"}, {"room", "items"}};
+        String[][] tabs = {{"map", "items"}, {"items", "map"}, {"notes", "items"}};
         String[] names = {"map", "items", "notes"};
         for (int i = 0; i < 3; i++) {
             Ui ui = new Ui();

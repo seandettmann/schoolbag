@@ -85,7 +85,7 @@ public final class StackCheck {
             String base = new String(java.nio.file.Files.readAllBytes(new File(a[1]).toPath()), "UTF-8");
             Json.J items = Json.parse(new String(java.nio.file.Files.readAllBytes(new File(art, "data/items.json").toPath()), "UTF-8"));
             Words w = new Words(new java.util.HashMap<String, String>(), items);
-            for (String tab : new String[]{"map", "items", "room"}) {
+            for (String tab : new String[]{"map", "items", "room", "notes"}) {
                 Ui ui = new Ui();
                 ui.firstDone = true;
                 ui.tab = tab;

@@ -195,11 +195,15 @@ final class TabItems {
     }
 
     static void spaced(Hud h, Face f, float size, float track, float lineHeight, String s, float x, float top) {
+        spaced(h, f, size, track, lineHeight, s, x, top, Style.INK_1);
+    }
+
+    static void spaced(Hud h, Face f, float size, float track, float lineHeight, String s, float x, float top, int color) {
         Painter p = h.p();
         float base = f.baseline(top, size, lineHeight);
         for (int i = 0; i < s.length(); i++) {
             String ch = s.substring(i, i + 1);
-            p.text(f, size, ch, x, base, Style.INK_1);
+            p.text(f, size, ch, x, base, color);
             x += p.width(f, size, ch) + track;
         }
     }

@@ -12,6 +12,10 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 
 ### App
 
+#### Added
+
+- The Notes tab now lists your transformations with the items you hold and the items to look for, and a tap shows where one turns up.
+
 #### Changed
 
 - The Hide the game's HUD setting now reads On or Off instead of showing a check box.

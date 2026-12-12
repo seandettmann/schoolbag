@@ -117,7 +117,8 @@ public final class Hud {
         p.translate(MX, MY);
         switch (ui.tab) {
             case "map": TabMap.draw(this, s, player); break;
-            case "room": TabRoom.draw(this, s, player); break;
+            case "room": TabRoom.draw(this, s, player); break;   // no tab icon opens it since T74; kept for where pedestal info goes
+            case "notes": TabNotes.draw(this, s, player); break;
             default: TabItems.draw(this, s, player);
         }
         p.restore();
@@ -1130,7 +1131,7 @@ public final class Hud {
     /** The three tab icons (Map, Items, Notes), the selected one bright, and the draw and erase icons under them. */
     private void rightColumn(Json.J player) {
         if (twins == null) pocketColumn(player);
-        Object[][] t = {{"map", null, 0}, {"items", "items", 198}, {"room", "items", 35}};   // Notes selects the Room page for now
+        Object[][] t = {{"map", null, 0}, {"items", "items", 198}, {"notes", "items", 35}};   // T74: Notes has its own page
         if (ui.popPending) { ui.tabPopAt = now; ui.popPending = false; }
         long since = now - ui.tabPopAt;
         if (since >= 0 && since < Pop.MS) ui.wake(now + 16);

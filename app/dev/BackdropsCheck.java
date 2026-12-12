@@ -427,7 +427,7 @@ public final class BackdropsCheck {
 
     static void mapHasNoDoodles(String state) throws Exception {
         Json.J s = Json.parse(new String(Files.readAllBytes(new File(state).toPath()), "UTF-8"));
-        for (String tab : new String[]{"map", "items", "room"}) {
+        for (String tab : new String[]{"map", "items", "room", "notes"}) {
             java.util.Set<String> seen = new java.util.TreeSet<>();
             Ui ui = new Ui();
             ui.firstDone = true;

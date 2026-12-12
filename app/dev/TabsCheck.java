@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.util.HashMap;
 
 /**
- * T64: a tap on a tab icon in the right column (Map, Items, Notes = the Room page) selects that tab,
+ * T64: a tap on a tab icon in the right column (Map, Items, Notes has its own page since T74) selects that tab,
  * and a tap beside the icons selects nothing. T67: a tap on a tab that isn't open starts its Pop and counts as acted on
  * (the app buzzes for it), a tap on the open tab changes nothing and doesn't (no buzz); the Pop's scale sequence ends
  * at 5x; Select (the game's Map button) returns to the Map from Items and Notes, in the map mode last used, with a Pop.
@@ -24,7 +24,7 @@ public final class TabsCheck {
         Ui ui = new Ui();
         int bad = 0;
         float[][] taps = {{1160, 600, 0}, {1160, 740, 1}, {1160, 880, 2}, {1160, 600, 0}};
-        String[] tabs = {"map", "items", "room"};
+        String[] tabs = {"map", "items", "notes"};
         for (float[] t : taps) {
             draw(art, state, ui, items);
             String was = ui.tab;
@@ -72,7 +72,7 @@ public final class TabsCheck {
         boolean again = ui.tap(1160, 740);
         if (again || !ui.tab.equals("items")) { System.out.println("FAIL a tap on the open tab was acted on: " + again); bad++; }
         // Select from Items and Notes returns to the Map, in the view last used
-        for (String from : new String[]{"items", "room"}) {
+        for (String from : new String[]{"items", "notes"}) {
             for (boolean follow : new boolean[]{false, true}) {
                 ui = new Ui();
                 ui.tab = from;

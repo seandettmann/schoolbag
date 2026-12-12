@@ -65,6 +65,9 @@ public final class Words {
 
     private Json.J entry(String kind, int id) { return items.get(kind).get(String.valueOf(id)); }
 
+    /** A collectible's name in the game's words, or "". */
+    public String itemName(int id) { return text(entry("collectibles", id).get("name").str()); }
+
     /** The pickup line ("Tears up") for a collectible or trinket. */
     public String quote(String kind, int id) { return text(entry(kind, id).get("desc").str()); }
 

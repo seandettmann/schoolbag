@@ -54,6 +54,12 @@ final class LookFor {
      */
     static Result of(Json.J unlocks, Json.J pools, int form, int progress, Set<Integer> held, int playerType,
                      int difficulty, IntPredicate hasSprite, IntPredicate known) {
+        return of(unlocks, pools, form, progress, held, playerType, difficulty, hasSprite, known, SHOWN);
+    }
+
+    /** As above, with the most ids to return (the Notes tab's tapped row lists four). */
+    static Result of(Json.J unlocks, Json.J pools, int form, int progress, Set<Integer> held, int playerType,
+                     int difficulty, IntPredicate hasSprite, IntPredicate known, int limit) {
         if (progress >= 3 || noItemForm(form)) return Result.NONE;
         final List<int[]> found = new ArrayList<>();   // id, score, reach, poolCount
         for (Map.Entry<String, Object> e : unlocks.get("items").map().entrySet()) {
@@ -83,8 +89,8 @@ final class LookFor {
             }
         });
         List<Integer> ids = new ArrayList<>();
-        for (int i = 0; i < found.size() && i < SHOWN; i++) ids.add(found.get(i)[0]);
-        return new Result(ids, found.size() > SHOWN);
+        for (int i = 0; i < found.size() && i < limit; i++) ids.add(found.get(i)[0]);
+        return new Result(ids, found.size() > limit);
     }
 
     private static boolean hasForm(Json.J f, int form) {

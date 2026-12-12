@@ -37,6 +37,7 @@ import java.util.Map;
  *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected;
  *                     with blind=1 the Room tab with that item on a pedestal, hidden by Curse of the Blind, or
  *                     with unknown=1 not in the collection yet
+ *   notestap=<form>:<id>   the Notes tab (T74) with that Look-for icon tapped (the form's number, the item's id)
  *   sel=<n>           the Items tab's selected item (its place among the cells, from 0; the default is the newest)
  *   page=<n>          the Items tab's page (from 0; the default is the selected item's); with the 4th argument "open" the panel is up
  *   detailscroll=<px> how far the open panel's description is scrolled
@@ -116,6 +117,11 @@ public final class Render {
         if (opt.containsKey("followroom")) ui.followRoom = Integer.parseInt(opt.get("followroom"));
         if (pos.size() > 0) ui.tab = pos.get(0);
         if (pos.size() > 1 && !pos.get(1).equals("-")) ui.settings = pos.get(1);
+        if (opt.containsKey("notestap")) {
+            String[] k = opt.get("notestap").split(":");
+            ui.notesForm = Integer.parseInt(k[0]);
+            ui.notesItem = Integer.parseInt(k[1]);
+        }
         if (opt.containsKey("sel")) ui.sel = Integer.parseInt(opt.get("sel"));
         if (opt.containsKey("page")) ui.itemsPage = Integer.parseInt(opt.get("page"));
         if (opt.containsKey("detailscroll")) ui.detailScroll = Integer.parseInt(opt.get("detailscroll"));

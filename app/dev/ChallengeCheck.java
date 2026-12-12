@@ -100,7 +100,7 @@ public final class ChallengeCheck {
         String base = new String(Files.readAllBytes(new File(state).toPath()), "UTF-8");
         Words w = new Words(new HashMap<String, String>(), items);
         // ---- the challenge icon
-        for (String tab : new String[]{"map", "items", "room"}) {
+        for (String tab : new String[]{"map", "items", "room", "notes"}) {
             Json.J s = Json.parse(base);
             put(s, "run", "challenge", 1);
             put(s, "floor", "curses", 0);
@@ -164,7 +164,7 @@ public final class ChallengeCheck {
         }
         System.out.println("ok   challenge taps (map, items, room): icon opens and closes, strip, tab, time-out, run end close; no challenge no icon");
         // ---- the curse icons: two curses, each its own target, one info at a time
-        for (String tab : new String[]{"map", "items", "room"}) {
+        for (String tab : new String[]{"map", "items", "room", "notes"}) {
             Json.J s = Json.parse(base);
             put(s, "run", "challenge", 1);
             put(s, "floor", "curses", 1 + 64);   // Darkness and Blind

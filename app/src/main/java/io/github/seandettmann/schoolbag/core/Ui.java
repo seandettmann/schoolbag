@@ -222,6 +222,9 @@ public final class Ui {
         selectTab("map");
     }
 
+    /** The Notes tab (T74): the Look-for icon tapped (its form and the item's id), or -1 for the page at rest. */
+    public int notesForm = -1, notesItem = -1;
+
     /** The first row of 7 in view on the Items tab (-1: the newest rows) and on the Room tab. */
     public int itemsRow = -1, roomRow = 0;
     // the grid on the tab last drawn: how many rows it has, and the first in view
@@ -288,6 +291,7 @@ public final class Ui {
         if (key.equals(tab)) return false;
         tabPrev = tab;
         tab = key;
+        notesForm = -1; notesItem = -1;
         popPending = true;
         return true;
     }
@@ -300,11 +304,12 @@ public final class Ui {
     /** Switches to the next tab (+1) or the previous one (-1), as a swipe does. */
     public void stepTab(int dir) {
         closeInfo();
-        String[] order = {"map", "items", "room"};
+        String[] order = {"map", "items", "notes"};
         int i = 0;
         for (int k = 0; k < order.length; k++) if (order[k].equals(tab)) i = k;
         i = Math.max(0, Math.min(order.length - 1, i + dir));
         tab = order[i];
+        notesForm = -1; notesItem = -1;
     }
 
     /** Tap targets from the last frame drawn. */
