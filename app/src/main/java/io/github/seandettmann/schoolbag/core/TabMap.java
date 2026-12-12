@@ -106,7 +106,7 @@ final class TabMap {
 
     // the map area full view fits into, across (down it is centreY +- areaH / 2, which depends on the page)
     static final float AX0 = MAP_CX - MAP_W / 2, AX1 = MAP_CX + MAP_W / 2;
-    // the zoom of the follow view (Select on the Map tab): 4x for a 1x1 room's slot, whole pictures at 1x (docs/map-zoom.md)
+    // the zoom of the follow view (the Map's default; Select toggles the whole floor): 4x for a 1x1 room's slot, whole pictures at 1x (docs/map-zoom.md)
     static final int FOLLOW_ZOOM = MAP_ZOOM;
 
     /** The floor's box in grid cells: {minX, minY, cols, rows}. */
@@ -125,33 +125,30 @@ final class TabMap {
 
     /**
      * Where the rooms go: {ms, ox, oy}, the zoom and the top-left of the floor's box, for a floor of
-     * cols x rows cells. Full view fits the whole floor to the sheet. Follow view is at least FOLLOW_ZOOM,
-     * centred on `centre` (cells from the box's top-left, as drawn; null: the box's middle); an axis that does
-     * not fit is centred on it with no clamp (the clip hides what is past the area), an axis that fits is
-     * centred as full view centres it.
+     * cols x rows cells. Whole floor: the largest whole zoom at which the floor fits the map area, centred.
+     * Follow: always FOLLOW_ZOOM, with `centre` (cells from the box's top-left, as drawn; null: the box's
+     * middle) at the exact middle of the map area on both axes; nothing is clamped (the clip hides what is
+     * past the area, empty paper shows past the floor's edge).
      */
     static float[] layout(int cols, int rows, boolean twins, boolean follow, float[] centre) {
+        float cy = twins ? TWIN_CY : MAP_CY;
+        if (follow) {
+            int ms = FOLLOW_ZOOM;
+            float mx = centre == null ? cols / 2f : centre[0], my = centre == null ? rows / 2f : centre[1];
+            return new float[]{ms, (float) Math.floor(MAP_CX - (mx * 8 + 0.5f) * ms), (float) Math.floor(cy - (my * 7 + 0.5f) * ms)};
+        }
+        return whole(cols, rows, twins);
+    }
+
+    /** The whole floor: the largest whole zoom at which it fits the map area, centred in it. */
+    static float[] whole(int cols, int rows, boolean twins) {
         float areaH = twins ? TWIN_H : MAP_H, cy = twins ? TWIN_CY : MAP_CY;
         int ms = 3;
         for (int c = MAP_ZOOM; c >= 3; c--) {
             if ((cols * 8 + 1) * c <= MAP_W && (rows * 7 + 1) * c <= areaH) { ms = c; break; }
         }
-        if (follow) ms = Math.max(FOLLOW_ZOOM, ms);
         float mapW = (cols * 8 + 1) * ms, mapH = (rows * 7 + 1) * ms;
-        float ox, oy;
-        if (!follow || mapW <= MAP_W) {
-            ox = (float) Math.floor(MAP_CX - mapW / 2);
-        } else {
-            float mid = centre == null ? cols / 2f : centre[0];
-            ox = (float) Math.floor(MAP_CX - (mid * 8 + 0.5f) * ms); // no clamp: paper shows past the floor's edge
-        }
-        if (!follow || mapH <= areaH) {
-            oy = (float) Math.floor(cy - mapH / 2);
-        } else {
-            float mid = centre == null ? rows / 2f : centre[1];
-            oy = (float) Math.floor(cy - (mid * 7 + 0.5f) * ms); // no clamp
-        }
-        return new float[]{ms, ox, oy};
+        return new float[]{ms, (float) Math.floor(MAP_CX - mapW / 2), (float) Math.floor(cy - mapH / 2)};
     }
 
     /** The room whose cells cover a grid cell (the test isCurrent uses), or null. */
@@ -181,19 +178,6 @@ final class TabMap {
         int current = map.get("current").integer(-1);
         if (current < 0) return;
         if (roomOf(map.get("rooms").items(), Math.max(1, map.get("width").integer(13)), current) != null) ui.followRoom = current;
-    }
-
-    /**
-     * Whether follow view looks different from full view on this floor: not when the whole floor already
-     * fits at the follow zoom (6 x 5 cells, 6 x 7 for Jacob & Esau). The centre makes no difference to that.
-     */
-    static boolean followDiffers(Json.J s) {
-        Json.J map = s.get("map");
-        List<Json.J> rooms = map.get("rooms").items();
-        if (rooms.isEmpty()) return false;
-        int[] b = box(rooms, Math.max(1, map.get("width").integer(13)));
-        boolean tw = Hud.twins(s) != null;
-        return !java.util.Arrays.equals(layout(b[2], b[3], tw, false, null), layout(b[2], b[3], tw, true, null));
     }
 
     /** Draws the rooms; returns the map's box {x, y, w, h}. */

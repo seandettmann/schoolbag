@@ -202,23 +202,23 @@ public final class Ui {
     public long activeSwapAt = Long.MIN_VALUE;
 
     /**
-     * The Map tab's follow view (Select while the Map is open: zoomed on the room you're in; docs/map-zoom.md),
-     * and the grid index of the last room on the map the player stood in (-1: none yet). Both start over with a run.
+     * The Map tab's follow view (the default: zoomed on the room you're in, which stays centred; docs/map-zoom.md),
+     * and the grid index of the last room on the map the player stood in (-1: none yet). Both start over with a run (follow on).
      */
-    public boolean mapFollow = false;
+    public boolean mapFollow = true;
     public int followRoom = -1;
 
     /**
      * The game's Map button (Select) was pressed. On another tab it opens the Map in the view last used; with
-     * the Map already showing its rooms, it switches between the whole floor and the close-up on the room
-     * you're in, unless they look the same (a small floor). Over Backgrounds, it only
+     * the Map already showing its rooms, it switches between follow and the whole floor, always (also on a
+     * small floor, where they may look alike). Over Backgrounds, it only
      * makes the Map the tab.
      */
     public void mapButton(Json.J s) {
         boolean onMap = "map".equals(tab) && "none".equals(settings);
         Json.J map = s.get("map");
         boolean roomsShow = !TabMap.dead(s) && !map.get("hidden").bool() && map.get("rooms").items().size() > 0;
-        if (onMap && roomsShow && TabMap.followDiffers(s)) mapFollow = !mapFollow;
+        if (onMap && roomsShow) mapFollow = !mapFollow;
         selectTab("map");
     }
 

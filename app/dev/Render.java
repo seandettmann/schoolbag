@@ -46,7 +46,7 @@ import java.util.Map;
  *   stagetype=<n>     floor.stageType (0 normal, 1 and 2 alternates, 4 and 5 the Repentance path)
  *   greed=1           a Greed Mode run (run.difficulty 2)
  *   mirrored=1        the mirror world (map.mirrored)
- *   mapzoom=follow|full   the Map tab's view (Select): follow is zoomed on the current room (ui.mapFollow); default full
+ *   mapzoom=follow|full   the Map tab's view (Select toggles): follow (the default) keeps the current room centred at zoom 14, full is the whole floor (ui.mapFollow)
  *   current=<n>       the room the player is in (map.current, a grid index; -1: off the map, as in a devil room)
  *   followroom=<n>    the last room on the map the player stood in (ui.followRoom), which follow view stays on when current is off the map
  *   roombackdrop=<id>|none   the room's backdrop id (room.backdrop); none leaves it out (a mod before 0.4.0)
@@ -111,7 +111,7 @@ public final class Render {
         // Settings > Backgrounds: bg=pale|dirt|dynamic (the default); backdrop=0 is the old name for pale
         if (opt.containsKey("hidehud")) ui.hideHud = !"0".equals(opt.get("hidehud"));
         ui.bgMode = "0".equals(opt.get("backdrop")) ? "pale" : opt.getOrDefault("bg", "dynamic");
-        ui.mapFollow = "follow".equals(opt.get("mapzoom"));
+        ui.mapFollow = !"full".equals(opt.get("mapzoom"));
         if (opt.containsKey("followroom")) ui.followRoom = Integer.parseInt(opt.get("followroom"));
         if (pos.size() > 0) ui.tab = pos.get(0);
         if (pos.size() > 1 && !pos.get(1).equals("-")) ui.settings = pos.get(1);

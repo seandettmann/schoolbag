@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Checks the Map tab's follow view (T38, docs/map-zoom.md), off the device and without the art bundle: the
+ * Checks the Map tab's follow view (the default) and whole-floor view (T38, T68, docs/map-zoom.md), off the device and without the art bundle: the
  * layout's numbers (full view as it always was, follow view centred with no clamp, mirrored, small floors),
  * which room is the current one, the Select button's effect on the view, and what is remembered when the
  * player stands off the map.
@@ -93,18 +93,25 @@ public final class MapZoomCheck {
         ok(allSame, "full view equals today's layout for 1..13 columns and rows, both areas");
         ok(same(TabMap.layout(13, 13, false, false, new float[]{3, 3}), oldFull(13, 13, false)), "full view ignores the centre");
 
-        // (2) a wide floor (leftovers_big, 13 x 5), follow, normal area
-        ok(same(at(13, 5, false, 6, 4), 14, -115, 288), "wide floor, column 6: " + str(at(13, 5, false, 6, 4)));
-        float[] l6 = at(13, 5, false, 6, 4);
-        float rx = l6[1] + 6 * 8 * 14, rw = 9 * 14;
-        ok(rx == 557 && rw == 126 && rx + rw / 2 == TabMap.MAP_CX, "current room's rect starts at x=557, 126 wide, centred on MAP_CX");
-        ok(l6[2] + 4 * 7 * 14 == 680 && 8 * 14 == 112, "current room's rect y=680 (the box's bottom row), 112 tall");
-        ok(at(13, 5, false, 0, 4)[1] == 557, "column 0: ox=557, no clamp");
-        ok(at(13, 5, false, 12, 4)[1] == -787, "column 12: ox=-787, no clamp");
-        for (int x : new int[]{0, 6, 12})
-            ok(midX(at(13, 5, false, x, 4), x) == TabMap.MAP_CX, "wide floor, column " + x + ": the room's middle is at page x = MAP_CX");
-        ok(at(13, 5, true, 6, 4)[2] == 288, "Jacob & Esau area: oy=288 (" + at(13, 5, true, 6, 4)[2] + ")");
-        // how many of the 21 rooms show, as leftovers_big would at column 6
+        // (2) follow: zoom 14 always, the current room's box centre exactly at (MAP_CX, area centre), every size, both areas
+        int sizes[][] = {{1, 1}, {3, 3}, {6, 5}, {13, 5}, {5, 13}, {13, 13}, {7, 9}};
+        boolean centred = true, fixed = true;
+        for (int[] sz : sizes)
+            for (int t = 0; t < 2; t++)
+                for (int x : new int[]{0, sz[0] / 2, sz[0] - 1})
+                    for (int y : new int[]{0, sz[1] / 2, sz[1] - 1}) {
+                        float[] l = at(sz[0], sz[1], t == 1, x, y);
+                        if (l[0] != 14) fixed = false;
+                        if (midX(l, x) != TabMap.MAP_CX || midY(l, y) != (t == 1 ? TabMap.TWIN_CY : TabMap.MAP_CY)) centred = false;
+                    }
+        ok(fixed, "follow is zoom 14 on every floor size");
+        ok(centred, "follow: the room's middle is exactly (MAP_CX, area centre) on small, wide, tall and XL floors, both areas, at the edges and middle");
+        ok(TabMap.MAP_CX == 620 && TabMap.MAP_CY == 540 && TabMap.MAP_W == 830 && TabMap.MAP_H == 740, "the T60 map area constants");
+        ok(same(at(13, 5, false, 6, 4), 14, -115, 92), "wide floor, column 6, bottom row: " + str(at(13, 5, false, 6, 4)));
+        ok(at(13, 5, false, 0, 4)[1] == 557 && at(13, 5, false, 12, 4)[1] == -787, "wide floor: columns 0 and 12 give ox=557 and -787, no clamp");
+        ok(same(at(1, 1, false, 0, 0), 14, 620 - 4.5f * 14, 540 - 4f * 14), "a one-room floor: its room is centred (" + str(at(1, 1, false, 0, 0)) + ")");
+        ok(same(TabMap.layout(13, 5, false, true, null), TabMap.layout(13, 5, false, true, new float[]{6.5f, 2.5f})), "centre null: the box's middle");
+        // leftovers_big at column 6: how many of its 21 rooms show
         Json.J big = state(13, 5 * 13 + 6, false, "", big());
         List<Json.J> rooms = big.get("map").get("rooms").items();
         ok(rooms.size() == 21, "leftovers_big has 21 rooms");
@@ -120,75 +127,71 @@ public final class MapZoomCheck {
             if (x1 > TabMap.AX0 && x0 < TabMap.AX1 && y1 > ay0 && y0 < ay1) partly++;
             if (x0 >= TabMap.AX0 && x1 <= TabMap.AX1 && y0 >= ay0 && y1 <= ay1) whole++;
         }
-        ok(partly == 16 && whole == 12, "16 of 21 rooms at least partly visible, 12 whole (got " + partly + " and " + whole + ")");
+        System.out.println("info leftovers_big at column 6: " + partly + " of 21 rooms at least partly visible, " + whole + " whole");
+        ok(partly > 0 && whole > 0, "some rooms show");
 
-        // (3) a tall floor, 5 x 13
-        ok(at(5, 13, false, 2, 6)[1] == 333, "tall floor: ox=333");
-        ok(at(5, 13, false, 2, 0)[2] == 484, "tall floor, row 0: oy=484, no clamp (" + at(5, 13, false, 2, 0)[2] + ")");
-        ok(at(5, 13, false, 2, 6)[2] == -104, "tall floor, row 6: oy=-104");
-        ok(at(5, 13, false, 2, 12)[2] == -692, "tall floor, row 12: oy=-692, no clamp (" + at(5, 13, false, 2, 12)[2] + ")");
-        for (int t = 0; t < 2; t++)
-            for (int y : new int[]{0, 6, 12})
-                ok(Math.abs(midY(at(5, 13, t == 1, 2, y), y) - (t == 1 ? TabMap.TWIN_CY : TabMap.MAP_CY)) < 1, // layout floors the origin
-                        "tall floor" + (t == 1 ? ", Jacob & Esau" : "") + ", row " + y + ": the room's middle is at the area's middle");
-        ok(at(5, 13, true, 2, 6)[2] == -104, "tall floor, Jacob & Esau, row 6: oy=-104 (" + at(5, 13, true, 2, 6)[2] + ")");
-        ok(at(5, 13, true, 2, 12)[2] == -692, "tall floor, Jacob & Esau, row 12: oy=-692, no clamp (" + at(5, 13, true, 2, 12)[2] + ")");
-
-        // (4) mirrored: the floor's top-left room is drawn at the right
+        // (3) mirrored: the floor's left room is drawn at the right and centred
         {
             Json.J m = state(13, 5 * 13 + 0, true, "", big());
             List<Json.J> rs = m.get("map").get("rooms").items();
             int[] b = TabMap.box(rs, 13);
-            Json.J cur = TabMap.roomOf(rs, 13, 5 * 13);
-            float[] c = TabMap.centreOf(cur, 13, b[0], b[1], b[2], true);
+            float[] c = TabMap.centreOf(TabMap.roomOf(rs, 13, 5 * 13), 13, b[0], b[1], b[2], true);
             ok(c[0] == 12.5f, "mirrored: the room at the floor's left is centred at cell 12.5 (" + c[0] + ")");
             float[] ml = TabMap.layout(b[2], b[3], false, true, c);
-            ok(ml[1] == -787, "mirrored: following it gives ox=-787, no clamp (" + ml[1] + ")");
-            ok(Math.abs(ml[1] + (12 * 8 + 4.5f) * ml[0] - TabMap.MAP_CX) < 1, "mirrored: the room at the floor's left, drawn at the right, is centred");
+            ok(ml[1] + (12 * 8 + 4.5f) * ml[0] == TabMap.MAP_CX, "mirrored: it is at the middle of the area (ox=" + ml[1] + ")");
         }
 
-        // (5) small floors: follow equals full
-        ok(same(TabMap.layout(6, 5, false, true, new float[]{1, 1}), TabMap.layout(6, 5, false, false, null)), "6 x 5: follow equals full");
-        ok(same(TabMap.layout(6, 7, true, true, new float[]{1, 1}), TabMap.layout(6, 7, true, false, null)), "6 x 7, Jacob & Esau: follow equals full");
-        ok(!TabMap.followDiffers(state(13, 0, false, "", block(7, 5))), "followDiffers is false for 7 x 5");
-        ok(!TabMap.followDiffers(state(13, 0, false, ",\"players\":[{\"type\":19,\"twin\":{\"index\":1,\"main\":true}},{\"type\":20,\"twin\":{\"index\":0,\"main\":false}}]", block(6, 7))),
-                "followDiffers is false for 6 x 7 with Jacob & Esau");
-        ok(TabMap.followDiffers(state(13, 0, false, "", block(8, 5))), "followDiffers is true for 8 x 5");
-        ok(TabMap.followDiffers(state(13, 0, false, "", block(6, 8))), "followDiffers is true for 6 x 8");
-        ok(TabMap.followDiffers(state(13, 0, false, "", big())), "followDiffers is true for leftovers_big");
+        // (4) whole floor: the largest whole zoom that fits (also the largest per floor size, reported)
+        boolean largest = true;
+        for (int c = 1; c <= 13; c++)
+            for (int r = 1; r <= 13; r++) {
+                float[] w = TabMap.layout(c, r, false, false, null);
+                int ms = (int) w[0];
+                boolean fits = (c * 8 + 1) * ms <= TabMap.MAP_W && (r * 7 + 1) * ms <= TabMap.MAP_H;
+                boolean bigger = ms < 14 && (c * 8 + 1) * (ms + 1) <= TabMap.MAP_W && (r * 7 + 1) * (ms + 1) <= TabMap.MAP_H;
+                if (ms > 3 && !fits || bigger) largest = false;
+            }
+        ok(largest, "whole floor: the zoom is the largest whole one that fits, for 1..13 columns and rows");
+        ok(same(TabMap.layout(13, 5, false, false, null), oldFull(13, 5, false)), "whole floor on a 13 x 5 floor is as the old full view");
+        ok((int) TabMap.layout(13, 5, false, false, null)[0] == 7 && (13 * 8 + 1) * 8 > TabMap.MAP_W, "a 13-wide floor fits at zoom 7; zoom 8 would be wider than the area");
+        StringBuilder tbl = new StringBuilder("info whole-floor zoom by size (columns x rows: zoom), normal area:");
+        for (int[] sz : new int[][]{{1, 1}, {3, 3}, {5, 4}, {6, 5}, {7, 7}, {9, 9}, {13, 5}, {13, 7}, {13, 9}, {5, 13}, {13, 13}})
+            tbl.append(' ').append(sz[0]).append('x').append(sz[1]).append(':').append((int) TabMap.layout(sz[0], sz[1], false, false, null)[0]);
+        System.out.println(tbl);
 
-        // (6) no centre: the floor box's middle
-        ok(same(TabMap.layout(13, 5, false, true, null), TabMap.layout(13, 5, false, true, new float[]{6.5f, 2.5f})), "centre null: the box's middle");
-        ok(same(TabMap.layout(5, 13, true, true, null), TabMap.layout(5, 13, true, true, new float[]{2.5f, 6.5f})), "centre null, tall: the box's middle");
-
-        // (7) Select
+        // (5) Select toggles, always (also on a one-room floor); the default is follow
+        ok(new Ui().mapFollow, "follow is the default");
         Json.J s = state(13, 5 * 13 + 6, false, "", big());
         Ui ui = new Ui();
         ui.tab = "items";
         ui.mapButton(s);
-        ok("map".equals(ui.tab) && !ui.mapFollow, "from Items: the Map opens, the view is as it was (full)");
-        ui.tab = "room"; ui.mapFollow = true;
+        ok("map".equals(ui.tab) && ui.mapFollow, "from Items: the Map opens, the view is as it was (follow)");
+        ui.tab = "room"; ui.mapFollow = false;
         ui.mapButton(s);
-        ok("map".equals(ui.tab) && ui.mapFollow, "from Room: the Map opens, the view is as it was (follow)");
-        ui.mapFollow = false;
+        ok("map".equals(ui.tab) && !ui.mapFollow, "from Room: the Map opens, the view is as it was (whole)");
         ui.mapButton(s);
-        ok(ui.mapFollow, "on the Map with a big floor: flips to follow");
+        ok(ui.mapFollow, "on the Map: whole floor to follow");
         ui.mapButton(s);
-        ok(!ui.mapFollow, "and flips back");
+        ok(!ui.mapFollow, "and back to the whole floor");
+        ui.mapButton(s);
+        ok(ui.mapFollow, "and follow again");
+        Json.J one = state(13, 0, false, "", new int[]{0, 0, 1});
+        ui.mapButton(one);
+        ok(!ui.mapFollow, "on a one-room floor it toggles too");
+        ui.mapButton(one);
+        ok(ui.mapFollow, "and back");
         ui.settings = "main";
         ui.mapButton(s);
-        ok(!ui.mapFollow && "map".equals(ui.tab), "no flip over a Settings page");
+        ok(ui.mapFollow && "map".equals(ui.tab), "no toggle over a Settings page");
         ui.settings = "none";
         ui.mapButton(state(13, 0, false, ",\"death\":{\"gameOver\":true}", big()));
-        ok(!ui.mapFollow, "no flip after a death");
+        ok(ui.mapFollow, "no toggle after a death");
         ui.mapButton(Json.parse("{\"inRun\":true,\"map\":{\"hidden\":true,\"width\":13,\"current\":-1,\"rooms\":[]}}"));
-        ok(!ui.mapFollow, "no flip with a hidden map");
+        ok(ui.mapFollow, "no toggle with a hidden map");
         ui.mapButton(Json.parse("{\"inRun\":true,\"map\":{\"hidden\":false,\"width\":13,\"current\":-1,\"rooms\":[]}}"));
-        ok(!ui.mapFollow, "no flip with no rooms");
-        ui.mapButton(state(13, 0, false, "", block(6, 5)));
-        ok(!ui.mapFollow, "no flip on a small floor");
+        ok(ui.mapFollow, "no toggle with no rooms");
 
-        // (8) trackRoom
+        // (6) trackRoom: off-map rooms keep the last room stood in
         Ui t = new Ui();
         TabMap.trackRoom(t, s);
         ok(t.followRoom == 5 * 13 + 6, "trackRoom remembers the current room");

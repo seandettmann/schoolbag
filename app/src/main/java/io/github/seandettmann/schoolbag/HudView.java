@@ -157,7 +157,7 @@ final class HudView extends View implements Poller.Listener {
         if (newRun) {
             // every run starts on the Map tab, with Settings, Help or About closed
             ui.tab = "map";
-            ui.mapFollow = false;
+            ui.mapFollow = true;
             ui.followRoom = -1;
             ui.detail = false;
             ui.roomDetail = false;
@@ -165,7 +165,7 @@ final class HudView extends View implements Poller.Listener {
         } else if (inRun && wasInRun && lastMapAt >= 0 && mapAt != lastMapAt) {
             // the game's Map button (Select): the Map tab. Otherwise the tabs stay
             // where you put them (Sean, Nov 27 2026: no following the game). With the Map already
-            // showing, it also switches between the whole floor and the close-up on the room you're in
+            // showing, it toggles between following the player and the whole floor
             ui.mapButton(s);
         }
         if (!ui.tab.equals(tabBefore)) redraw = true;
