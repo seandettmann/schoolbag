@@ -298,3 +298,26 @@ T22: the death ghost is cut through the same pixel-stepping (`ghost_a/_b` in dra
 - **The stack slides** up or down when a trinket is picked up or dropped (mock-up `stack_slide.gif`; duration not recorded, use a short ease of about 0.3 s and let Sean judge). With no trinket the stack sits at the bottom margin.
 - **Acceptance:** Render stills: no trinket, one trinket, two trinkets, over each tab; a stub test (like the existing animation checks) that the stack's target moves when the held-trinket count changes and settles.
 - **Result (Dec 12, committed locally, not pushed):** `core/Trinkets` (primary 6x ending 30 above the bottom, centred on the parchment's measured edge; secondary 4x, 3 clear above it, 20 left) and `core/Chances` (stack, slide); `StackCheck` is the stub test. The Room page's stats grid is gone with the old stats column.
+
+### T65 Hidden map picture (Curse of the Lost) positioned from the map area `done` (Dec 12, not pushed)
+- **Agent:** schoolbag-builder (Sonnet medium).
+- Sean picked option B on Dec 11 (`lost_options.png`). The question mark (`map_question`) at **12x** (384 px) and the line "Curse of the Lost: the map returns next floor" at size **72** (was 64), wrapped to two lines, **width 740**. The whole block (mark, **30 px gap**, two lines at size+4 spacing) is **centred on the map area** (centre x 620, y 540) and **nudged 10 px up**. A (10x, 64) was too small and C (14x, 80) crowded the sheet. The same block shows "The map is hidden for now" for the other hidden-map cause.
+- Today's hidden branch in `TabMap` uses fixed page coordinates (mark at 336, text at 64..896, mark at 9x): position from the map area instead (T60's constants), so it follows the map area if that moves.
+- **Acceptance:** Render stills of both messages, over Pale and Dynamic.
+- **Result (Dec 12, committed locally, not pushed):** Hidden map picture: 12x question mark, text at 72 in two lines, block centred on the map area. Over Pale and Dynamic.
+
+### T66 Pocket and second-active switch animation `done` (Dec 12, not pushed)
+- **Agent:** schoolbag-builder (Sonnet medium).
+- **Decisions (Sean, Dec 11, 6:30pm):** when two pocket items, or the primary and the Schoolbag's second active, change places, they **swap** (slide to each other's spot), **except cards, which flip**. Pills and runes count as non-cards (swap). **Mixed swap (a card and a non-card pocket item): flip only when the card is the one moving to the front; if the non-card item is coming to the front, swap.** The second active (Schoolbag) switching with the primary also swaps (they are never cards).
+- **Where:** the pocket column (T64: primary 9x at the top right, secondary 4x tilted left 30 degrees, tucked under) and the active item (T61: primary 9x, second active 5x behind it). The app already animates a pocket switch in the old strip (see `SwapCheck` and the swap code left in `TabMap`/`Hud`); reuse its detection (the same two items exchanging slots) and timing, and move it to the new positions.
+- **Swap:** each item slides to the other's position while its size and tilt interpolate (9x upright and 4x tilted for the pocket; 9x and 5x for the actives). **Flip:** a card turns over like a card: its width goes to 0 at the midpoint, then it appears at the other spot and size and opens again. The mock-ups (`pocket_switch_slide.gif`, `pocket_switch_flip.gif`) are not available, so duration is yours: keep the existing swap duration and let Sean judge on the Thor.
+- **Acceptance:** `SwapCheck` (or a successor) covers: pill and pill swap; card and card flip; card to front flips, non-card to front swaps; primary and second active swap; the animation ends exactly on the new static layout (no jump). Render a few mid-animation stills.
+- **Result (Dec 12, committed locally, not pushed):** Pocket and second-active switch animation: swap (cards flip) in `core/Switch`, checked by `SwapCheck`; stills in out/t66_t67.
+
+### T67 Tab Pop, haptics and Select-to-Map `done` (Dec 12, not pushed)
+- **Agent:** schoolbag-builder (Sonnet medium).
+- **Pop (Sean's pick, Dec 11):** when a tab is selected, its icon grows a size and settles over about half a second (scale 5, 6, 7, 7, 6, 6, 5 over 12 frames at about 45 ms) while it lights to full brightness and the previously selected icon dims to 62%. Wiggle and Hop were mocked and not chosen. Applies to taps on the tab icons and to Select returning to Map. Icons stay centred where they are (grow about their own centre).
+- **Haptics:** tapping a tab icon makes the Thor vibrate for a quick moment (a short buzz). The app already buzzes on a tap that hits something (requirements "Touch"); use the same mechanism. Not on a tap that selects the already-selected tab.
+- **Select-to-Map:** while on Items or Notes, pressing Select (the game's Map button) returns to the Map tab in whichever map mode was last used. Verify it still works with T64's tab stack; do not change the map mode logic (follow-by-default is a later ticket).
+- **Acceptance:** a stub test for the Pop scale sequence and that it ends at 5x; the tab selection and Select tests still pass; stills of the Pop at its largest frame on each tab.
+- **Result (Dec 12, committed locally, not pushed):** Tab Pop (5,6,7,7,6,6,5), buzz only on a tab change, Select-to-Map with the Pop; `Pop`, `TabsCheck`; stills in out/t66_t67.
