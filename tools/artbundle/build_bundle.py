@@ -20,7 +20,7 @@ is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
 data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, and the two twins' heads from
 cut_twins.py (given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), and the loading-screen drawings (docs/loading-drawings.md) from
-cut_drawings.py, and the wall doodles from cut_walldoodles.py, all run at the end (each can also add to a
+cut_drawings.py, and the wall doodles from cut_walldoodles.py, and data/unlocks.json from cut_unlocks.py (given --marks), all run at the end (each can also add to a
 bundle on its own).
 
 What comes out:
@@ -83,6 +83,7 @@ def main():
     ap.add_argument('--characters', help="the game's gfx/characters folder: adds Jacob's and Esau's heads (cut_twins.py)")
     ap.add_argument('--ui3ds', help="the art repo's extraction/3ds/gfx/ui folder: adds the 3DS parchment (cut_paper3ds.py)")
     ap.add_argument('--font', help="the art repo's extraction/font folder (with --ui3ds): adds the pickup font and the 3DS pickup icons (cut_pickups3ds.py)")
+    ap.add_argument('--marks', help="the art repo's tables/marks.csv: adds data/unlocks.json (cut_unlocks.py)")
     ap.add_argument('--backdrop', help="the game's gfx/backdrop folder: adds the special rooms' floors (cut_backdrops.py)")
     a = ap.parse_args()
     out = a.out
@@ -211,6 +212,10 @@ def main():
 
     import cut_pools
     cut_pools.add(a.ui, a.data, out)
+    # what needs unlocking, and the completion marks table (docs/notes-data.md)
+    if a.marks:
+        import cut_unlocks
+        cut_unlocks.add(a.data, a.marks, out)
     # the loading-screen drawings for the welcome and death pages (docs/loading-drawings.md)
     import cut_drawings
     cut_drawings.add(a.ui, out)

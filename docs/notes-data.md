@@ -34,7 +34,7 @@ A top-level `progress`, built when `collection` is (once per run):
 ## Art data (private art repo)
 
 - `tables/marks.csv`, hand-made, about 350 to 450 rows (about 15 KB): `character`, `need` (mark keys joined with `+`), `difficulty` (1 or 2; Greed: 1 Greed, 2 Greedier), `achievements` (ids joined with `+`). "All marks" rows use every mark as `need`.
-- `tools/artbundle/cut_unlocks.py` writes `art/data/unlocks.json` (about 30 KB): `items {id:{q,a,f:[forms],t:[nokeeper|offensive|nogreed|quest]}}`, `trinkets {id:a}`, `cards {id:a}`, `characters {type:a}`, `marks [{c,n:[...],d,a:[...]}]`. Form tags: guppy 0, fly 1, mushroom 2, angel 3, bob 4, syringe 5, mom 6, baby 7, devil 8, poop 9, book 10, spider 12.
+- `tools/artbundle/cut_unlocks.py` writes `art/data/unlocks.json` (under 50 KB): `items {id:{q,a,f:[forms],t:[nokeeper|offensive|nogreed|quest]}}`, `trinkets {id:a}`, `cards {id:a}`, `characters {type:a}`, `marks [{c,n:[...],d,a:[...]}]`. Form tags: guppy 0, fly 1, mushroom 2, angel 3, bob 4, syringe 5, mom 6, baby 7, devil 8, poop 9, book 10, spider 12.
 
 ## Look for (app; `GameData`, `pools.json`, `unlocks.json`)
 

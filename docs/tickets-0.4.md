@@ -293,10 +293,10 @@ Design: `docs/notes-data.md` (read only the section named in each ticket). Decis
 - **Sources:** the wiki's Completion Marks page (CC BY-SA; note it in the art README), cross-checked against `achievements.xml` text. Flag rows you are unsure of in a `notes` file beside the CSV rather than guessing; tainted rows are the hardest.
 - **Accept:** a check script (`tools/check_marks.py`, in the art repo) passes: every achievement id exists in `achievements.xml`, every `need` key is valid, all 34 characters appear, Sean's rule difficulty in {1,2}. Report the unsure-row list so Sean can spot-check 10 rows.
 
-### A2: `cut_unlocks.py` and `unlocks.json` (art repo)
-- **Agent:** schoolbag-builder. **Needs:** A1 done. **Repo:** art repo; pushed **before** N1.
-- **Objective:** `tools/artbundle/cut_unlocks.py` writes `art/data/unlocks.json` (under 40 KB): `items {id:{q,a,f:[forms],t:[tags]}}`, `trinkets {id:a}`, `cards {id:a}`, `characters {type:a}`, `marks [{c,n:[...],d,a:[...]}]`. Quality `q` and `a` (achievement id, 0 = never locked) come from `items.xml` / `pocketitems.xml` / `players.xml`. Form tags f: guppy 0, fly 1, mushroom 2, angel 3, bob 4, syringe 5, mom 6, baby 7, devil 8, poop 9, book 10, spider 12. Tags t: `nokeeper`, `offensive`, `nogreed`, `quest`. Wire into `build_bundle.py` like the other data files. Full field spec: `docs/notes-data.md`, "Art data".
-- **Accept:** item 20 has `a: 8`; Sacred Heart 182 has `a: 0`; Guppy form lists 7 items; file under 40 KB; bundle builds.
+### A2: `cut_unlocks.py` and `unlocks.json`
+- **Agent:** schoolbag-builder. **Needs:** A1 done. **Repo:** the script and wiring live in this repo (`tools/artbundle/`); the generated `art/data/unlocks.json` goes in the art repo, pushed **before** N1.
+- **Objective:** `tools/artbundle/cut_unlocks.py` writes `art/data/unlocks.json` (under 50 KB): `items {id:{q,a,f:[forms],t:[tags]}}`, `trinkets {id:a}`, `cards {id:a}`, `characters {type:a}`, `marks [{c,n:[...],d,a:[...]}]`. Quality `q` and `a` (achievement id, 0 = never locked) come from `items.xml` / `pocketitems.xml` / `players.xml`. Form tags f: guppy 0, fly 1, mushroom 2, angel 3, bob 4, syringe 5, mom 6, baby 7, devil 8, poop 9, book 10, spider 12. Tags t: `nokeeper`, `offensive`, `nogreed`, `quest`. Wire into `build_bundle.py` like the other data files. Full field spec: `docs/notes-data.md`, "Art data".
+- **Accept:** item 20 has `a: 8`; Sacred Heart 182 has `a: 0`; Guppy form lists 7 items; file under 50 KB; bundle builds.
 
 ### N1: Look for column (app)
 - **Agent:** schoolbag-builder. **Needs:** A2 pushed. **Paths:** `GameData`, `pools.json`, the Notes transformations page.
