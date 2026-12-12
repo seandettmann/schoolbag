@@ -8,6 +8,8 @@ final class TabRoom {
 
     // how far under a row's top the "Take one" line runs: under the items' numbers
     static final float GROUP_LINE = 134;
+    // T60: the title's place (right of the active item's corner) and where the rows start, on the 3DS parchment
+    static final float TITLE_X = 360, TITLE_Y = 272, ROW_TOP = Hud.GRID_TOP;
 
     // the Room tab's own pencil sketches (see Hud.sketches): {region, x, y, zoom, tilt};
     // the angel and the poop join them when there are items in the room
@@ -24,9 +26,9 @@ final class TabRoom {
         Painter p = h.p();
         Ui ui = h.ui();
         Words w = h.words();
-        Hud.page(p, "paper_blank", Hud.EXTRA, 0);
+        Hud.sheet(p);
         Json.J room = s.get("room");
-        h.sketches(SKETCHES, TabMap.dead(s), () -> Hud.page(p, "paper_blank", Hud.EXTRA, 0));
+        h.sketches(SKETCHES, TabMap.dead(s), () -> Hud.sheet(p));
         if (TabMap.dead(s)) {
             // the run is over: the death picture, and the strip left blank
             TabMap.ghost(h, player);
@@ -35,23 +37,24 @@ final class TabRoom {
         int type = room.get("type").integer();
         String typeName = name(type);
         if (typeName == null) {
-            h.text(Face.TITLE, 60, 64, "In the Room", 84, 58, Style.INK_1);
+            h.text(Face.TITLE, 60, 64, "In the Room", TITLE_X, TITLE_Y, Style.INK_1);
         } else {
             String icon = TabMap.icon(type);
-            float x = 84;
+            float x = TITLE_X + 12;
             if (icon != null) {
-                p.sprite("i-" + icon, x - 18, 58 + (64 - 64) / 2f, 4, 1f);
+                p.sprite("i-" + icon, x - 18, TITLE_Y, 4, 1f);
                 x += 64 - 18 - 14 + 18;
             }
-            h.text(Face.TITLE, 60, 64, typeName, x, 58, Style.INK_1);
+            h.text(Face.TITLE, 60, 64, typeName, x, TITLE_Y, Style.INK_1);
         }
         List<Json.J> peds = room.get("pedestals").items();
         // a new room: select the first item
         int idx = room.get("index").integer(-1);
         if (idx != ui.roomIndexSeen) { ui.roomIndexSeen = idx; ui.roomSel = 0; ui.roomRow = 0; ui.roomDetail = false; }
         if (peds.isEmpty()) {
-            p.sprite("doodle_006", 391, 140, 3, 1f);
-            h.centered(Face.SMALL, Hud.BODY, Hud.BODY, "Nothing to pick up in here.", 96, 434, 768, Style.INK_1);
+            int[] d = p.size("doodle_006");
+            p.sprite("doodle_006", (Hud.PX0 + Hud.PX1) / 2f - (d == null ? 0 : d[0] * 3) / 2f, ROW_TOP, 3, 1f);
+            h.centered(Face.SMALL, Hud.BODY, Hud.BODY, "Nothing to pick up in here.", Hud.PX0, ROW_TOP + 300, Hud.PX1 - Hud.PX0, Style.INK_1);
             return;
         }
         if (ui.roomSel >= peds.size()) ui.roomSel = 0;
@@ -59,13 +62,13 @@ final class TabRoom {
         // not in the save's collection yet (the mod says known: false): no name or description
         boolean hidden = chosen.get("blind").bool() || chosen.get("known").exists() && !chosen.get("known").bool();
         if (ui.roomDetail && !hidden) {
-            h.itemDetail(peds.get(ui.roomSel).get("id").integer(), 108);
+            h.itemDetail(peds.get(ui.roomSel).get("id").integer(), ROW_TOP + 8);
             Json.J sel = peds.get(ui.roomSel);
             if (!h.infoUp()) h.itemCard(sel.get("id").integer(), sel.get("name").str(), false, true,
                     "Tap here again for the room", () -> ui.roomDetail = !ui.roomDetail);
             return;
         }
-        h.sketches(WITH_ITEMS, false, () -> Hud.page(p, "paper_blank", Hud.EXTRA, 0));
+        h.sketches(WITH_ITEMS, false, () -> Hud.sheet(p));
         // items that share an options group: a pencil line under them all (under their
         // numbers), "Take one" under it
         int g0 = -1, g1 = -1, group = 0;
@@ -73,14 +76,14 @@ final class TabRoom {
             int g = peds.get(i).get("group").integer();
             if (g > 0 && (group == 0 || g == group)) { group = g; if (g0 < 0) g0 = i; g1 = i; }
         }
-        // 7 across at 3x, three rows in view; past that the grid scrolls, as on the Items tab
+        // 6 across at 3x, three rows in view; past that the grid scrolls, as on the Items tab
         int rows = (peds.size() + Hud.GRID_COLS - 1) / Hud.GRID_COLS;
         int first = Math.min(ui.roomRow, Math.max(0, rows - Hud.GRID_ROWS));
         int from = first * Hud.GRID_COLS, to = Math.min(peds.size(), (first + Hud.GRID_ROWS) * Hud.GRID_COLS);
         int row0 = g0 / Hud.GRID_COLS;
         if (group > 0 && g1 > g0 && g1 / Hud.GRID_COLS == row0 && g0 >= from && g1 < to) {
             float lx = Hud.GRID_LEFT + (g0 % Hud.GRID_COLS) * Hud.GRID_STEP_X;
-            float lw = (g1 - g0) * Hud.GRID_STEP_X + 96, ly = 146 + (row0 - first) * Hud.GRID_STEP_Y + GROUP_LINE;
+            float lw = (g1 - g0) * Hud.GRID_STEP_X + 96, ly = ROW_TOP + (row0 - first) * Hud.GRID_STEP_Y + GROUP_LINE;
             Hud.pencil(p, lx, ly, lw);
             // "Take one" under the line, unless another row of items is there
             if (rows == 1) h.centered(Face.SMALL, 48, 48, "Take one", lx, ly + 14, lw, Style.INK_1);
@@ -88,7 +91,7 @@ final class TabRoom {
         for (int i = from; i < to; i++) {
             Json.J ped = peds.get(i);
             int k = i - from;
-            float x = Hud.GRID_LEFT + (k % Hud.GRID_COLS) * Hud.GRID_STEP_X, y = 146 + (k / Hud.GRID_COLS) * Hud.GRID_STEP_Y;
+            float x = Hud.GRID_LEFT + (k % Hud.GRID_COLS) * Hud.GRID_STEP_X, y = ROW_TOP + (k / Hud.GRID_COLS) * Hud.GRID_STEP_Y;
             boolean blindOne = ped.get("blind").bool();
             if (blindOne) p.sprite("c_question", x, y, 3, 1f);
             else h.itemCell("items", ped.get("id").integer(), x, y, 3, 1f);

@@ -54,7 +54,7 @@ public final class PoolsCheck {
             narrowest = Math.min(narrowest, tw);
             String who = "item " + e.getKey() + " (" + n + " pools)";
             if (n < 1 || n > 4) { bad++; System.out.println("BAD " + who + ": not 1 to 4 pools"); continue; }
-            if (tw < 440) { bad++; System.out.printf("BAD %s: the text column is %.0f wide%n", who, tw); }
+            if (tw < 400) { bad++; System.out.printf("BAD %s: the text column is %.0f wide%n", who, tw); }
             float minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f;
             for (int i = 0; i < n; i++) {
                 int[] sz = p.size(pools.get(i));
@@ -67,9 +67,9 @@ public final class PoolsCheck {
                     if (Math.max(gx, gy) < 4) { bad++; System.out.printf("BAD %s: icons %d and %d are %.0f apart%n", who, j, i, Math.max(gx, gy)); }
                 }
             }
-            // the strip: from the card's text end to its right end, and its torn edges (page y 600 to 850)
+            // the strip: from the card's text end to its right end, and its torn edges (the card's 128 points round CARD_MID)
             if (minX < tx + tw + Hud.POOL_GAP_LEFT - 0.5f || maxX > Hud.CARD_X1 - Hud.POOL_INSET + 0.5f) { bad++; System.out.printf("BAD %s: icons at x %.0f..%.0f leave their place%n", who, minX, maxX); }
-            if (minY < 610 || maxY > 850 - 20) { bad++; System.out.printf("BAD %s: icons at y %.0f..%.0f leave the strip%n", who, minY, maxY); }
+            if (minY < Hud.CARD_MID - 64 || maxY > Hud.CARD_MID + 64) { bad++; System.out.printf("BAD %s: icons at y %.0f..%.0f leave the strip%n", who, minY, maxY); }
             // centred on the strip's height (within the rounding of odd icon sizes)
             if (Math.abs((minY + maxY) / 2f - Hud.CARD_MID) > 2) { bad++; System.out.printf("BAD %s: block centre %.1f, not %.0f%n", who, (minY + maxY) / 2f, Hud.CARD_MID); }
             // the triangle: the third icon's middle is the block's middle

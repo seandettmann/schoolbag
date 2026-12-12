@@ -81,6 +81,7 @@ def main():
     for k in ('out', 'ui', 'collectibles', 'trinkets', 'data', 'sheets', 'fonts', 'pickups'):
         ap.add_argument('--' + k, required=True)
     ap.add_argument('--characters', help="the game's gfx/characters folder: adds Jacob's and Esau's heads (cut_twins.py)")
+    ap.add_argument('--ui3ds', help="the art repo's extraction/3ds/gfx/ui folder: adds the 3DS parchment (cut_paper3ds.py)")
     ap.add_argument('--backdrop', help="the game's gfx/backdrop folder: adds the special rooms' floors (cut_backdrops.py)")
     a = ap.parse_args()
     out = a.out
@@ -223,6 +224,9 @@ def main():
     # the wall doodles Settings > Backgrounds can draw (docs/backgrounds-settings.md)
     import cut_walldoodles
     cut_walldoodles.add(a.ui, out)
+    if a.ui3ds:
+        import cut_paper3ds
+        cut_paper3ds.add(a.ui3ds, out)
     regions = json.load(open(os.path.join(out, 'regions.json')))
     print(len(regions), 'regions,', len(data['collectibles']), 'items,', len(data['trinkets']), 'trinkets,',
           {c: len(w) for c, w in words.items()}, 'words')

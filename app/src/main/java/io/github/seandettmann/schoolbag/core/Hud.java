@@ -15,9 +15,18 @@ import java.util.Locale;
 public final class Hud {
     static final int W = 1240, H = 1080;
     // colours and stroke weights live in Style (the look, in one place)
-    // the main page's box: its top-left, and how many game pixels taller every
-    // page is than its art (the room the one-line header gave back)
-    static final int MX = 272, MY = 190, EXTRA = 18;
+    // the tabs draw in screen coordinates (T60: the 3DS parchment is placed on the screen, not a box of its own)
+    static final int MX = 0, MY = 0;
+    // The New 3DS parchment (T60): the game's bottom-screen paper (256 x 240) at 4x, its art origin at SHEET_X, SHEET_Y.
+    // Stretched down by repeating the plain art rows STRETCH_FROM..+STRETCH_ROWS (the sheet's bottom edge then sits
+    // 25 points above the screen's), and slimmed by leaving out the plain art columns SLIM_FROM..+SLIM_COLS.
+    // Its opaque part is x 160 to 1080, y 107 to 1055 on the screen; the Map area is centred on it across.
+    static final int SHEET_X = 112, SHEET_Y = 15, SHEET_ZOOM = 4;
+    static final int STRETCH_FROM = 100, STRETCH_ROWS = 20, SLIM_FROM = 100, SLIM_COLS = 8;
+    static final float SHEET_LEFT = SHEET_X + 12 * SHEET_ZOOM, SHEET_RIGHT = SHEET_X + (250 - SLIM_COLS) * SHEET_ZOOM;
+    static final float SHEET_TOP = SHEET_Y + 23 * SHEET_ZOOM, SHEET_BOTTOM = SHEET_Y + (240 + STRETCH_ROWS) * SHEET_ZOOM;
+    // where the Items and Room tabs' content goes on it (the active item's corner, x < 345 and y < 305, is kept clear)
+    static final float PX0 = 230, PX1 = 960, PY0 = 280, PY1 = 880;
     // the tabs: beside the hearts, under the header's line
     static final float TABS_X = 620, TABS_Y = 84;
     // the tab labels' size and the gap between tabs; each scrap keeps TAB_WIDEN
@@ -111,10 +120,7 @@ public final class Hud {
         infoUp = ChallengeInfo.update(this, s, challenge, TabMap.dead(s));
         TabMap.trackPocket(this, player);
         TabMap.trackRoom(ui, s);
-        if (twins != null) headerTwins(s); else header(s, player);
-        pickups(player);
-        if (twins != null) statsTwins(s, twins); else stats(s, player);
-        tabs();
+        // the parchment first: the header, pickups, stats and tabs overlap its edge and draw over it (T60)
         p.save();
         p.translate(MX, MY);
         switch (ui.tab) {
@@ -122,6 +128,14 @@ public final class Hud {
             case "room": TabRoom.draw(this, s, player); break;
             default: TabItems.draw(this, s, player);
         }
+        p.restore();
+        if (twins != null) headerTwins(s); else header(s, player);
+        pickups(player);
+        if (twins != null) statsTwins(s, twins); else stats(s, player);
+        tabs();
+        p.save();
+        p.translate(MX, MY);
+        clockOnSheet(s);
         if (infoUp) ChallengeInfo.draw(this, s, challenge); // in the page's coordinates, over the strip
         p.restore();
     }
@@ -277,7 +291,7 @@ public final class Hud {
 
     // The card in the strip at the bottom of the Items and Room tabs: its left
     // and right ends (the strip's torn edges) and the middle of its height.
-    static final float CARD_X0 = 66, CARD_X1 = 855, CARD_MID = 726;
+    static final float CARD_X0 = PX0 + 5, CARD_X1 = PX1 - 5, CARD_MID = 816;
 
     /**
      * The card at the bottom of the Items and Room tabs: the item's picture at 4x,
@@ -389,13 +403,12 @@ public final class Hud {
         return out;
     }
 
-    // the Items and Room grids: 7 items a row at 3x, 120 apart, three rows in view,
-    // centred on the sheet's paper (about 24 to 915 across), from GRID_LEFT
-    static final int GRID_COLS = 7, GRID_ROWS = 3;
-    static final float GRID_LEFT = 62, GRID_STEP_X = 120, GRID_STEP_Y = 126;
-    // the scroll arrow's drawn part (20 x 7 game pixels, 6 in and 5 down in its frame)
-    // sits this far above the bottom of the Items and Room sheets
-    static final float ARROW_UP_FROM_BOTTOM = 40;
+    // the Items and Room grids: 6 items a row at 3x, 120 apart, three rows in view,
+    // centred across the content area (PX0 to PX1), from GRID_LEFT, GRID_TOP down
+    static final int GRID_COLS = 6, GRID_ROWS = 3;
+    static final float GRID_LEFT = 247, GRID_STEP_X = 120, GRID_STEP_Y = 126, GRID_TOP = 336;
+    // the scroll arrow's frame top, under the grid and above the card
+    static final float ARROW_TOP = 726 - 15;
 
     /**
      * Scrolling for a grid with more than three rows: one of the game's arrows,
@@ -410,7 +423,7 @@ public final class Hud {
         if (rows <= GRID_ROWS) return;
         boolean more = first < rows - GRID_ROWS;
         float cx = GRID_LEFT + ((GRID_COLS - 1) * GRID_STEP_X + 96) / 2f;
-        float ty = (178 + EXTRA) * 3 - ARROW_UP_FROM_BOTTOM; // the triangle's top
+        float ty = ARROW_TOP + 15; // the triangle's top
         p.sprite(more ? "arrow_down" : "arrow_up", cx - 48, ty - 15, 3, 1f);
         final int back = -first;
         ui.hit(MX + cx - 100, MY + ty - 24, 200, 60, () -> ui.scroll(more ? 1 : back));
@@ -428,12 +441,17 @@ public final class Hud {
      */
     void sketches(Object[][] table, boolean dead, Runnable paper) {
         p.layer();
+        p.save();
+        p.translate(SKETCH_DX, SKETCH_DY);   // the tables are in the old page's coordinates
         sketchesIn(table, dead);
+        p.restore();
         p.mask(true);
         paper.run();       // the page's own paper: nothing the sketches draw shows outside it
         p.mask(false);
         p.endLayer();
     }
+
+    static final float SKETCH_DX = 170, SKETCH_DY = 125;
 
     private void sketchesIn(Object[][] table, boolean dead) {
         int seen = 0;
@@ -451,10 +469,10 @@ public final class Hud {
                 int z2 = zoom < 1 || zoom >= dens.length - 1 ? zoom : dens[zoom + 1];
                 float nw = size[0] * z2, nh = size[1] * z2;
                 x = Math.max(0, Math.min(960 - nw, x + (w - nw) / 2f));
-                y = Math.max(0, Math.min((272 + EXTRA) * 3 - nh, y + (h - nh) / 2f));
+                y = Math.max(0, Math.min(870 - nh, y + (h - nh) / 2f));
                 zoom = z2; w = nw; h = nh;
             }
-            if (dead && TabMap.underGhost(this, x, y, w, h)) continue;
+            if (dead && TabMap.underGhost(this, x + SKETCH_DX, y + SKETCH_DY, w, h)) continue;
             if (region.startsWith("sc_")) { p.sprite(region, x, y, zoom, SCRIBBLE); continue; }
             p.save();
             p.rotate(((Number) s[4]).floatValue(), x + w / 2f, y + h / 2f);
@@ -500,11 +518,11 @@ public final class Hud {
         for (Json.J l : w.lines(id)) lines.add(l.str());
         if (lines.isEmpty()) lines.add(w.quote("collectibles", id));
         p.save();
-        p.clip(60, top - 12, 830, 508 + EXTRA * 3 - top); // down to the sheet's bottom, as before
+        p.clip(PX0, top - 12, PX1 - PX0, CARD_MID - 64 - 8 - (top - 12)); // down to the card
         float y = top;
         for (String line : lines) {
-            for (String l : wrap(Face.SMALL, DETAIL, line, 800)) {
-                text(Face.SMALL, DETAIL, 54, l, 72, y, Style.INK_1);
+            for (String l : wrap(Face.SMALL, DETAIL, line, PX1 - PX0 - 20)) {
+                text(Face.SMALL, DETAIL, 54, l, PX0 + 5, y, Style.INK_1);
                 y += 54;
             }
             y += 10;
@@ -513,17 +531,16 @@ public final class Hud {
     }
 
     /**
-     * A page's paper at 3x: the big sheet grow game pixels taller (a plain band
-     * of its middle repeated), the strip under it cut game pixels shorter (a
-     * band of its middle left out).
+     * The 3DS parchment: art columns and rows are cut into pieces (the plain band of rows repeated, the plain band
+     * of columns left out) and drawn at SHEET_ZOOM from SHEET_X, SHEET_Y. A bundle without it draws nothing.
      */
-    static void page(Painter p, String region, int grow, int cut) {
-        p.spritePart(region, 0, 0, 320, 100, 0, 0, 3, 1f);
-        for (int done = 0; done < grow; done += 40)
-            p.spritePart(region, 0, 60, 320, Math.min(40, grow - done), 0, (100 + done) * 3, 3, 1f);
-        p.spritePart(region, 0, 100, 320, 78, 0, (100 + grow) * 3, 3, 1f);
-        p.spritePart(region, 0, 178, 320, 30, 0, (178 + grow) * 3, 3, 1f);
-        p.spritePart(region, 0, 208 + cut, 320, 272 - 208 - cut, 0, (208 + grow) * 3, 3, 1f);
+    static void sheet(Painter p) {
+        int[][] cols = {{0, SLIM_FROM, 0}, {SLIM_FROM + SLIM_COLS, 256 - SLIM_FROM - SLIM_COLS, SLIM_FROM}};   // source x, width, art x drawn at
+        int[][] rows = {{0, STRETCH_FROM + STRETCH_ROWS, 0}, {STRETCH_FROM, STRETCH_ROWS, STRETCH_FROM + STRETCH_ROWS},
+                {STRETCH_FROM + STRETCH_ROWS, 240 - STRETCH_FROM - STRETCH_ROWS, STRETCH_FROM + 2 * STRETCH_ROWS}};
+        for (int[] r : rows)
+            for (int[] c : cols)
+                p.spritePart("paper3ds", c[0], r[0], c[1], r[1], SHEET_X + c[2] * SHEET_ZOOM, SHEET_Y + r[2] * SHEET_ZOOM, SHEET_ZOOM, 1f);
     }
 
     float spriteW(String region, float zoom) { int[] s = p.size(region); return s == null ? 0 : s[0] * zoom; }
@@ -700,9 +717,7 @@ public final class Hud {
             items.add(new Object[]{"sprite", "lvl_greed", 4f, -12f});
             items.add(new Object[]{"num", "Wave " + wave + "/" + waves});
         } else {
-            items.add(new Object[]{"text", Floors.name(w, floor, s.get("map").get("mirrored").bool()), g.line});
-            items.add(new Object[]{"sprite", "lvl_clock", 4f, -16f});
-            items.add(new Object[]{"num", clock(run.get("timeFrames").lng())});
+            // T60: no floor title, and the clock is on the sheet (clockOnSheet)
         }
         flexRight(W - 24, 18, left, items.toArray(new Object[0][]), 14);
     }
@@ -770,6 +785,19 @@ public final class Hud {
             x += widths[i] + gap;
         }
     }
+
+    /** The run's time, centred across the sheet at its bottom (T60). Greed Mode shows its wave in the header instead. */
+    private void clockOnSheet(Json.J s) {
+        if (s.get("run").get("difficulty").integer() >= 2 || infoUp && "map".equals(ui.tab)) return;   // the info line takes the clock's place on the Map
+        String t = clock(s.get("run").get("timeFrames").lng());
+        float iw = spriteW("lvl_clock", 2), gap = 14, tw = p.width(Face.NUMBER, 39, t);
+        float x = (SHEET_LEFT + SHEET_RIGHT) / 2f - (iw + gap + tw) / 2f, top = CLOCK_TOP;
+        p.sprite("lvl_clock", x, top + (39 - spriteH("lvl_clock", 2)) / 2f, 2, 1f);
+        text(Face.NUMBER, 39, 39, t, x + iw + gap, top, Style.INK_1);
+    }
+
+    // the clock's top: on the sheet's bare paper under the map area (which ends at 910)
+    static final float CLOCK_TOP = 950;
 
     static String clock(long frames) {
         long secs = frames / 30;

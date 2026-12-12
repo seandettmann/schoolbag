@@ -30,14 +30,14 @@ final class TabItems {
 
     // how far "My Stuff!" sits below where the game's page has it (game pixels), and
     // where the grid starts under it
-    static final int HEADING_DOWN = 6;
-    static final float GRID_TOP = 100 + HEADING_DOWN * 3;
+    static final float HEADING_X = 360, HEADING_Y = 290;   // T60: right of the active item's corner (x < 345, y < 305)
+    static final float GRID_TOP = Hud.GRID_TOP;
     // the Items tab's own pencil sketches (see Hud.sketches): {region, x, y, zoom, tilt};
     // the last is on the strip
     private static final Object[][] SKETCHES = {
             {"wm_hanger", 760, 34, 2, -8}, {"doodle_022", 250, 180, 1, 6}, {"doodle_009", 690, 196, 1, -12},
             {"wm_isaac", 440, 290, 1, -6}, {"wm_knife", 120, 300, 2, 18}, {"doodle_028", 180, 450, 1, -5},
-            {"doodle_017", 700, 420, 1, 7}, {"wm_bible", 790, 660 + Hud.EXTRA * 3, 2, -4},
+            {"doodle_017", 700, 420, 1, 7}, {"wm_bible", 790, 660 + 54, 2, -4},
             // scribbles: a drip off the top edge, scratches, and on the strip
             {"sc_drip3", 600, 28, 3, 0}, {"sc_s4", 30, 496, 3, 0}, {"sc_s9", 874, 360, 3, 0}, {"sc_star", 40, 40, 3, 0},
             {"sc_s3", 28, 640, 3, 0}, {"sc_blot", 862, 652, 3, 0}, {"sc_s10", 440, 790, 3, 0}};
@@ -48,8 +48,8 @@ final class TabItems {
         Ui ui = h.ui();
         Words w = h.words();
         // the page without its "My Stuff!", which goes back on a little lower, clear of the top edge
-        Hud.page(p, "paper_blank", Hud.EXTRA, 0);
-        p.spritePart("paper", 45, 15, 69, 13, 45 * 3, (15 + HEADING_DOWN) * 3, 3, 1f);
+        Hud.sheet(p);
+        p.spritePart("paper", 45, 15, 69, 13, HEADING_X, HEADING_Y, 3, 1f);
         List<Cell> cells = cells(player);
         // a new item: jump to it
         if (cells.size() != ui.itemCountSeen) {
@@ -60,7 +60,7 @@ final class TabItems {
         boolean dead = TabMap.dead(s);
         boolean detail = ui.detail && selIndex >= 0 && !dead;
 
-        h.sketches(SKETCHES, dead, () -> Hud.page(p, "paper_blank", Hud.EXTRA, 0));
+        h.sketches(SKETCHES, dead, () -> Hud.sheet(p));
 
         if (dead) {
             TabMap.ghost(h, player);
@@ -91,14 +91,14 @@ final class TabItems {
     // right, 3 across, each numbered from 1, a pencil line between, and each brother's head and name
     // on the heading's line over his side. The grids sit where the single grid does; the rows scroll
     // together.
-    static final int JACOB_COLS = 4, ESAU_COLS = 3;
-    static final float ESAU_LEFT = 540, DIVIDER_X = 531, DIVIDER_TOP = 62, DIVIDER_BOTTOM = 496;
+    static final int JACOB_COLS = 3, ESAU_COLS = 3;   // 3 + 3 across the content area (T60: it is 730 wide)
+    static final float ESAU_LEFT = 607, DIVIDER_X = 595, DIVIDER_TOP = 330, DIVIDER_BOTTOM = 700;
 
     private static void drawTwins(Hud h, Json.J s, Json.J[] tw) {
         Painter p = h.p();
         Ui ui = h.ui();
-        Hud.page(p, "paper_blank", Hud.EXTRA, 0);
-        p.spritePart("paper", 45, 15, 69, 13, 45 * 3, (15 + HEADING_DOWN) * 3, 3, 1f);
+        Hud.sheet(p);
+        p.spritePart("paper", 45, 15, 69, 13, HEADING_X, HEADING_Y, 3, 1f);
         List<Cell> jc = cells(tw[0]), ec = cells(tw[1]);
         // a new item: jump to it, on whichever brother's side it came
         boolean jNew = jc.size() > ui.itemCountSeen, eNew = ec.size() > ui.itemCountSeenEsau;
@@ -112,7 +112,7 @@ final class TabItems {
         boolean detail = ui.detail && selIndex >= 0 && !dead;
         String selHead = ui.selTwin == 0 ? "head_jacob" : "head_esau";
 
-        h.sketches(SKETCHES, dead, () -> Hud.page(p, "paper_blank", Hud.EXTRA, 0));
+        h.sketches(SKETCHES, dead, () -> Hud.sheet(p));
 
         if (dead) {
             TabMap.ghost(h, tw[0]);
@@ -140,17 +140,17 @@ final class TabItems {
     private static void heading(Hud h, Json.J[] tw) {
         Painter p = h.p();
         String[] heads = {"head_jacob", "head_esau"}, fallback = {"Jacob", "Esau"};
-        float[] at = {358, 548};
+        float[] at = {600, 780};
         for (int k = 0; k < 2; k++) {
             int[] hs = p.size(heads[k]);
             float x = at[k];
             if (hs != null) {
-                p.sprite(heads[k], x, 82 - hs[1] * Hud.HEAD_ZOOM / 2f, Hud.HEAD_ZOOM, 1f);
+                p.sprite(heads[k], x, 312 - hs[1] * Hud.HEAD_ZOOM / 2f, Hud.HEAD_ZOOM, 1f);
                 x += hs[0] * Hud.HEAD_ZOOM + 14;
             }
             String name = h.words().text(tw[k].get("name").str());
             if (name.isEmpty()) name = fallback[k];
-            h.text(Face.TITLE, 40, 40, name, x, 82 - 20, Style.INK_1);
+            h.text(Face.TITLE, 40, 40, name, x, 312 - 20, Style.INK_1);
         }
     }
 

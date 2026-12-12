@@ -25,6 +25,8 @@ public final class Backdrops {
      * a bundle without it draws none.
      */
     public static final String WALL_DOODLE = "scatter";
+    /** T60: off. The 3DS parchment has doodles of its own; the keys and the art stay for the per-run variants (T48). */
+    public static boolean WALL_DOODLES = false;
 
     /** The looks, in room.type order of their first type. */
     public static final String[] LOOKS = {"shop", "error", "secret", "arcade", "curse", "library", "sacrifice",
@@ -227,7 +229,7 @@ public final class Backdrops {
             }
             if (cursed) p.rect(x, y, w, h, Style.CURSE_WASH_DARK);
         }
-        if (plus >= 0) {
+        if (plus >= 0 && WALL_DOODLES) {
             String region = "wd_" + rest.substring(plus + 1);
             int[] size = p.size(region);
             if (size == null) return;

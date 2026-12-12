@@ -50,68 +50,48 @@ final class TabMap {
         }
     }
 
-    // The Map tab's page gives the map more room than the other tabs: its big
-    // sheet is GROW game pixels taller, and the strip under it only needs two
-    // lines, so it gives back the difference (every page is Hud.EXTRA taller).
-    static final int GROW = 40;
-    static final float SHEET_BOTTOM = (178 + GROW) * 3;        // where the strip starts
-    static final float MAP_CX = 475, MAP_CY = 268 + GROW * 1.5f, MAP_W = 780, MAP_H = 432 + GROW * 3;
-    // Jacob & Esau's Map (Sean, Nov 28): the trinkets and pockets are in the header's rows, so there's
-    // no strip: the sheet grows into its space (and every size that follows the sheet follows it)
-    static final int TWIN_GROW = 101;
-    static final float TWIN_CY = 268 + TWIN_GROW * 1.5f, TWIN_H = 432 + TWIN_GROW * 3;
+    // The map area (T60), in screen coordinates: x 205 to 1035, y 170 to 910 on the 3DS parchment. Jacob & Esau's
+    // Map has the same area (their trinkets and pockets are in the header's rows).
+    static final float MAP_CX = 620, MAP_CY = 540, MAP_W = 830, MAP_H = 740;
+    static final float TWIN_CY = MAP_CY, TWIN_H = MAP_H;
     // the biggest zoom for the rooms (8 x 7 game pixels a cell, plus the outline's last pixel): small floors fill the sheet
     static final int MAP_ZOOM = 14;
-    // how far the sheet's centre moved down since the first layout, for the hidden-map picture
-    static final float DOWN = (GROW - 22) * 1.5f + 34;   // + 34: centred on the sheet (Dec 4 2026)
-    // the death picture and its line, centred on the sheet by what shows of them: across the sheet's
-    // inked edges (art pixels 10 to 303 of paper_blank, at 3x), and down the Items and Room tabs' sheet
-    // (their outline 27 to 572), at the same spot on the Map's so nothing moves when you switch tabs.
+    // the death picture and its line, centred on the parchment's middle across (the sheet's opaque box is x 160 to 1080)
+    // and down the map area, at the same spot on every tab so nothing moves when you switch tabs.
     // DEATH_GAP: from the picture's last drawn row to the line's ink; DEATH_INK_TOP/H: where the line's
     // ink sits in its 64-point line box, and how tall it is
-    static final float DEATH_CX = 471, DEATH_CY = 300, DEATH_GAP = 39, DEATH_INK_TOP = 8, DEATH_INK_H = 40;
-    // Dec 4 2026: the Map's sheet is taller than the Items and Room tabs' (the hidden-map picture and
-    // the death picture sat 35 points above its middle), so on the Map they are centred on its own middle
-    static final float DEATH_CY_MAP = 334;
+    static final float DEATH_CX = 620, DEATH_CY = 560, DEATH_GAP = 39, DEATH_INK_TOP = 8, DEATH_INK_H = 40;
+    static final float DEATH_CY_MAP = DEATH_CY;
     static final float DEATH_LINE_DX = 4; // the line ends in dots, whose empty space on the right shifts its ink left
     static final float DEATH_HALF_W = 190, DEATH_HALF_H = 200; // what the sketches keep clear of, round the centre
 
     static void page(Painter p) {
-        Hud.page(p, "paper_blank", GROW, GROW - Hud.EXTRA);
-    }
-
-    /** The sheet alone, TWIN_GROW game pixels taller, with no strip under it. */
-    static void pageTwins(Painter p) {
-        p.spritePart("paper_blank", 0, 0, 320, 100, 0, 0, 3, 1f);
-        for (int done = 0; done < TWIN_GROW; done += 40)
-            p.spritePart("paper_blank", 0, 60, 320, Math.min(40, TWIN_GROW - done), 0, (100 + done) * 3, 3, 1f);
-        p.spritePart("paper_blank", 0, 100, 320, 78, 0, (100 + TWIN_GROW) * 3, 3, 1f);
-        // the sheet's torn bottom edge and its shadow, and no further: art rows 178 on are the strip's top
-        p.spritePart("paper_blank", 0, 178, 320, 4, 0, (178 + TWIN_GROW) * 3, 3, 1f);
+        Hud.sheet(p);
     }
 
     static void draw(Hud h, Json.J s, Json.J player) {
         Painter p = h.p();
         boolean tw = h.twins() != null;
-        if (tw) pageTwins(p); else page(p);
-        Scratches.draw(p, tw ? () -> pageTwins(p) : () -> page(p));
+        page(p);   // no scratches: the 3DS parchment carries its own faint doodles
         Json.J map = s.get("map");
         // between floors the map stays as it was until the next floor's arrives
         if (dead(s)) {
             ghost(h, player);
         } else if (map.get("hidden").bool()) {
-            float down = tw ? (TWIN_GROW - 22) * 1.5f + 34 : DOWN;
-            p.sprite("map_question", 336, 36 + down, 9, 1f);
+            // positioned from the map area (T65 refines it)
+            int[] q = p.size("map_question");
+            float qw = q == null ? 0 : q[0] * 9, qh = q == null ? 0 : q[1] * 9;
+            p.sprite("map_question", MAP_CX - qw / 2f, MAP_CY - qh / 2f - 60, 9, 1f);
             String why = map.get("hiddenReason").str().equals("lost")
                     ? "Curse of the Lost: the map returns next floor" : "The map is hidden for now";
             // wrapped: at today's text size the Curse of the Lost line is wider than the page
-            List<String> lines = h.wrap(Face.SMALL, Hud.BODY, why, 740);
+            List<String> lines = h.wrap(Face.SMALL, Hud.BODY, why, MAP_W - 90);
             for (int i = 0; i < lines.size() && i < 2; i++)
-                h.centered(Face.SMALL, Hud.BODY, Hud.BODY, lines.get(i), 64, 352 + down + i * 64, 832, Style.INK_1);
+                h.centered(Face.SMALL, Hud.BODY, Hud.BODY, lines.get(i), AX0, MAP_CY + qh / 2f - 40 + i * 64, MAP_W, Style.INK_1);
         } else {
             rooms(h, map, tw);
         }
-        if (!dead(s) && !tw && !h.infoUp()) strip(h, player); // after a death the strip is left blank; Jacob & Esau's trinkets and pockets are in the header
+        // T60: the strip under the map is gone; its trinkets and pocket items come back in T63 and T64 (strip() is kept for them)
     }
 
     // the map area full view fits into, across (down it is centreY +- areaH / 2, which depends on the page)
@@ -345,7 +325,7 @@ final class TabMap {
     /** The line the death picture is centred on: the middle of this tab's sheet. */
     static float deathCy(Hud h) {
         if (!"map".equals(h.ui().tab)) return DEATH_CY;
-        return h.twins() != null ? DEATH_CY_MAP + (TWIN_GROW - GROW) * 1.5f : DEATH_CY_MAP;
+        return DEATH_CY_MAP;
     }
 
     static boolean underGhost(Hud h, float x, float y, float w, float hh) {
@@ -424,7 +404,7 @@ final class TabMap {
 
     // The strip under the map, between its torn edges, and the middle of its height.
     // Each half holds at most half the strip: trinkets from the left, the pocket from the right.
-    static final float STRIP_X0 = 66, STRIP_X1 = 855, STRIP_MID = (SHEET_BOTTOM + 826) / 2f + 10;
+    static final float STRIP_X0 = Hud.PX0 + 5, STRIP_X1 = Hud.PX1 - 5, STRIP_MID = 980;   // T60: on the sheet's bottom, where the challenge and curse info shows (the strip itself is gone)
     // the strip's paper runs about 864 to 1024 on the screen (T8): its middle sat 12 above, so the
     // pictures and words were centred 10 points higher than the paper; and the hand lettering's
     // ink sits about 3 points above its line box's middle, so words go down by this much to line up

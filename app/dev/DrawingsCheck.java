@@ -200,10 +200,10 @@ public final class DrawingsCheck {
                 float dy = base - (top + b[3] * z);
                 if (Float.isNaN(lineDy)) lineDy = dy;
                 else ok(what + ": the line's gap under the picture (" + dy + " vs " + lineDy + ")", Math.abs(dy - lineDy) < 0.01);
-                // nothing clipped: the sheet's paper (30 to 909 across, 27 to 572 down) and the screen, at every shift
+                // nothing clipped: the sheet's paper (the 3DS parchment's opaque box, T60) and the screen, at every shift
                 float right = left + b[2] * z;
-                ok(what + ": inside the paper across", left >= 30 + 8 && right <= 909 - 8);
-                ok(what + ": inside the paper down", top >= 27 + 8 && inkBottom <= 572 - 8);
+                ok(what + ": inside the paper across", left >= Hud.SHEET_LEFT + 8 && right <= Hud.SHEET_RIGHT - 8);
+                ok(what + ": inside the paper down", top >= Hud.SHEET_TOP + 8 && inkBottom <= Hud.SHEET_BOTTOM - 8);
                 for (int sx : SHIFT) for (int sy : SHIFT)
                     ok(what + ": on the screen at shift " + sx + "," + sy,
                             Hud.MX + left + sx >= 0 && Hud.MY + top + sy >= 0 && Hud.MX + right + sx <= Hud.W && Hud.MY + inkBottom + sy <= Hud.H);

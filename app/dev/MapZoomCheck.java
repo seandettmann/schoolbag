@@ -94,16 +94,16 @@ public final class MapZoomCheck {
         ok(same(TabMap.layout(13, 13, false, false, new float[]{3, 3}), oldFull(13, 13, false)), "full view ignores the centre");
 
         // (2) a wide floor (leftovers_big, 13 x 5), follow, normal area
-        ok(same(at(13, 5, false, 6, 4), 14, -260, 76), "wide floor, column 6: " + str(at(13, 5, false, 6, 4)));
+        ok(same(at(13, 5, false, 6, 4), 14, -115, 288), "wide floor, column 6: " + str(at(13, 5, false, 6, 4)));
         float[] l6 = at(13, 5, false, 6, 4);
         float rx = l6[1] + 6 * 8 * 14, rw = 9 * 14;
-        ok(rx == 412 && rw == 126 && rx + rw / 2 == 475, "current room's rect starts at x=412, 126 wide, centred on 475");
-        ok(l6[2] + 4 * 7 * 14 == 468 && 8 * 14 == 112, "current room's rect y=468 (the box's bottom row), 112 tall");
-        ok(at(13, 5, false, 0, 4)[1] == 412, "column 0: ox=412, no clamp");
-        ok(at(13, 5, false, 12, 4)[1] == -932, "column 12: ox=-932, no clamp");
+        ok(rx == 557 && rw == 126 && rx + rw / 2 == TabMap.MAP_CX, "current room's rect starts at x=557, 126 wide, centred on MAP_CX");
+        ok(l6[2] + 4 * 7 * 14 == 680 && 8 * 14 == 112, "current room's rect y=680 (the box's bottom row), 112 tall");
+        ok(at(13, 5, false, 0, 4)[1] == 557, "column 0: ox=557, no clamp");
+        ok(at(13, 5, false, 12, 4)[1] == -787, "column 12: ox=-787, no clamp");
         for (int x : new int[]{0, 6, 12})
             ok(midX(at(13, 5, false, x, 4), x) == TabMap.MAP_CX, "wide floor, column " + x + ": the room's middle is at page x = MAP_CX");
-        ok(at(13, 5, true, 6, 4)[2] == 167, "Jacob & Esau area: oy=167 (" + at(13, 5, true, 6, 4)[2] + ")");
+        ok(at(13, 5, true, 6, 4)[2] == 288, "Jacob & Esau area: oy=288 (" + at(13, 5, true, 6, 4)[2] + ")");
         // how many of the 21 rooms show, as leftovers_big would at column 6
         Json.J big = state(13, 5 * 13 + 6, false, "", big());
         List<Json.J> rooms = big.get("map").get("rooms").items();
@@ -120,19 +120,19 @@ public final class MapZoomCheck {
             if (x1 > TabMap.AX0 && x0 < TabMap.AX1 && y1 > ay0 && y0 < ay1) partly++;
             if (x0 >= TabMap.AX0 && x1 <= TabMap.AX1 && y0 >= ay0 && y1 <= ay1) whole++;
         }
-        ok(partly == 16 && whole == 9, "16 of 21 rooms at least partly visible, 9 whole (got " + partly + " and " + whole + ")");
+        ok(partly == 16 && whole == 12, "16 of 21 rooms at least partly visible, 12 whole (got " + partly + " and " + whole + ")");
 
         // (3) a tall floor, 5 x 13
-        ok(at(5, 13, false, 2, 6)[1] == 188, "tall floor: ox=188");
-        ok(at(5, 13, false, 2, 0)[2] == 272, "tall floor, row 0: oy=272, no clamp (" + at(5, 13, false, 2, 0)[2] + ")");
-        ok(at(5, 13, false, 2, 6)[2] == -316, "tall floor, row 6: oy=-316");
-        ok(at(5, 13, false, 2, 12)[2] == -904, "tall floor, row 12: oy=-904, no clamp (" + at(5, 13, false, 2, 12)[2] + ")");
+        ok(at(5, 13, false, 2, 6)[1] == 333, "tall floor: ox=333");
+        ok(at(5, 13, false, 2, 0)[2] == 484, "tall floor, row 0: oy=484, no clamp (" + at(5, 13, false, 2, 0)[2] + ")");
+        ok(at(5, 13, false, 2, 6)[2] == -104, "tall floor, row 6: oy=-104");
+        ok(at(5, 13, false, 2, 12)[2] == -692, "tall floor, row 12: oy=-692, no clamp (" + at(5, 13, false, 2, 12)[2] + ")");
         for (int t = 0; t < 2; t++)
             for (int y : new int[]{0, 6, 12})
                 ok(Math.abs(midY(at(5, 13, t == 1, 2, y), y) - (t == 1 ? TabMap.TWIN_CY : TabMap.MAP_CY)) < 1, // layout floors the origin
                         "tall floor" + (t == 1 ? ", Jacob & Esau" : "") + ", row " + y + ": the room's middle is at the area's middle");
-        ok(at(5, 13, true, 2, 6)[2] == -225, "tall floor, Jacob & Esau, row 6: oy=-225 (" + at(5, 13, true, 2, 6)[2] + ")");
-        ok(at(5, 13, true, 2, 12)[2] == -813, "tall floor, Jacob & Esau, row 12: oy=-813, no clamp (" + at(5, 13, true, 2, 12)[2] + ")");
+        ok(at(5, 13, true, 2, 6)[2] == -104, "tall floor, Jacob & Esau, row 6: oy=-104 (" + at(5, 13, true, 2, 6)[2] + ")");
+        ok(at(5, 13, true, 2, 12)[2] == -692, "tall floor, Jacob & Esau, row 12: oy=-692, no clamp (" + at(5, 13, true, 2, 12)[2] + ")");
 
         // (4) mirrored: the floor's top-left room is drawn at the right
         {
@@ -143,18 +143,18 @@ public final class MapZoomCheck {
             float[] c = TabMap.centreOf(cur, 13, b[0], b[1], b[2], true);
             ok(c[0] == 12.5f, "mirrored: the room at the floor's left is centred at cell 12.5 (" + c[0] + ")");
             float[] ml = TabMap.layout(b[2], b[3], false, true, c);
-            ok(ml[1] == -932, "mirrored: following it gives ox=-932, no clamp (" + ml[1] + ")");
+            ok(ml[1] == -787, "mirrored: following it gives ox=-787, no clamp (" + ml[1] + ")");
             ok(Math.abs(ml[1] + (12 * 8 + 4.5f) * ml[0] - TabMap.MAP_CX) < 1, "mirrored: the room at the floor's left, drawn at the right, is centred");
         }
 
         // (5) small floors: follow equals full
         ok(same(TabMap.layout(6, 5, false, true, new float[]{1, 1}), TabMap.layout(6, 5, false, false, null)), "6 x 5: follow equals full");
         ok(same(TabMap.layout(6, 7, true, true, new float[]{1, 1}), TabMap.layout(6, 7, true, false, null)), "6 x 7, Jacob & Esau: follow equals full");
-        ok(!TabMap.followDiffers(state(13, 0, false, "", block(6, 5))), "followDiffers is false for 6 x 5");
+        ok(!TabMap.followDiffers(state(13, 0, false, "", block(7, 5))), "followDiffers is false for 7 x 5");
         ok(!TabMap.followDiffers(state(13, 0, false, ",\"players\":[{\"type\":19,\"twin\":{\"index\":1,\"main\":true}},{\"type\":20,\"twin\":{\"index\":0,\"main\":false}}]", block(6, 7))),
                 "followDiffers is false for 6 x 7 with Jacob & Esau");
-        ok(TabMap.followDiffers(state(13, 0, false, "", block(7, 5))), "followDiffers is true for 7 x 5");
-        ok(TabMap.followDiffers(state(13, 0, false, "", block(6, 6))), "followDiffers is true for 6 x 6");
+        ok(TabMap.followDiffers(state(13, 0, false, "", block(8, 5))), "followDiffers is true for 8 x 5");
+        ok(TabMap.followDiffers(state(13, 0, false, "", block(6, 8))), "followDiffers is true for 6 x 8");
         ok(TabMap.followDiffers(state(13, 0, false, "", big())), "followDiffers is true for leftovers_big");
 
         // (6) no centre: the floor box's middle

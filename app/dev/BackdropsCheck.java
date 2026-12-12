@@ -34,6 +34,7 @@ public final class BackdropsCheck {
     static final int[] PLAIN = {1, 4, 5, 6, 11, 16, 17, 20, 22, 29};
 
     public static void main(String[] a) throws Exception {
+        Backdrops.WALL_DOODLES = true;   // T60: the app has the layer off (the 3DS parchment has its own doodles); the check still tests the layer
         if (a.length < 2) {   // it used to stop here with an ArrayIndexOutOfBoundsException
             System.err.println("usage: BackdropsCheck <art bundle> <state.json>   (a run's state, e.g. from tools/mock_server.py: curl localhost:8089/state)");
             System.exit(2);

@@ -185,7 +185,7 @@ final class ChallengeInfo {
             by += l.bossLead;
         }
         // a tap on the strip closes it (the strip's own taps are not drawn while this shows)
-        if (map) ui.hit(Hud.MX + X0 - 30, Hud.MY + TabMap.SHEET_BOTTOM + 4, WIDTH + 60, 190, ui::closeInfo);
+        if (map) ui.hit(Hud.MX + X0 - 30, Hud.MY + 920, WIDTH + 60, 130, ui::closeInfo);
         else ui.hit(Hud.MX + X0 - 30, Hud.MY + cy - 112, WIDTH + 60, 224, ui::closeInfo);   // where the card's tap is
     }
 }
