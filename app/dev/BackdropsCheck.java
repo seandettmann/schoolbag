@@ -302,6 +302,10 @@ public final class BackdropsCheck {
         is(Backdrops.mode(settings("nonsense")), "dynamic", "an unknown mode is Dynamic");
         is(Backdrops.mode(null), "pale", "no settings is Pale");
         for (String mode : Backdrops.MODES) check(Backdrops.dark(settings(mode)) == !mode.equals("pale"), "dark for " + mode);
+        // the Hud's ink set per mode (T77): Dirt its own inks, Dynamic exactly ON_DARK, Pale ON_PALE
+        check(new Hud(null, settings("dirt"), null, 0).g == Style.ON_DIRT, "Dirt draws in ON_DIRT");
+        check(new Hud(null, settings("dynamic"), null, 0).g == Style.ON_DARK, "Dynamic's ground is still ON_DARK");
+        check(new Hud(null, settings("pale"), null, 0).g == Style.ON_PALE, "Pale's ground is still ON_PALE");
         check(!Backdrops.dark(null), "no settings is not dark");
         check(Backdrops.fill("pale") == Style.WALL_MEAN && Backdrops.fill("dirt") == Style.DIRT && Backdrops.fill("dynamic") == Style.WALL_MEAN, "the modes' fills (Dirt's brown is Dirt's alone)");
         check(Backdrops.MODES.length == 3 && Backdrops.MODES[0].equals("pale") && Backdrops.MODES[1].equals("dirt") && Backdrops.MODES[2].equals("dynamic"), "the three modes, in the cycle's order");
@@ -493,7 +497,7 @@ public final class BackdropsCheck {
         for (String groundName : new String[]{"pale", "dirt", "dynamic", "dynamic0"}) {
             String ground = groundName.equals("dynamic0") ? "dynamic" : groundName;
             int k = groundName.equals("pale") || groundName.equals("dynamic0") ? 0 : 1;
-            Style.Ground g = Style.onGround(k == 1);
+            Style.Ground g = Style.onGround(k == 1, ground.equals("dirt"));
             for (String look : k == 0 ? pale : ground.equals("dirt") ? dirt : dark) {
                 String key = ground + ":" + look;
                 Backdrops.draw(p, key, 0, 0, 1240, 1080);
@@ -539,7 +543,7 @@ public final class BackdropsCheck {
         for (String mode : Backdrops.MODES)
             for (int t : new int[]{1, 2, 10}) {
                 boolean dark = !mode.equals("pale");
-                Style.Ground g = Style.onGround(dark), other = Style.onGround(!dark);
+                Style.Ground g = Style.onGround(dark, mode.equals("dirt")), other = Style.onGround(!dark);
                 BufferedImage img = image(render(art, state, tmp, "ink", "roomtype=" + t, "bg=" + mode));
                 int mine = count(img, g.main), theirs = count(img, other.main);
                 rendered++;

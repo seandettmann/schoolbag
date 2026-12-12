@@ -24,6 +24,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The Hide the game's HUD setting now reads On or Off instead of showing a check box.
 - The Backgrounds setting now shows the pause screen's arrows on either side of its name.
 - The Dynamic background no longer uses the Dirt colour anywhere.
+- The Dirt background is now the lighter red-brown of the 3DS's Basement.
 - The eraser under the tab icons now uses the game's own dark drawing instead of a dimmed copy of the light one.
 - The main screen's charge bar, pickups, chances, trinkets, time line and tab icons now follow the new 3DS-style layout.
 - The Map, Items and Room pages now sit on the New 3DS parchment, with the time at its bottom, and the floor's name and the wall doodles are gone.

@@ -48,7 +48,7 @@ public final class Hud {
 
     Hud(Painter p, Ui ui, Words w, long now) {
         this.p = p; this.ui = ui; this.w = w; this.now = now;
-        this.g = Style.onGround(Backdrops.dark(ui));
+        this.g = Style.onGround(Backdrops.dark(ui), Backdrops.DIRT.equals(Backdrops.mode(ui)));
     }
 
     /** Draws one frame. state is the last answer from the mod, or null if there's none. */
@@ -95,7 +95,7 @@ public final class Hud {
 
     private void frame(Json.J s) {
         boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
-        g = Style.onGround(Backdrops.dark(live ? s : null, ui)); // what Backdrops.key draws behind it
+        g = Style.onGround(Backdrops.dark(live ? s : null, ui), Backdrops.DIRT.equals(Backdrops.mode(ui))); // what Backdrops.key draws behind it
         if (background) Backdrops.draw(p, Backdrops.key(live ? s : null, ui), 0, 0, W, H);
         if (!live) {
             ui.closeInfo();

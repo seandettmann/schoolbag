@@ -57,8 +57,9 @@ public final class StyleCheck {
         // the dark grounds (Dirt and Dynamic): every ink of ON_DARK at 4.5 on Dirt (the Basement tile's mean, the
         // lightest of the dark looks' colours) and on grey 45 (the darkest the 36 dark looks go), and the light inks light, the dark inks dark (Hud.outlined outlines by that sum)
         int grey45 = 0xFF2D2D2D;
-        int[] darkGrounds = {Style.DIRT, grey45};
-        String[] darkNames = {"DIRT (Basement tile mean)", "grey 45"};
+        int basementTile = 0xFF3F231D; // the Basement floor tile's mean: the lightest ground under a Dynamic look
+        int[] darkGrounds = {basementTile, grey45};
+        String[] darkNames = {"Basement tile mean 3F231D", "grey 45"};
         Object[][] onDark = {{"main", Style.ON_DARK.main}, {"line", Style.ON_DARK.line}, {"greed", Style.ON_DARK.greed},
                 {"plus", Style.ON_DARK.plus}, {"minus", Style.ON_DARK.minus}};
         for (Object[] ink : onDark) {
@@ -73,6 +74,18 @@ public final class StyleCheck {
             ok(good, what.toString());
             ok(sum(c) > 384, "ON_DARK." + ink[0] + " is light (rgb sum " + sum(c) + " > 384: outlined in black)");
         }
+        // Dirt (734136, lighter than any Dynamic look): its own inks at 4.5, light, main and greed as ON_DARK's
+        Object[][] onDirt = {{"main", Style.ON_DIRT.main}, {"line", Style.ON_DIRT.line}, {"greed", Style.ON_DIRT.greed},
+                {"plus", Style.ON_DIRT.plus}, {"minus", Style.ON_DIRT.minus}};
+        for (Object[] ink : onDirt) {
+            int c = (Integer) ink[1];
+            double v = contrast(c, Style.DIRT);
+            ok(v >= 4.5, String.format("ON_DIRT.%-5s %06X, %.2f on DIRT", ink[0], c & 0xFFFFFF, v));
+            ok(sum(c) > 384, "ON_DIRT." + ink[0] + " is light (rgb sum " + sum(c) + " > 384: outlined in black)");
+        }
+        ok(Style.ON_DIRT.dark && Style.ON_DIRT.main == Style.ON_DARK.main && Style.ON_DIRT.greed == Style.ON_DARK.greed, "ON_DIRT keeps ON_DARK's main and greed");
+        ok(Style.onGround(true, true) == Style.ON_DIRT && Style.onGround(true, false) == Style.ON_DARK && Style.onGround(false, false) == Style.ON_PALE,
+                "Dirt picks ON_DIRT, Dynamic's dark look ON_DARK, Pale ON_PALE");
         Object[][] onPale = {{"main", Style.ON_PALE.main}, {"line", Style.ON_PALE.line}, {"greed", Style.ON_PALE.greed},
                 {"plus", Style.ON_PALE.plus}, {"minus", Style.ON_PALE.minus}};
         for (Object[] ink : onPale) ok(sum((Integer) ink[1]) <= 384, "ON_PALE." + ink[0] + " is dark (rgb sum " + sum((Integer) ink[1]) + " <= 384: no outline)");
@@ -80,7 +93,7 @@ public final class StyleCheck {
                 && Style.ON_PALE.plus == Style.PLUS && Style.ON_PALE.minus == Style.MINUS, "ON_PALE is today's inks");
 
         ok(!Style.ON_PALE.dark && Style.ON_DARK.dark && Style.onGround(true) == Style.ON_DARK && Style.onGround(false) == Style.ON_PALE, "onGround picks the set");
-        ok(Style.DIRT == 0xFF3F231D, "Dirt is the Basement tile's mean, 3F231D");
+        ok(Style.DIRT == 0xFF734136, "Dirt is the 3DS Basement picture's mean, 734136");
         ok(((Style.INK_1 & 0xFFFFFF) + Style.DOODLE_LIGHT_ADD) == (Style.WALL & 0xFFFFFF), "INK_1 + DOODLE_LIGHT_ADD is the wall");
         ok(Style.WALL_DOODLE_PALE > 0 && Style.WALL_DOODLE_PALE < 0.2f && Style.WALL_DOODLE_DARK > 0 && Style.WALL_DOODLE_DARK < 0.2f, "wall doodles are faint");
 

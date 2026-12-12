@@ -72,10 +72,10 @@ public final class Style {
     // ---- the dark grounds (Settings > Backgrounds; docs/style.md) ----
 
     /**
-     * Dirt's flat ground, and the one under every Dynamic look: the mean of the Basement floor tile (luma 42.6),
-     * the lighter, redder brown. StyleCheck holds the dark inks legible on it.
+     * Dirt's flat ground: the mean of the New 3DS's Basement bottom-screen picture, 734136 (Sean, Dec 12: Dirt
+     * matches the 3DS colour). StyleCheck holds the dark inks legible on it.
      */
-    public static final int DIRT = 0xFF3F231D;
+    public static final int DIRT = 0xFF734136;
     /** Secondary words over a dark ground (the header's floor name and clock). */
     public static final int HUD_DIM = 0xFFBDB0A2;
     /** "Greed Mode" in the header over a dark ground. */
@@ -102,7 +102,13 @@ public final class Style {
     public static final Ground ON_PALE = new Ground(false, INK_1, INK_2, GREED_GOLD, PLUS, MINUS);
     public static final Ground ON_DARK = new Ground(true, HUD_TEXT, HUD_DIM, GREED_GOLD_DARK, PLUS_DARK, MINUS_DARK);
 
+    /** Dirt's inks: ON_DARK's main and greed, and a lighter line, plus and minus, each just over 4.5 on DIRT's lighter ground. */
+    public static final Ground ON_DIRT = new Ground(true, HUD_TEXT, 0xFFC9BEB3, GREED_GOLD_DARK, 0xFF69D851, 0xFFFFA9A3);
+
     public static Ground onGround(boolean dark) { return dark ? ON_DARK : ON_PALE; }
+
+    /** The inks for a ground: Dirt takes ON_DIRT, any other dark ground ON_DARK, Pale ON_PALE. */
+    public static Ground onGround(boolean dark, boolean dirt) { return dirt ? ON_DIRT : onGround(dark); }
 
     // ---- the welcome page's rule under Isaac's line, on the 3DS paper ----
 
