@@ -46,6 +46,9 @@ public final class Style {
     public static final int BATTERY_ADD = 0xFF0000;
     /** "Greed Mode" in the header, over the wall: 4.8 / 4.3. */
     public static final int GREED_GOLD = 0xFF5F4800;
+    /** The chances' percent (T63): light grey (208, 203, 198) at about 90%, matched by eye to the game's stat text. */
+    public static final int CHANCE_TEXT = 0xE6D0CBC6;
+
     /** A stat that went up or down, over the wall (outlined): 5.0 / 4.4 and 4.6 / 4.0. */
     public static final int PLUS = 0xFF1A5510, MINUS = 0xFF971A14;
 

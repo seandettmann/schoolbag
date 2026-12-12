@@ -269,19 +269,9 @@ The in-run main screen is redone in the New 3DS version's layout (Sean calls the
 
 - T61 Active item and charge bars; second active `done` (full text: docs/tickets-0.4-archive.md)
 
-### T62 Pickups: the game's font and 3x icons `open` (after T60)
-- **Agent:** schoolbag-builder (Sonnet medium).
-- Coins, bombs and keys in the game's own HUD font (`pftempestasevencondensed`: white fill, black outline and grey shadow baked into the glyphs, **drawn as-is, not recoloured**) at **6x**, every digit in a **fixed-width cell**. Icons (`hudpickups_3ds`) at **3x**, on one shared centre line, each level with its number's centre (**coin and key 5 px lower than the cell's centre; the bomb 6 px further left** so it has a gap before its number like the others). **Rows 14 art px apart** (63 px at the column's 4.5 scale). Sean approved the row spacing and 3x on Dec 11.
-- Position: left column under the active item; the mock-up's exact x/y was not recorded, so place it clear of the charge bar and the chances stack (T63 sits below it), then expect one correction from Sean's still.
-- Golden and giga variants and the key/bomb counts the app already draws keep working (check `pickups.*` in docs/protocol.md).
-- **Acceptance:** Render stills for 0, 9, 10 and 99 of each, and a golden key and giga bomb.
+- T62 Pickups: the game's font and 3x icons `done` (full text: docs/tickets-0.4-archive.md)
 
-### T63 Trinkets, and the chances stack that slides `open` (after T60, T62)
-- **Agent:** schoolbag-builder (Sonnet medium).
-- **Trinkets** (no text; mock-up: primary Cancer, secondary Petrified Poop): primary at **6x**, centred between the screen's left edge and the parchment's **average visible edge measured over the rows it occupies** (the edge is torn), a little above the bottom margin. Secondary at **4x**, up and slightly left of the primary with **3 px of clear space** between their nearest pixels (no overlap). Empty states (T50) are not decided: draw nothing for an empty slot.
-- **Chances:** Devil, Angel and Planetarium sit in a **tight stack, rows 54 px apart**, in the left column **just above the highest held trinket**, on **every tab**. Each row: the game's stat icon at **3x, outlined**, plus the percent in the game's stat style: `Face.NUMBER` (`isaac-tempesta`) at its native size scaled **3x**, light grey fill (about 208, 203, 198), **1 px dark outline**, slightly translucent (matched by eye to Sean's screenshot; the font match is unverified). The Planetarium's change (for example "+3%", green) is small type under its number. Use the data the Notes stats grid reads today. The stats grid is removed from the Notes/Room page (it is gone in F2).
-- **The stack slides** up or down when a trinket is picked up or dropped (mock-up `stack_slide.gif`; duration not recorded, use a short ease of about 0.3 s and let Sean judge). With no trinket the stack sits at the bottom margin.
-- **Acceptance:** Render stills: no trinket, one trinket, two trinkets, over each tab; a stub test (like the existing animation checks) that the stack's target moves when the held-trinket count changes and settles.
+- T63 Trinkets, and the chances stack that slides `done` (full text: docs/tickets-0.4-archive.md)
 
 - T64 Right column: pocket items (still), tab icons, draw and erase icons `done` (full text: docs/tickets-0.4-archive.md)
 

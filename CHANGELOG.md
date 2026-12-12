@@ -21,6 +21,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The active item is now bigger and straddles the parchment's corner, with its charge bar to its left and a Schoolbag's second active behind it.
 - The tabs are now a map, a box and a book down the right edge, with the pocket item above and pencil and eraser icons below.
 - Coins, bombs and keys are now drawn in the game's own number font with the 3DS icons, in a column under the active item, and the pocket item's name uses that font too.
+- Your trinkets now sit in the bottom left corner, with the devil, angel and Planetarium chances stacked just above them on every tab, sliding as you pick up or drop a trinket.
 
 #### Fixed
 

@@ -62,6 +62,9 @@ public interface Painter {
     /** A text file from the art bundle ("data/welcome.json"), or null if the bundle doesn't have it. */
     String data(String path);
 
+    /** Whether the named region has a drawn (not see-through) pixel at x, y of its own pixels. True by default. */
+    default boolean regionOpaque(String region, int x, int y) { return true; }
+
     /** A file from the art bundle as it is (a binary one, like the pickup font's .fnt), or null. */
     default byte[] bytes(String path) { return null; }
 

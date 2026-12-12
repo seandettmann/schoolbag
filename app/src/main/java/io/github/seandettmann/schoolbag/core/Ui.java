@@ -161,6 +161,8 @@ public final class Ui {
     String statsOf = null;
     /** The game's pickup font (read once from the bundle; null if there is none). */
     BitmapFont pickupFont;
+    /** The chances stack's slide when the held trinkets change (T63). */
+    final Chances.Slide chanceSlide = new Chances.Slide();
     boolean pickupFontTried;
 
     /** Until when (System time, ms) to show "Tap the top screen to play". */

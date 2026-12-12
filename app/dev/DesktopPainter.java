@@ -241,6 +241,12 @@ public final class DesktopPainter implements Painter {
         try { return new String(Files.readAllBytes(new File(art, path).toPath()), "UTF-8"); } catch (Exception e) { return null; }
     }
 
+    @Override public boolean regionOpaque(String region, int x, int y) {
+        int[] q = regions.get(region);
+        BufferedImage img = q == null ? null : sheet(regionSheet.get(region));
+        return img != null && x >= 0 && y >= 0 && x < q[2] && y < q[3] && (img.getRGB(q[0] + x, q[1] + y) >>> 24) > 0;
+    }
+
     @Override public byte[] bytes(String path) {
         try { return Files.readAllBytes(new File(art, path).toPath()); } catch (Exception e) { return null; }
     }

@@ -248,6 +248,12 @@ final class CanvasPainter implements Painter {
         try { return App.read(assets, "art/" + path); } catch (Exception e) { return null; }
     }
 
+    @Override public boolean regionOpaque(String region, int x, int y) {
+        int[] q = regions.get(region);
+        Bitmap b = q == null ? null : bitmap("sheets/" + regionSheet.get(region));
+        return b != null && x >= 0 && y >= 0 && x < q[2] && y < q[3] && (b.getPixel(q[0] + x, q[1] + y) >>> 24) > 0;
+    }
+
     @Override public byte[] bytes(String path) {
         try (InputStream in = assets.open("art/" + path)) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();

@@ -122,6 +122,7 @@ public final class Hud {
         p.restore();
         if (twins != null) headerTwins(s); else header(s, player);
         pickups(player);
+        trinketsAndChances(s, player);
         for (Json.J a : player.get("actives").items()) // T61: the primary's bar
             if (a.get("slot").integer() == 0 && a.get("id").integer() > 0 && twins == null) charge(a, BAR_X, BAR_Y, BAR_ZOOM);
         rightColumn(player);
@@ -891,6 +892,19 @@ public final class Hud {
             }
         }
         return end;
+    }
+
+    // ---- trinkets and the chances stack (T63) ----
+
+    /** The trinkets (the twins' are in their header rows) and, above the highest, the chances stack, sliding when the held count changes. */
+    private void trinketsAndChances(Json.J s, Json.J player) {
+        java.util.List<Integer> ids = new ArrayList<>();
+        if (twins == null) for (Json.J t : player.get("trinkets").items()) ids.add(t.get("id").integer());
+        Trinkets.Layout l = Trinkets.layout(p, ids);
+        Trinkets.draw(p, l);
+        float y = ui.chanceSlide.at(Chances.target(l.top), now);
+        if (ui.chanceSlide.moving(now)) ui.wake(now + 16);
+        Chances.draw(this, s, y);
     }
 
     // ---- pickups (T62) ----
