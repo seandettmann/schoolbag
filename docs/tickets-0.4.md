@@ -195,7 +195,7 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 
 - T35b Re-cut the big K in the art bundle `done` (full text: docs/tickets-0.4-archive.md)
 
-### T41 Jacob & Esau header at 4x `needs decision`
+### T41 Jacob & Esau header at 4x `deprioritized` (Sean, Dec 12: not now)
 - T39 left the header pictures at 3x: at 4x row 1 clips the top and row 2 meets the coin and bomb box (about y=180). Options: move the coin box down, or grow the row step to about 105. Sean's call.
 
 - T37b Map: charcoal outline and corner pixels `superseded by T42` (full text: docs/tickets-0.4-archive.md)
@@ -222,13 +222,11 @@ Source: Sean's message after the Thor session. Mock-ups (made from the art bundl
 
 - T47 Settings: one Backgrounds selector (Pale, Dirt, Dynamic) `done` (full text: docs/tickets-0.4-archive.md)
 
-### T48 Wall doodles: many Scatter variants, one per run `needs decision` (mock-up first)
-- **Agent:** art in `schoolbag-art` (builder, `cut_walldoodles.py`), then app.
-- **Sean (D13):** Scatter only; many variations (maybe a lot); one set per run, kept until the next run. Items and Room tabs keep their fixed doodles. Needs a mock-up of the variation approach (for example 8 to 12 `wd_scatter_N` layouts from the same sketch pieces with different picks and positions, and which run number picks which) and how Dynamic and Dirt grounds show them, before a ticket. Open: whether Pale shows them too.
+- T48 Wall doodles: many Scatter variants `dropped` (Sean, Dec 12: not doing this any more)
 
 - T49 Map tab: paper scratches instead of doodles `done` (full text: docs/tickets-0.4-archive.md)
 
-### T50 Map strip: empty trinket and pocket states `needs decision` (Sean rejected `placeholders_A/B/C` on Dec 6, 4 pm: wants an empty spot that looks like it is waiting to be filled; new options `empty_slots_A/B/C`: A empty pedestal, B dotted frames with a plus, C dashed pencil outline of the thing that fits)
+### T50 Map strip: empty trinket and pocket states `needs decision` (Dec 12: the Map strip is gone since T60, so this is only live if Sean still wants empty-state placeholders on the main screen: asked) (Sean rejected `placeholders_A/B/C` on Dec 6, 4 pm: wants an empty spot that looks like it is waiting to be filled; new options `empty_slots_A/B/C`: A empty pedestal, B dotted frames with a plus, C dashed pencil outline of the thing that fits)
 - Two separate states, today plain text ("No trinkets", "Empty pocket" in `TabMap.strip`): nothing in the trinket slots, and nothing in the pocket. Options: A dimmed slot icons and the game's empty-card brackets, B pencilled dashed boxes with a small word, C icon plus the words. Jacob and Esau's header rows (`Hud.twinRow`) also need the same states.
 
 - T51 Dirt is the lighter, redder brown `done` (full text: docs/tickets-0.4-archive.md)
@@ -410,3 +408,8 @@ Unlock icons and names for unlocks that are not collectibles: 69 PNGs (32x32, Se
 
 ### N2, N2b, N2c: done (Dec 12)
 Notes tab Next goal block, shipped on main. Taps persist for the run (cleared on a new run); character, Baby and other non-item unlocks have icons; grouped goals (two and three marks in a row, four as a 2x2 grid); Delirium mark is sheet column x192 (no Hard Delirium row exists, so the Hard crop is checked by function only). Open: Thor check (tap, resting state, long names, group layouts), Lilith's icon is a rough cut.
+
+### N3: Look for hides items the player has not unlocked (app)
+- **Agent:** schoolbag-builder (Sonnet medium). **Files:** `TabNotes.java` and its Look for candidate code, `NextGoal.java` for the `achievements` parsing already there, `LookForCheck.java`; `docs/notes-data.md` (Look for) for the current rules.
+- **Change (Sean, Dec 12):** a Look for item that is not unlocked is not shown. Unlocked means: its `unlocks.json` entry has no achievement (`a` is 0), or `progress.achievements` has "1" at index `a` (same indexing as the Next goal uses; the string's end counts as 0 only if `progress` exists). If the state has no `progress` (older mod), show everything as today. Item kinds: collectibles (`items`), and the same rule for `trinkets` and `cards` if Look for lists them. Rows, ranking, the first three and the "+" are applied after hiding, so a row with nothing left unlocked does not show.
+- **Accept:** `LookForCheck` covers hidden locked, shown unlocked, no `progress` = unchanged, an achievement index past the string's end; the usual Notes checks pass (`NotesCheck`, `NextGoalCheck`, `StyleCheck`, `LineCheck`, `TabsCheck`); report which ran. Update `docs/notes-data.md` Look for in one sentence. Do not push; report.
