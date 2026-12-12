@@ -18,6 +18,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The Backgrounds setting now shows the pause screen's arrows on either side of its name.
 - The Dynamic background no longer uses the Dirt colour anywhere.
 - The Map, Items and Room pages now sit on the New 3DS parchment, with the time at its bottom, and the floor's name and the wall doodles are gone.
+- The active item is now bigger and straddles the parchment's corner, with its charge bar to its left and a Schoolbag's second active behind it.
 
 #### Fixed
 

@@ -212,6 +212,11 @@ public final class DesktopPainter implements Painter {
         if (b != null) blit(f, b[0], b[1], b[2], b[3], x, y, zoom, 1f);
     }
 
+    @Override public boolean pictureOpaque(String kind, int id, int x, int y) {
+        BufferedImage img = picture(kind, id);
+        return img != null && x >= 0 && y >= 0 && x < Math.min(32, img.getWidth()) && y < Math.min(32, img.getHeight()) && (img.getRGB(x, y) >>> 24) > 0;
+    }
+
     @Override public int[] pictureBounds(String kind, int id) {
         String k = kind + "/" + id;
         if (bounds.containsKey(k)) return bounds.get(k);

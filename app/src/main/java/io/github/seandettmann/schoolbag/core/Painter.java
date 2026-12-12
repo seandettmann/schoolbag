@@ -50,6 +50,9 @@ public interface Painter {
     /** The drawn part of an item picture: {x, y, w, h} in its own pixels, or null. */
     int[] pictureBounds(String kind, int id);
 
+    /** Whether the item picture has a drawn (not see-through) pixel at x, y of its 32 x 32 frame. True by default. */
+    default boolean pictureOpaque(String kind, int id, int x, int y) { return true; }
+
     /**
      * An item picture's drawn pixels in one solid colour, placed as picture() would place
      * it: for the game's white outline round a fully charged active. Does nothing by default.

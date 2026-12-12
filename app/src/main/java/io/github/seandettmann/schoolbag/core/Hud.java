@@ -132,6 +132,8 @@ public final class Hud {
         if (twins != null) headerTwins(s); else header(s, player);
         pickups(player);
         if (twins != null) statsTwins(s, twins); else stats(s, player);
+        for (Json.J a : player.get("actives").items()) // T61: the primary's bar over the pickups' and stats' scraps (T62 moves that clear of it)
+            if (a.get("slot").integer() == 0 && a.get("id").integer() > 0 && twins == null) charge(a, BAR_X, BAR_Y, BAR_ZOOM);
         tabs();
         p.save();
         p.translate(MX, MY);
@@ -556,20 +558,16 @@ public final class Hud {
             if (a.get("slot").integer() == 0) primary = a;
             if (a.get("slot").integer() == 1) bag = a;
         }
+        boolean hasBag = bag.exists() && bag.get("id").integer() > 0;
         boolean hasActive = primary.exists() && primary.get("id").integer() > 0;
-        if (bag.exists() && bag.get("id").integer() > 0) {
-            int id = bag.get("id").integer();
-            int[] b = p.pictureBounds("items", id);
-            if (b != null && charged(bag)) { // the size item() picks below
-                int z = 3;
-                while (z > 1 && (b[2] * z > 72 || b[3] * z > 60)) z--;
-                chargedOutline("items", id, BAG_X, BAG_Y, z, true);
-            }
-            item("items", id, BAG_X, BAG_Y, 72, 60, 3, 1f, false);
+        // T61: the second active and its narrow bar go first, so the primary covers them where they meet
+        primaryCharged = hasActive && charged(primary);
+        if (hasBag) {
+            charge(bag, BAG_BAR_X, BAG_BAR_Y, BAG_BAR_ZOOM);
+            bagItem(bag, hasActive ? primary.get("id").integer() : 0);
         }
         if (hasActive) {
             activeItem(primary);
-            charge(primary, BAR_X, BAR_Y, BAR_ZOOM);
         }
         float heartsX = HEARTS_X; // the active's space stays reserved with or without one (T6)
         boolean unknown = (s.get("floor").get("curses").integer() & 8) != 0 || player.get("health").get("hidden").bool();
@@ -614,48 +612,88 @@ public final class Hud {
         if (h.overlay != null) p.sprite("h-" + h.overlay, x, y, zoom, a);
     }
 
-    // The corner as the game lays it out, all at the hearts' 5x: the item's whole 32 x 32
-    // frame, the charge bar (ui_chargebar, a 16 x 32 frame) 26 game pixels to its right and 2
-    // down, and the hearts 10 game pixels right of the bar. The bar's frame is drawn from
-    // (138, 1) + CORNER, so its ink runs from x 158 to 198 and y 6 to 156 (drop shadow included)
-    // before the CORNER. CORNER (T5, Dec 2026): the whole group sits this many points in from the
-    // screen's top-left, because on the Thor the game's own offsets left an item's outline almost
-    // touching the edges, and the pixel shift (8 points) takes some more. Hearts, bar and item
-    // keep the game's proportions.
-    static final float CORNER_X = 16, CORNER_Y = 16;
-    static final float BAR_X = 138 + CORNER_X, BAR_Y = 1 + CORNER_Y, BAR_ZOOM = 5;
-    static final float ACTIVE_X = BAR_X - 26 * BAR_ZOOM, ACTIVE_Y = BAR_Y - 2 * BAR_ZOOM;
-    static final float HEARTS_X = BAR_X + 10 * BAR_ZOOM, HEARTS_Y = 16 + CORNER_Y / 2;
-    // the Schoolbag's second active peeks out from behind the first, trimmed, at 3x
-    static final float BAG_X = 10 + CORNER_X, BAG_Y = 10 + CORNER_Y;
-    // an active's drawn pixels stay at least this far from the top and left edges, whatever the
-    // item's picture leaves empty round it (but not so low that they run into the pickups' scrap)
-    static final float ACTIVE_INK_MIN = 28, ACTIVE_INK_BOTTOM = 172;
+    // T61, the 3DS+ layout, in screen points on the 1240 x 1080 bottom screen. The primary active is the game's art at
+    // 9x with its drawn pixels' top-left corner at (98, 60), so it straddles the parchment's top-left corner; its charge bar
+    // (ui_chargebar, a 16 x 32 frame whose ink is 8 wide, x 4 to 12, and 30 high, y 1 to 31) is at 5x to its left, the bar's
+    // top level with the item's top. The second active (the Schoolbag's) is at 5x, its drawn corner at (285, 6), behind the
+    // primary with 3 points clear all round it, and its bar is the 2x one at (261, 8), partly behind the primary too.
+    static final float ACTIVE_INK_X = 98, ACTIVE_INK_Y = 60, ACTIVE_ZOOM = 9;
+    static final float BAR_ZOOM = 5, BAR_GAP = 10;
+    static final float BAR_X = ACTIVE_INK_X - BAR_GAP - 12 * BAR_ZOOM, BAR_Y = ACTIVE_INK_Y - 1 * BAR_ZOOM;
+    static final float BAG_INK_X = 285, BAG_INK_Y = 6, BAG_ZOOM = 5, BAG_GAP = 3;
+    static final float BAG_BAR_X = 261, BAG_BAR_Y = 8, BAG_BAR_ZOOM = 2;
+    // the hearts are still the old header's (until the top-screen hearts ticket): where the old active and bar left them
+    static final float HEARTS_X = 204, HEARTS_Y = 24;
 
-    /** Where the main active's 32 x 32 frame goes: the game's place, nudged down and right for a picture that fills its frame. */
+    /** Where the primary active's 32 x 32 frame goes: its drawn pixels' top-left corner at (ACTIVE_INK_X, ACTIVE_INK_Y). */
     static float[] activeAt(Painter p, int id) {
         int[] b = p.pictureBounds("items", id);
-        float x = ACTIVE_X, y = ACTIVE_Y;
-        if (b == null) return new float[]{x, y};
-        x = Math.max(x, ACTIVE_INK_MIN - b[0] * BAR_ZOOM);
-        y = Math.max(y, Math.min(ACTIVE_INK_MIN - b[1] * BAR_ZOOM, ACTIVE_INK_BOTTOM - (b[1] + b[3]) * BAR_ZOOM));
-        return new float[]{x, Math.max(y, ACTIVE_Y)};
+        if (b == null) return new float[]{ACTIVE_INK_X, ACTIVE_INK_Y};
+        return new float[]{ACTIVE_INK_X - b[0] * ACTIVE_ZOOM, ACTIVE_INK_Y - b[1] * ACTIVE_ZOOM};
     }
 
-    /**
-     * The main active item, drawn like the game's: its whole picture frame at the bar's
-     * zoom, in the same place for every item, with or without a bar. A narrow item keeps
-     * the air its picture has on both sides, as in the game.
-     */
+    /** The main active item, the game's whole picture frame at ACTIVE_ZOOM, white-outlined when it is fully charged. */
     private void activeItem(Json.J active) {
         int id = active.get("id").integer();
         if (p.pictureBounds("items", id) == null) { // a modded item: the "?" picture
-            p.sprite("c_question", ACTIVE_X, ACTIVE_Y, BAR_ZOOM, 1f);
+            int[] q = p.regionBounds("c_question");
+            if (q == null) q = new int[]{0, 0, 32, 32};
+            p.sprite("c_question", ACTIVE_INK_X - q[0] * ACTIVE_ZOOM, ACTIVE_INK_Y - q[1] * ACTIVE_ZOOM, ACTIVE_ZOOM, 1f);
             return;
         }
         float[] at = activeAt(p, id);
-        if (charged(active)) chargedOutline("items", id, at[0], at[1], BAR_ZOOM, false);
-        p.picture("items", id, at[0], at[1], BAR_ZOOM, 1f, false);
+        if (charged(active)) chargedOutline("items", id, at[0], at[1], ACTIVE_ZOOM, false);
+        p.picture("items", id, at[0], at[1], ACTIVE_ZOOM, 1f, false);
+    }
+
+    /**
+     * The Schoolbag's second active at BAG_ZOOM, its drawn pixels' corner at (BAG_INK_X, BAG_INK_Y), kept BAG_GAP points
+     * clear of the primary's drawn pixels (primaryId, 0 for none): the part of it nearer than that is not drawn, as if
+     * the primary had a margin round it.
+     */
+    private void bagItem(Json.J active, int primaryId) {
+        int id = active.get("id").integer();
+        int[] b = p.pictureBounds("items", id);
+        if (b == null) { // a modded item: the "?" picture
+            p.sprite("c_question", BAG_INK_X, BAG_INK_Y, BAG_ZOOM, 1f);
+            return;
+        }
+        float fx = BAG_INK_X - b[0] * BAG_ZOOM, fy = BAG_INK_Y - b[1] * BAG_ZOOM; // its 32 x 32 frame
+        float m = charged(active) ? BAG_ZOOM : 0; // the white outline reaches one game pixel further
+        int x0 = (int) Math.floor(fx + b[0] * BAG_ZOOM - m), y0 = (int) Math.floor(fy + b[1] * BAG_ZOOM - m);
+        int x1 = (int) Math.ceil(fx + (b[0] + b[2]) * BAG_ZOOM + m), y1 = (int) Math.ceil(fy + (b[1] + b[3]) * BAG_ZOOM + m);
+        int[] pb = primaryId > 0 ? p.pictureBounds("items", primaryId) : null;
+        float[] pat = pb == null ? null : activeAt(p, primaryId);
+        float pm = pb != null && primaryCharged ? ACTIVE_ZOOM : 0;
+        for (int y = y0; y < y1; y++) {
+            int runFrom = -1;
+            for (int x = x0; x <= x1; x++) {
+                boolean ok = x < x1 && !nearPrimary(primaryId, pat, pm, x + 0.5f, y + 0.5f);
+                if (ok && runFrom < 0) runFrom = x;
+                if (!ok && runFrom >= 0) {
+                    p.save();
+                    p.clip(runFrom, y, x - runFrom, 1);
+                    if (charged(active)) chargedOutline("items", id, fx, fy, BAG_ZOOM, false);
+                    p.picture("items", id, fx, fy, BAG_ZOOM, 1f, false);
+                    p.restore();
+                    runFrom = -1;
+                }
+            }
+        }
+    }
+
+    private boolean primaryCharged; // set by header(): the primary's white outline counts as part of it
+
+    /** Whether the point is within BAG_GAP of a drawn pixel of the primary (or of its white outline, margin pm). */
+    private boolean nearPrimary(int primaryId, float[] pat, float pm, float x, float y) {
+        if (pat == null) return false;
+        float r = BAG_GAP + pm;
+        int cx0 = (int) Math.floor((x - r - pat[0]) / ACTIVE_ZOOM), cx1 = (int) Math.floor((x + r - pat[0]) / ACTIVE_ZOOM);
+        int cy0 = (int) Math.floor((y - r - pat[1]) / ACTIVE_ZOOM), cy1 = (int) Math.floor((y + r - pat[1]) / ACTIVE_ZOOM);
+        for (int cy = cy0; cy <= cy1; cy++)
+            for (int cx = cx0; cx <= cx1; cx++)
+                if (p.pictureOpaque("items", primaryId, cx, cy)) return true;
+        return false;
     }
 
     /** An active that takes charges and has them all: the game outlines it in white. */

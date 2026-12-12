@@ -219,6 +219,11 @@ final class CanvasPainter implements Painter {
         canvas.drawBitmap(b, src, dst, flat);
     }
 
+    @Override public boolean pictureOpaque(String kind, int id, int x, int y) {
+        Bitmap b = picture(kind, id);
+        return b != null && x >= 0 && y >= 0 && x < Math.min(32, b.getWidth()) && y < Math.min(32, b.getHeight()) && (b.getPixel(x, y) >>> 24) > 0;
+    }
+
     @Override public int[] pictureBounds(String kind, int id) {
         String k = kind + "/" + id;
         if (bounds.containsKey(k)) return bounds.get(k);
