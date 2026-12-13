@@ -93,11 +93,20 @@ public final class Hud {
     /** The twins of this frame, or null (for the tabs). */
     Json.J[] twins() { return twins; }
 
+    /** A run is live in this state (the HUD's, not a page's). HudView uses it too, to tell what the floor behind shows. */
+    public static boolean live(Json.J s, Ui ui) {
+        return s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
+    }
+
     private void frame(Json.J s) {
-        boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
-        g = Style.onGround(Backdrops.dark(live ? s : null, ui), Backdrops.DIRT.equals(Backdrops.mode(ui))); // what Backdrops.key draws behind it
-        if (background) Backdrops.draw(p, Backdrops.key(live ? s : null, ui), 0, 0, W, H);
+        boolean live = live(s, ui);
+        RunFade rf = ui.runFade;
+        rf.track(live ? s : null, now);   // F2: before the floor, which the transition keeps (the held run's) while the HUD fades out
+        Json.J show = live ? s : rf.held();   // the run on screen: the live one, or the one fading out
+        g = Style.onGround(Backdrops.dark(show, ui), Backdrops.DIRT.equals(Backdrops.mode(ui))); // what Backdrops.key draws behind it
+        if (background) Backdrops.draw(p, Backdrops.key(show, ui), 0, 0, W, H);
         if (live) ui.floorFade.track(s, now); else ui.floorFade.reset();   // F1 (the app has done this before the floor; the checks come through here)
+        if (!rf.settled()) { transition(show, live); return; }
         if (!live) {
             ui.closeInfo();
             // no run: the welcome page, or Settings, Help or About on its sheet
@@ -105,6 +114,42 @@ public final class Hud {
             Pages.draw(this);
             return;
         }
+        hud(s);
+    }
+
+    private static boolean sheetDone;   // F2: the transition has drawn the parchment; the tabs and pages leave theirs out
+
+    /**
+     * F2: a run starting or ending (RunFade). Back to front: the welcome wall at its opacity over the floor's own backdrop
+     * (the floor is opaque, so no black shows at any point), the parchment once and never faded, the page's contents at
+     * their opacity, the HUD at its own. Taps are not taken while it runs.
+     */
+    private void transition(Json.J show, boolean live) {
+        RunFade rf = ui.runFade;
+        if (!live) {
+            ui.closeInfo();
+            ui.deathPic = null;
+        }
+        Pages.wall(this, rf.wallAlpha());
+        sheet(p);
+        sheetDone = true;
+        try {
+            if (rf.pageAlpha() > 0f) Pages.contents(this, rf.pageAlpha());
+            // a live run's trackers (actives, pocket, room) keep running from the first frame; one leaving is not drawn before its HUD shows
+            if (show != null && (live || rf.hudAlpha() > 0f)) {
+                p.group(rf.hudAlpha());
+                hud(show);
+                p.endGroup();
+            }
+        } finally {
+            sheetDone = false;
+        }
+        ui.hits.clear();
+        ui.wake(now + 33);
+    }
+
+    /** The HUD of a live run (or of the run fading out). */
+    private void hud(Json.J s) {
         Json.J player = s.get("players").at(0);
         if (!TabMap.dead(s)) ui.deathPic = null; // the next death deals a new picture
         twins = twins(s);
@@ -434,6 +479,7 @@ public final class Hud {
      * of columns left out) and drawn at SHEET_ZOOM from SHEET_X, SHEET_Y. A bundle without it draws nothing.
      */
     static void sheet(Painter p) {
+        if (sheetDone) return;   // F2: a transition has drawn it
         int[][] cols = {{0, SLIM_FROM, 0}, {SLIM_FROM + SLIM_COLS, 256 - SLIM_FROM - SLIM_COLS, SLIM_FROM}};   // source x, width, art x drawn at
         int[][] rows = {{0, STRETCH_FROM + STRETCH_ROWS, 0}, {STRETCH_FROM, STRETCH_ROWS, STRETCH_FROM + STRETCH_ROWS},
                 {STRETCH_FROM + STRETCH_ROWS, 240 - STRETCH_FROM - STRETCH_ROWS, STRETCH_FROM + 2 * STRETCH_ROWS}};

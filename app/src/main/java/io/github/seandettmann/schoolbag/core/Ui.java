@@ -54,6 +54,8 @@ public final class Ui {
     public boolean hideHud = true;
     /** F1: the Map tab's floor-change fade (and the curse block's crossfade). */
     public final FloorFade floorFade = new FloorFade();
+    /** F2: the run start and run end transition between the welcome pages and the HUD. */
+    public final RunFade runFade = new RunFade();
     // Settings > Backgrounds (docs/backgrounds-settings.md): one setting, three values
     /** The wall behind the page: "pale" (the menu wall, flat), "dirt" (flat dark brown) or "dynamic" (the dark per-floor and special-room looks; the default). */
     public String bgMode = Backdrops.DYNAMIC;

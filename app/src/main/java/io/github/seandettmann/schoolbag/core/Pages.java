@@ -100,13 +100,40 @@ final class Pages {
     /** Whatever page is open outside a run, on the wall and the sheet. */
     static void draw(Hud h) {
         Painter p = h.p();
-        Ui ui = h.ui();
         Hand.Kit k = Hand.kit(p);
-        if (k == null) { plain(h); return; }
-        // the wall reaches 3 game pixels (12 points) past every edge: more than
-        // the pixel shift's 8, so the floor never shows (Sean, Nov 27 2026)
-        p.sprite("wel_bg", -k.margin * Z, -k.margin * Z, Z, 1f);
+        if (k == null) { plain(h, true); return; }
+        wall(h, k, 1f);
         Hud.sheet(p);
+        contents(h, k);
+    }
+
+    /**
+     * The wall behind the page (F2: at an opacity, over the floor's own backdrop, while a run starts or ends): the
+     * wall reaches 3 game pixels (12 points) past every edge: more than the pixel shift's 8, so the floor never shows
+     * (Sean, Nov 27 2026)
+     */
+    static void wall(Hud h, Hand.Kit k, float alpha) {
+        h.p().sprite("wel_bg", -k.margin * Z, -k.margin * Z, Z, alpha);
+    }
+
+    /** F2: the page's contents (what is on the paper) at an opacity, as one piece. The wall and the sheet are not part of it. */
+    static void contents(Hud h, float alpha) {
+        Painter p = h.p();
+        Hand.Kit k = Hand.kit(p);
+        if (alpha < 1f) p.group(alpha);
+        if (k == null) plain(h, false); else contents(h, k);
+        if (alpha < 1f) p.endGroup();
+    }
+
+    /** F2: the wall alone, at an opacity (a bundle without the art: the wall's colour). */
+    static void wall(Hud h, float alpha) {
+        Hand.Kit k = Hand.kit(h.p());
+        if (k != null) { wall(h, k, alpha); return; }
+        h.p().rect(-12, -12, Hud.W + 24, Hud.H + 24, (Style.WALL & 0xFFFFFF) | (Math.round(255 * alpha) << 24));
+    }
+
+    private static void contents(Hud h, Hand.Kit k) {
+        Ui ui = h.ui();
         switch (ui.settings) {
             case "main": settings(h, k); break;
             case "language": language(h, k); break;
@@ -117,9 +144,9 @@ final class Pages {
     }
 
     /** Without the welcome art in the bundle: the wall's colour and Isaac's line. */
-    private static void plain(Hud h) {
+    private static void plain(Hud h, boolean wall) {
         Painter p = h.p();
-        p.rect(-12, -12, Hud.W + 24, Hud.H + 24, Style.WALL);
+        if (wall) p.rect(-12, -12, Hud.W + 24, Hud.H + 24, Style.WALL);
         h.centered(Face.TITLE, 100, 100, "Schoolbag", 0, 380, Hud.W, Style.INK_1);
         Lines.Line l = deal(h);
         if (l != null) h.centered(Face.SMALL, 48, 56, l.text, 0, 500, Hud.W, Style.INK_1);

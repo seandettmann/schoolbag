@@ -19,6 +19,7 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The Notes page now suggests the next completion mark to go for and shows what it unlocks, with a tap on an icon to read its name.
 - A Next goal that needs several marks together, as for the Tainted characters, now shows all the marks still missing side by side.
 - Reaching a new floor now fades the old map out and the new one in while the background crossfades, instead of cutting.
+- Starting a run now fades the welcome page out and the HUD in over the floor's background, and the end of a run fades back the same way.
 
 #### Changed
 

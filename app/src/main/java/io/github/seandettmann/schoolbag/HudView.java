@@ -21,6 +21,7 @@ import io.github.seandettmann.schoolbag.core.FloorFade;
 import io.github.seandettmann.schoolbag.core.Gamma;
 import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
+import io.github.seandettmann.schoolbag.core.RunFade;
 import io.github.seandettmann.schoolbag.core.Ui;
 import io.github.seandettmann.schoolbag.core.Words;
 
@@ -38,7 +39,7 @@ import io.github.seandettmann.schoolbag.core.Words;
 final class HudView extends View implements Poller.Listener {
     interface OnChange { void onSettingsChanged(); }
 
-    static final long GRACE = 10_000;           // silence kept as the same run (a floor loading)
+    static final long GRACE = RunFade.GRACE;    // silence kept as the same run (a floor loading): the HUD stays up, no run-end fade (F2)
     static final long SHIFT_EVERY = 30_000;     // pixel shift: a point every 30 seconds
     static final int SHIFT_REACH = 8;
     static final int[][] SHIFT = loop(SHIFT_REACH);
@@ -191,7 +192,7 @@ final class HudView extends View implements Poller.Listener {
 
     private void silence() {
         long now = System.currentTimeMillis();
-        if (state != null && now - lastAnswer > GRACE) {
+        if (state != null && RunFade.graceOver(now, lastAnswer)) {
             if (state.get("inRun").bool()) runEnded(state);
             state = null;
             signature = "";
@@ -288,6 +289,7 @@ final class HudView extends View implements Poller.Listener {
         float x = ox + shift[0] * scale, y = oy + shift[1] * scale;
         canvas.drawColor(Backdrops.fill(Backdrops.mode(ui)));
         if (live()) ui.floorFade.track(state, now); else ui.floorFade.reset();   // F1: before the floor, which fades with it
+        ui.runFade.track(Hud.live(state, ui) ? state : null, now);   // F2: before the floor, which stays the run's while the HUD fades out
         drawFloor(canvas, x - MARGIN * scale, y - MARGIN * scale, now);
         painter.begin(canvas);
         canvas.save();
@@ -311,10 +313,12 @@ final class HudView extends View implements Poller.Listener {
      */
     private void drawFloor(Canvas canvas, float fx, float fy, long now) {
         String settings = ui.bgMode;
-        String look = Backdrops.key(live() ? state : null, ui);
+        // F2: while a run's HUD fades out (the run ended), the floor under the returning welcome wall is still the run's
+        Json.J floorOf = Hud.live(state, ui) ? state : ui.runFade.held();
+        String look = Backdrops.key(live() ? state : floorOf, ui);
         // F1: a floor change fades the floor over 600 ms with the map; so does the Backgrounds setting changing, in a run or between runs (it used to cut)
         boolean settingChanged = !bgKey.isEmpty() && !settings.equals(bgKey);
-        fade.set(look, now, Backdrops.snap(snapBackdrop, live(), settingChanged), Backdrops.fadeMs(settingChanged, ui.floorFade.floorFading(now)));
+        fade.set(look, now, Backdrops.snap(snapBackdrop, live() || floorOf != null, settingChanged), Backdrops.fadeMs(settingChanged, ui.floorFade.floorFading(now)));
         snapBackdrop = false;
         bgKey = settings;
         String under = fade.previous(now);
