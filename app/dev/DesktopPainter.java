@@ -266,6 +266,12 @@ public final class DesktopPainter implements Painter {
         return img != null && x >= 0 && y >= 0 && x < q[2] && y < q[3] && (img.getRGB(q[0] + x, q[1] + y) >>> 24) > 0;
     }
 
+    @Override public int regionArgb(String region, int x, int y) {
+        int[] q = regions.get(region);
+        BufferedImage img = q == null ? null : sheet(regionSheet.get(region));
+        return img != null && x >= 0 && y >= 0 && x < q[2] && y < q[3] ? img.getRGB(q[0] + x, q[1] + y) : 0;
+    }
+
     @Override public byte[] bytes(String path) {
         try { return Files.readAllBytes(new File(art, path).toPath()); } catch (Exception e) { return null; }
     }
@@ -305,6 +311,14 @@ public final class DesktopPainter implements Painter {
     @Override public void translate(float dx, float dy) { g.translate(dx, dy); }
     @Override public void rotate(float degrees, float cx, float cy) { g.rotate(Math.toRadians(degrees), cx, cy); }
     @Override public void clip(float x, float y, float w, float h) { g.clip(new java.awt.geom.Rectangle2D.Float(x, y, w, h)); }
+    /** Dev only (MapClipCheck): true makes clipRects do nothing, to see what the shape clip removes. */
+    public boolean ignoreClipRects;
+    @Override public void clipRects(float[] r) {
+        if (ignoreClipRects || r == null || r.length < 4) return;
+        java.awt.geom.Path2D.Float path = new java.awt.geom.Path2D.Float();
+        for (int i = 0; i + 3 < r.length; i += 4) path.append(new java.awt.geom.Rectangle2D.Float(r[i], r[i + 1], r[i + 2], r[i + 3]), false);
+        g.clip(path);
+    }
     @Override public void brightness(float factor) { bright *= factor; }
 
     // a group kept only where the paper drawn in mask mode is (see Painter.layer)

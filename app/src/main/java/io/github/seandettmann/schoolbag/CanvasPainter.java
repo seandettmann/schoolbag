@@ -272,6 +272,12 @@ final class CanvasPainter implements Painter {
         return b != null && x >= 0 && y >= 0 && x < q[2] && y < q[3] && (b.getPixel(q[0] + x, q[1] + y) >>> 24) > 0;
     }
 
+    @Override public int regionArgb(String region, int x, int y) {
+        int[] q = regions.get(region);
+        Bitmap b = q == null ? null : bitmap("sheets/" + regionSheet.get(region));
+        return b != null && x >= 0 && y >= 0 && x < q[2] && y < q[3] ? b.getPixel(q[0] + x, q[1] + y) : 0;
+    }
+
     @Override public byte[] bytes(String path) {
         try (InputStream in = assets.open("art/" + path)) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
@@ -344,6 +350,20 @@ final class CanvasPainter implements Painter {
     @Override public void translate(float dx, float dy) { canvas.translate(dx, dy); }
     @Override public void rotate(float degrees, float cx, float cy) { canvas.rotate(degrees, cx, cy); }
     @Override public void clip(float x, float y, float w, float h) { canvas.clipRect(x, y, x + w, y + h); }
+
+    // T83: the union of rectangles, built once per array (the parchment's interior is cached by the core)
+    private float[] clipKey;
+    private android.graphics.Path clipShape;
+    @Override public void clipRects(float[] r) {
+        if (r == null || r.length < 4) return;
+        if (r != clipKey) {
+            android.graphics.Path path = new android.graphics.Path();
+            for (int i = 0; i + 3 < r.length; i += 4) path.addRect(r[i], r[i + 1], r[i] + r[i + 2], r[i + 1] + r[i + 3], android.graphics.Path.Direction.CW);
+            clipShape = path;
+            clipKey = r;
+        }
+        canvas.clipPath(clipShape);
+    }
 
     @Override public void brightness(float factor) {
         bright *= factor;

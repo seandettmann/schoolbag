@@ -132,6 +132,14 @@ jobs:
           javac -d /tmp/nextgoal $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/NextGoalCheck.java
           java -cp /tmp/nextgoal io.github.seandettmann.schoolbag.core.NextGoalCheck app/src/main/assets/art /tmp/nextgoal/state.json
 
+      - name: Map clip check
+        # T83: the Map tab is cut at the parchment's inside and nowhere else, on every Backgrounds mode and in both views; rooms touch the outline (1 point)
+        run: |
+          mkdir -p /tmp/mapclip/states
+          python3 -I tools/map_clip_states.py /tmp/mapclip/states
+          javac -d /tmp/mapclip $(find app/src/main/java -path '*core*' -name '*.java') app/dev/DesktopPainter.java app/dev/MapClipCheck.java
+          java -cp /tmp/mapclip MapClipCheck app/src/main/assets/art /tmp/mapclip/states
+
       - name: Floor fade check
         # the Map tab's floor-change fade (F1): timing at 0, 125, 250, 425 and 600 ms, what is and is not a floor change, the curse block's crossfade
         run: |

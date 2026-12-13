@@ -73,6 +73,9 @@ public interface Painter {
     /** Whether the named region has a drawn (not see-through) pixel at x, y of its own pixels. True by default. */
     default boolean regionOpaque(String region, int x, int y) { return true; }
 
+    /** The named region's pixel at x, y of its own pixels as 0xAARRGGBB (0 outside it, or when the painter can't tell). */
+    default int regionArgb(String region, int x, int y) { return 0; }
+
     /** A file from the art bundle as it is (a binary one, like the pickup font's .fnt), or null. */
     default byte[] bytes(String path) { return null; }
 
@@ -89,6 +92,19 @@ public interface Painter {
     /** Rotates about cx, cy. */
     void rotate(float degrees, float cx, float cy);
     void clip(float x, float y, float w, float h);
+    /**
+     * Clips to the union of rectangles, given as x, y, w, h four at a time (T83: the parchment's interior as bands
+     * of rows), inside the current clip. A painter that cannot clips to their bounding box.
+     */
+    default void clipRects(float[] rects) {
+        if (rects == null || rects.length < 4) return;
+        float x0 = Float.MAX_VALUE, y0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y1 = -Float.MAX_VALUE;
+        for (int i = 0; i + 3 < rects.length; i += 4) {
+            x0 = Math.min(x0, rects[i]); y0 = Math.min(y0, rects[i + 1]);
+            x1 = Math.max(x1, rects[i] + rects[i + 2]); y1 = Math.max(y1, rects[i + 1] + rects[i + 3]);
+        }
+        clip(x0, y0, x1 - x0, y1 - y0);
+    }
     /** Darkens everything drawn until the matching restore (CSS brightness()). */
     void brightness(float factor);
 

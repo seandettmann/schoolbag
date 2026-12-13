@@ -15,6 +15,7 @@ Needs the Schoolbag mod 0.5.0 (Workshop).
 #### Changed
 
 - A single active item now sits centred on its charge bar.
+- The map now runs right up to the parchment's torn edge instead of stopping in a straight line.
 
 ## 0.5.0
 

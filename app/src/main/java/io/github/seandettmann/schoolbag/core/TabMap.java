@@ -216,8 +216,14 @@ final class TabMap {
         // and no block is needed under the rooms
         float mapW = (cols * 8 + 1) * ms, mapH = (rows * 7 + 1) * ms;
         float ox = lay[1], oy = lay[2];
-        // follow view: the rooms are cut at the edges of the map area (the full view already fits in it)
-        if (ui.mapFollow) { p.save(); p.clip(AX0, centreY - areaH / 2, MAP_W, areaH); }
+        // T83: rooms, ring and marks are cut at the parchment's own edge (its inside, up to the black outline: ParchmentMask)
+        // and at the area's bottom (above the Time line), in the follow view and the whole floor alike; no rectangle on the
+        // other three sides. A bundle without the parchment art gets the old area rectangle.
+        p.save();
+        float[] inner = ParchmentMask.interior(p);
+        if (inner == null) p.clip(AX0, centreY - areaH / 2, MAP_W, areaH);
+        else p.clip(0, 0, Hud.W, centreY + areaH / 2);
+        p.clipRects(inner);
         ring(p, rooms, width, minX, minY, cols, rows, mirrored, ox, oy, ms);
         for (Json.J r : rooms) {
             int shape = shape(r), idx = origin(r.get("index").integer(), shape);
@@ -249,7 +255,7 @@ final class TabMap {
                 }
             }
         }
-        if (ui.mapFollow) p.restore();
+        p.restore();
         return new float[]{ox, oy, mapW, mapH};
     }
 
