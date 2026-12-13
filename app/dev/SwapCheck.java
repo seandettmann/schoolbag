@@ -282,18 +282,21 @@ public final class SwapCheck {
         ok(f != null && near(f[2], 10, 0.01f) && near(f[0] + bd[0] * 10, 86, 0.5f) && near(f[1] + bd[1] * 10, 60, 0.5f), "single: the active is at 10x with its drawn corner at (86, 60)");
         java.util.List<float[]> b = bars(p);
         ok(b.size() == 1 && near(b.get(0)[2], 5, 0.01f) && near(b.get(0)[0] + 12 * 5, 12, 0.5f) && near(b.get(0)[1] + 4 * 5, 18, 0.5f) && b.get(0)[3] == 1f, "single: the bar is at 5x with its ink at (12, 18)");
-        // two: the primary at 8x, corner (120, 76); the second at 4x, corner (38, 10); bars follow the drawn heights
+        // two (T80): the primary at 8x with its corner where its drawn pixels are 6 points clear of the second's (Hud.pairSpot, not (120, 76));
+        // the second at 4x, corner (38, 10); bars follow the drawn heights
+        float[] sp = Hud.pairSpot(p, d6, yum);
+        ok(!(near(sp[0], 120, 0.01f) && near(sp[1], 76, 0.01f)), "two: the test pair's spot (" + sp[0] + ", " + sp[1] + ") is not the old fixed (120, 76), so the checks below can tell");
         ui = new Ui(); ui.firstDone = true;
         p.clear(); Hud.draw(p, withActives(base, new int[]{d6, 6, 6}, new int[]{yum, 4, 6}), ui, w, 1000);
         float[] fp = pictureAt(p, d6), fs = pictureAt(p, yum);
-        ok(fp != null && near(fp[2], 8, 0.01f) && near(fp[0] + bd[0] * 8, 120, 0.5f) && near(fp[1] + bd[1] * 8, 76, 0.5f), "two: the primary is at 8x with its drawn corner at (120, 76)");
+        ok(fp != null && near(fp[2], 8, 0.01f) && near(fp[0] + bd[0] * 8, sp[0], 0.5f) && near(fp[1] + bd[1] * 8, sp[1], 0.5f), "two: the primary is at 8x with its drawn corner at the pair's spot");
         ok(fs != null && near(fs[2], 4, 0.01f) && near(fs[0] + by[0] * 4, 38, 0.5f) && near(fs[1] + by[1] * 4, 10, 0.5f), "two: the second is at 4x with its drawn corner at (38, 10)");
         b = bars(p);
         float zp = Math.max(1f, bd[3] * 8 / 50f), zs = Math.max(1f, by[3] * 4 / 50f);
-        float inkP = 120 + bd[2] * 8 + 10, inkS = Math.max(4f, 38 - 15 - 9 * zs);
+        float inkP = sp[0] + bd[2] * 8 + 10, inkS = Math.max(4f, 38 - 15 - 9 * zs);
         boolean gotP = false, gotS = false;
         for (float[] x : b) {
-            if (near(x[2], zp, 0.01f) && near(x[0] + 12 * zp, inkP, 0.5f) && near(x[1] + 4 * zp, 76, 0.5f)) gotP = true;
+            if (near(x[2], zp, 0.01f) && near(x[0] + 12 * zp, inkP, 0.5f) && near(x[1] + 4 * zp, sp[1], 0.5f)) gotP = true;
             if (near(x[2], zs, 0.01f) && near(x[0] + 12 * zs, inkS, 0.5f) && near(x[1] + 4 * zs, 10, 0.5f)) gotS = true;
         }
         ok(b.size() == 2 && gotP && gotS, "two: the primary's bar (zoom " + zp + ") is 10 right of it, the second's (zoom " + zs + ") 15 left of it, tops level with their items");
@@ -319,6 +322,12 @@ public final class SwapCheck {
         ok(newOnly, "pick up: three quarters in the two new bars are half faded in");
         fp = pictureAt(p, d6);
         ok(fp != null && fp[2] < 10 && fp[2] > 8, "pick up: the primary is shrinking from 10x towards 8x");
+        // T80: and moving from the single spot to the pair's: a quarter of the way in its drawn corner is between them, off both
+        p.clear(); Hud.draw(p, two, ui, w, 2000 + Switch.MS / 2);
+        fp = pictureAt(p, d6);
+        float cxm = fp[0] + bd[0] * fp[2], cym = fp[1] + bd[1] * fp[2];
+        ok(fp != null && cxm > Math.min(86, sp[0]) - 0.5f && cxm < Math.max(86, sp[0]) + 0.5f && cym > Math.min(60, sp[1]) - 0.5f && cym < Math.max(60, sp[1]) + 0.5f
+                && !(near(cxm, 86, 0.5f) && near(cym, 60, 0.5f)) && !(near(cxm, sp[0], 0.5f) && near(cym, sp[1], 0.5f)), "pick up: halfway the primary's corner (" + cxm + ", " + cym + ") is between the single spot and the pair's (" + sp[0] + ", " + sp[1] + ")");
         p.clear(); Hud.draw(p, two, ui, w, 2000 + Switch.MS - 1);
         fp = pictureAt(p, d6); float[] fs2 = pictureAt(p, yum);
         p.clear(); ui.wakeAt = Long.MAX_VALUE; Hud.draw(p, two, ui, w, 2000 + 5000);
@@ -361,7 +370,56 @@ public final class SwapCheck {
         ok(newTwo, "swap: three quarters in the two new bars (zooms " + zy + " and " + zd + ") are half faded in");
         p.clear(); ui.wakeAt = Long.MAX_VALUE; Hud.draw(p, sw, ui, w, 2000 + 5000);
         fp = pictureAt(p, yum);
-        ok(ui.wakeAt == Long.MAX_VALUE && near(fp[2], 8, 0.01f) && near(fp[0] + by[0] * 8, 120, 0.5f) && bars(p).size() == 2, "swap: once over, the Yum Heart is the primary at 8x with both bars at rest");
+        float[] sp2 = Hud.pairSpot(p, yum, d6);
+        ok(ui.wakeAt == Long.MAX_VALUE && near(fp[2], 8, 0.01f) && near(fp[0] + by[0] * 8, sp2[0], 0.5f) && near(fp[1] + by[1] * 8, sp2[1], 0.5f) && bars(p).size() == 2,
+                "swap: once over, the Yum Heart is the primary at 8x at the spot for the new pair (" + sp2[0] + ", " + sp2[1] + ") with both bars at rest");
+        // T80: halfway through the swap the Yum Heart is between the second's place and its new spot, and the D6 is between its old spot and the second's
+        ui = new Ui(); ui.firstDone = true;
+        p.clear(); Hud.draw(p, two, ui, w, 1000);
+        p.clear(); Hud.draw(p, sw, ui, w, 2000);
+        p.clear(); Hud.draw(p, sw, ui, w, 2000 + Switch.MS / 2);
+        float[] my = pictureAt(p, yum), md = pictureAt(p, d6);
+        float yx = my[0] + by[0] * my[2], dx = md[0] + bd[0] * md[2];
+        ok(my != null && md != null && yx > 38 && yx < sp2[0] && dx > 38 && dx < sp[0] && my[2] > 4 && my[2] < 8 && md[2] > 4 && md[2] < 8, "swap: halfway the Yum Heart (corner x " + yx + ") is between 38 and its new spot and the D6 (x " + dx + ") between 38 and its old one");
+        pure();
+    }
+
+    /** A solid w x h block of drawn pixels. */
+    private static boolean[][] block(int w, int h) {
+        boolean[][] m = new boolean[h][w];
+        for (boolean[] r : m) java.util.Arrays.fill(r, true);
+        return m;
+    }
+
+    /** The least distance, in points, between the drawn pixels (as squares) of two masks at the given corners and zooms. */
+    private static double gap(boolean[][] a, float az, float ax, float ay, boolean[][] b, float bz, float bx, float by) {
+        double best = 1e9;
+        for (int j = 0; j < a.length; j++) for (int i = 0; i < a[j].length; i++) if (a[j][i])
+            for (int l = 0; l < b.length; l++) for (int k = 0; k < b[l].length; k++) if (b[l][k]) {
+                double dx = Math.max(0, Math.max(ax + i * az - (bx + (k + 1) * bz), bx + k * bz - (ax + (i + 1) * az)));
+                double dy = Math.max(0, Math.max(ay + j * az - (by + (l + 1) * bz), by + l * bz - (ay + (j + 1) * az)));
+                best = Math.min(best, Math.sqrt(dx * dx + dy * dy));
+            }
+        return best;
+    }
+
+    /** T80: the pure spot search, on solid blocks: clear by 6 points, the nearest such spot, further out for a wide secondary. */
+    private static void pure() {
+        boolean[][] pri = block(16, 16), sec = block(10, 8);   // 128 x 128 points at 8x, 40 x 32 at 4x, corner (38, 10)
+        float[] r = Switch.primarySpot(pri, 8, sec, 4, 38, 10, 120, 76, 6);
+        double g = gap(pri, 8, r[0], r[1], sec, 4, 38, 10);
+        ok(g >= 6 - 1 && g < 6 + 1.5, "spot: blocks end whole points " + g + " (6 wanted, within the rounding) apart at (" + r[0] + ", " + r[1] + ")");
+        ok(r[0] == Math.round(r[0]) && r[1] == Math.round(r[1]), "spot: the corner is whole points");
+        float[] again = Switch.primarySpot(pri, 8, sec, 4, 38, 10, 120, 76, 6);
+        ok(java.util.Arrays.equals(r, again), "spot: the same pair gives the same spot");
+        boolean[][] wide = block(32, 16);                     // 128 x 64 points at 4x: the masks are already within 6 at (120, 76)
+        float[] w2 = Switch.primarySpot(pri, 8, wide, 4, 38, 10, 120, 76, 6);
+        ok(gap(pri, 8, 120, 76, wide, 4, 38, 10) < 6 && w2[0] > 120 && w2[1] > 76, "spot: a wide secondary leaves them close at (120, 76), so the primary lands further down and right (" + w2[0] + ", " + w2[1] + ")");
+        ok(gap(pri, 8, w2[0], w2[1], wide, 4, 38, 10) >= 6 - 1, "spot: and there they are 6 clear");
+        boolean[][] hole = block(16, 16);                     // a ring: an empty middle must not let the primary through
+        for (int y = 4; y < 12; y++) for (int x = 4; x < 12; x++) hole[y][x] = false;
+        float[] h = Switch.primarySpot(hole, 8, sec, 4, 38, 10, 120, 76, 6);
+        ok(gap(hole, 8, h[0], h[1], sec, 4, 38, 10) >= 6 - 1, "spot: a primary with an empty middle is still 6 clear of the second (" + h[0] + ", " + h[1] + ")");
     }
 
     /** The first call for each name (the second active is drawn in row runs, all at the same place), in the order given. */

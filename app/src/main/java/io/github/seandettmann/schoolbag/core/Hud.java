@@ -544,23 +544,50 @@ public final class Hud {
     // item's drawn top: the primary's 10 points right of the item, the second's 15 points left of it (never left of x 4).
     // A bundle without bar3 keeps the PC bar (ui_chargebar, ink x 4 to 12, y 1 to 31 of a 16 x 32 frame).
     static final float BAR3_INK_X = 12, BAR3_INK_Y = 18, BAR_ZOOM = 5;
+    // T80: in the two template the primary's corner is no longer (120, 76) but where its drawn pixels are TWO_CLEAR points clear of
+    // the second's (Switch.primarySpot), worked out once for each pair of items.
+    static final float TWO_CLEAR = 6;
+    private static final java.util.Map<String, float[]> PAIR_SPOTS = new java.util.HashMap<>();
     static final float BAR_GAP_RIGHT = 10, BAR_GAP_LEFT = 15, BAR_MIN_X = 4, BAR_INK_W = 9, BAR_INK_H = 50;
     static final int BAR3_CELL_INK_X = 12, BAR3_CELL_INK_Y = 4, BAR3_FILL_TOP = 4, BAR3_FILL_BOTTOM = 54;
     // the hearts are still the old header's (until the top-screen hearts ticket): where the old active and bar left them
     static final float HEARTS_X = 204, HEARTS_Y = 24;
 
     /** The bar's ink corner and zoom {inkX, inkY, zoom} for an active with drawn bounds b at the spot. */
-    static float[] barAt(int[] b, int spot) {
+    static float[] barAt(int[] b, int spot, float[] at) {
         if (spot == 0) return new float[]{BAR3_INK_X, BAR3_INK_Y, BAR_ZOOM};
         float z = SPOT_Z[spot], zoom = Math.max(1f, b[3] * z / BAR_INK_H);
-        float x = spot == 1 ? SPOT_X[spot] + b[2] * z + BAR_GAP_RIGHT : Math.max(BAR_MIN_X, SPOT_X[spot] - BAR_GAP_LEFT - BAR_INK_W * zoom);
-        return new float[]{x, SPOT_Y[spot], zoom};
+        float x = spot == 1 ? at[0] + b[2] * z + BAR_GAP_RIGHT : Math.max(BAR_MIN_X, at[0] - BAR_GAP_LEFT - BAR_INK_W * zoom);
+        return new float[]{x, at[1], zoom};
+    }
+
+    /** The drawn corner {x, y} of a spot: the fixed one, or for the primary of two (spot 1) the pair's (pairSpot). */
+    static float[] cornerAt(int spot, float[] pair) { return spot < 0 ? null : spot == 1 && pair != null ? pair : new float[]{SPOT_X[spot], SPOT_Y[spot]}; }
+
+    /** The drawn pixels of an active's picture (the "?" for a modded item) over its drawn bounds b, true where there is ink. */
+    private static boolean[][] drawnMask(Painter p, int id, int[] b) {
+        boolean pic = p.pictureBounds("items", id) != null;
+        boolean[][] m = new boolean[b[3]][b[2]];
+        for (int y = 0; y < b[3]; y++)
+            for (int x = 0; x < b[2]; x++) m[y][x] = pic ? p.pictureOpaque("items", id, b[0] + x, b[1] + y) : p.regionOpaque("c_question", b[0] + x, b[1] + y);
+        return m;
+    }
+
+    /** T80: the primary's corner when it is the first of the two held actives (ids) and the second the other: Switch.primarySpot, cached per pair. */
+    public static float[] pairSpot(Painter p, int idPrimary, int idSecond) {
+        String key = System.identityHashCode(p) + ":" + idPrimary + ":" + idSecond;
+        float[] hit = PAIR_SPOTS.get(key);
+        if (hit != null) return hit;
+        int[] bp = activeBounds(p, idPrimary), bs = activeBounds(p, idSecond);
+        float[] r = Switch.primarySpot(drawnMask(p, idPrimary, bp), SPOT_Z[1], drawnMask(p, idSecond, bs), SPOT_Z[2], SPOT_X[2], SPOT_Y[2], SPOT_X[1], SPOT_Y[1], TWO_CLEAR);
+        PAIR_SPOTS.put(key, r);
+        return r;
     }
 
     /** The pose of an active's drawn art (bounds b) at the spot (or, with outside, the same height and size off the left edge). */
-    static Switch.Pose spotPose(int[] b, int spot, boolean outside) {
-        float z = SPOT_Z[spot], x = outside ? -b[2] * z : SPOT_X[spot];
-        return new Switch.Pose(x + b[2] * z / 2f, SPOT_Y[spot] + b[3] * z / 2f, z, 0);
+    static Switch.Pose spotPose(int[] b, int spot, float[] at, boolean outside) {
+        float z = SPOT_Z[spot], x = outside ? -b[2] * z : at[0];
+        return new Switch.Pose(x + b[2] * z / 2f, at[1] + b[3] * z / 2f, z, 0);
     }
 
     /** The 32 x 32 frame's top-left for an active drawn at the pose. */
@@ -576,7 +603,7 @@ public final class Hud {
     private final List<BarJob> activeBars = new ArrayList<>();
 
     /** The drawn bounds of an active's picture, or of the "?" for a modded item (its id has no picture). */
-    private int[] activeBounds(int id) {
+    private static int[] activeBounds(Painter p, int id) {
         int[] b = p.pictureBounds("items", id);
         if (b != null) return b;
         b = p.regionBounds("c_question");
@@ -611,36 +638,42 @@ public final class Hud {
         int[] src = moving ? TabMap.swapSources(from, keys) : new int[]{-1, -1};
         boolean[] claimed = new boolean[2];
         for (int i = 0; i < 2; i++) if (src[i] >= 0) claimed[src[i]] = true;
-        // one entry per item drawn: the active, its bounds, from spot (-1 coming in), to spot (-1 leaving), and the active as it was
+        // T80: the primary's corner for the pair held now and, while moving, for the pair held before
+        float[] pairNow = n == 2 ? pairSpot(p, primary.get("id").integer(), bag.get("id").integer()) : null;
+        float[] pairOld = moving && nBefore == 2 && old[0].exists() && old[1].exists() ? pairSpot(p, old[0].get("id").integer(), old[1].get("id").integer()) : null;
+        // one entry per item drawn: the active, its bounds, from spot (-1 coming in), to spot (-1 leaving), the active as it was, and the corners it moves from and to
         java.util.ArrayList<Object[]> items = new java.util.ArrayList<>();
         for (int i = 0; i < 2; i++) {
             if (cur[i] == Json.J.NONE || !cur[i].exists()) continue;
             int to = n == 1 ? 0 : 1 + i;
             int fromSpot = !moving ? to : src[i] < 0 ? -1 : (nBefore == 1 ? 0 : 1 + src[i]);
-            items.add(new Object[]{cur[i], activeBounds(cur[i].get("id").integer()), fromSpot, to, moving && src[i] >= 0 ? old[src[i]] : cur[i]});
+            items.add(new Object[]{cur[i], activeBounds(p, cur[i].get("id").integer()), fromSpot, to, moving && src[i] >= 0 ? old[src[i]] : cur[i], cornerAt(fromSpot, pairOld != null && moving ? pairOld : pairNow), cornerAt(to, pairNow)});
         }
         if (moving)
             for (int j = 0; j < 2; j++) {
                 if (claimed[j] || from[j].isEmpty() || old[j] == null || !old[j].exists()) continue;
-                items.add(new Object[]{old[j], activeBounds(old[j].get("id").integer()), nBefore == 1 ? 0 : 1 + j, -1, old[j]});
+                items.add(new Object[]{old[j], activeBounds(p, old[j].get("id").integer()), nBefore == 1 ? 0 : 1 + j, -1, old[j], cornerAt(nBefore == 1 ? 0 : 1 + j, pairOld), cornerAt(nBefore == 1 ? 0 : 1 + j, pairOld)});
             }
         // the smaller is drawn first, so the bigger covers it where they meet
         java.util.List<Object[]> drawn = new java.util.ArrayList<>();
         for (Object[] it : items) {
             int[] b = (int[]) it[1];
             int fs = (Integer) it[2], ts = (Integer) it[3];
-            Switch.Pose to = spotPose(b, ts < 0 ? fs : ts, ts < 0), fromPose = fs < 0 ? spotPose(b, ts, true) : spotPose(b, fs, false);
+            float[] fromAt = (float[]) it[5], toAt = (float[]) it[6];
+            Switch.Pose to = spotPose(b, ts < 0 ? fs : ts, ts < 0 ? fromAt : toAt, ts < 0), fromPose = fs < 0 ? spotPose(b, ts, toAt, true) : spotPose(b, fs, fromAt, false);
             Switch.Pose pose = moving ? Switch.at(fromPose, to, false, t) : to;
-            drawn.add(new Object[]{it[0], b, pose, fs, ts, it[4]});
+            drawn.add(new Object[]{it[0], b, pose, fs, ts, it[4], fromAt, toAt});
         }
         drawn.sort((x, y) -> Float.compare(((Switch.Pose) x[2]).z, ((Switch.Pose) y[2]).z));
         for (Object[] it : drawn) activePicture((Json.J) it[0], (int[]) it[1], (Switch.Pose) it[2]);
         for (Object[] it : drawn) {
             int[] b = (int[]) it[1];
             int fs = (Integer) it[3], ts = (Integer) it[4];
-            if (!moving || fs == ts) { if (ts >= 0) activeBars.add(new BarJob((Json.J) it[0], barAt(b, ts), 1f)); continue; }
-            if (fs >= 0 && t < 0.5f) activeBars.add(new BarJob((Json.J) it[5], barAt(b, fs), 1 - 2 * t));
-            if (ts >= 0 && t > 0.5f) activeBars.add(new BarJob((Json.J) it[0], barAt(b, ts), 2 * t - 1));
+            float[] fromAt = (float[]) it[6], toAt = (float[]) it[7];
+            if (!moving) { if (ts >= 0) activeBars.add(new BarJob((Json.J) it[0], barAt(b, ts, toAt), 1f)); continue; }
+            if (fs == ts && java.util.Arrays.equals(fromAt, toAt)) { if (ts >= 0) activeBars.add(new BarJob((Json.J) it[0], barAt(b, ts, toAt), 1f)); continue; }
+            if (fs >= 0 && t < 0.5f) activeBars.add(new BarJob((Json.J) it[5], barAt(b, fs, fromAt), 1 - 2 * t));
+            if (ts >= 0 && t > 0.5f) activeBars.add(new BarJob((Json.J) it[0], barAt(b, ts, toAt), 2 * t - 1));
         }
         if (moving) ui.wake(now + 16);
     }

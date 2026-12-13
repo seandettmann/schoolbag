@@ -173,6 +173,67 @@ final class Switch {
         return r;
     }
 
+    /**
+     * T80: the primary's drawn corner {x, y} in the two template, in whole points. The secondary (mask sec, drawn pixels, at
+     * sz points a pixel with its corner at (sx, sy)) stays put. The primary (mask pri, pz points a pixel) is moved along the
+     * line from its drawn centre at the old spot (ox, oy) to the secondary's drawn centre, in 0.5-point steps, and ends where it
+     * is nearest the secondary with no drawn pixel of either within `clear` points of one of the other (a disc test,
+     * dx*dx + dy*dy < clear*clear, at half-point cells): coming from far away, the last free step before they come that close.
+     * If they are already that close at (ox, oy), the primary lands further out along the same line. Cheap: the secondary's
+     * mask is grown once into a grid and summed, then each step costs one lookup per drawn primary pixel.
+     */
+    static float[] primarySpot(boolean[][] pri, float pz, boolean[][] sec, float sz, float sx, float sy, float ox, float oy, float clear) {
+        final int r = Math.round(clear * 2), r2 = r * r;                 // the disc's radius, in half-point cells
+        int sh = sec.length, sw = sh == 0 ? 0 : sec[0].length, ph = pri.length, pw = ph == 0 ? 0 : pri[0].length;
+        int cs = Math.round(sz * 2), cp = Math.round(pz * 2);            // cells a pixel spans
+        int gx0 = Math.round(sx * 2) - r, gy0 = Math.round(sy * 2) - r, gw = sw * cs + 2 * r, gh = sh * cs + 2 * r;
+        // the secondary's occupied cells, then each cell's horizontal distance to the nearest occupied one in its row
+        int[][] near = new int[gh][gw];
+        for (int y = 0; y < gh; y++) {
+            int j = (y - r) / cs;
+            boolean row = y >= r && j < sh;
+            int last = -1000000;
+            for (int x = 0; x < gw; x++) { if (row && x >= r && (x - r) / cs < sw && sec[j][(x - r) / cs]) last = x; near[y][x] = x - last; }
+            last = 1000000;
+            for (int x = gw - 1; x >= 0; x--) { if (row && x >= r && (x - r) / cs < sw && sec[j][(x - r) / cs]) last = x; near[y][x] = Math.min(near[y][x], last - x); }
+        }
+        // the grown mask, as a summed-area table (sum[y][x] counts the grown cells above and left of (x, y))
+        int[][] sum = new int[gh + 1][gw + 1];
+        for (int y = 0; y < gh; y++)
+            for (int x = 0; x < gw; x++) {
+                boolean on = false;
+                for (int dy = -r + 1; dy < r && !on; dy++) {
+                    int yy = y + dy;
+                    if (yy < 0 || yy >= gh) continue;
+                    int d = near[yy][x];
+                    on = d < r + 1 && d * d + dy * dy < r2;
+                }
+                sum[y + 1][x + 1] = sum[y][x + 1] + sum[y + 1][x] - sum[y][x] + (on ? 1 : 0);
+            }
+        int[] px = new int[pw * ph], py = new int[pw * ph];
+        int n = 0;
+        for (int j = 0; j < ph; j++) for (int i = 0; i < pw; i++) if (pri[j][i]) { px[n] = i * cp; py[n] = j * cp; n++; }
+        double pcx = ox + pw * pz / 2.0, pcy = oy + ph * pz / 2.0, tx = sx + sw * sz / 2.0 - pcx, ty = sy + sh * sz / 2.0 - pcy;
+        double len = Math.sqrt(tx * tx + ty * ty);
+        if (len < 1e-6) return new float[]{Math.round(ox), Math.round(oy)};
+        double ux = tx / len, uy = ty / len;
+        int lastX = Math.round(ox * 2), lastY = Math.round(oy * 2);
+        boolean found = false;
+        final double far = 300;                                            // points back along the line to start from
+        for (double s = -far; s <= far; s += 0.5) {
+            int cx = (int) Math.round((ox + s * ux) * 2), cy = (int) Math.round((oy + s * uy) * 2);
+            boolean hit = false;
+            for (int k = 0; k < n && !hit; k++) {
+                int x0 = Math.max(0, cx + px[k] - gx0), y0 = Math.max(0, cy + py[k] - gy0);
+                int x1 = Math.min(gw, cx + px[k] + cp - gx0), y1 = Math.min(gh, cy + py[k] + cp - gy0);
+                hit = x0 < x1 && y0 < y1 && sum[y1][x1] - sum[y0][x1] - sum[y1][x0] + sum[y0][x0] > 0;
+            }
+            if (hit) { if (found) break; continue; }
+            found = true; lastX = cx; lastY = cy;
+        }
+        return new float[]{Math.round(lastX / 2f), Math.round(lastY / 2f)};
+    }
+
     /** Whether the grown secondary mask g, placed at (ox, oy) in the primary mask m's pixels, has a pixel on one of m's. */
     private static boolean touches(boolean[][] g, boolean[][] m, int ox, int oy) {
         for (int v = 0; v < g.length; v++) {
