@@ -24,7 +24,7 @@ The goal is verified work per unit of subscription usage, not the most capable m
 
 - Fetch `main` before changing anything; several chats work on this repo.
 - Never put game art in this repo or in the Workshop upload. New art goes in the private `schoolbag-art` repo, pushed **before** any app change that uses it.
-- App versions: the app is at 0.4.6, released Dec 7 2026 (the latest public release; main matches it). The next app change raises `versionName` in `app/build.gradle` and adds a new CHANGELOG section, or the App workflow fails ("already out").
+- App versions: the app is at 0.5.0, released Dec 12 2026 (the latest public release; main matches it), and mod 0.5.0 is uploaded to the Workshop. The next app change raises `versionName` in `app/build.gradle` and adds a new CHANGELOG section, or the App workflow fails ("already out").
 - **Every time a public release is made** (the App workflow's `release` task, or a mod release to the Workshop), update the version line above in the same session: the version on main, and whether it is released. Check it against `gh api repos/seandettmann/schoolbag/releases` first.
 - **Renders and mock-ups leave the hearts out (Sean, Dec 12):** the hearts live on the top screen now (the mod's `mod.heartsOnTop`), so every still, mock-up and GIF is rendered from a state with `mod.heartsOnTop` set to true. Leave it off only for the old-mod compatibility check (hearts drawn as before) and say so.
 - `mod/schoolbag/main.lua` is at Lua's limit of 200 locals in its main chunk. New mod code goes inside a function of its own (see the Jacob & Esau `twins` block).

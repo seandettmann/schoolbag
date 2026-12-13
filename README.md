@@ -156,12 +156,12 @@ Good to know:
 
 ## Status
 
-**The latest public release is app 0.4.6** (Dec 7 2026), working with mod
-0.4.5 on the Steam Workshop. **0.5.0 is next** (app and mod): the New 3DS-style
-layout, two active templates, the Notes tab with a Next goal, fades between
-floors and runs, and hearts on the top screen (see
-[`CHANGELOG.md`](CHANGELOG.md)). These have had limited testing on a real Thor
-so far (checklist: [`docs/thor-checklist-0.5.0.md`](docs/thor-checklist-0.5.0.md)).
+**The latest public release is app 0.5.0** (Dec 12 2026), working with mod
+0.5.0 on the Steam Workshop: the New 3DS-style layout, two active templates,
+the Notes tab with a Next goal, fades between floors and runs, and hearts on
+the top screen (see [`CHANGELOG.md`](CHANGELOG.md)). These have had limited
+testing on a real Thor so far (checklist:
+[`docs/thor-checklist-0.5.0.md`](docs/thor-checklist-0.5.0.md)).
 If something looks wrong, please report it.
 
 The mod is tested against a stand-in for the game's API (see `tests/`), and
