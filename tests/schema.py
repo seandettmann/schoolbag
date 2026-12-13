@@ -64,7 +64,7 @@ def validate(s):
     need(s, "strings", int, "state")  # how many of the game's words the app has sent
     if "hudHidden" in s and not isinstance(s["hudHidden"], bool):
         errs.append("state.hudHidden is not a bool")
-    if "progress" in s:  # optional (mod 0.4.7): the character's marks and achievements, never null
+    if "progress" in s:  # optional (mod 0.5.0): the character's marks and achievements, never null
         g = s["progress"]
         mark_keys = ("momsHeart", "isaac", "satan", "bossRush", "blueBaby", "lamb", "megaSatan", "greed", "hush",
                      "delirium", "mother", "beast")
@@ -98,7 +98,7 @@ def validate(s):
     # optional (mod 0.3.0): the pause menu, the Map button, the mod's own timing
     if "pauseMenu" in s and not isinstance(s["pauseMenu"], bool):
         errs.append("state.pauseMenu is not a bool")
-    if isinstance(s.get("mod"), dict) and "heartsOnTop" in s["mod"] and s["mod"]["heartsOnTop"] is not True:  # optional (mod 0.4.7)
+    if isinstance(s.get("mod"), dict) and "heartsOnTop" in s["mod"] and s["mod"]["heartsOnTop"] is not True:  # optional (mod 0.5.0)
         errs.append("state.mod.heartsOnTop is present but not true")
     if "input" in s and not isinstance(s["input"].get("mapAt") if isinstance(s["input"], dict) else None, int):
         errs.append("state.input.mapAt is not an int")

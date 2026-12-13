@@ -1,4 +1,4 @@
-# 0.4.7: build vs final mock-ups (audit, Dec 12 2026, main 6f68054)
+# 0.5.0: build vs final mock-ups (audit, Dec 12 2026, main 6f68054)
 
 Source of truth: the picked outputs in the private art repo, `tools/mockups/3dsplus/out/` (README lists the picks; scripts hold exact numbers). Where a Project doc and a mock-up disagree, the doc wins. Measured by a read-only verifier at 1:1 (1240x1080) with states built from the mock scripts' data; measurements are bounding boxes, so treat differences under about 6 px as noise to be re-measured by the ticket that fixes them. Not measured: animations (code read only), card art (mock used stand-ins), the planetarium "+3%" line (needs history).
 

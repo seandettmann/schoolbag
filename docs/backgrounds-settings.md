@@ -9,7 +9,7 @@ Architect spec plus Sean's decisions. The Dec 5 version (app 0.4.4) had seven se
   - **Dirt:** the 3DS Basement picture's mean, flat `0xFF734136` (`Style.DIRT`, since Dec 12; it was 3F231D, the Basement floor tile's mean; the near-black 0.4.4 Brown is gone), no looks. Dirt draws its text in `Style.ON_DIRT` (lighter `line`, `plus`, `minus`), Dynamic in `ON_DARK`.
   - **Dynamic:** the dark ground plus the 24 dark floor looks (the Basement's is the `floor_basement` tile) plus the 12 special-room looks, the curse room being the floor's look under `CURSE_WASH_DARK`.
   - The old Basement base, the Floor looks, Room looks and wall-doodle settings, and the Map, Items and Room doodle switches are gone, with the Backgrounds sub-page.
-  - **Tab doodles (D11):** Items and Room always draw their pencil sketches and scribbles, as in 0.4.4; the Map page has none, and no paper scratches either (T49's scratches were removed in 0.4.7).
+  - **Tab doodles (D11):** Items and Room always draw their pencil sketches and scribbles, as in 0.4.4; the Map page has none, and no paper scratches either (T49's scratches were removed in 0.5.0).
   - **Wall doodles:** until T48 (many `scatter` variants, one per run) every mode draws the existing `wd_scatter` layer (the builder's call in T47): pale-ground tint on Pale, dark-ground tint on Dirt and Dynamic. `wd_title` and `wd_empty` stay in the art bundle, unused.
   - **Layout A (Sean, Dec 6, 4:47 pm):** Settings' second row is the selector, `Backgrounds` at the left and the value in the same hand-written face as the other values, between arrows, right-aligned: `< Dynamic >`. The whole row is the tap target; a tap cycles Pale, Dirt, Dynamic and wraps.
 

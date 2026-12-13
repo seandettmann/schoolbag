@@ -4,11 +4,11 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
-## 0.4.7
+## 0.5.0
 
-Released December 11, 2026.
+Released December 12, 2026.
 
-Needs the Schoolbag mod 0.4.5 (Workshop).
+Needs the Schoolbag mod 0.5.0 (Workshop).
 
 ### App
 
@@ -59,24 +59,17 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The old paper scrap behind the pickups and the stats list in the left column are gone.
 - The Room page is gone; the Notes page replaces it.
 
-### Mod 0.4.7
+### Mod 0.5.0
 
 #### Added
 
 - While Schoolbag hides the game's HUD, your hearts, shields and extra lives are now drawn in the bottom left corner of the top screen.
+- The mod now reads your character's completion marks and unlocked achievements from your save, so the app can show what is left to do.
+- The debug page at /watch now shows where the game sees the mouse, so a tap on the Thor's top screen can be checked.
 
 #### Fixed
 
 - The Lost's starting Holy Mantle now shows the plain Holy Mantle icon instead of the Holy Card's.
-
-### Mod 0.4.6
-
-#### Added
-
-- The mod now reads your character's completion marks and unlocked achievements from your save, so the app can show what is left to do.
-
-#### Fixed
-
 - The mod can now read the newer save files, which it used to refuse.
 - Item, card and rune descriptions on the top screen now use the game's own pickup font, in mixed case, with a solid black outline.
 
