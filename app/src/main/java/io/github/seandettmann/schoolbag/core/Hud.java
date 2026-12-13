@@ -546,7 +546,7 @@ public final class Hud {
     static final float BAR3_INK_X = 12, BAR3_INK_Y = 18, BAR_ZOOM = 5;
     // T80: in the two template the primary's corner is no longer (120, 76) but where its drawn pixels are TWO_CLEAR points clear of
     // the second's (Switch.primarySpot), worked out once for each pair of items.
-    static final float TWO_CLEAR = 6;
+    static final float TWO_CLEAR = 6;   // T81: measured between the charged outlines (one game pixel each: SPOT_Z[1] + SPOT_Z[2] points), charged or not
     private static final java.util.Map<String, float[]> PAIR_SPOTS = new java.util.HashMap<>();
     static final float BAR_GAP_RIGHT = 10, BAR_GAP_LEFT = 15, BAR_MIN_X = 4, BAR_INK_W = 9, BAR_INK_H = 50;
     static final int BAR3_CELL_INK_X = 12, BAR3_CELL_INK_Y = 4, BAR3_FILL_TOP = 4, BAR3_FILL_BOTTOM = 54;
@@ -579,7 +579,7 @@ public final class Hud {
         float[] hit = PAIR_SPOTS.get(key);
         if (hit != null) return hit;
         int[] bp = activeBounds(p, idPrimary), bs = activeBounds(p, idSecond);
-        float[] r = Switch.primarySpot(drawnMask(p, idPrimary, bp), SPOT_Z[1], drawnMask(p, idSecond, bs), SPOT_Z[2], SPOT_X[2], SPOT_Y[2], SPOT_X[1], SPOT_Y[1], TWO_CLEAR);
+        float[] r = Switch.primarySpot(drawnMask(p, idPrimary, bp), SPOT_Z[1], drawnMask(p, idSecond, bs), SPOT_Z[2], SPOT_X[2], SPOT_Y[2], SPOT_X[1], SPOT_Y[1], TWO_CLEAR, SPOT_Z[1] + SPOT_Z[2]);
         PAIR_SPOTS.put(key, r);
         return r;
     }

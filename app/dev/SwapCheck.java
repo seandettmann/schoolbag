@@ -393,32 +393,37 @@ public final class SwapCheck {
 
     /** The least distance, in points, between the drawn pixels (as squares) of two masks at the given corners and zooms. */
     private static double gap(boolean[][] a, float az, float ax, float ay, boolean[][] b, float bz, float bx, float by) {
+        return gap(a, az, ax, ay, b, bz, bx, by, 12);
+    }
+
+    /** The gap between the drawn pixels once each side's offset is cut by the two outlines (T81: a square of m points), then the disc. */
+    private static double gap(boolean[][] a, float az, float ax, float ay, boolean[][] b, float bz, float bx, float by, double m) {
         double best = 1e9;
         for (int j = 0; j < a.length; j++) for (int i = 0; i < a[j].length; i++) if (a[j][i])
             for (int l = 0; l < b.length; l++) for (int k = 0; k < b[l].length; k++) if (b[l][k]) {
-                double dx = Math.max(0, Math.max(ax + i * az - (bx + (k + 1) * bz), bx + k * bz - (ax + (i + 1) * az)));
-                double dy = Math.max(0, Math.max(ay + j * az - (by + (l + 1) * bz), by + l * bz - (ay + (j + 1) * az)));
+                double dx = Math.max(0, Math.max(0, Math.max(ax + i * az - (bx + (k + 1) * bz), bx + k * bz - (ax + (i + 1) * az))) - m);
+                double dy = Math.max(0, Math.max(0, Math.max(ay + j * az - (by + (l + 1) * bz), by + l * bz - (ay + (j + 1) * az))) - m);
                 best = Math.min(best, Math.sqrt(dx * dx + dy * dy));
             }
         return best;
     }
 
-    /** T80: the pure spot search, on solid blocks: clear by 6 points, the nearest such spot, further out for a wide secondary. */
+    /** T80/T81: the pure spot search, on solid blocks: clear by 6 points beyond the two 12-point outlines (gap() cuts 12 from each offset), the nearest such spot, further out for a wide secondary. */
     private static void pure() {
         boolean[][] pri = block(16, 16), sec = block(10, 8);   // 128 x 128 points at 8x, 40 x 32 at 4x, corner (38, 10)
-        float[] r = Switch.primarySpot(pri, 8, sec, 4, 38, 10, 120, 76, 6);
+        float[] r = Switch.primarySpot(pri, 8, sec, 4, 38, 10, 120, 76, 6, 12);
         double g = gap(pri, 8, r[0], r[1], sec, 4, 38, 10);
         ok(g >= 6 - 1 && g < 6 + 1.5, "spot: blocks end whole points " + g + " (6 wanted, within the rounding) apart at (" + r[0] + ", " + r[1] + ")");
         ok(r[0] == Math.round(r[0]) && r[1] == Math.round(r[1]), "spot: the corner is whole points");
-        float[] again = Switch.primarySpot(pri, 8, sec, 4, 38, 10, 120, 76, 6);
+        float[] again = Switch.primarySpot(pri, 8, sec, 4, 38, 10, 120, 76, 6, 12);
         ok(java.util.Arrays.equals(r, again), "spot: the same pair gives the same spot");
         boolean[][] wide = block(32, 16);                     // 128 x 64 points at 4x: the masks are already within 6 at (120, 76)
-        float[] w2 = Switch.primarySpot(pri, 8, wide, 4, 38, 10, 120, 76, 6);
+        float[] w2 = Switch.primarySpot(pri, 8, wide, 4, 38, 10, 120, 76, 6, 12);
         ok(gap(pri, 8, 120, 76, wide, 4, 38, 10) < 6 && w2[0] > 120 && w2[1] > 76, "spot: a wide secondary leaves them close at (120, 76), so the primary lands further down and right (" + w2[0] + ", " + w2[1] + ")");
         ok(gap(pri, 8, w2[0], w2[1], wide, 4, 38, 10) >= 6 - 1, "spot: and there they are 6 clear");
         boolean[][] hole = block(16, 16);                     // a ring: an empty middle must not let the primary through
         for (int y = 4; y < 12; y++) for (int x = 4; x < 12; x++) hole[y][x] = false;
-        float[] h = Switch.primarySpot(hole, 8, sec, 4, 38, 10, 120, 76, 6);
+        float[] h = Switch.primarySpot(hole, 8, sec, 4, 38, 10, 120, 76, 6, 12);
         ok(gap(hole, 8, h[0], h[1], sec, 4, 38, 10) >= 6 - 1, "spot: a primary with an empty middle is still 6 clear of the second (" + h[0] + ", " + h[1] + ")");
     }
 

@@ -177,25 +177,49 @@ final class Switch {
      * T80: the primary's drawn corner {x, y} in the two template, in whole points. The secondary (mask sec, drawn pixels, at
      * sz points a pixel with its corner at (sx, sy)) stays put. The primary (mask pri, pz points a pixel) is moved along the
      * line from its drawn centre at the old spot (ox, oy) to the secondary's drawn centre, in 0.5-point steps, and ends where it
-     * is nearest the secondary with no drawn pixel of either within `clear` points of one of the other (a disc test,
-     * dx*dx + dy*dy < clear*clear, at half-point cells): coming from far away, the last free step before they come that close.
+     * is nearest the secondary with no drawn pixel of either within `outlines` (a square, the two charged outlines) then `clear` points (a disc) of one of the other
+     * (T81: ex*ex + ey*ey < clear*clear, with ex, ey the offsets less `outlines`, at half-point cells): coming from far away, the last free step before they come that close.
      * If they are already that close at (ox, oy), the primary lands further out along the same line. Cheap: the secondary's
      * mask is grown once into a grid and summed, then each step costs one lookup per drawn primary pixel.
      */
-    static float[] primarySpot(boolean[][] pri, float pz, boolean[][] sec, float sz, float sx, float sy, float ox, float oy, float clear) {
+    static float[] primarySpot(boolean[][] pri, float pz, boolean[][] sec, float sz, float sx, float sy, float ox, float oy, float clear, float outlines) {
         final int r = Math.round(clear * 2), r2 = r * r;                 // the disc's radius, in half-point cells
+        final int m = Math.round(outlines * 2);                          // T81: the two charged outlines' width (a square), in half-point cells
         int sh = sec.length, sw = sh == 0 ? 0 : sec[0].length, ph = pri.length, pw = ph == 0 ? 0 : pri[0].length;
         int cs = Math.round(sz * 2), cp = Math.round(pz * 2);            // cells a pixel spans
-        int gx0 = Math.round(sx * 2) - r, gy0 = Math.round(sy * 2) - r, gw = sw * cs + 2 * r, gh = sh * cs + 2 * r;
-        // the secondary's occupied cells, then each cell's horizontal distance to the nearest occupied one in its row
+        int gx0 = Math.round(sx * 2) - r - m, gy0 = Math.round(sy * 2) - r - m, gw = sw * cs + 2 * (r + m), gh = sh * cs + 2 * (r + m);
+        final int pad = r + m;
+        // the secondary's occupied cells
+        boolean[][] occ = new boolean[gh][gw];
+        for (int y = pad; y < gh - pad; y++) {
+            int j = (y - pad) / cs;
+            for (int x = pad; x < gw - pad; x++) occ[y][x] = sec[j][(x - pad) / cs];
+        }
+        // grown by the square of m cells (the two outlines): along each row, then down each column
+        boolean[][] sq = occ;
+        if (m > 0) {
+            boolean[][] row = new boolean[gh][gw];
+            for (int y = 0; y < gh; y++) {
+                int last = -1000000;
+                for (int x = 0; x < gw; x++) { if (occ[y][x]) last = x; row[y][x] = x - last <= m; }
+                last = 1000000;
+                for (int x = gw - 1; x >= 0; x--) { if (occ[y][x]) last = x; if (last - x <= m) row[y][x] = true; }
+            }
+            sq = new boolean[gh][gw];
+            for (int x = 0; x < gw; x++) {
+                int last = -1000000;
+                for (int y = 0; y < gh; y++) { if (row[y][x]) last = y; sq[y][x] = y - last <= m; }
+                last = 1000000;
+                for (int y = gh - 1; y >= 0; y--) { if (row[y][x]) last = y; if (last - y <= m) sq[y][x] = true; }
+            }
+        }
+        // then each cell's horizontal distance to the nearest grown one in its row (capped)
         int[][] near = new int[gh][gw];
         for (int y = 0; y < gh; y++) {
-            int j = (y - r) / cs;
-            boolean row = y >= r && j < sh;
             int last = -1000000;
-            for (int x = 0; x < gw; x++) { if (row && x >= r && (x - r) / cs < sw && sec[j][(x - r) / cs]) last = x; near[y][x] = x - last; }
+            for (int x = 0; x < gw; x++) { if (sq[y][x]) last = x; near[y][x] = Math.min(x - last, 1000); }
             last = 1000000;
-            for (int x = gw - 1; x >= 0; x--) { if (row && x >= r && (x - r) / cs < sw && sec[j][(x - r) / cs]) last = x; near[y][x] = Math.min(near[y][x], last - x); }
+            for (int x = gw - 1; x >= 0; x--) { if (sq[y][x]) last = x; near[y][x] = Math.min(near[y][x], Math.min(last - x, 1000)); }
         }
         // the grown mask, as a summed-area table (sum[y][x] counts the grown cells above and left of (x, y))
         int[][] sum = new int[gh + 1][gw + 1];

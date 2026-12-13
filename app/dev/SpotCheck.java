@@ -4,7 +4,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 
 /**
- * T80: the two template's primary spot (Hud.pairSpot, Switch.primarySpot) for the four mock-up pairs, with the real art:
+ * T80/T81: the two template's (6 points between the charged outlines) primary spot (Hud.pairSpot, Switch.primarySpot) for the four mock-up pairs, with the real art:
  * each corner must be within 3 points of the mock-up's, and one search is timed.
  *   java -cp <classes> SpotCheck <art bundle>
  */
@@ -13,7 +13,7 @@ public final class SpotCheck {
         BufferedImage img = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
         DesktopPainter p = new DesktopPainter(new File(a[0]), img.createGraphics());
         // primary, secondary, the mock-up's primary corner
-        int[][] pairs = {{105, 45, 95, 55}, {441, 580, 85, 42}, {283, 145, 98, 57}, {145, 441, 132, 87}};
+        int[][] pairs = {{105, 45, 109, 66}, {441, 580, 97, 54}, {283, 145, 111, 68}, {145, 441, 145, 99}};
         String[] names = {"D6 + Yum Heart", "Mega Blast + Red Key", "D100 + Guppy's Head", "Guppy's Head + Mega Blast"};
         int bad = 0;
         long worst = 0;
@@ -30,6 +30,17 @@ public final class SpotCheck {
             Hud.pairSpot(p, q[0], q[1]);
             System.out.println("         cached: " + (System.nanoTime() - t1) / 1000.0 + " us");
         }
+        // warm: the same searches on fresh painters (so no cache) after the JIT has run them, the slowest of 20 rounds
+        long warm = 0;
+        for (int round = 0; round < 20; round++)
+            for (int[] q : pairs) {
+                DesktopPainter fresh = new DesktopPainter(new File(a[0]), img.createGraphics());
+                long t = System.nanoTime();
+                Hud.pairSpot(fresh, q[0], q[1]);
+                if (round >= 10) warm = Math.max(warm, System.nanoTime() - t);
+            }
+        System.out.println("  warm search (slowest of rounds 10 to 19): " + warm / 1000000.0 + " ms");
+        if (warm > 10000000L) { System.out.println("  FAIL warm search over 10 ms"); bad++; }
         System.out.println(bad == 0 ? "SpotCheck: all passed (slowest search " + worst / 1000.0 + " ms)" : "SpotCheck: " + bad + " FAILED");
         if (bad != 0) System.exit(1);
     }
