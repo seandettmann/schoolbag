@@ -57,3 +57,7 @@ The Time line (0.5.0) sits on the parchment, not on the ground: the game's Team 
 ## Text sizes at run time
 
 Card layout pass (0.4.4): item names are 60, else 40, else two lines at 40 (a handful of German, Spanish and Russian names; every name in the bundle fits), on `Face.TITLE`'s grid. Challenge names are 60 or 40 and boss names 48 or 32; the map's pocket names are 48, else 32 with their note at 32; the card text (`Hud.BODY`) is 64; item descriptions are 48. Every literal size is on its font's grid, and so is every step of every ladder. Anything chosen by measuring still has to end on a grid size. The About and Help headings are at 32 like the text under them: at 48 the version line runs off the paper.
+
+## Active item placement (3DS layout)
+
+With one active held (T82), its drawn pixels sit vertically centred on the charge bar: the corner is x 86 and y = 143 - 5 * h, where h is the drawn height in game pixels (the bar's ink runs y 18 to 268, middle 143), at 10x, and never above y 18. With two actives the primary and second keep their own templates (`Hud.SPOT_X`, `Hud.SPOT_Y`, `Hud.cornerAt`).

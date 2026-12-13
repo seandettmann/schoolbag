@@ -4,6 +4,18 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.5.1
+
+Released December 13, 2026.
+
+Needs the Schoolbag mod 0.5.0 (Workshop).
+
+### App
+
+#### Changed
+
+- A single active item now sits centred on its charge bar.
+
 ## 0.5.0
 
 Released December 12, 2026.

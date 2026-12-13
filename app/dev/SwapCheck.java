@@ -275,11 +275,13 @@ public final class SwapCheck {
     private static void templates(String base, Words w, Rec p) {
         final int d6 = 105, yum = 45;
         int[] bd = p.pictureBounds("items", d6), by = p.pictureBounds("items", yum);
-        // single: the primary at 10x, drawn corner (86, 60); its bar at 5x, ink at (12, 18) (the cell's ink starts at 12, 4)
+        // single (T82): the primary at 10x, drawn corner (86, 143 - 5 * h): its drawn pixels centred on the bar; its bar at 5x, ink at (12, 18) (the cell's ink starts at 12, 4)
         Ui ui = new Ui(); ui.firstDone = true;
         p.clear(); Hud.draw(p, withActives(base, new int[]{d6, 3, 6}), ui, w, 1000);
         float[] f = pictureAt(p, d6);
-        ok(f != null && near(f[2], 10, 0.01f) && near(f[0] + bd[0] * 10, 86, 0.5f) && near(f[1] + bd[1] * 10, 60, 0.5f), "single: the active is at 10x with its drawn corner at (86, 60)");
+        final float sy = Math.max(18, 143 - 5 * bd[3]);   // the single's corner y: the D6's drawn pixels centred on y 143
+        ok(f != null && near(f[2], 10, 0.01f) && near(f[0] + bd[0] * 10, 86, 0.5f) && near(f[1] + bd[1] * 10, sy, 0.5f), "single: the active is at 10x with its drawn corner at (86, " + sy + ")");
+        ok(f != null && near(f[1] + (bd[1] + bd[3] / 2f) * 10, 143, 0.5f), "single: the D6's drawn middle is on the bar's middle, y 143");
         java.util.List<float[]> b = bars(p);
         ok(b.size() == 1 && near(b.get(0)[2], 5, 0.01f) && near(b.get(0)[0] + 12 * 5, 12, 0.5f) && near(b.get(0)[1] + 4 * 5, 18, 0.5f) && b.get(0)[3] == 1f, "single: the bar is at 5x with its ink at (12, 18)");
         // two (T80): the primary at 8x with its corner where its drawn pixels are 6 points clear of the second's (Hud.pairSpot, not (120, 76));
@@ -326,8 +328,8 @@ public final class SwapCheck {
         p.clear(); Hud.draw(p, two, ui, w, 2000 + Switch.MS / 2);
         fp = pictureAt(p, d6);
         float cxm = fp[0] + bd[0] * fp[2], cym = fp[1] + bd[1] * fp[2];
-        ok(fp != null && cxm > Math.min(86, sp[0]) - 0.5f && cxm < Math.max(86, sp[0]) + 0.5f && cym > Math.min(60, sp[1]) - 0.5f && cym < Math.max(60, sp[1]) + 0.5f
-                && !(near(cxm, 86, 0.5f) && near(cym, 60, 0.5f)) && !(near(cxm, sp[0], 0.5f) && near(cym, sp[1], 0.5f)), "pick up: halfway the primary's corner (" + cxm + ", " + cym + ") is between the single spot and the pair's (" + sp[0] + ", " + sp[1] + ")");
+        ok(fp != null && cxm > Math.min(86, sp[0]) - 0.5f && cxm < Math.max(86, sp[0]) + 0.5f && cym > Math.min(sy, sp[1]) - 0.5f && cym < Math.max(sy, sp[1]) + 0.5f
+                && !(near(cxm, 86, 0.5f) && near(cym, sy, 0.5f)) && !(near(cxm, sp[0], 0.5f) && near(cym, sp[1], 0.5f)), "pick up: halfway the primary's corner (" + cxm + ", " + cym + ") is between the single spot and the pair's (" + sp[0] + ", " + sp[1] + ")");
         p.clear(); Hud.draw(p, two, ui, w, 2000 + Switch.MS - 1);
         fp = pictureAt(p, d6); float[] fs2 = pictureAt(p, yum);
         p.clear(); ui.wakeAt = Long.MAX_VALUE; Hud.draw(p, two, ui, w, 2000 + 5000);

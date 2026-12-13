@@ -581,7 +581,9 @@ public final class Hud {
     }
 
     // T79, the 3DS+ layout's two active templates, in screen points on the 1240 x 1080 bottom screen. With one active held it is
-    // the primary at 10x, its drawn pixels' top-left corner at (86, 60). With two, the primary (slot 0) is at 8x with its
+    // the primary at 10x, its drawn pixels' top-left corner at x 86 and (T82) y = 143 - 5 * h, h its drawn height in game pixels:
+    // the drawn pixels centred on the charge bar (ink y 18 to 268, middle 143), never above y 18. SPOT_Y[0] is only the fallback
+    // without bounds. With two, the primary (slot 0) is at 8x with its
     // corner at (120, 76) and the Schoolbag's second active at 4x with its corner at (38, 10); the primary is drawn over the
     // second where they meet. Each spot is 0 (single), 1 (primary of two) or 2 (second of two).
     static final float[] SPOT_X = {86, 120, 38}, SPOT_Y = {60, 76, 10}, SPOT_Z = {10, 8, 4};
@@ -608,8 +610,16 @@ public final class Hud {
         return new float[]{x, at[1], zoom};
     }
 
-    /** The drawn corner {x, y} of a spot: the fixed one, or for the primary of two (spot 1) the pair's (pairSpot). */
-    static float[] cornerAt(int spot, float[] pair) { return spot < 0 ? null : spot == 1 && pair != null ? pair : new float[]{SPOT_X[spot], SPOT_Y[spot]}; }
+    /**
+     * The drawn corner {x, y} of a spot: for the primary of two (spot 1) the pair's (pairSpot); for the single (spot 0) the item's
+     * drawn pixels (bounds b) centred on the charge bar, never above the bar's top; else the fixed one.
+     */
+    static float[] cornerAt(int spot, float[] pair, int[] b) {
+        if (spot < 0) return null;
+        if (spot == 1 && pair != null) return pair;
+        if (spot == 0 && b != null) return new float[]{SPOT_X[0], Math.max(BAR3_INK_Y, BAR3_INK_Y + BAR_INK_H * BAR_ZOOM / 2 - b[3] * SPOT_Z[0] / 2)};
+        return new float[]{SPOT_X[spot], SPOT_Y[spot]};
+    }
 
     /** The drawn pixels of an active's picture (the "?" for a modded item) over its drawn bounds b, true where there is ink. */
     private static boolean[][] drawnMask(Painter p, int id, int[] b) {
@@ -694,12 +704,12 @@ public final class Hud {
             if (cur[i] == Json.J.NONE || !cur[i].exists()) continue;
             int to = n == 1 ? 0 : 1 + i;
             int fromSpot = !moving ? to : src[i] < 0 ? -1 : (nBefore == 1 ? 0 : 1 + src[i]);
-            items.add(new Object[]{cur[i], activeBounds(p, cur[i].get("id").integer()), fromSpot, to, moving && src[i] >= 0 ? old[src[i]] : cur[i], cornerAt(fromSpot, pairOld != null && moving ? pairOld : pairNow), cornerAt(to, pairNow)});
+            items.add(new Object[]{cur[i], activeBounds(p, cur[i].get("id").integer()), fromSpot, to, moving && src[i] >= 0 ? old[src[i]] : cur[i], cornerAt(fromSpot, pairOld != null && moving ? pairOld : pairNow, moving && src[i] >= 0 ? activeBounds(p, old[src[i]].get("id").integer()) : activeBounds(p, cur[i].get("id").integer())), cornerAt(to, pairNow, activeBounds(p, cur[i].get("id").integer()))});
         }
         if (moving)
             for (int j = 0; j < 2; j++) {
                 if (claimed[j] || from[j].isEmpty() || old[j] == null || !old[j].exists()) continue;
-                items.add(new Object[]{old[j], activeBounds(p, old[j].get("id").integer()), nBefore == 1 ? 0 : 1 + j, -1, old[j], cornerAt(nBefore == 1 ? 0 : 1 + j, pairOld), cornerAt(nBefore == 1 ? 0 : 1 + j, pairOld)});
+                items.add(new Object[]{old[j], activeBounds(p, old[j].get("id").integer()), nBefore == 1 ? 0 : 1 + j, -1, old[j], cornerAt(nBefore == 1 ? 0 : 1 + j, pairOld, activeBounds(p, old[j].get("id").integer())), cornerAt(nBefore == 1 ? 0 : 1 + j, pairOld, activeBounds(p, old[j].get("id").integer()))});
             }
         // the smaller is drawn first, so the bigger covers it where they meet
         java.util.List<Object[]> drawn = new java.util.ArrayList<>();
