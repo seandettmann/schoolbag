@@ -72,7 +72,7 @@ public final class SwapCheck {
     }
 
     /** A painter that remembers what is drawn: each sprite or picture with the rotation it was drawn under. */
-    static final class Rec extends LineCheck.Sizes {
+    static class Rec extends LineCheck.Sizes {
         final java.util.List<float[]> calls = new java.util.ArrayList<>();   // x, y, w, h (dest), tilt, rcx, rcy, alpha
         final java.util.List<String> names = new java.util.ArrayList<>();
         private final java.util.ArrayDeque<float[]> rot = new java.util.ArrayDeque<>();

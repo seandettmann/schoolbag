@@ -18,10 +18,12 @@ Needs the Schoolbag mod 0.4.5 (Workshop).
 - The Notes page shows three transformations at a time, with arrows above and below to scroll when there are more.
 - The Notes page now suggests the next completion mark to go for and shows what it unlocks, with a tap on an icon to read its name.
 - A Next goal that needs several marks together, as for the Tainted characters, now shows all the marks still missing side by side.
+- Reaching a new floor now fades the old map out and the new one in while the background crossfades, instead of cutting.
 
 #### Changed
 
 - The Hide the game's HUD setting now reads On or Off instead of showing a check box.
+- Changing the Backgrounds setting now crossfades to the new background instead of cutting.
 - The Backgrounds setting now shows the pause screen's arrows on either side of its name.
 - The Dynamic background no longer uses the Dirt colour anywhere.
 - The Dirt background is now the lighter red-brown of the 3DS's Basement.

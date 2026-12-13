@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 import io.github.seandettmann.schoolbag.core.Backdrops;
+import io.github.seandettmann.schoolbag.core.FloorFade;
 import io.github.seandettmann.schoolbag.core.Gamma;
 import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
@@ -153,7 +154,7 @@ final class HudView extends View implements Poller.Listener {
         boolean pausedNow = inRun && s.get("pauseMenu").bool();
         String tabBefore = ui.tab;
 
-        if (newRun || !wasInRun) snapBackdrop = true;
+        if (newRun || !wasInRun) { snapBackdrop = true; ui.floorFade.reset(); }   // a run starting is no floor change (F2 owns it)
         if (newRun) {
             // every run starts on the Map tab, with Settings, Help or About closed
             ui.tab = "map";
@@ -216,6 +217,7 @@ final class HudView extends View implements Poller.Listener {
     void appeared() {
         ui.welcomeFresh = true;
         snapBackdrop = true;
+        ui.floorFade.reset();
         invalidate();
     }
 
@@ -285,6 +287,7 @@ final class HudView extends View implements Poller.Listener {
         shift = SHIFT[(int) ((now / SHIFT_EVERY) % SHIFT.length)];
         float x = ox + shift[0] * scale, y = oy + shift[1] * scale;
         canvas.drawColor(Backdrops.fill(Backdrops.mode(ui)));
+        if (live()) ui.floorFade.track(state, now); else ui.floorFade.reset();   // F1: before the floor, which fades with it
         drawFloor(canvas, x - MARGIN * scale, y - MARGIN * scale, now);
         painter.begin(canvas);
         canvas.save();
@@ -303,13 +306,15 @@ final class HudView extends View implements Poller.Listener {
 
     /**
      * The floor: the ground, look and wall doodle of Backdrops.key, fading from the last one over half a second
-     * when it changes (both layers at the same origin, never through black). No fade at the app's start, a run
-     * joined or begun, or when a Backgrounds setting changes.
+     * when it changes (600 ms with a floor change or a Backgrounds setting change; both layers at the same origin, never
+     * through black). No fade at the app's start, a run joined or begun.
      */
     private void drawFloor(Canvas canvas, float fx, float fy, long now) {
         String settings = ui.bgMode;
         String look = Backdrops.key(live() ? state : null, ui);
-        fade.set(look, now, snapBackdrop || !settings.equals(bgKey) || !live());
+        // F1: a floor change fades the floor over 600 ms with the map; so does the Backgrounds setting changing (it used to cut)
+        boolean settingChanged = !bgKey.isEmpty() && !settings.equals(bgKey);
+        fade.set(look, now, snapBackdrop || !live(), settingChanged || ui.floorFade.floorFading(now) ? FloorFade.MS : Backdrops.FADE_MS);
         snapBackdrop = false;
         bgKey = settings;
         String under = fade.previous(now);

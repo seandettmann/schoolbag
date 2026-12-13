@@ -97,6 +97,7 @@ public final class Hud {
         boolean live = s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
         g = Style.onGround(Backdrops.dark(live ? s : null, ui), Backdrops.DIRT.equals(Backdrops.mode(ui))); // what Backdrops.key draws behind it
         if (background) Backdrops.draw(p, Backdrops.key(live ? s : null, ui), 0, 0, W, H);
+        if (live) ui.floorFade.track(s, now); else ui.floorFade.reset();   // F1 (the app has done this before the floor; the checks come through here)
         if (!live) {
             ui.closeInfo();
             // no run: the welcome page, or Settings, Help or About on its sheet

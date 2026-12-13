@@ -101,4 +101,8 @@ public interface Painter {
     default void layer() {}
     default void mask(boolean on) {}
     default void endLayer() {}
+
+    /** F1: what is drawn until endGroup() is put on the page at this opacity as one piece (a painter that cannot draws it at full strength). */
+    default void group(float alpha) {}
+    default void endGroup() {}
 }

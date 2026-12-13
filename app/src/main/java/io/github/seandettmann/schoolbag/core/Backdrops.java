@@ -239,10 +239,13 @@ public final class Backdrops {
     }
 
     /** Smoothstep 0 to 1 over FADE_MS: the new look's opacity this long after the change. */
-    public static float fadeAlpha(long elapsedMs) {
+    public static float fadeAlpha(long elapsedMs) { return fadeAlpha(elapsedMs, FADE_MS); }
+
+    /** The same over a given length (F1: 600 ms on a floor change and when the Backgrounds setting changes). */
+    public static float fadeAlpha(long elapsedMs, long ms) {
         if (elapsedMs <= 0) return 0f;
-        if (elapsedMs >= FADE_MS) return 1f;
-        float t = elapsedMs / (float) FADE_MS;
+        if (elapsedMs >= ms) return 1f;
+        float t = elapsedMs / (float) ms;
         return t * t * (3 - 2 * t);
     }
 
@@ -253,15 +256,19 @@ public final class Backdrops {
      */
     public static final class Fade {
         private String cur, prev;
-        private long since;
+        private long since, ms = FADE_MS;
 
         /** The look to show now; snap skips the fade. */
-        public void set(String look, long now, boolean snap) {
+        public void set(String look, long now, boolean snap) { set(look, now, snap, FADE_MS); }
+
+        /** The same, with the length of the fade a change starts now. */
+        public void set(String look, long now, boolean snap, long fadeMs) {
             if (cur == null || snap) { cur = look; prev = null; return; }
             if (look.equals(cur)) return;
             prev = cur;
             cur = look;
             since = now;
+            ms = fadeMs;
         }
 
         public String current() { return cur == null ? DEFAULT : cur; }
@@ -269,9 +276,9 @@ public final class Backdrops {
         /** The look fading out under current(), or null when not fading. */
         public String previous(long now) { return fading(now) ? prev : null; }
 
-        public boolean fading(long now) { return prev != null && now - since < FADE_MS; }
+        public boolean fading(long now) { return prev != null && now - since < ms; }
 
         /** Opacity of current() over previous(). */
-        public float alpha(long now) { return prev == null ? 1f : fadeAlpha(now - since); }
+        public float alpha(long now) { return prev == null ? 1f : fadeAlpha(now - since, ms); }
     }
 }

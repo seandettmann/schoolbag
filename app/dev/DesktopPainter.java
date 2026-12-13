@@ -323,13 +323,23 @@ public final class DesktopPainter implements Painter {
         masking = on;
     }
 
-    @Override public void endLayer() {
+    @Override public void endLayer() { endLayer(1f); }
+
+    private void endLayer(float alpha) {
         Object[] top = layers.pop();
         g.dispose();
         g = (Graphics2D) top[0];
         AffineTransform t = g.getTransform();
+        java.awt.Composite c = g.getComposite();
         g.setTransform(new AffineTransform());
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
         g.drawImage((BufferedImage) top[1], 0, 0, null);
+        g.setComposite(c);
         g.setTransform(t);
     }
+
+    // F1: a group at one opacity
+    private final Deque<Float> groupAlpha = new ArrayDeque<>();
+    @Override public void group(float alpha) { groupAlpha.push(Math.max(0f, Math.min(1f, alpha))); layer(); }
+    @Override public void endGroup() { endLayer(groupAlpha.pop()); }
 }

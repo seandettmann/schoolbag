@@ -52,6 +52,8 @@ public final class Ui {
     public String lastOpened = null;
 
     public boolean hideHud = true;
+    /** F1: the Map tab's floor-change fade (and the curse block's crossfade). */
+    public final FloorFade floorFade = new FloorFade();
     // Settings > Backgrounds (docs/backgrounds-settings.md): one setting, three values
     /** The wall behind the page: "pale" (the menu wall, flat), "dirt" (flat dark brown) or "dynamic" (the dark per-floor and special-room looks; the default). */
     public String bgMode = Backdrops.DYNAMIC;

@@ -76,12 +76,24 @@ final class TabMap {
         // between floors the map stays as it was until the next floor's arrives
         if (dead(s)) {
             ghost(h, player);
-        } else if (map.get("hidden").bool()) {
-            hiddenBlock(h, map);
         } else {
-            rooms(h, map, tw);
+            // F1: on a floor change the old map fades out, then the new one in; the curse's block crossfades in place
+            FloorFade ff = h.ui().floorFade;
+            long now = h.now();
+            if (ff.fading(now)) h.ui().wake(now + 16);
+            float ao = ff.oldAlpha(now), an = ff.newAlpha(now);
+            if (ao > 0 && ff.oldMap() != null) body(h, ff.oldMap(), tw, ao);
+            if (an > 0) body(h, map, tw, an);
         }
         // T60: the strip under the map is gone; its trinkets and pocket items come back in T63 and T64 (strip() is kept for them)
+    }
+
+    /** The rooms, or the curse's block, at one opacity (a group, so overlapping parts don't show through each other). */
+    static void body(Hud h, Json.J map, boolean tw, float alpha) {
+        Painter p = h.p();
+        if (alpha < 1f) p.group(alpha);
+        if (map.get("hidden").bool()) hiddenBlock(h, map); else rooms(h, map, tw);
+        if (alpha < 1f) p.endGroup();
     }
 
     // T65: the hidden-map picture. The question mark at 12x, a gap, then the line at 72 wrapped to two lines (line

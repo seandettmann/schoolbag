@@ -323,6 +323,13 @@ final class CanvasPainter implements Painter {
         if (!layerStack.isEmpty()) canvas.restoreToCount(layerStack.pop());
     }
 
+    // F1: a group at one opacity
+    @Override public void group(float alpha) {
+        layerStack.push(canvas.saveLayerAlpha(null, Math.round(255 * Math.max(0f, Math.min(1f, alpha)))));
+    }
+
+    @Override public void endGroup() { endLayer(); }
+
     @Override public void save() {
         canvas.save();
         brightStack.push(bright);

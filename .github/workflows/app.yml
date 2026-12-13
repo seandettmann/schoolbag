@@ -132,6 +132,14 @@ jobs:
           javac -d /tmp/nextgoal $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/NextGoalCheck.java
           java -cp /tmp/nextgoal io.github.seandettmann.schoolbag.core.NextGoalCheck app/src/main/assets/art /tmp/nextgoal/state.json
 
+      - name: Floor fade check
+        # the Map tab's floor-change fade (F1): timing at 0, 125, 250, 425 and 600 ms, what is and is not a floor change, the curse block's crossfade
+        run: |
+          mkdir -p /tmp/floorfade
+          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('normal'), open('/tmp/floorfade/state.json', 'w'))"
+          javac -d /tmp/floorfade $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/SwapCheck.java app/dev/FloorFadeCheck.java
+          java -cp /tmp/floorfade io.github.seandettmann.schoolbag.core.FloorFadeCheck app/src/main/assets/art /tmp/floorfade/state.json
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
