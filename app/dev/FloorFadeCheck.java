@@ -83,6 +83,22 @@ public final class FloorFadeCheck {
         rf.set("dynamic:shop+scatter", 2000, false);
         ok(rf.fading(2499) && !rf.fading(2500) && rf.alpha(2500) == 1f, "a room change's crossfade is unchanged (500 ms)");
 
+        // the Backgrounds setting changing between runs (the welcome page) crossfades; nothing else without a run does
+        ok(!Backdrops.snap(false, false, true), "no run, setting changed: crossfades (no snap)");
+        ok(Backdrops.snap(false, false, false), "no run, setting unchanged (the run ending): snaps");
+        ok(Backdrops.snap(true, false, true) && Backdrops.snap(true, true, false), "start, rejoin and run start (snap flag): snap");
+        ok(!Backdrops.snap(false, true, false) && !Backdrops.snap(false, true, true), "in a run: a look change fades");
+        ok(Backdrops.fadeMs(true, false) == 600 && Backdrops.fadeMs(false, true) == 600 && Backdrops.fadeMs(false, false) == 500, "setting or floor change 600 ms, room change 500 ms");
+        Backdrops.Fade wf = new Backdrops.Fade();
+        wf.set("dynamic:default+scatter", 0, Backdrops.snap(true, false, false), Backdrops.fadeMs(false, false));
+        wf.set("pale:default+scatter", 5000, Backdrops.snap(false, false, true), Backdrops.fadeMs(true, false));
+        ok(wf.fading(5599) && !wf.fading(5600) && near(wf.alpha(5300), .5f) && "dynamic:default+scatter".equals(wf.previous(5300)),
+                "welcome page: Dynamic to Pale fades over 600 ms, half way at 300");
+        Backdrops.Fade ef = new Backdrops.Fade();
+        ef.set("dynamic:caves+scatter", 0, true);
+        ef.set("dynamic:default+scatter", 5000, Backdrops.snap(false, false, false), Backdrops.fadeMs(false, false));
+        ok(!ef.fading(5000) && "dynamic:default+scatter".equals(ef.current()), "the run ending still shows the welcome ground at once");
+
         // the trigger
         FloorFade t = new FloorFade();
         t.track(b2, 1000);

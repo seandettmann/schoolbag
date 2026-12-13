@@ -312,9 +312,9 @@ final class HudView extends View implements Poller.Listener {
     private void drawFloor(Canvas canvas, float fx, float fy, long now) {
         String settings = ui.bgMode;
         String look = Backdrops.key(live() ? state : null, ui);
-        // F1: a floor change fades the floor over 600 ms with the map; so does the Backgrounds setting changing (it used to cut)
+        // F1: a floor change fades the floor over 600 ms with the map; so does the Backgrounds setting changing, in a run or between runs (it used to cut)
         boolean settingChanged = !bgKey.isEmpty() && !settings.equals(bgKey);
-        fade.set(look, now, snapBackdrop || !live(), settingChanged || ui.floorFade.floorFading(now) ? FloorFade.MS : Backdrops.FADE_MS);
+        fade.set(look, now, Backdrops.snap(snapBackdrop, live(), settingChanged), Backdrops.fadeMs(settingChanged, ui.floorFade.floorFading(now)));
         snapBackdrop = false;
         bgKey = settings;
         String under = fade.previous(now);

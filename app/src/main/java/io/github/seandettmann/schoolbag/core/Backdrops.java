@@ -238,6 +238,19 @@ public final class Backdrops {
         }
     }
 
+    /**
+     * F1: whether a change of look shows at once. At the app's start, a run joined or begun (snapFlag), and with no run
+     * (the run ending, the welcome page) unless the Backgrounds setting itself changed: that crossfades, in a run or not.
+     */
+    public static boolean snap(boolean snapFlag, boolean live, boolean settingChanged) {
+        return snapFlag || (!live && !settingChanged);
+    }
+
+    /** F1: the length of the fade a change starts: 600 ms for a setting change or a floor change, else a room change's 500. */
+    public static long fadeMs(boolean settingChanged, boolean floorFading) {
+        return settingChanged || floorFading ? FloorFade.MS : FADE_MS;
+    }
+
     /** Smoothstep 0 to 1 over FADE_MS: the new look's opacity this long after the change. */
     public static float fadeAlpha(long elapsedMs) { return fadeAlpha(elapsedMs, FADE_MS); }
 
