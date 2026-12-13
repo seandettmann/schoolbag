@@ -2,7 +2,7 @@
 
 **Verdict:** REPENTOGON now supports Repentance+, but whether it runs on the Thor
 under GameNative is **unknown**. No reports either way. My guess is that it's
-possible but fragile (confidence: low to medium). Don't plan any 0.5.0 feature that
+possible but fragile (confidence: low to medium). Don't plan any feature that
 *needs* it. Plan features that *improve* when it's present, and settle the question
 with the Thor test below before writing code.
 

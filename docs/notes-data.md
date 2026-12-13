@@ -1,6 +1,6 @@
 # Notes tab F2: data design (architect pass, Dec 12 2026)
 
-Design for the two data-driven parts of the Notes tab (layout F2): the **Look for** column in Transformations and the **Next goal** block. Written by schoolbag-architect from the code, the game's data files and the REPENTOGON and Repentance docs. Nothing here is built yet.
+Design for the two data-driven parts of the Notes tab (layout F2): the **Look for** column in Transformations and the **Next goal** block. Written by schoolbag-architect from the code, the game's data files and the REPENTOGON and Repentance docs. Status (Dec 12 2026, 0.5.0): built and shipping in app and mod 0.5.0: the mod's `progress` field, `unlocks.json`, the Look for column (hiding items you haven't unlocked) and the Next goal block. The text below is the design as written; the code and `docs/protocol.md` are authoritative where they differ.
 
 ## Findings
 

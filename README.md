@@ -13,10 +13,12 @@ comes in two pieces:
 
 ## How it works
 
-Your hearts, items, map and stats move to the bottom screen, drawn in the
-game's own notebook-and-paper style, so the main screen is just the game.
-The game's banners (floor names, items, pills and cards) and the boss health
-bar still show up top.
+Your items, map and notes move to the bottom screen, laid out like the New 3DS
+version's, on its parchment, so the main screen is just the game. The game's
+banners (floor names, items, pills and cards) and the boss health bar still
+show up top, and so do your hearts, shields and extra lives: the mod draws
+them in the bottom left corner of the top screen while it hides the game's HUD
+(not for Jacob & Esau, who have their own corners).
 
 The game's own HUD comes back by itself:
 
@@ -30,59 +32,84 @@ The game's own HUD comes back by itself:
 
 ## On the bottom screen
 
-**The header** is on every tab:
+**On every tab:**
 
-- Your active item and its charge (a Battery's extra charge fills the bar a
-  second time, in gold), hearts (including extra lives), coins, bombs and
-  keys, your stats, and the devil deal, angel deal and Planetarium chances.
-- The floor's name, its curses as icons, the run's clock (the wave in Greed
-  mode), and on a challenge, the challenge's icon.
+- Your active item at the top left, large when you hold one and a big first
+  and a small second, tucked together, when you hold two (the Schoolbag's
+  second active), each with a charge bar as tall as its item (a Battery's
+  extra charge fills the bar a second time, in gold). Picking up, dropping or
+  swapping an active slides the items and fades the bars.
+- Coins, bombs and keys in a column under the active item, in the game's own
+  number font.
+- Your trinkets in the bottom left corner, with the devil, angel and
+  Planetarium chances stacked just above them; they slide as you pick up or
+  drop a trinket.
+- Your pocket item on the right, above the tab icons; a second pocket item
+  tucks in beside it, and swapping them slides them to each other's place
+  (cards turn over).
+- The run's clock at the bottom of the parchment; along the top, the wave in
+  Greed mode (instead of the clock), the curses as icons and, on a challenge,
+  the challenge's icon.
 - Tap the challenge icon to see its name and goal; tap a curse's icon to see
   the curse's name. The strip closes when you tap it again, tap another tab,
   or after 6 seconds.
+- The hearts are not on the bottom screen while the mod draws them on the top
+  one (see above); with an older mod, or when the mod can't, the app draws
+  them as before.
 
-**The tabs:**
+**The tabs** (a map, a box and a book down the right edge; a tap on one
+makes its icon pop and buzzes the Thor):
 
-- **Map:** the floor's map, as much as you've uncovered. Rooms show small
-  marks for what's still lying in them, as you last saw it: pedestal items
-  as their own pictures (or "?" under Curse of the Blind), and one icon each
-  for chests, trinkets, cards and runes, pills, hearts, batteries, keys,
-  bombs, coins, and slot machines or beggars not yet paid off. Under the
-  map: your trinkets and pocket items. Needs mod 0.4.0 for the marks.
-- **Items** ("My Stuff!"): everything you've picked up, in order. Tap one
-  for its card, with its pickup line and room icons for the item pools it
-  can come from (treasure, shop, boss, devil, angel, secret, library, curse,
-  planetarium, ultra secret). Tap the card for the full description.
-- **Room:** the items in the room you're in. As in the game, an item you
-  haven't collected on this save yet isn't named or described.
-- **Switching tabs:** tap a tab or swipe sideways. The game's Map button
-  (Select) jumps to the Map; otherwise the tabs stay where you put them.
+- **Map:** the floor's map, as much as you've uncovered. By default it follows
+  you, keeping your room in the middle; the game's Map button (Select)
+  switches between that and the whole floor. Rooms show small marks for
+  what's still lying in them, as you last saw it: pedestal items as their own
+  pictures (or "?" under Curse of the Blind), and one icon each for chests,
+  trinkets, cards and runes, pills, hearts, batteries, keys, bombs, coins, and
+  slot machines or beggars not yet paid off. Needs mod 0.4.0 or newer for the
+  marks. Reaching a new floor fades the old map out and the new one in.
+- **Items** ("My Stuff!"): everything you've picked up, in order, five across.
+  Tap one to narrow the grid and see its card, with its pickup line and room
+  icons for the item pools it can come from (treasure, shop, boss, devil,
+  angel, secret, library, curse, planetarium, ultra secret). Tap the card for
+  the full description.
+- **Notes:** the transformations you've started, with the items you hold and
+  the items to look for (only ones you've unlocked, when the mod sends your
+  save's progress), and the next completion mark to go for with what it
+  unlocks (needs mod 0.5.0; with an older mod it says it can't read the
+  save's marks). Tap an icon to read its name.
+- **Switching tabs:** tap a tab or swipe sideways. Select jumps to the Map;
+  otherwise the tabs stay where you put them.
 
 **Backgrounds:** one setting, **Settings > Backgrounds**, with three values (tap it to cycle):
 
 - **Pale:** the welcome page's pale wall on every floor and in every room, with dark text.
-- **Dirt:** a flat, lighter, redder brown (the Basement floor's average colour), with light text.
+- **Dirt:** a flat, lighter, redder brown (the New 3DS Basement's average colour), with light text.
 - **Dynamic** (the default): the same brown with the game's own floor under it. Each floor has its
   look (the Basement's tile, the Caves, the Depths, and so on, down to the Dark Room and Home); the special
   rooms (shop, secret room, arcade, library, sacrifice room, devil room, angel room, Isaac's room,
   barren room, dice room, Planetarium, I AM ERROR) show their own floor instead; a curse room shows the floor
   under a red tint. Light text.
 
-Backgrounds fade when you walk into a room, and a faint pencil-doodle layer sits on the wall in all three.
-The Items page keeps its pencil sketches; the Map page's paper is plain.
+Backgrounds fade when you walk into a room and crossfade when you change the
+setting (also between runs, though the welcome page always shows the pale wall). The pages
+sit on the New 3DS parchment, which has doodles of its own; the app draws no wall doodles.
 
 **More:**
 
 - **Characters:** Jacob & Esau (a header row for each brother, and a split
   My Stuff!), what's in Tainted Cain's Bag of Crafting, and hearts of every
-  kind, shields and extra lives.
+  kind, shields and extra lives (drawn by the mod on the top screen; The Lost's
+  starting Holy Mantle shows as the plain Holy Mantle).
 - **When you die,** Isaac's ghost shows on every tab, with a drawing from
   the game's loading screens.
 - **Screen care:** the picture shifts very slightly over time, to protect the
   screen. The app has no brightness or dim setting: brightness and sleep are
   the Thor's own.
 - **Between runs:** a welcome page in the style of the game's title screen
-  up top, with one of the game's loading-screen drawings and a line from
+  (starting a run fades it out and the HUD in over the floor's background;
+  ending a run fades back, and a silence of up to 10 seconds, such as a floor
+  loading, keeps the HUD up), with one of the game's loading-screen drawings and a line from
   Isaac about what's going on (starting up, how the last run ended, or a
   problem and what to do about it), and **Settings**, **Help** (what
   Schoolbag needs) and **About**.
@@ -122,18 +149,20 @@ Good to know:
   hidden when Schoolbag needs it back.
 - Opening the app doesn't take the controller away from the game. If the
   app ever says **"Tap the top screen to play"**, tap the top screen once.
-- Keep the app and the mod on the same middle number (0.4.x with 0.4.x).
-  With an older mod, the app still works, but the Map has no marks.
+- Keep the app and the mod on the same middle number (0.5.x with 0.5.x).
+  With an older mod, the app still works, but the Map has no marks (before mod
+  0.4.0), the app draws the hearts itself (before 0.5.0) and the Notes tab
+  can't read your save's marks (before 0.5.0).
 
 ## Status
 
-**Schoolbag 0.4.5 is out** (Dec 6 2026): the app on GitHub Releases, working
-with mod 0.4.5 on the Steam Workshop (which keeps Jacob & Esau's hearts and
-items on the top screen while the game is paused). Since 0.4.0 it has added
-the sharper welcome text and drawings, bigger item names, one Backgrounds
-setting (Pale, Dirt or Dynamic) in Settings, and a map that matches the game's
-own, and these have had limited testing on a real Thor so far. If something
-looks wrong, please report it.
+**The latest public release is app 0.4.6** (Dec 7 2026), working with mod
+0.4.5 on the Steam Workshop. **0.5.0 is next** (app and mod): the New 3DS-style
+layout, two active templates, the Notes tab with a Next goal, fades between
+floors and runs, and hearts on the top screen (see
+[`CHANGELOG.md`](CHANGELOG.md)). These have had limited testing on a real Thor
+so far (checklist: [`docs/thor-checklist-0.5.0.md`](docs/thor-checklist-0.5.0.md)).
+If something looks wrong, please report it.
 
 The mod is tested against a stand-in for the game's API (see `tests/`), and
 was tested in the real game on the Thor up to 0.3.1.
@@ -152,13 +181,16 @@ What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 - **Reference captures:** stills or short clips of the game next to
   Schoolbag, to check timing and behaviour.
 - The Boss Rush and Hush countdowns, transformations, and what killed you.
-- **Finishing the testing on the Thor:** the Backgrounds setting (Dynamic's dark
-  looks, the wall doodles) and the 0.4.0 features (checklist in
-  [`docs/thor-checklist-0.4.0.md`](docs/thor-checklist-0.4.0.md)), banners,
+- **Finishing the testing on the Thor:** the 0.5.0 features (checklist in
+  [`docs/thor-checklist-0.5.0.md`](docs/thor-checklist-0.5.0.md)) and the 0.4.0
+  ones ([`docs/thor-checklist-0.4.0.md`](docs/thor-checklist-0.4.0.md)), banners,
   boss bar, the Bag of Crafting and death, and Jacob & Esau's top-screen
   corners (their position at other HUD Offset values, the second active's
   spot, eternal and gold hearts, where extra lives and shields sit, a third
   row of hearts, and drawing under the pause menu).
+- **Not designed yet:** ascension when dying, boss-specific health bars, passive
+  run icons (the mod would have to send the data first), and the 6 point
+  alignment of the two actives for the trinket and pocket spots.
 - **Jacob & Esau, later:** hearts flashing when hit, the full-charge flash,
   battery overcharge in the twins' corners; the stat-change flashes, lives
   count and pocket swap animation in the twin header rows; and the same
@@ -209,7 +241,9 @@ other mod too. When the mod can't listen, its offline banner says why:
 The game's mod API can't tell which items you've collected on a save
 (REPENTOGON can, but isn't out for Repentance+). So the mod reads the game's
 save file itself, once each run, and the Notes tab only names items the
-save has. Items you're holding count too, since the game only
+save has. From the same file it reads the character's completion marks and
+unlocked achievements (the protocol's `progress`), which the Notes tab's Next
+goal and Look for use. Items you're holding count too, since the game only
 saves between runs. If the save can't be found or read, every item is
 described. The test page (`/watch`, below) shows how it went, or where it
 looked.
@@ -261,22 +295,38 @@ itself to the bottom one.
 
 ### The bottom screen
 
-- **Tabs:** the open one is the bright one with a line under its name.
-- **Map:** drawn in the game's own minimap art, sized to fill the page.
-  Under it, trinkets on the left and the pocket on the right. The pocket
-  item you'll use next is on the right with a line under it, and the next
-  one is dimmed beside it; they swap places when you switch. Between floors
-  the map stays until the next one's arrives.
+- **Layout:** the New 3DS layout on a 1240 x 1080 point screen: the parchment
+  and map area at 4x, the side columns at 5x. The active item at the top left
+  has two templates: one active at 10x, or two actives with the first at 8x
+  and the Schoolbag's second at 4x, tucked so their drawn outlines are 6
+  points apart (worked out once for each pair of items), each charge bar as
+  tall as its item. The clock ("Time:") is drawn in the game's Team Meat 12
+  font at the bottom of the parchment.
+- **Tabs:** icons down the right edge (map, box, book), the open one bright
+  and the others dimmed, with the pocket items above them and the pencil and
+  eraser pictures below. A tap pops the icon.
+- **Map:** drawn in the game's own minimap art, in a map area on the
+  parchment that follows your room (Select switches between that and the
+  whole floor). Trinkets sit in the bottom left corner and the pocket items on
+  the right: the one you'll use next is large, the next one tucked beside it
+  and tilted; they slide to each other's place when you switch. Between floors
+  the map stays until the next one's arrives, then fades out and in.
 - **Items:** the items you have picked up, in the order you picked them
-  up. Tap one to see it on the card underneath (the selected one has a line
-  under it), and tap the card for the game's whole description. With more
+  up, five across. Tap one to narrow the grid and see it with its name, rooms
+  and description (the selected one has a line under it). With more
   than one page, tap the arrows above and below the items or swipe up or
   down.
 - **Notes:** the transformations you have started, with the items you hold
-  and the items to look for. With more than three, tap the arrows above and
-  below the list or swipe up or down to scroll.
+  and the items to look for, and the next completion mark to go for. With more
+  than three transformations, tap the arrows above and below the list or swipe up or
+  down to scroll.
 - **Along the top:** in Greed mode, the wave instead of the clock. Extra
-  lives show with the hearts.
+  lives are drawn with the hearts (by the mod, when it draws them).
+- **Fades:** a floor change fades the old map out over 250 ms and the new one in by
+  600 ms while the background crossfades over 600 ms; a run start fades the welcome page out
+  (300 ms) and the HUD in (600 to 1050 ms) over the floor's background, and a run end is the same
+  backwards. Taps are ignored while a run fade lasts. The designs are in the tickets
+  archive (`docs/tickets-0.4-archive.md`, F1 and F2).
 - **Screen care:** the picture creeps a pixel at a time, up to 8 pixels
   from the middle. The app doesn't dim the screen or set its brightness
   (use the Thor's own brightness and sleep controls); it only keeps the
@@ -285,8 +335,7 @@ itself to the bottom one.
   times, and nothing dims.
 - **Backgrounds:** one ground per run, set by Settings > Backgrounds (Pale: the pale wall; Dirt: a flat
   lighter, redder brown with light text; Dynamic: that brown with the floors' dark looks and the special rooms' looks on top,
-  picked from the room's type and the floor's backdrop). Looks and the fade are cached per look. Pencil
-  sketches are clipped to the page's paper (`Painter.layer`). The design is in
+  picked from the room's type and the floor's backdrop). Looks and the fade are cached per look. The design is in
   [`docs/backgrounds.md`](docs/backgrounds.md).
 - **Map marks:** the mod records what's lying in each room while you're in
   it, per floor and per world (the mirror world has its own), and sends it
@@ -353,13 +402,17 @@ lua5.3 tests/check_twins.lua     # Jacob & Esau's corners drawn on the main scre
 lua5.3 tests/check_deals.lua     # the devil and angel deal chances
 lua5.3 tests/check_leftovers.lua # remembering what's left in each room
 lua5.3 tests/check_backdrop.lua  # the room's backdrop sent for the app's backgrounds
+lua5.3 tests/check_options.lua   # the game's Gamma and HUD Offset
+lua5.3 tests/check_mouse.lua     # the mouse readout on /watch
+lua5.3 tests/check_hearts.lua    # the hearts drawn on the top screen
 python3 tests/check_workshop.py  # the file the Workshop upload is built from
 ```
 
 The app's own checks run off the device too (`Render`, `LineCheck`,
 `WelcomeCheck`, `CardCheck`, `MapMarksCheck`, `DrawingsCheck`, and
-`BackdropsCheck`, `PoolsCheck`, `ChallengeCheck`, `DeathCheck`, `SwapCheck` in
-`app/dev/`); [`app/README.md`](app/README.md) says how to run them.
+`BackdropsCheck`, `PoolsCheck`, `ChallengeCheck`, `DeathCheck`, `SwapCheck`,
+`StyleCheck`, `SpotCheck`, `FloorFadeCheck`, `RunFadeCheck`, `NextGoalCheck`,
+`LookForCheck` and others in `app/dev/`); [`app/README.md`](app/README.md) says how to run them.
 
 `check_banners.lua` also checks that every card's line stays on its paper
 strip: with `SCHOOLBAG_GAME` (a folder of the game's unpacked resources, with

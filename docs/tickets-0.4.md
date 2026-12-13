@@ -90,7 +90,7 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 - **Agent:** schoolbag-builder (medium). Pool data from `itempools.xml`; pool icon art must come from the game's files (find the source in `extraction/gfx/ui` first, art repo).
 - **Acceptance:** a selected item's strip shows its pool icon, cut by script into the art bundle.
 
-## 0.5.0 and onward
+## Later (open tickets filed for after 0.4.x)
 
 ### T18 Repentogon research `open`
 - **Agent:** general-purpose, Sonnet. Is it out for Repentance+ now? What would it unlock? Candidates: exact Bag of Crafting and its result; reading the collection without parsing the save; anything else that improves the map or the Room tab. Short written findings, with sources.

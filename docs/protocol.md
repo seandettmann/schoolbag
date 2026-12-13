@@ -24,6 +24,8 @@ device can reach it.
 
 The hidden test card's `GET /testcard` endpoint and the `testCard` state field are gone (app 0.5.0; mod 0.5.0). `protocol` stays 1: the field was optional and only ever read, and an older app that still asks for `/testcard` gets a `404`, which it ignores.
 
+Added since mod 0.4.5, all in mod 0.5.0 and additive (`protocol` stays 1; an older app ignores them, an older mod simply lacks them): `progress`, `mod.heartsOnTop` and `input.mouse` (described in the table below). The Lost's starting Holy Mantle now arrives as the plain `holyMantle` in `players[].shields`; no new field.
+
 Every response has `Access-Control-Allow-Origin: *`. Connections are kept
 open for the next request (`Connection: keep-alive`) unless the request says
 `Connection: close` (or is HTTP/1.0 without `keep-alive`); the mod then closes
@@ -202,10 +204,13 @@ The mod never sends what the game is hiding from the player:
 ```json
 {
   "protocol": 1,
-  "mod": { "name": "Schoolbag", "version": "0.3.0", "heartsOnTop": true },
+  "mod": { "name": "Schoolbag", "version": "0.5.0", "heartsOnTop": true },
   "inRun": true,
   "paused": false,
   "pauseMenu": false,
+  "hudHidden": true,
+  "options": { "gamma": 1.0, "hudOffset": 0 },
+  "progress": { ... },
   "input": { "mapAt": 81234, "mouse": { "x": 212.5, "y": 120, "down": false, "presses": 3 } },
   "perf": { "answers": 50, "avgMs": 0.42, "maxMs": 1.1, "frameMaxMs": 1.3, "seconds": 5, "transport": "udp" },
   "humans": 1,
@@ -229,14 +234,14 @@ The mod never sends what the game is hiding from the player:
 | `hudHidden` | `true` while the mod is hiding the game's HUD. |
 | `options` | The player's video options as the game reports them (T25, mod 0.4.3): `gamma` (`Options.Gamma`, 0.5 to 1.5; the menu shows 50 to 150; 1.0 changes nothing) and `hudOffset` (`Options.HUDOffset`, 0 to 1 in steps of 0.1). The game applies gamma to the whole frame as `out = in ^ (1 / gamma)` on each channel (0 to 1), so the app applies the same to what it draws. A value the mod can't read is left out (and listed once under `problems`); with both missing `options` is left out. An older app ignores it. |
 | `collection` | How the save's item collection was read, once a run: `status` ("read", "save not found", "the game's log doesn't say which save", "no file access (--luadebug?)", or a file and why it couldn't be used), and once read `slot` (1–3), `cloud` (from the game's log), `path` and `items` (how many collected); `tried` lists where it looked. For /watch; the app only uses `pedestals[].known`. |
-| `progress` | Additive (mod 0.5.0): the marks and achievements of player 1's character, read from the save once a run (with `collection`). `character` is the base PlayerType (Lazarus2 gives Lazarus, BlackJudas Judas, TheSoul Forgotten, Esau Jacob, the tainted pairs likewise); `marks` holds `momsHeart`, `isaac`, `satan`, `bossRush`, `blueBaby`, `lamb`, `megaSatan`, `greed`, `hush`, `delirium`, `mother`, `beast`, each 0 (none), 1 (normal) or 2 (hard; Greed 1 is Greed, 2 Greedier); `achievements` is a string of `0`/`1`, character i is achievement i, index 0 unused. Left out (never `null`) when the save was not read, its counters are too few, or the character is modded. |
+| `progress` | Additive (mod 0.5.0; `protocol` stays 1): the marks and achievements of player 1's character, read from the save once a run (with `collection`). `character` is the base PlayerType (Lazarus2 gives Lazarus, BlackJudas Judas, TheSoul Forgotten, Esau Jacob, the tainted pairs likewise); `marks` holds `momsHeart`, `isaac`, `satan`, `bossRush`, `blueBaby`, `lamb`, `megaSatan`, `greed`, `hush`, `delirium`, `mother`, `beast`, each 0 (none), 1 (normal) or 2 (hard; Greed 1 is Greed, 2 Greedier); `achievements` is a string of `0`/`1`, character i is achievement i, index 0 unused. Left out (never `null`) when the save was not read, its counters are too few, or the character is modded. |
 | `problems` | For testing: parts of the mod that failed since the game started (a part of the state, a banner, the boss bar...), each once, at most 30. Empty when all is well. The app can ignore it. |
 | `misses` | For testing: game calls the mod tried that didn't answer, each once, at most 30. Often fine (not every call exists for every character or game version), but a surprise here is the first thing to check when a value is missing. The app can ignore it. |
 | `paused` | The game is paused: its pause screen, but also for a moment on every room change, and for boss intros and floor changes. The mod keeps answering while paused. |
 | `pauseMenu` | The game has been paused for 3/4 of a second or more: the pause menu, but also a boss intro or a floor change (the game doesn't let mods see the pause button itself). The app only uses it to poll more slowly (twice a second) while it lasts. |
-| `mod.heartsOnTop` | `true` while the mod itself is drawing the player's hearts, shields and extra lives on the top screen (H1, mod 0.5.0): the game's HUD is hidden, the mod is in a run, player 1 is not Jacob or Esau, and the hearts aren't hidden by Curse of the Unknown. Absent otherwise (and always from an older mod). The app (H2, app 0.5.0) draws none of its own hearts, shields or extra lives while it is `true` (the Jacob and Esau rows are the twins' own and stay), and draws them as before when it is absent. Additive: `protocol` stays 1. |
+| `mod.heartsOnTop` | `true` while the mod itself is drawing the player's hearts, shields and extra lives on the top screen (H1; added with mod 0.5.0, additive, `protocol` stays 1): the game's HUD is hidden, the mod is in a run, player 1 is not Jacob or Esau, and the hearts aren't hidden by Curse of the Unknown. Absent otherwise (and always from an older mod). The app (H2, app 0.5.0) draws none of its own hearts, shields or extra lives while it is `true` (the Jacob and Esau rows are the twins' own and stay), and draws them as before when it is absent. Additive: `protocol` stays 1. |
 | `input.mapAt` | When the Map button (Select) last went down, on any controller, in the game's render frames (`Isaac.GetFrameCount()`, 60 a second, counting from the game's start). Only a change means anything: the app shows its Map tab, and with the Map already open switches between the whole floor and a close-up on the current room. 0 until it's pressed. |
-| `input.mouse` | Whether the game sees the mouse (a tap on the Thor's top screen), for `/watch` only: `x`, `y` (`Input.GetMousePosition(true)`, in the game's coordinates), `down` (`Input.IsMouseBtnPressed(0)`, the left button now) and `presses` (left-button presses seen by the mod since the game started, counted each render frame, so a short tap counts even when the app's read misses it). `{ "available": false }` when the game has no mouse API. Added with mod 0.5.0; the app ignores it. |
+| `input.mouse` | Whether the game sees the mouse (a tap on the Thor's top screen), for `/watch` only: `x`, `y` (`Input.GetMousePosition(true)`, in the game's coordinates), `down` (`Input.IsMouseBtnPressed(0)`, the left button now) and `presses` (left-button presses seen by the mod since the game started, counted each render frame, so a short tap counts even when the app's read misses it). `{ "available": false }` when the game has no mouse API. Added with mod 0.5.0 (additive, `protocol` stays 1); the app ignores it. |
 | `perf` | For testing: how long the mod spent answering the app over the last 5 seconds (`seconds`): `answers` sent, the average and worst time building and encoding one (`avgMs`, `maxMs`), the worst time the server took in one frame (`frameMaxMs`), and the last `transport` used (`"udp"` or `"http"`). Missing for the first 5 seconds. Changes every 5 seconds, so leave it out when deciding whether anything changed. |
 | `transition` | Present while the player is leaving the floor: `"trapdoor"` or `"beam"`. The app keeps showing the map until the next floor's data arrives. |
 
@@ -344,7 +349,7 @@ such as Strawman's Keeper, and similar follow, in the game's own order
   "stats": { "speed": 1.0, "tears": 2.73, "damage": 5.25, "range": 6.5,
              "shotSpeed": 1.0, "luck": 1.0 },
   "actives": [ { "slot": 0, "id": 105, "name": "#THE_D6_NAME", "charge": 4,
-                 "maxCharge": 6, "battery": 0 } ],
+                 "maxCharge": 6, "chargeType": 0, "battery": 0 } ],
   "trinkets": [ { "slot": 0, "id": 2, "golden": false, "name": "#PETRIFIED_POOP_NAME" } ],
   "pockets": [ { "slot": 0, "kind": "card", "id": 1, "name": "#FOOL_NAME" },
                { "slot": 1, "kind": "pill", "color": 3, "identified": false } ],
@@ -367,7 +372,7 @@ such as Strawman's Keeper, and similar follow, in the game's own order
 | `shields` | Holy Mantle-type shields in draw order (`holyMantle`, `blanket`, `holyCard`, `woodenCross`). **The last entry breaks first.** Which item gave which shield is the mod's best guess from what the player holds; the count is exact. |
 | `pickups.*` | Coins, bombs, keys and their golden/giga variants. `poopMana` (Tainted ???), `soulCharge` and `bloodCharge` (Bethanys) appear when the game provides them. |
 | `stats.*` | Found HUD values: `tears` is shots per second, `range` is in the game's display units. |
-| `actives[]` | `slot` 0 primary, 1 Schoolbag, 2–3 pocket actives. `battery` is the extra charge from The Battery. |
+| `actives[]` | `slot` 0 primary, 1 Schoolbag, 2–3 pocket actives. `battery` is the extra charge from The Battery. `chargeType` is the item config's `ChargeType` (0 when the game doesn't answer); the app doesn't read it. |
 | `trinkets[]` | Up to two; `golden` set for golden trinkets (the ID is sent without the golden bit). |
 | `pockets[]` | Cards and runes (`kind: "card"`), pills (`kind: "pill"`, with `color`, `identified` and, once identified, `effect`). Pocket actives are in `actives`. |
 | `pills[]` | For the pill tracker, which is parked for now (the app doesn't use this yet): every pill colour the run has identified, in colour order (`PillColor` 1–13, the frames of the pills in `ui_cardspills.png`), with its `effect` (`PillEffect`) and `name` **for this player** (PHD and False PHD change some effects). Colours the game hasn't identified are left out. Gold pills are never listed, since they do something different each time. Horse pills share their colour's entry. |

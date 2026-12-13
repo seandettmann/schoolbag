@@ -29,14 +29,16 @@ The page is dark when Backgrounds is Dirt or Dynamic (`Backdrops.dark(ui)`); Pal
 
 | Role (`Ground`) | On pale | On dark (`ON_DARK`) | On 3F231D / grey 45 |
 |---|---|---|---|
-| `main` (stats, lives, pocket name) | `INK_1` 372B2D | `HUD_TEXT` F5F0EA | 12.6 / 12.2 |
-| `line` (the header's floor name and clock) | `INK_2` 4A403C | `HUD_DIM` BDB0A2 | 6.7 / 6.5 |
+| `main` (the twins' stats, lives, pocket name) | `INK_1` 372B2D | `HUD_TEXT` F5F0EA | 12.6 / 12.2 |
+| `line` (the header's line: curses and Greed's wave) | `INK_2` 4A403C | `HUD_DIM` BDB0A2 | 6.7 / 6.5 |
 | `greed` ("Greed Mode") | `GREED_GOLD` 5F4800 | `GREED_GOLD_DARK` F2C94C | 9.0 / 8.7 |
 | `plus` (a stat went up) | `PLUS` 1A5510 | `PLUS_DARK` 63D64A | 7.7 / 7.4 |
 | `minus` (a stat went down) | `MINUS` 971A14 | `MINUS_DARK` FF6A60 | 5.1 / 4.9 |
 
 `DIRT` 734136 (115,65,54) is the mean of the 3DS Basement picture: Dirt's flat ground only. Dynamic no longer sits on it (0.5.0 changelog: "Dynamic no longer uses the Dirt colour anywhere"); its looks keep `ON_DARK`, checked on 3F231D and grey 45 as before. On 734136 three `ON_DARK` inks fall under 4.5 (line 3.90, plus 4.43, minus 2.95), so Dirt takes `Style.ON_DIRT` through `Style.onGround(dark, dirt)` (`Hud` passes whether `Backdrops.mode(ui)` is Dirt): the same `main` and `greed`, `line` C9BEB3 (4.53 on DIRT), `plus` 69D851 (4.55) and `minus` FFA9A3 (4.51), all light (rgb sum over 384). 0.4.0's minus, F0504A, failed 4.5 on the old dirt, so the dark minus is lighter. `CURSE_WASH_DARK` is the curse room's wash over a dark ground. Wall doodles are cut in `INK_1`: over the pale wall (Pale) they are drawn as they are at `WALL_DOODLE_PALE` (13%); over a dark ground (Dirt, Dynamic) `DOODLE_LIGHT_ADD` is added to them (`INK_1` + it is exactly `WALL`) and they are drawn at `WALL_DOODLE_DARK` (12%), so they show as the wall's own tone.
 
+
+The Time line (0.5.0) sits on the parchment, not on the ground: the game's Team Meat 12 bitmap font at 4x, tinted `CLOCK_INK` 463A38 on every Backgrounds mode.
 
 ## Stroke weight
 

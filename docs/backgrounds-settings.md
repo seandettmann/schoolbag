@@ -9,8 +9,8 @@ Architect spec plus Sean's decisions. The Dec 5 version (app 0.4.4) had seven se
   - **Dirt:** the 3DS Basement picture's mean, flat `0xFF734136` (`Style.DIRT`, since Dec 12; it was 3F231D, the Basement floor tile's mean; the near-black 0.4.4 Brown is gone), no looks. Dirt draws its text in `Style.ON_DIRT` (lighter `line`, `plus`, `minus`), Dynamic in `ON_DARK`.
   - **Dynamic:** the dark ground plus the 24 dark floor looks (the Basement's is the `floor_basement` tile) plus the 12 special-room looks, the curse room being the floor's look under `CURSE_WASH_DARK`.
   - The old Basement base, the Floor looks, Room looks and wall-doodle settings, and the Map, Items and Room doodle switches are gone, with the Backgrounds sub-page.
-  - **Tab doodles (D11):** Items and Room always draw their pencil sketches and scribbles, as in 0.4.4; the Map page has none, and no paper scratches either (T49's scratches were removed in 0.5.0).
-  - **Wall doodles:** until T48 (many `scatter` variants, one per run) every mode draws the existing `wd_scatter` layer (the builder's call in T47): pale-ground tint on Pale, dark-ground tint on Dirt and Dynamic. `wd_title` and `wd_empty` stay in the art bundle, unused.
+  - **Tab doodles (D11, as of 0.4.5; superseded in 0.5.0):** Items and Room drew their pencil sketches and scribbles and the Map page had none. In 0.5.0 no page draws sketches, scribbles or scratches any more (the 3DS parchment has its own, and the Room page is gone).
+  - **Wall doodles (off since 0.5.0, `Backdrops.WALL_DOODLES` false):** until T48 (many `scatter` variants, one per run) every mode draws the existing `wd_scatter` layer (the builder's call in T47): pale-ground tint on Pale, dark-ground tint on Dirt and Dynamic. `wd_title` and `wd_empty` stay in the art bundle, unused.
   - **Layout A (Sean, Dec 6, 4:47 pm):** Settings' second row is the selector, `Backgrounds` at the left and the value in the same hand-written face as the other values, between arrows, right-aligned: `< Dynamic >`. The whole row is the tap target; a tap cycles Pale, Dirt, Dynamic and wraps.
 
 ## (a) Model
@@ -28,7 +28,7 @@ Architect spec plus Sean's decisions. The Dec 5 version (app 0.4.4) had seven se
 Add to `Style`: `DIRT 0xFF734136` (3F231D until Dec 12), `ON_DIRT`, `HUD_DIM 0xFFBDB0A2`, `GREED_GOLD_DARK 0xFFF2C94C`, `PLUS_DARK 0xFF63D64A`, `MINUS_DARK 0xFFFF6A60` (0.4.0's F0504A fails 4.5 on the Basement brown), `CURSE_WASH_DARK 0x59180010`, `DOODLE_LIGHT_ADD 0x95938E` (INK_1 + this = WALL rgb), `WALL_DOODLE_PALE 0.13f`, `WALL_DOODLE_DARK 0.12f`, and `Ground {dark, main, line, greed, plus, minus}` with `ON_PALE = (false, INK_1, INK_2, GREED_GOLD, PLUS, MINUS)`, `ON_DARK = (true, HUD_TEXT, HUD_DIM, GREED_GOLD_DARK, PLUS_DARK, MINUS_DARK)`, `onGround(boolean)` and `onGround(dark, dirt)`.
 `Hud` gets `final Style.Ground g = Style.onGround(Backdrops.dark(ui))`. Change exactly these sites (line numbers as of 17dcb1d; find by context): 574 lives "xN" -> `g.main`; 692 Greed text -> `g.greed`; 737 and 740 `flexRight` text/number defaults -> `g.line`; 826 twin pocket name -> `g.main`; 866, 873 twin stats -> `g.main`; 886 twin delta -> `g.plus/g.minus`; 966 stats -> `g.main`; 979 delta -> `g.plus/g.minus`. No change in TabMap/TabItems/TabRoom/ChallengeInfo/Pages, nor Hud 129, 324-332, 500, 922, 1022 (text on paper, scraps, dark boxes). `Hud.outlined` already outlines colours with rgb sum > 384: every ON_DARK is over it (PLUS_DARK 387), every ON_PALE under it.
 
-## (d) Doodles
+## (d) Doodles (historical: 0.5.0 draws none, see the notes above)
 `Hud.sketches(table, dead, paper)` draws a page's pencil sketches and scribbles in a layer clipped to the page's paper. `TabItems` and `TabRoom` call it, always. `TabMap` does not: the Map page's paper is plain (T49 adds scratch marks drawn into that paper layer). The tab scraps' own scribbles (`sc_s3` on the Map's, `sc_s7` on the Room's) are not in any table and stay.
 
 ## (e) Settings

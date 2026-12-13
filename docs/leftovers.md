@@ -1,6 +1,6 @@
 # Leftovers on the map (spec for T2, T3, T4)
 
-Designed Dec 4 2026 by schoolbag-architect for ticket T1. Mod 0.4.0 and app 0.4.0. No `protocol` bump.
+Designed Dec 4 2026 by schoolbag-architect for ticket T1. Mod 0.4.0 and app 0.4.0. No `protocol` bump. (0.5.0: the Room tab named below is gone, the Notes tab replaced it; the map marks are unchanged.)
 
 **Sean's answers (Dec 4):** yes to mirror world (only the current world's leftovers), yes to shop items on the map without shop pickups, yes to Curse of the Lost showing nothing; and machines show until paid off.
 

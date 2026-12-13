@@ -13,7 +13,7 @@ libraries.
   checking against the mock-ups:
 
       javac -d /tmp/sb src/main/java/io/github/seandettmann/schoolbag/core/*.java dev/*.java
-      java -cp /tmp/sb Render <art folder> <state.json or -> out.png [items|map|room] [main|language|help|about]
+      java -cp /tmp/sb Render <art folder> <state.json or -> out.png [items|map|notes] [main|language|help|about]
 
   With no run (`-`), `welcome=<state> line=<n> pic=<picture, or dr<N>> under=<entry>
   t=<ms> shift=<x>,<y> killer=<type>.<variant>` choose what the welcome page
@@ -25,6 +25,10 @@ libraries.
   the welcome page through an evening's states, and `...core.CardCheck <art
   folder>` fits every card's name on the Map strip in every language.
   `TabsCheck <art folder> <state.json>` (no package) checks that a tap on each tab icon selects its tab.
+  A state with `mod.heartsOnTop` true (what mod 0.5.0 sends while it draws the
+  hearts on the top screen) leaves the hearts, shields and extra lives out of the
+  frame; stills and mock-ups are rendered from such a state, and without it only
+  for the old-mod compatibility check.
   `...core.StackCheck <art folder> <state.json>` checks the trinkets' places and the chances stack's slide.
   `...core.MapMarksCheck` (no art folder needed) checks the layout of the
   marks on the Map's rooms: their slots for every room shape, mirrored or
@@ -33,6 +37,12 @@ libraries.
   0 and +-8) for clipping and centring, and that each page's deck shows them
   all before any repeat. With a finished run's state, `pic=ghost` or `pic=dr<N>`
   chooses the death page's picture.
+
+  Newer checks, all run the same way (`<art folder>` first, then a state file where one is needed; CI's App
+  workflow shows each command): `StyleCheck` (colours, inks, text sizes; needs no art), `SpotCheck` (the two
+  actives' 6 point tuck for four item pairs), `FloorFadeCheck` and `RunFadeCheck` (the floor-change and
+  run start and end fades' timing), `NextGoalCheck`, `LookForCheck`, `NotesCheck`, `ItemsCheck`,
+  `MapZoomCheck`, `GammaCheck`, `WordInkCheck` and `SwapCheck`.
 
   `../tools/mock_server.py` makes state files and serves the same data live.
 
