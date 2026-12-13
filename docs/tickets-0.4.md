@@ -347,3 +347,37 @@ Decisions (Project doc "Requirements - 0.4.7 overrides (Dec 11)", section "Heart
 - H1b The Lost's mantle on the top-screen hearts (mod) `done` (full text: docs/tickets-0.4-archive.md)
 - H2 the app stops drawing hearts when the mod draws them `done` (full text: docs/tickets-0.4-archive.md)
 
+
+## 0.5.1: Thor playtest, night of Dec 12 (Sean, about an hour on the Thor with 0.5.0; drafted Dec 12 2026, 11:59 pm)
+
+Mock-ups (map edge options P1 to P4 with a room-to-room GIF; single active against the bar, options A and B) were made in chat from `Render` and the art, hearts on top, and not saved to a repo. The picks and their numbers are here and in the Project doc "Mock-ups - map edge and single active (Dec 12 night)".
+
+### Decisions (Sean, Dec 12 2026)
+- Single active: **A**, drawn pixels centred on the charge bar. Not B (fixed top 10 points below the bar's top).
+- Map edge: **P1, exact clip to the parchment.** Rooms run right up to the paper's black outline, following every tear; "not even a pixel" of paper between the map and the outline. Not the dithered, washed or ragged fades.
+- Not yet decided: whether a soft treatment should go at the straight cut above the Time line (P1 leaves a hard horizontal cut there, y 910, because the map must not cover the clock); the smoother, automatic map behaviours (see Open below).
+
+### T82 Single active centred on its charge bar `open`
+- **Agent:** schoolbag-builder (Sonnet medium). One file (`Hud.java`) and its checks.
+- **Objective:** with one active held (spot 0), its drawn pixels sit vertically centred on the 3DS charge bar, whatever the item's height. Today the corner is fixed at y 60, so the item's top is 42 points below the bar's top (bar ink y 18 to 268, middle 143): Void (24 px tall) ends 32 points below the bar's bottom, Wooden Nickel (18 px) is about 7 low.
+- **Spec:** for spot 0, corner y = `BAR3_INK_Y + BAR_INK_H * BAR_ZOOM / 2 - b[3] * SPOT_Z[0] / 2` = 143 - 5 * h (h = the drawn height in game pixels, `b[3]`), never above `BAR3_INK_Y` (18; only matters for sprites 26 px or taller). x stays `SPOT_X[0]` = 86; zoom stays 10; the bar stays where it is. Spots 1 and 2 (two actives) are unchanged. `cornerAt` has no bounds today: give spot 0 the item's bounds, so the slide, resize and fade between the single and two templates (T79) start from and end at the same corner.
+- **Expected corners (y):** Void (477, 24 px) 23, Wooden Nickel (349, 18) 53, The Bible (33, 23) 28, D4 (284, 16) 63. So Void moves up 37, Nickel 7, Bible 32, D4 down 3.
+- **Acceptance:** stills with `mod.heartsOnTop` true of those four items (charged and part charged) show each item's drawn middle on y 143 within 5 points; the charged outline moves with the item; single-to-two and two-to-single slides still start and end on the right corners (`SwapCheck`, `SpotCheck`, `StackCheck`, `SpotStills` pass, expected numbers updated); `docs/style.md` and the T79 comment above `SPOT_X` say the new rule. CHANGELOG bullet under the next version's `### App`, e.g. "A single active item now sits centred on its charge bar."
+- **Mock-up:** done (option A).
+
+### T83 Map: clip to the parchment's exact edge `open`
+- **Agent:** schoolbag-builder (Sonnet medium; the mask is the only hard part).
+- **Objective:** the Map tab's rooms are cut by the parchment's own edge, not a rectangle. Today follow view clips to x 205 to 1035, y 170 to 910, but the paper's right edge is only about x 1011 (so rooms run onto the side rail, seen on the Thor), its left tear bites in to about x 212, and the top-left corner is crossed by the charge bar and the active icon. Thick room outlines then butt straight against an uneven edge.
+- **Spec (P1):** clip the rooms (and the ring, marks and the hidden-map picture's neighbours) to the parchment's **interior**: every pixel of the `paper3ds` art inside its black outline (the tan, its shaded rim, the doodles), excluding the outline itself and everything outside it. The map's pixels must touch the outline, with no paper-coloured pixel between: on the mock-up render the rim pixels the first mask missed (the 2 to 4 point shaded rim, about 670 pixels) are what showed as a gap, so use the art's own shape, not a colour threshold on the render. Build the mask once from the art (cache it like `PAIR_SPOTS`), independent of the Backgrounds setting. Keep what is drawn over the paper on top of the map: the charge bars and active icons (top-left), tab icons, the pencil and eraser, the clock. Keep the map's bottom limit at y 910 and its top at 170 where the paper allows; the interior mask only removes more. The clip also applies in the whole-floor view, so nothing ever draws past the paper (a 13-wide floor at zoom 8 is 840 wide).
+- **Unchanged:** centring (`MAP_CX`/`MAP_CY`, zoom 14, the snap on a room change), `layout`, Select, the checks in `MapZoomCheck`.
+- **Acceptance:** `Render` stills (hearts on top, a floor wide and tall enough to run past all four sides, for example a 12-wide floor with a long row and a column through the current room, with the current room at both ends) show: (1) no room pixel outside the interior mask, on any Backgrounds mode; (2) along the left tear, the right edge and the top, the nearest room pixel to the outline is 1 point away wherever a room reaches the edge (measure it; say the numbers); (3) the charge bar, dice and tab icons are not covered; (4) the walk GIF from the chat shows no gap and no flicker as the view snaps. Add a small off-device check (new, like `MapMarksCheck`) for (1) and (2). `MapZoomCheck` and `MapMarksCheck` still pass. CHANGELOG bullet, e.g. "The map now runs right up to the parchment's torn edge instead of stopping in a straight line."
+- **Mock-up:** done (P1, with the tighter mask).
+
+### T84 Notes: Transformations stay empty after picking up a Rosary `needs evidence`
+- Sean (Dec 12): with the Bible held and the Rosary picked up (two of the three Seraphim items), the Notes tab's Transformations section showed nothing. Evidence first: a `/watch` capture of the run's items and the progress counts after the Rosary, and `docs/notes-data.md` for what the Transformations section should show (a row appears only at some count? whether the mod sends form counts at all). No code until it is known which side drops it.
+
+### T85 Notes: "Next goal" always shows "Can't read your save's marks" `needs evidence`
+- Sean (Dec 12): on the Thor the Next goal line shows this fallback text all hour. Evidence first: whether the mod's `progress` object (E0, M1, N2) reaches the app on the Thor, and what the app's check for readable marks is (`NextGoalCheck`, `NotesCheck`). The chances stack's 0% / 0% / 1% is a different thing (the deal chances), not save progress.
+
+### Open: smoother, more automatic map behaviour (Sean, Dec 12; not designed or ticketed)
+Sean sent photos of odd map behaviour and wants it smoother, easier to understand, automatic and reactive. Candidate ideas, each needing a pick and mock-ups first: fit the whole floor when it fits and follow only when it does not; a follow dead zone with eased moves, not a snap on every room; a brief whole-floor view on arriving at a new floor; drag to look around with an automatic return after a few idle seconds; double-tap to recentre. Ask Sean which photo showed which behaviour before designing.
