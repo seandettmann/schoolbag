@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Draws the bottom screen from the mod's state: the header (actives, hearts,
- * and one line of floor or mode, curses and clock), the pickups scrap, the
- * stats, the three tabs and their pages; outside a run, the welcome page (Pages).
- * Positions start from the approved mock-ups (1240 x 1080 points); since the
- * Thor tests the header is one line, the tabs sit beside the hearts and the
- * pages are taller.
+ * Draws the bottom screen from the mod's state in the New 3DS layout: the three
+ * tabs' pages (Map, Items, Notes) on the parchment, the actives and their charge
+ * bars, the pickups column, trinkets and chances, the pocket items and tab icons
+ * (hearts only when the mod isn't drawing them, mod.heartsOnTop), and the clock on
+ * the parchment; outside a run, the welcome page (Pages). Positions come from the
+ * picked mock-ups (1240 x 1080 points).
  */
 public final class Hud {
     static final int W = 1240, H = 1080;

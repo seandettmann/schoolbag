@@ -1,0 +1,76 @@
+# Thor test checklist: app 0.5.0 / mod 0.5.0
+
+Everything here was verified off-device only (Render, the off-device checks, the mod's stubbed tests). The game and the Thor are the real test. Note anything off with a photo and what you were doing; "Copy state" on `/watch` captures the state. The list of what is still unverified is at the end.
+
+## Before you start
+- [ ] Mod 0.5.0 installed: in GameNative untick, then re-tick Manage Workshop (it doesn't auto-update). The Workshop upload is started on Sean's say-so.
+- [ ] App 0.5.0 installed (About shows the version).
+- [ ] The Hide the game's HUD setting is On (hearts on the top screen only draw while the mod hides the game's HUD).
+
+## The two active templates and the tuck
+- [ ] One active: large (10x) at the top left, its charge bar beside it.
+- [ ] Two actives (Schoolbag): a big first and a small second, tucked together with 6 points between their outlines; the bars match their items' heights.
+- [ ] Fully charged items (the white outline): the two still sit 6 points apart, nothing overlaps.
+- [ ] Try a few pairs: a tall one with a wide one, D6 with a small item, the same two swapped.
+- [ ] Pick up a second active, drop one, swap them: they slide and resize between the layouts.
+
+## Charge bars
+- [ ] The bars fade out and back in on pick up, drop and swap, instead of sliding.
+- [ ] A Battery's extra charge fills the bar a second time, in gold.
+- [ ] A single active at 10x: the bar's height matches the item, not a fixed size.
+
+## Floor-change fade
+- [ ] Take a trapdoor: the old map fades out, the new one in, while the background crossfades; no black frame.
+- [ ] Floor loading silence of a few seconds: the between-runs page does not appear.
+- [ ] Moving between rooms and switching tabs does not fade the map.
+
+## Run start and run end
+- [ ] Start a run: the welcome page fades out and the HUD fades in over the floor's background.
+- [ ] End a run (die or win): the same backwards, back to the page.
+- [ ] Close the game or lose the connection for under 10 seconds: the HUD stays up (the grace); after 10 seconds it fades to the page.
+- [ ] Taps are ignored for about a second while a run fade lasts, then work again.
+
+## Backgrounds
+- [ ] Settings > Backgrounds: changing the value crossfades, also between runs.
+- [ ] Pale, Dirt and Dynamic each read fine (the Dirt colour is the 3DS Basement's lighter red-brown; Dynamic no longer uses it).
+- [ ] The welcome page shows the pale wall in every mode.
+
+## Hearts on the top screen (mod)
+- [ ] Hearts, shields and extra lives (xN) sit in the bottom left corner of the top screen; the app's bottom screen draws none.
+- [ ] The row is 304 px wide (six hearts at the game's own spacing); a seventh heart starts a second row.
+- [ ] All the kinds: red, soul, black, bone, rotten, golden, broken, eternal; Keeper's coin hearts.
+- [ ] The Lost: his starting Holy Mantle shows as the plain Holy Mantle icon at the first heart place; broken after a hit.
+- [ ] Change the game's HUD Offset: the hearts move with it, also while paused (including the pause menu).
+- [ ] Curse of the Unknown: no hearts drawn.
+- [ ] Jacob & Esau: their own corners as before, nothing new; co-op: the game's HUD returns.
+
+## Mouse readout on /watch (mod)
+- [ ] Open `http://127.0.0.1:8089/watch`: the "mouse:" line shows a position, whether the left button is down, and a press count.
+- [ ] Tap the top screen: does the count go up and the position follow your finger? This decides whether a tap toggle for the hearts is possible.
+
+## Dirt colour and the Time line
+- [ ] The Time line ("Time: HH:MM:SS") at the bottom of the parchment is in the game's own font and readable on every background.
+- [ ] Text and numbers read well on Dirt (its own lighter inks).
+
+## Pocket items
+- [ ] Two pocket items: the second tucks in beside the first, tilted, pixel-tight, nothing overlapping.
+- [ ] Swapping them slides them to each other's place; cards turn over.
+
+## Notes and Next goal
+- [ ] Notes: transformations with items held and Look for; Look for shows only items you have unlocked.
+- [ ] Next goal: shows the next completion mark for your character and what it unlocks; tap an icon to read its name.
+- [ ] A grouped goal (a Tainted character) shows all missing marks together; four marks as a 2x2 grid.
+- [ ] A tap stays put when you change tabs and clears on a new run.
+- [ ] In a challenge: "No marks in challenges". With an older mod: "Can't read your save's marks".
+
+## Known unverified (not checked in the real game)
+- The top-screen heart offset units: the bottom-left anchor's HUD Offset step is derived from Jacob's and Esau's measured units, not measured itself.
+- The eternal heart's half cut: the white half is the game's half heart turned and cut to one half (an 8 point clip); how it lines up with the game's art is untried.
+- The coin-heart animation names used for Keeper (`CoinHeartFull`, `CoinHeartHalf`, `CoinEmpty`, `BrokenCoinHeart`).
+- The Lost's mantle count: that the game's effect count is 1 at the start and falls to 0 when it breaks.
+- The per-frame draw cost of the mod's hearts and of the app's fades on the Thor (`perf` on `/watch`, About's speed lines).
+- The first search of a new active pair on the Thor: the tuck's placement is worked out once per pair (about 74 ms cold, about 6 ms warm on a desktop), which may show as a hitch the first time a pair appears.
+- `HudView` and `CanvasPainter` compiling and running for real: their first real Android compile is the App workflow's gradle build; only the off-device checks (which run the core package) ran.
+- The Pale and Dynamic text ink flipping during the Backgrounds crossfade (dark text to light, or the reverse), which may show a frame of poor contrast.
+- The welcome page always draws the pale wall, so the Backgrounds crossfade can't be seen there.
+- Taps ignored for about a second during run start and end (the intended behaviour; how it feels is not known).
