@@ -136,13 +136,14 @@ final class Switch {
     }
 
     /**
-     * T78: the tilted secondary's centre {x, y}, as the mock-up's _tuck(): right-aligned (its tilted box's right edge at
-     * right, then dx) under the primary (upright, its drawn top-left at right - w, top), as high as it can sit with `gap`
-     * px of clear space between the two drawn pixel masks (the secondary's, as drawTilted draws it, grown by gap), then dy
-     * lower. The secondary starts with its box's bottom on the primary's bottom and moves down until nothing touches.
+     * T78/T91: the tilted secondary's centre {x, y}. It starts as the mock-up's _tuck() did: right-aligned (its tilted box's
+     * right edge at right, then dx) under the primary (upright, its drawn top-left at right - w, top), as high as it can sit with
+     * `gap` px of clear space between the two drawn pixel masks (the secondary's, as drawTilted draws it, grown by gap); then,
+     * from there, the T80 rule (secondarySpot): it ends nearest the primary with no drawn pixel within `clear` points of one of
+     * the primary's.
      */
-    static float[] tuck(Painter p, Art a, Art b, float right, float top, float tilt, int gap, float dx, float dy) {
-        String key = a.region + a.sx + "," + a.sy + "," + a.z + "|" + b.region + b.sx + "," + b.sy + "," + b.z + "|" + right + "," + top + "," + tilt + "," + gap + "," + dx + "," + dy;
+    static float[] tuck(Painter p, Art a, Art b, float right, float top, float tilt, int gap, float dx, float clear) {
+        String key = a.region + a.sx + "," + a.sy + "," + a.z + "|" + b.region + b.sx + "," + b.sy + "," + b.z + "|" + right + "," + top + "," + tilt + "," + gap + "," + dx + "," + clear;
         float[] hit = TUCKS.get(key);
         if (hit != null) return hit;
         long t0 = Timing.start();
@@ -163,10 +164,26 @@ final class Switch {
         int x2 = Math.round(right - bw + dx);                  // the secondary box's left
         int y2 = Math.round(top + ah - bh);
         for (int guard = 0; guard < 2000 && touches(g, m, x2 - left, y2 - Math.round(top)); guard++) y2++;
-        float[] r = {x2 + bw / 2f, y2 + bh / 2f + dy};
+        // T91: from that start, the T80 rule over the two drawn masks at their art pixels
+        boolean[][] pri = new boolean[a.sh][a.sw], sec = new boolean[t.h][t.w];
+        for (int y = 0; y < a.sh; y++) for (int x = 0; x < a.sw; x++) pri[y][x] = p.regionOpaque(a.region, a.sx + x, a.sy + y);
+        for (int y = 0; y < t.h; y++) for (int x = 0; x < t.w; x++) sec[y][x] = t.cols[y * t.w + x] >= 0;
+        float[] c = secondarySpot(pri, a.z, left, Math.round(top), sec, b.z, x2, y2, clear);
+        float[] r = {c[0] + bw / 2f, c[1] + bh / 2f};
         TUCKS.put(key, r);
         Timing.done(t0, "Switch.tuck", a.region + a.sx + "," + a.sy + "|" + b.region + b.sx + "," + b.sy);
         return r;
+    }
+
+    /**
+     * T91: the secondary's drawn corner {x, y} (whole points) for a pair whose primary stays put: the primary's drawn mask (pri,
+     * pz points a pixel, corner (fx, fy)); the secondary's (sec, sz points a pixel) starts with its corner at (ox, oy), then moves
+     * along the line between the two drawn centres, both ways, in 0.5-point steps, and ends nearest the primary with no drawn pixel
+     * of either within `clear` points of one of the other (the disc test of Switch.primarySpot, which does the search with the
+     * roles swapped: the distance between two pixels is the same either way).
+     */
+    static float[] secondarySpot(boolean[][] pri, float pz, float fx, float fy, boolean[][] sec, float sz, float ox, float oy, float clear) {
+        return primarySpot(sec, sz, pri, pz, fx, fy, ox, oy, clear, 0);
     }
 
     /**
@@ -243,7 +260,9 @@ final class Switch {
         for (double s = -far; s <= far; s += 0.5) {
             int cx = (int) Math.round((ox + s * ux) * 2), cy = (int) Math.round((oy + s * uy) * 2);
             boolean hit = false;
-            for (int k = 0; k < n && !hit; k++) {
+            // T91: a primary whose whole mask is outside the grid cannot hit (the same answer, without a lookup per pixel)
+            boolean outside = cx + pw * cp <= gx0 || cx >= gx0 + gw || cy + ph * cp <= gy0 || cy >= gy0 + gh;
+            for (int k = 0; k < n && !hit && !outside; k++) {
                 int x0 = Math.max(0, cx + px[k] - gx0), y0 = Math.max(0, cy + py[k] - gy0);
                 int x1 = Math.min(gw, cx + px[k] + cp - gx0), y1 = Math.min(gh, cy + py[k] + cp - gy0);
                 hit = x0 < x1 && y0 < y1 && sum[y1][x1] - sum[y0][x1] - sum[y1][x0] + sum[y0][x0] > 0;

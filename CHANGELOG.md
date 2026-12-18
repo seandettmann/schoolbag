@@ -28,6 +28,7 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 - The lower screen never draws hearts, shields or extra lives; they are only on the top screen, so an older mod shows none.
 - Pocket items now flip only when two cards swap places; every other swap slides.
 - Tab icons no longer grow when selected; they simply light up faster.
+- The second trinket and the second pocket item now sit a set distance from the first, measured on their drawn pixels, so differently sized items keep an even gap.
 
 #### Fixed
 

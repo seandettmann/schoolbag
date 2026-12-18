@@ -1029,9 +1029,11 @@ public final class Hud {
     static final float POCKET_TOP = 22, POCKET_TITLE_OVER = 26, POCKET_TITLE_LEFT = 12, POCKET_TITLE_SIZE = 44;   // the size is for the TTF fallback
     static final int POCKET_TITLE_ZOOM = 5;
     static final float TITLE_MID_Y = 63;   // T71: the line the title's digits centre on (ink y 41 to 85 with the pickup font at 5x, as the mock-up)
-    // T78: the secondary sits as the mock-up's _tuck(): 3 px of clear space between the two drawn pixel masks, then TUCK_DX right and TUCK_DY down
-    static final float POCKET2_TILT = -30, TUCK_DX = -4, TUCK_DY = 5;
+    // T78/T91: the secondary starts as the mock-up's _tuck(): 3 px of clear space between the two drawn pixel masks, TUCK_DX right (0: the ink right-aligned);
+    // then it follows the T80 rule (Switch.secondarySpot) with POCKET_CLEAR points between the two drawn masks (E in the Dec 18 mock-ups)
+    static final float POCKET2_TILT = -30, TUCK_DX = 0;
     static final int TUCK_GAP = 3;
+    static final float POCKET_CLEAR = 14;
     // tab icons at 5x (the game's 32 x 32 frame is 160), 140 apart, the last ending above the draw and erase icons
     static final int TAB_ZOOM = 5;
     static final float TAB_STEP = 140, TAB_Y0 = 602, TAB_DIM = 0.62f;   // T71: the centres of the icons' drawn pixels
@@ -1050,7 +1052,7 @@ public final class Hud {
     /** The pose of a pocket item's drawn art in the primary's place (0) or the tilted secondary's (1); primary: the primary's art at 9x. */
     static Switch.Pose pocketPose(Painter p, Switch.Art art, int place, Switch.Art primary) {
         if (place == 0) return new Switch.Pose(COL_RIGHT - art.w / 2f, POCKET_TOP + art.h / 2f, art.z, 0);
-        float[] c = Switch.tuck(p, primary, art, COL_RIGHT, POCKET_TOP, POCKET2_TILT, TUCK_GAP, TUCK_DX, TUCK_DY);
+        float[] c = Switch.tuck(p, primary, art, COL_RIGHT, POCKET_TOP, POCKET2_TILT, TUCK_GAP, TUCK_DX, POCKET_CLEAR);
         return new Switch.Pose(c[0], c[1], art.z, POCKET2_TILT);
     }
 
@@ -1087,7 +1089,7 @@ public final class Hud {
             Json.J second = pk.get(1);
             float[] sb = pocketBox(second, POCKET2_ZOOM);
             Switch.Art pa = Switch.art(p, first, POCKET_ZOOM), sa = Switch.art(p, second, POCKET2_ZOOM);
-            float[] c = pa != null && sa != null ? Switch.tuck(p, pa, sa, COL_RIGHT, POCKET_TOP, POCKET2_TILT, TUCK_GAP, TUCK_DX, TUCK_DY) : new float[]{COL_RIGHT - sb[2] / 2f, POCKET_TOP + pb[3]};
+            float[] c = pa != null && sa != null ? Switch.tuck(p, pa, sa, COL_RIGHT, POCKET_TOP, POCKET2_TILT, TUCK_GAP, TUCK_DX, POCKET_CLEAR) : new float[]{COL_RIGHT - sb[2] / 2f, POCKET_TOP + pb[3]};
             float cx = c[0], cy = c[1];
             if (pa != null && sa != null) {
                 Switch.drawTilted(p, sa, POCKET2_TILT, cx, cy, 1f);   // rotated at 1x, nearest, then drawn at 4x: the mock-up's shape

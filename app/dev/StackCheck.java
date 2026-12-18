@@ -27,21 +27,43 @@ public final class StackCheck {
         @Override public boolean regionOpaque(String region, int x, int y) { return x >= 20 + (y % 4); }
     }
 
-    /** Whether the secondary's drawn pixels, moved dy points down and grown by Trinkets.CLEAR each way, touch a drawn pixel of the primary. */
-    static boolean gapTouches(Painter p, Trinkets.Layout l, int dy) {
+    /** Whether the secondary's drawn pixels, moved (mx, my) points, have a drawn pixel of the primary within Trinkets.CLEAR points (a disc, dx*dx + dy*dy < clear*clear). */
+    static boolean gapTouches(Painter p, Trinkets.Layout l, int mx, int my) {
         Trinkets.Spot a = l.primary, b = l.secondary;
         int[] ab = p.pictureBounds("trinkets", a.id), bb = p.pictureBounds("trinkets", b.id);
+        int c = Trinkets.CLEAR;
         for (int sy = 0; sy < (int) b.h; sy++)
             for (int sx = 0; sx < (int) b.w; sx++) {
                 if (!p.pictureOpaque("trinkets", b.id, bb[0] + sx / b.zoom, bb[1] + sy / b.zoom)) continue;
-                for (int ddy = -Trinkets.CLEAR; ddy <= Trinkets.CLEAR; ddy++)
-                    for (int ddx = -Trinkets.CLEAR; ddx <= Trinkets.CLEAR; ddx++) {
-                        int px = Math.round(b.x) + sx + ddx - Math.round(a.x), py = Math.round(b.y) + sy + dy + ddy - Math.round(a.y);
+                for (int ddy = -c; ddy <= c; ddy++)
+                    for (int ddx = -c; ddx <= c; ddx++) {
+                        if (ddx * ddx + ddy * ddy >= c * c) continue;
+                        int px = Math.round(b.x) + mx + sx + ddx - Math.round(a.x), py = Math.round(b.y) + my + sy + ddy - Math.round(a.y);
                         if (px < 0 || py < 0 || px >= (int) a.w || py >= (int) a.h) continue;
                         if (p.pictureOpaque("trinkets", a.id, ab[0] + px / a.zoom, ab[1] + py / a.zoom)) return true;
                     }
             }
         return false;
+    }
+
+    /** T91: Switch.secondarySpot on solid blocks: the shapes end CLEAR apart (a disc), the last free step along the line, from every side and from a start already too close. */
+    static void solidBlocks() {
+        boolean[][] pri = new boolean[10][10], sec = new boolean[5][8];
+        for (boolean[] r : pri) java.util.Arrays.fill(r, true);
+        for (boolean[] r : sec) java.util.Arrays.fill(r, true);
+        // the primary's drawn box (0, 0) to (60, 60) at 6x; the secondary 8 x 5 pixels at 4x: 32 x 20
+        float[][] starts = {{-60, -50}, {-10, -30}, {80, -40}, {90, 30}, {20, 90}, {-50, 40}, {10, 10}};
+        for (float clear : new float[]{6, 14}) {
+            for (float[] st : starts) {
+                float[] r = Switch.secondarySpot(pri, 6, 0, 0, sec, 4, st[0], st[1], clear);
+                // the empty space between the two boxes, per axis (0 when they overlap on that axis)
+                float gx = Math.max(0, Math.max(r[0] - 60, 0 - (r[0] + 32))), gy = Math.max(0, Math.max(r[1] - 60, 0 - (r[1] + 20)));
+                boolean overlap = r[0] < 60 && r[0] + 32 > 0 && r[1] < 60 && r[1] + 20 > 0;
+                // two pixels a whole offset apart have an offset one more than the empty space between their edges (as the rule counts)
+                float ix = gx > 0 ? gx + 1 : 0, iy = gy > 0 ? gy + 1 : 0, d = (float) Math.sqrt(ix * ix + iy * iy);
+                ok(!overlap && d >= clear - 0.01f && d < clear + 2.5f, "solid blocks, clear " + (int) clear + ", from (" + (int) st[0] + ", " + (int) st[1] + "): ends at (" + (int) r[0] + ", " + (int) r[1] + "), " + d + " between them");
+            }
+        }
     }
 
     public static void main(String[] a) throws Exception {
@@ -62,7 +84,11 @@ public final class StackCheck {
         float pe = Trinkets.parchmentEdge(p, two.primary.y, two.primary.y + two.primary.h);
         ok(Math.abs(two.primary.x + two.primary.w / 2f - pe / 2f) < 0.01, "the primary is centred between the screen's edge and the parchment's");
         // T71: pixel-tight: with the secondary's drawn pixels grown by 3 points each way none touches the primary's, and one point lower one would
-        ok(gapTouches(p, two, 0) == false && gapTouches(p, two, 1), "3 points of clear space between the two's nearest pixels, measured on the drawn pixels");
+        // T91: the T80 rule at 6 points: none of the secondary's pixels within 6 of the primary's, and one point nearer along the line (a step in x and y towards it) some would be
+        int sxs = two.secondary.x + two.secondary.w / 2f < two.primary.x + two.primary.w / 2f ? 1 : -1, sys = two.secondary.y + two.secondary.h / 2f < two.primary.y + two.primary.h / 2f ? 1 : -1;
+        ok(gapTouches(p, two, 0, 0) == false && (gapTouches(p, two, sxs, sys) || gapTouches(p, two, sxs, 0) || gapTouches(p, two, 0, sys)), Trinkets.CLEAR + " points of clear space between the two's nearest pixels (a disc), measured on the drawn pixels; a point nearer would touch");
+        ok(two.secondary.x == Math.round(two.secondary.x) && two.secondary.y == Math.round(two.secondary.y) && two.top == Math.min(two.primary.y, two.secondary.y), "the secondary's corner is whole points and the stack's anchor follows its top");
+        solidBlocks();
         ok(two.secondary.x + two.secondary.w / 2f < two.primary.x + two.primary.w / 2f, "the secondary sits a little left of the primary");
         // the slide
         Chances.Slide s = new Chances.Slide();

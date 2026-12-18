@@ -5,8 +5,8 @@ import java.util.List;
 /**
  * The held trinkets in the left column (T63): the primary at 6x, centred between the screen's left edge and the
  * parchment's visible edge (measured over the rows the picture occupies, the edge being torn), its bottom just above
- * the bottom margin; the secondary at 4x, up and a little left of it with 3 points of clear space between the two
- * pictures. An empty slot draws nothing (T50 has not decided). Shared by the Hud (drawing) and the chances stack,
+ * the bottom margin; the secondary at 4x, up and a little left of it, placed by the T80 rule (T91: nearest the primary with
+ * CLEAR points between the two pictures' drawn pixels). An empty slot draws nothing (T50 has not decided). Shared by the Hud (drawing) and the chances stack,
  * which sits just above the highest of them.
  */
 final class Trinkets {
@@ -15,8 +15,10 @@ final class Trinkets {
     static final float BOTTOM_MARGIN = 24;
     /** Where the chances stack's line is with nothing held (T71: the mock-up's 10 from the bottom). */
     static final float EMPTY_MARGIN = 10;
-    /** Clear space between the two pictures' nearest pixels (T71), and how far the secondary starts left of the primary's left edge (at least MIN_LEFT from the screen's). */
-    static final int CLEAR = 3;
+    /** T91: clear space between the two pictures' nearest pixels (a disc, as Switch.primarySpot): the secondary's final spot. */
+    static final int CLEAR = 6;
+    /** T71: the clear space of the start spot (the secondary slides down to it first), and how far the secondary starts left of the primary's left edge (at least MIN_LEFT from the screen's). */
+    static final int START_CLEAR = 3;
     static final float SECONDARY_LEFT = 6, MIN_LEFT = 10;
 
     /** One placed picture: id, and the drawn pixels' box on the screen. */
@@ -63,19 +65,36 @@ final class Trinkets {
     }
 
     /**
-     * T71: the secondary's top, as high up the primary as it can sit with CLEAR points of empty space between the nearest
+     * T71 (the start of the T91 search): the secondary's top, as high up the primary as it can sit with START_CLEAR points of empty space between the nearest
      * pixels of the two pictures (measured on the drawn pixels, not their boxes): it starts with its bottom on the primary's
      * top and slides down until a dilated copy of it would touch. Per screen column: the primary's highest drawn point and the
-     * secondary's lowest, the secondary's grown by CLEAR each way.
+     * secondary's lowest, the secondary's grown by START_CLEAR each way.
      */
-    private static final java.util.Set<String> TUCK_SEEN = new java.util.HashSet<>();
+    private static final java.util.Map<String, float[]> SPOTS = new java.util.HashMap<>();
 
-    private static float tuck(Painter p, Spot a, Spot b) {
-        // not cached: this runs every frame, so (P2) only the first time for a pair is timed and logged
-        long t0 = Timing.sink != null && TUCK_SEEN.add(a.id + "," + b.id) ? Timing.start() : 0;
-        float y = tuckSearch(p, a, b);
-        if (t0 != 0) Timing.done(t0, "Trinkets.tuck", a.id + "," + b.id);
-        return y;
+    /**
+     * T91: the secondary's drawn corner {x, y}: it starts at b.x and the T71 slide (tuckSearch), then follows the T80 rule over
+     * the two drawn masks (Switch.secondarySpot) with CLEAR points between them. Cached per pair and start (this runs every frame);
+     * the first time for a pair is timed and logged (P2).
+     */
+    private static float[] tuck(Painter p, Spot a, Spot b) {
+        String key = System.identityHashCode(p) + ":" + a.id + "," + b.id + ":" + a.x + "," + a.y + "," + b.x;
+        float[] hit = SPOTS.get(key);
+        if (hit != null) return hit;
+        long t0 = Timing.start();
+        b.y = tuckSearch(p, a, b);
+        int[] ab = p.pictureBounds("trinkets", a.id), bb = p.pictureBounds("trinkets", b.id);
+        boolean[][] pri = mask(p, a.id, ab), sec = mask(p, b.id, bb);
+        float[] r = Switch.secondarySpot(pri, a.zoom, Math.round(a.x), Math.round(a.y), sec, b.zoom, Math.round(b.x), Math.round(b.y), CLEAR);
+        SPOTS.put(key, r);
+        Timing.done(t0, "Trinkets.tuck", a.id + "," + b.id);
+        return r;
+    }
+
+    private static boolean[][] mask(Painter p, int id, int[] b) {
+        boolean[][] m = new boolean[b[3]][b[2]];
+        for (int y = 0; y < b[3]; y++) for (int x = 0; x < b[2]; x++) m[y][x] = p.pictureOpaque("trinkets", id, b[0] + x, b[1] + y);
+        return m;
     }
 
     private static float tuckSearch(Painter p, Spot a, Spot b) {
@@ -99,12 +118,12 @@ final class Trinkets {
             float pTop = a.y + top[pc] * a.zoom;
             // the secondary's lowest drawn point within CLEAR columns either side, plus CLEAR
             int lowest = -1;
-            for (int dx = -CLEAR; dx <= CLEAR; dx++) {
+            for (int dx = -START_CLEAR; dx <= START_CLEAR; dx++) {
                 int sc = Math.floorDiv(x + dx - bx, b.zoom);
                 if (sc >= 0 && sc < low.length) lowest = Math.max(lowest, low[sc]);
             }
             if (lowest < 0) continue;
-            float bottomRel = (lowest + 1) * b.zoom + CLEAR;   // below the secondary's top
+            float bottomRel = (lowest + 1) * b.zoom + START_CLEAR;   // below the secondary's top
             limit = Math.min(limit, pTop - bottomRel);
         }
         return limit == Float.MAX_VALUE ? y : limit;
@@ -127,9 +146,10 @@ final class Trinkets {
             Spot b = spot(p, ids.get(1), SECONDARY_ZOOM);
             if (b != null) {
                 b.x = Math.max(MIN_LEFT, a.x - SECONDARY_LEFT);
-                b.y = tuck(p, a, b);
+                float[] c = tuck(p, a, b);
+                b.x = c[0]; b.y = c[1];
                 l.secondary = b;
-                l.top = b.y;
+                l.top = Math.min(a.y, b.y);
             }
         }
         return l;
