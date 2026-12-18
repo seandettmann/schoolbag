@@ -326,6 +326,31 @@ public final class Ui {
         return gkFrom + (to - gkFrom) * t;
     }
 
+    /**
+     * T97: the passive icon area's top, eased. It moves to a new target over PT_MS (smoothstep) from wherever it was, so a pocket item
+     * appearing or a swap finishing does not make the icons jump. The first target after a reset (no icons drawn) is taken as is.
+     */
+    public static final long PT_MS = 200;
+    float ptFrom = Float.NaN, ptTo = Float.NaN;
+    long ptAt = Long.MIN_VALUE / 2;
+
+    /** The area's top at now for this target; wakes the redraw while it is moving (none at rest). */
+    public float passiveTop(float target, long now) {
+        if (Float.isNaN(ptTo)) { ptFrom = ptTo = target; return target; }
+        if (target != ptTo) { ptFrom = passiveTopNow(now); ptTo = target; ptAt = now; }
+        if (now - ptAt < PT_MS) wake(now + 16);
+        return passiveTopNow(now);
+    }
+
+    private float passiveTopNow(long now) {
+        float t = Math.max(0f, Math.min(1f, (now - ptAt) / (float) PT_MS));
+        if (t >= 1f) return ptTo;
+        return ptFrom + (ptTo - ptFrom) * (t * t * (3f - 2f * t));
+    }
+
+    /** No passive icons are drawn: the next target is taken as is (nothing to ease from). */
+    public void passiveTopReset() { ptFrom = ptTo = Float.NaN; }
+
     /** The tab left by selectTab, the Pop waiting for its frame and when the last one began (T67). */
     public String tabPrev = "map";
     boolean popPending = false;

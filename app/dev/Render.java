@@ -53,6 +53,8 @@ import java.util.Map;
  *   roombackdrop=<id>|none   the room's backdrop id (room.backdrop); none leaves it out (a mod before 0.4.0)
  *   gamma=<value>     the game's Options.Gamma (0.5 to 1.5; state.options.gamma): the finished frame goes through
  *                     out = in ^ (1 / gamma) on each channel, as the app does (T26); 1.0 or none changes nothing
+ *   gkms=<ms>         T97: with pause=1, how long ago the pause menu came up (default 300: fully faded in; 100 is mid-fade)
+ *   easefrom=<n>,<ms> T97: the pocket items were only the first n of them until <ms> ago (the passive icon area's top is mid-ease)
  *   pause=1           T88: the game's pause menu up (state.pauseMenu), the Settings icon shown above Map (tab "settings" is the Settings tab)
  *   runlang=1         T88: the Settings tab's language list
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
@@ -212,9 +214,18 @@ public final class Render {
         }
         DesktopPainter p = new DesktopPainter(art, g);
         if (state != null && opt.containsKey("runlang")) ui.runLang = !"0".equals(opt.get("runlang"));   // T88: the in-run Settings tab's language list
+        if (state != null && opt.containsKey("easefrom")) {   // T97: a frame drawn with fewer pocket items, then the real ones `ms` ago
+            String[] k = opt.get("easefrom").split(",");
+            java.util.List<Object> pk = (java.util.List<Object>) state.get("players").at(0).get("pockets").raw();
+            java.util.List<Object> all = new java.util.ArrayList<>(pk);
+            while (pk.size() > Integer.parseInt(k[0])) pk.remove(pk.size() - 1);
+            Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - Long.parseLong(k[1]) - 16);
+            pk.clear(); pk.addAll(all);
+            Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - Long.parseLong(k[1]));
+        }
         if (state != null && "1".equals(opt.get("pause"))) {   // T88: the game's pause menu up, the Gamekid icon already faded in (a frame 300 ms before)
             ((Map<String, Object>) state.raw()).put("pauseMenu", Boolean.TRUE);
-            Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - 300);
+            Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - Long.parseLong(opt.getOrDefault("gkms", "300")));
         }
         Hud.draw(p, state, ui, new Words(w, items), now);
         g.dispose();

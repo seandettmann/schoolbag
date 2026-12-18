@@ -1212,6 +1212,13 @@ public final class Hud {
         return GK_CY - (b == null ? 32 : b[3]) * GK_ZOOM / 2f;
     }
 
+    /** T97: the Gamekid's drawn box {left, top, right, bottom}. */
+    static float[] gamekidBox(Painter p) {
+        int[] b = p.pictureBounds("items", GK_PICTURE);
+        float w = (b == null ? 32 : b[2]) * GK_ZOOM, h = (b == null ? 32 : b[3]) * GK_ZOOM;
+        return new float[]{COL_CX - w / 2f, GK_CY - h / 2f, COL_CX + w / 2f, GK_CY + h / 2f};
+    }
+
     /**
      * T96: the icons, between the pocket items and the Map tab. The re-flow into the band above the Gamekid follows the Gamekid's
      * own fade (gkAlpha), so the two always agree, a reversed fade included. Not buttons: no hit boxes. Inside the run's fade group.
@@ -1219,13 +1226,14 @@ public final class Hud {
     private void passiveIcons(Json.J s, Json.J player) {
         List<String> names = new ArrayList<>();
         for (String n : PassiveIcons.names(s)) if (p.size(n) != null) names.add(n);
-        if (names.isEmpty()) return;
-        float top = passiveTop(p, player.get("pockets").items(), twins != null);
+        if (names.isEmpty()) { ui.passiveTopReset(); return; }
+        float top = ui.passiveTop(passiveTop(p, player.get("pockets").items(), twins != null), now);
         PassiveIcons.Layout play = PassiveIcons.layout(names.size(), top, PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT);
         PassiveIcons.Layout paused = PassiveIcons.layout(names.size(), top, gamekidTop(p), PassiveIcons.LEFT, PassiveIcons.RIGHT, PASSIVE_PAUSED_MAX_ZOOM);
         float t = ui.gkAlpha(now);
+        float[] box = gamekidBox(p);
         for (int i = 0; i < names.size(); i++) {
-            float[] f = PassiveIcons.frame(play, paused, i, t);
+            float[] f = PassiveIcons.frame(play, paused, i, t, box);
             if (f[3] > 0f) p.sprite(names.get(i), f[0], f[1], f[2], f[3]);
         }
     }

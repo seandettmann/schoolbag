@@ -78,17 +78,38 @@ public final class PassiveIcons {
 
     /**
      * Icon i at t (0 the playing layout, 1 the paused one; the Gamekid's opacity): {x, y, zoom, alpha}. An icon in both slides and
-     * scales between its places; one only the playing layout shows stays where it is and fades out over the first half; one only
+     * scales between its places; one only the playing layout shows stays where it is and fades out over the first third; one only
      * the paused layout shows fades in over the second half. At 0 and 1 this is exactly the two static layouts.
      */
     public static float[] frame(Layout play, Layout paused, int i, float t) {
+        return frame(play, paused, i, t, null);
+    }
+
+    /** Most an icon over the Gamekid's drawn box may show: icon alpha x the Gamekid's opacity (T97). */
+    public static final float OVER_GAMEKID = 0.1f;
+
+    /**
+     * The same, with the Gamekid's box {left, top, right, bottom}: whatever the slide does, an icon whose rect meets the box never
+     * shows more than OVER_GAMEKID / t, so (alpha x t) stays at 0.1 or less in every frame, a reversed fade included. A dropped icon
+     * fades over the first third (1 - 3t, whose product with t peaks near 0.083) so it is gone before the Gamekid is strong.
+     */
+    public static float[] frame(Layout play, Layout paused, int i, float t, float[] box) {
+        float[] f = frame0(play, paused, i, t);
+        if (box != null && f[3] > 0f && t > OVER_GAMEKID) {
+            float s = 16f * f[2];
+            if (f[0] < box[2] && f[0] + s > box[0] && f[1] < box[3] && f[1] + s > box[1]) f[3] = Math.min(f[3], OVER_GAMEKID / t);
+        }
+        return f;
+    }
+
+    private static float[] frame0(Layout play, Layout paused, int i, float t) {
         t = Math.max(0f, Math.min(1f, t));
         boolean a = i < play.shown, b = i < paused.shown;
         if (a && b) {
             return new float[]{play.x[i] + (paused.x[i] - play.x[i]) * t, play.y[i] + (paused.y[i] - play.y[i]) * t,
                     play.zoom + (paused.zoom - play.zoom) * t, 1f};
         }
-        if (a) return new float[]{play.x[i], play.y[i], play.zoom, Math.max(0f, 1f - 2f * t)};
+        if (a) return new float[]{play.x[i], play.y[i], play.zoom, Math.max(0f, 1f - 3f * t)};
         if (b) return new float[]{paused.x[i], paused.y[i], paused.zoom, Math.max(0f, 2f * t - 1f)};
         return new float[]{0, 0, 0, 0};
     }

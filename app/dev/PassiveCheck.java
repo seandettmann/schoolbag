@@ -102,6 +102,63 @@ public final class PassiveCheck {
                 ok(same, caseNames[c] + ", " + n + " icons: the re-flow's first and last frames equal the static layouts");
             }
         }
+        // T97: the overlap rule, 10 sampled frames of the 4-to-11 icon re-flow, both directions and a reversed fade
+        float[] box = Hud.gamekidBox(p);
+        float top2 = Hud.passiveTop(p, java.util.Arrays.asList(card(1), card(2)), false);
+        int capped = 0;
+        for (int n = 4; n <= 11; n++) {
+            PassiveIcons.Layout lp = PassiveIcons.layout(n, top2, Hud.PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT);
+            PassiveIcons.Layout lz = PassiveIcons.layout(n, top2, gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, Hud.PASSIVE_PAUSED_MAX_ZOOM);
+            String[] runs = {"fading in", "fading out", "fade reversed half way"};
+            for (int r = 0; r < 3; r++) {
+                boolean good = true, droppedGood = true;
+                for (int k = 0; k < 10; k++) {
+                    Ui ui = new Ui();
+                    long now;
+                    if (r == 0) { ui.gkShown = true; ui.gkFrom = 0; ui.gkAt = 0; now = k * 200L / 9; }
+                    else if (r == 1) { ui.gkShown = false; ui.gkFrom = 1; ui.gkAt = 0; now = k * 200L / 9; }
+                    else { ui.gkShown = true; ui.gkFrom = 0; ui.gkAt = 0; ui.gkFrom = ui.gkAlpha(100); ui.gkShown = false; ui.gkAt = 100; now = 100 + k * 200L / 9; }
+                    float t = ui.gkAlpha(now);
+                    for (int i = 0; i < n; i++) {
+                        float[] f = PassiveIcons.frame(lp, lz, i, t, box), raw = PassiveIcons.frame(lp, lz, i, t);
+                        float sz = 16 * f[2];
+                        boolean meets = f[0] < box[2] && f[0] + sz > box[0] && f[1] < box[3] && f[1] + sz > box[1];
+                        if (meets && f[3] * t > 0.1f + 1e-4f) good = false;
+                        if (f[3] < raw[3] - 1e-6f) capped++;
+                        if (i >= lz.shown && i < lp.shown) {   // dropped: stays put, fades on its own (no cap needed)
+                            if (raw[0] != lp.x[i] || raw[1] != lp.y[i] || raw[2] != lp.zoom || raw[3] * t > 0.1f + 1e-4f) droppedGood = false;
+                        }
+                    }
+                }
+                ok(good, n + " icons, " + runs[r] + ": icon alpha x Gamekid alpha <= 0.1 over the Gamekid, 10 frames");
+                ok(droppedGood, n + " icons, " + runs[r] + ": dropped icons stay put and clear the rule on their own");
+            }
+        }
+        System.out.println("kept icons the safety cap had to dim across all samples: " + capped);
+        // T97: the eased top
+        {
+            Ui ui = new Ui();
+            float first = ui.passiveTop(320f, 1000);
+            ok(first == 320f && ui.wakeAt == Long.MAX_VALUE, "the first top is taken as is (320), no wake");
+            ok(ui.passiveTop(320f, 5000) == 320f && ui.wakeAt == Long.MAX_VALUE, "at rest: exactly 320.0, no redraw requested");
+            float f0 = ui.passiveTop(288f, 6000);
+            ok(f0 == 320f && ui.wakeAt == 6016, "a change: the first frame is still 320.0 and a redraw is requested");
+            ui.wakeAt = Long.MAX_VALUE;
+            float mid = ui.passiveTop(288f, 6100);
+            ok(mid > 288f && mid < 320f && Math.abs(mid - 304f) < 0.01f, "mid-ease (100 ms) is " + mid);
+            float prev = 320f; boolean mono = true;
+            for (long t = 6000; t <= 6200; t += 20) { float v = ui.passiveTop(288f, t); mono &= v <= prev + 1e-4f; prev = v; }
+            ok(mono, "the ease only moves toward the target");
+            ui.wakeAt = Long.MAX_VALUE;
+            float last = ui.passiveTop(288f, 6200);
+            ok(last == 288f && ui.wakeAt == Long.MAX_VALUE, "the last frame (200 ms) is exactly 288.0, no wake");
+            ui.passiveTop(320f, 7000);
+            float part = ui.passiveTop(320f, 7050);
+            float back = ui.passiveTop(300f, 7050);
+            ok(back == part, "a change mid-ease starts from where it is (" + part + "), no jump");
+            ui.passiveTopReset();
+            ok(ui.passiveTop(288f, 9000) == 288f, "after no icons were drawn the next top is taken as is");
+        }
         // names(): order and absent fields
         Json.J s = Json.parse("{\"run\":{\"difficulty\":1},\"floor\":{\"curses\":65},\"passives\":{\"achievementsOff\":true,\"maps\":{\"treasure\":true,\"blue\":false,\"compass\":true,\"mind\":false}}}");
         ok(PassiveIcons.names(s).toString().equals("[pa_hard, pa_noach, pa_treasuremap, pa_compass, pa_darkness, pa_blind]"), "names in order: " + PassiveIcons.names(s));
