@@ -176,6 +176,7 @@ public final class Hud {
         if (twins != null) headerTwins(s); else header(s, player);
         pickups(player);
         trinketsAndChances(s, player);
+        passiveIcons(s, player);
         for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); // T79: the actives' bars, fading when the actives move
         ui.ink.paint(p, ui.tab);   // W2: this page's strokes, over everything but the icon column
         rightColumn(player);
@@ -1179,6 +1180,54 @@ public final class Hud {
         name = fit(Face.NUMBER, size, name, right - POCKET_TITLE_LEFT);
         float tx = right - p.width(Face.NUMBER, size, name);
         outlined(Face.NUMBER, size, size, name, tx, SHEET_TOP / 2f - size / 2f, Style.HUD_TEXT, 4);
+    }
+
+
+    // T96: the passive run icons (PassiveIcons): from the pocket items' drawn bottom plus a gap to y 525 playing, to the Gamekid's top paused
+    // the gap: two cards end (ink) at y 286, and the Dec 18 mock-up (P3) starts the icons at y 320, so 34 (not a free pick: it keeps the paused band 3x for 2 or 3 icons, 2x for 4)
+    static final float PASSIVE_GAP = 34, PASSIVE_BOTTOM = 525, PASSIVE_TOP_NONE = 320;
+    static final int PASSIVE_PAUSED_MAX_ZOOM = 3;   // the paused band's icons are 3x at most (the picked mock-up: 3x for 1 to 3 icons, 2x for 4 to 10)   // PASSIVE_TOP_NONE: no pocket items shown (or the twins' header)
+
+    /** T96: the drawn bottom of the pocket items (the secondary's tilted ink, as drawn) plus the gap: where the passive icon area starts. */
+    static float passiveTop(Painter p, List<Json.J> pk, boolean twins) {
+        if (twins || pk.isEmpty()) return PASSIVE_TOP_NONE;
+        Switch.Art pa = Switch.art(p, pk.get(0), POCKET_ZOOM);
+        if (pa == null) return PASSIVE_TOP_NONE;
+        float bottom = POCKET_TOP + pa.h;
+        if (pk.size() > 1) {
+            Switch.Art sa = Switch.art(p, pk.get(1), POCKET2_ZOOM);
+            if (sa == null) return PASSIVE_TOP_NONE;
+            Switch.Pose pose = pocketPose(p, sa, 1, pa);
+            Switch.Tilted t = Switch.tilted(p, sa, POCKET2_TILT);
+            int maxV = -1;
+            for (int v = 0; v < t.h; v++) for (int u = 0; u < t.w; u++) if (t.cols[v * t.w + u] >= 0) maxV = Math.max(maxV, v);
+            bottom = Math.max(bottom, pose.cy - t.h * sa.z / 2f + (maxV + 1) * sa.z);
+        }
+        return bottom + PASSIVE_GAP;
+    }
+
+    /** T96: the Gamekid's drawn top (from GK_CY and the picture's bounds). */
+    static float gamekidTop(Painter p) {
+        int[] b = p.pictureBounds("items", GK_PICTURE);
+        return GK_CY - (b == null ? 32 : b[3]) * GK_ZOOM / 2f;
+    }
+
+    /**
+     * T96: the icons, between the pocket items and the Map tab. The re-flow into the band above the Gamekid follows the Gamekid's
+     * own fade (gkAlpha), so the two always agree, a reversed fade included. Not buttons: no hit boxes. Inside the run's fade group.
+     */
+    private void passiveIcons(Json.J s, Json.J player) {
+        List<String> names = new ArrayList<>();
+        for (String n : PassiveIcons.names(s)) if (p.size(n) != null) names.add(n);
+        if (names.isEmpty()) return;
+        float top = passiveTop(p, player.get("pockets").items(), twins != null);
+        PassiveIcons.Layout play = PassiveIcons.layout(names.size(), top, PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT);
+        PassiveIcons.Layout paused = PassiveIcons.layout(names.size(), top, gamekidTop(p), PassiveIcons.LEFT, PassiveIcons.RIGHT, PASSIVE_PAUSED_MAX_ZOOM);
+        float t = ui.gkAlpha(now);
+        for (int i = 0; i < names.size(); i++) {
+            float[] f = PassiveIcons.frame(play, paused, i, t);
+            if (f[3] > 0f) p.sprite(names.get(i), f[0], f[1], f[2], f[3]);
+        }
     }
 
     /** The Pop's icon zoom this long (ms) after a tab was selected (T67; Pop is package-private, for the checks). */

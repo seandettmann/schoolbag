@@ -1,0 +1,95 @@
+package io.github.seandettmann.schoolbag.core;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * T96: the passive run icons (run mode, map effects, curses), 16 x 16 art cells in the right column between the pocket items
+ * and the Map tab. The pure part is here (which icons, the grid, the pause re-flow's in-between frames) so it is checked off the
+ * device; Hud draws with it. Icons fill right to left, then top to bottom, cells tight, at a whole zoom.
+ */
+public final class PassiveIcons {
+    private PassiveIcons() {}
+
+    /** The area's right edge (the draw icons' margin) and width; cols = floor(WIDTH / (16 * zoom)). */
+    public static final float RIGHT = Hud.W - Hud.DRAW_RIGHT_MARGIN, WIDTH = 162, LEFT = RIGHT - WIDTH;
+    /** The zooms tried, biggest first (Sean, Dec 18: 4x whenever it fits). */
+    static final int[] ZOOMS = {4, 3, 2};
+    /** The curse bits (floor.curses), in the bundle's pa_ names. */
+    static final String[] CURSES = {"darkness", "labyrinth", "lost", "unknown", "cursed", "maze", "blind", "giant"};
+
+    /**
+     * The bundle's region names (pa_*) of what the state shows, in order: run status (hard, greed, greedier from run.difficulty;
+     * noach from passives.achievementsOff), mapping (treasuremap, bluemap, compass, mind from passives.maps), curses. An absent
+     * field draws nothing (an older mod); daily, restock and destinations are not sent by the mod.
+     */
+    public static List<String> names(Json.J s) {
+        List<String> out = new ArrayList<>();
+        int d = s.get("run").get("difficulty").integer();
+        if (d == 1) out.add("pa_hard"); else if (d == 2) out.add("pa_greed"); else if (d == 3) out.add("pa_greedier");
+        Json.J ps = s.get("passives");
+        if (ps.get("achievementsOff").bool()) out.add("pa_noach");
+        Json.J m = ps.get("maps");
+        String[][] maps = {{"treasure", "pa_treasuremap"}, {"blue", "pa_bluemap"}, {"compass", "pa_compass"}, {"mind", "pa_mind"}};
+        for (String[] k : maps) if (m.get(k[0]).bool()) out.add(k[1]);
+        int curses = s.get("floor").get("curses").integer();
+        for (int i = 0; i < CURSES.length; i++) if ((curses & (1 << i)) != 0) out.add("pa_" + CURSES[i]);
+        return out;
+    }
+
+    /** One arrangement: the zoom, how many of the icons show (the first `shown`), and each shown icon's top-left corner. */
+    public static final class Layout {
+        public final int zoom, shown;
+        public final float[] x, y;
+        Layout(int zoom, int shown, float[] x, float[] y) { this.zoom = zoom; this.shown = shown; this.x = x; this.y = y; }
+    }
+
+    /**
+     * Where `count` icons go in the box left..right x top..bottom: the biggest of 4, 3, 2 at which all fit (cols x rows of
+     * 16 * zoom cells), else 2x with what fits showing. Cell i is column i % cols from the right, row i / cols from the top.
+     */
+    public static Layout layout(int count, float top, float bottom, float left, float right) {
+        return layout(count, top, bottom, left, right, ZOOMS[0]);
+    }
+
+    /** The same with no zoom above maxZoom (the paused band's icons stay at 3x or less, as picked in the mock-up). */
+    public static Layout layout(int count, float top, float bottom, float left, float right, int maxZoom) {
+        int z = ZOOMS[ZOOMS.length - 1], shown = 0;
+        for (int zoom : ZOOMS) {
+            if (zoom > maxZoom) continue;
+            int cap = capacity(zoom, top, bottom, left, right);
+            z = zoom;
+            if (cap >= count) { shown = count; break; }
+            if (zoom == ZOOMS[ZOOMS.length - 1]) shown = Math.max(0, Math.min(count, cap));
+        }
+        int cols = Math.max(1, (int) Math.floor((right - left) / (16f * z) + 1e-4));
+        float[] x = new float[shown], y = new float[shown];
+        for (int i = 0; i < shown; i++) {
+            x[i] = right - 16f * z * (i % cols + 1);
+            y[i] = top + 16f * z * (i / cols);
+        }
+        return new Layout(z, shown, x, y);
+    }
+
+    private static int capacity(int zoom, float top, float bottom, float left, float right) {
+        int cols = (int) Math.floor((right - left) / (16f * zoom) + 1e-4), rows = (int) Math.floor((bottom - top) / (16f * zoom) + 1e-4);
+        return Math.max(0, cols) * Math.max(0, rows);
+    }
+
+    /**
+     * Icon i at t (0 the playing layout, 1 the paused one; the Gamekid's opacity): {x, y, zoom, alpha}. An icon in both slides and
+     * scales between its places; one only the playing layout shows stays where it is and fades out over the first half; one only
+     * the paused layout shows fades in over the second half. At 0 and 1 this is exactly the two static layouts.
+     */
+    public static float[] frame(Layout play, Layout paused, int i, float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        boolean a = i < play.shown, b = i < paused.shown;
+        if (a && b) {
+            return new float[]{play.x[i] + (paused.x[i] - play.x[i]) * t, play.y[i] + (paused.y[i] - play.y[i]) * t,
+                    play.zoom + (paused.zoom - play.zoom) * t, 1f};
+        }
+        if (a) return new float[]{play.x[i], play.y[i], play.zoom, Math.max(0f, 1f - 2f * t)};
+        if (b) return new float[]{paused.x[i], paused.y[i], paused.zoom, Math.max(0f, 2f * t - 1f)};
+        return new float[]{0, 0, 0, 0};
+    }
+}
