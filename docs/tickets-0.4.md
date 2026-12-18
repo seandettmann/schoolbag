@@ -389,7 +389,7 @@ Sean sent photos of odd map behaviour and wants it smoother, easier to understan
 
 Full handoff: Project doc "Handoff - performance audit first, hearts H3 (Dec 18)". Mock-ups for H3 were made in chat from the game's heart sheet (`ui_hearts.anm2`) and not saved to the repo (game art).
 
-### P1 Performance audit (read-only report) `open`
+### P1 Performance audit (read-only report) `done` (Dec 18: report in docs/perf-audit-0.5.md; proposed tickets P2 to P10 are in it, not yet copied here)
 - **Agent:** schoolbag-architect (Opus high, read-only). Report only, no code changes. Stop after the one report.
 - **Objective (Sean, Dec 14):** make sure Schoolbag does not hurt Isaac's performance on the AYN Thor in any way. Find and rank everything the mod and app do per frame or per poll that could cost frame time, memory, battery or heat, and say how to measure each.
 - **Scope, mod (`mod/schoolbag/main.lua`):** everything on the render and update callbacks: `updateGameHud` (checked every frame), `drawTopHearts` (rebuilds `healthInfo` and `heartRow`, with a `try` per API call, every frame; sprite and font loads), the twin corners, banners, stand-ins and bars; building and encoding `/state` and how often; the HTTP server and its polling; anything that allocates tables or strings every frame (GC pressure on the game's Lua). Count Lua allocations and calls per frame in `tests/stub_isaac.lua` where it can be done honestly.
