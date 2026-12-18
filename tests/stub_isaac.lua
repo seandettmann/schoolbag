@@ -149,7 +149,8 @@ W = {
   -- Leftovers tests: W.dimension is the dimension the player is in (GetRoomByIdx(idx, d) answers a
   -- different room descriptor per dimension), W.descIndex the current room's SafeGridIndex (45 when
   -- unset), W.display[idx] the minimap flags of a stub room, W.ascent / W.placementSeed the floor's
-  -- identity beyond stage and type.
+  -- identity beyond stage and type. W.dimDesc[dim][idx] = { fields } overrides what GetRoomByIdx
+  -- answers for that room (T92); W.noDimDesc makes the call fail.
   knives = {},    -- { Variant, Position = {X, Y} }
   coins = 157, keys = 1, bombs = 2, collectibles = 2,
   roomIndex = 45, seed = "ABCD EFGH",
@@ -195,10 +196,21 @@ local level = {
   GetRooms = function() return newRooms() end,
   GetCurrentRoomDesc = function() return { SafeGridIndex = W.descIndex or 45 } end,
   -- a different descriptor per dimension; dimension -1 is the current one
+  -- It answers the same record as GetRooms for that index, unless W.dimDesc[dim][idx] says the
+  -- dimension's own descriptor differs (fields to override; the mirror world on Dross II).
   GetRoomByIdx = function(_, idx, dim)
     if dim == nil then dim = -1 end
     if dim == -1 then dim = W.dimension or 0 end
-    return { hash = "desc:" .. dim .. ":" .. idx }
+    local out = { hash = "desc:" .. dim .. ":" .. idx }
+    local rooms = newRooms()
+    for i = 0, rooms.Size - 1 do
+      local d = rooms:Get(i)
+      if d.SafeGridIndex == idx then for k, v in pairs(d) do out[k] = v end end
+    end
+    for k, v in pairs(((W.dimDesc or {})[dim] or {})[idx] or {}) do out[k] = v end
+    out.hash = "desc:" .. dim .. ":" .. idx
+    if W.noDimDesc then error("GetRoomByIdx is gone") end
+    return out
   end,
   IsAscent = function() return W.ascent == true end,
   GetDungeonPlacementSeed = function() return W.placementSeed or 1234 end,

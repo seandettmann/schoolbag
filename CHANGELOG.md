@@ -45,6 +45,10 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 - The app's Settings icon now appears only for the pause menu, not during boss intros or floor changes.
 - The extra-lives count beside the hearts now uses the game's own pickup font.
 
+#### Fixed
+
+- Rooms you have visited on Dross II and Downpour II now light up on the map, and the mirror world no longer shows every room as visited.
+
 ### Mod 0.5.1
 
 #### Added

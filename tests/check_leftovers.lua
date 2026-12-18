@@ -440,6 +440,51 @@ else
   print("  skip /watch's line: node isn't installed here (the line was only checked as text)")
 end
 
+print("the map follows the current dimension's descriptors (T92)")
+W.curses = 1
+frames(130)
+local base = {}
+for _, r in ipairs(state().map.rooms) do base[r.index] = json.encode(r) end
+local function fresh() frames(130) end
+-- no differing descriptor: the same map as from GetRooms alone
+W.noDimDesc = true
+fresh()
+local fallback = {}
+for _, r in ipairs(state().map.rooms) do fallback[r.index] = json.encode(r) end
+W.noDimDesc = false
+local same = true
+for k, v in pairs(base) do if fallback[k] ~= v then same = false end end
+for k in pairs(fallback) do if base[k] == nil then same = false end end
+check(same, "with GetRoomByIdx failing, or answering what GetRooms does, the map is the same")
+check(room(32).visited == false and room(32).clear == false and room(44).visited == true, "(room 32 unvisited, room 44 visited)")
+-- the dimension's descriptors differ from GetRooms()'s
+W.dimDesc = { [0] = {
+  [32] = { VisitedCount = 2, Clear = true, DisplayFlags = 5 },
+  [44] = { VisitedCount = 0, DisplayFlags = 0 },
+} }
+fresh()
+check(room(32).visited == true and room(32).clear == true and room(32).display == 5,
+  "room 32 is visited and clear as the dimension's descriptor says")
+check(room(44) == nil, "room 44 is left off (no display flags in this dimension)")
+check(room(45).visited == true and room(45).type == 4 and room(45).shape == 1, "room 45 and the other fields are as before")
+check(room(58) ~= nil and room(58).visited == false, "room 58 is as before")
+-- /watch's evidence
+local mw = state().mapWatch
+check(mw ~= nil and mw.dimension == 0, "mapWatch names the dimension")
+local seen = {}
+for _, r in ipairs(mw and mw.rooms or {}) do seen[r.index] = r end
+check(seen[32] and seen[32].visited == 0 and seen[32].dimVisited == 2 and seen[32].same == false,
+  "mapWatch shows room 32's two VisitedCounts side by side")
+check(seen[45] and seen[45].same == true, "and room 45 as the same in both")
+check(page:find('DIFFERENT', 1, true) ~= nil, "/watch's page prints a mismatch")
+-- only the map's own descriptor is read from the other dimension: dimension 1
+W.dimension = 1
+W.dimDesc = nil
+fresh()
+check(room(32).visited == false, "no override in dimension 1: GetRooms's values")
+W.dimension = 0
+W.curses = 1
+
 print("no problems")
 s = state()
 check(#s.problems == 0, "none: " .. table.concat(s.problems, "; "))

@@ -960,6 +960,35 @@ local function floorInfo(level, curses)
   return f
 end
 
+-- The descriptor the game's minimap would read for a room of GetRooms(): the current dimension's
+-- own (GetRoomByIdx(idx, -1)), as the mirror world has descriptors of its own; GetRooms() itself
+-- when that call fails (T92).
+function fast.mapDesc(level, d)
+  local cd = try(function() return level:GetRoomByIdx(d.SafeGridIndex, -1) end)
+  if cd and try(function() return cd.SafeGridIndex end) ~= nil then return cd end
+  return d
+end
+
+-- For /watch (T92): the dimension, and per room VisitedCount and DisplayFlags from GetRooms() next
+-- to the current dimension's descriptor, so a mismatch shows.
+function fast.mapWatch(level, dimOf)
+  local current = level:GetCurrentRoomDesc()
+  local idx = current and current.SafeGridIndex or level:GetCurrentRoomIndex()
+  local w = { dimension = dimOf(level, idx), rooms = {} }
+  local rooms = level:GetRooms()
+  for i = 0, rooms.Size - 1 do
+    local d = rooms:Get(i)
+    if d and d.GridIndex >= 0 then
+      local cd = fast.mapDesc(level, d)
+      local r = { index = d.SafeGridIndex, visited = d.VisitedCount or 0, display = d.DisplayFlags or 0,
+        dimVisited = cd.VisitedCount or 0, dimDisplay = cd.DisplayFlags or 0 }
+      r.same = r.visited == r.dimVisited and r.display == r.dimDisplay
+      w.rooms[#w.rooms + 1] = r
+    end
+  end
+  return w
+end
+
 local function mapInfo(level, curses, leftFor)
   local current = level:GetCurrentRoomDesc()
   local currentIndex = current and current.SafeGridIndex or level:GetCurrentRoomIndex()
@@ -974,20 +1003,21 @@ local function mapInfo(level, curses, leftFor)
   m.hidden = false
   local rooms = level:GetRooms()
   for i = 0, rooms.Size - 1 do
-    local d = rooms:Get(i)
-    if d and d.GridIndex >= 0 then
+    local d0 = rooms:Get(i)
+    if d0 and d0.GridIndex >= 0 then
+      local d = fast.mapDesc(level, d0) -- visited, display and clear of the current dimension
       local display = d.DisplayFlags or 0
-      local isCurrent = d.SafeGridIndex == currentIndex
+      local isCurrent = d0.SafeGridIndex == currentIndex
       -- only what the game itself shows on the minimap (no spoilers)
       if display ~= 0 or isCurrent then
         m.rooms[#m.rooms + 1] = {
-          index = d.SafeGridIndex,
-          shape = d.Data and d.Data.Shape or 1,
-          type = d.Data and d.Data.Type or 1,
+          index = d0.SafeGridIndex,
+          shape = d0.Data and d0.Data.Shape or 1,
+          type = d0.Data and d0.Data.Type or 1,
           visited = (d.VisitedCount or 0) > 0,
           clear = d.Clear == true,
           display = display,
-          left = leftFor and leftFor(d.SafeGridIndex) or nil, -- what's still lying in the room (docs/leftovers.md)
+          left = leftFor and leftFor(d0.SafeGridIndex) or nil, -- what's still lying in the room (docs/leftovers.md)
         }
       end
     end
@@ -1312,6 +1342,8 @@ end
     end)
     return ok and d or 0
   end
+
+  L.dimensionOf = dimensionOf
 
   function L.newRoom()
     if not L.stamp then L.stamp = L.stampNow() end
@@ -2041,6 +2073,11 @@ local function buildState()
   s.map = fast.cached("map", fast.mapSignature(level, curses), function()
     return section("map", mapInfo, level, curses, leftovers.forRoom)
   end)
+  if curses & K.CURSE_LOST == 0 then -- for /watch (T92): GetRooms() against the current dimension
+    s.mapWatch = fast.cached("mapWatch", fast.mapSignature(level, curses), function()
+      return section("mapWatch", fast.mapWatch, level, leftovers.dimensionOf)
+    end)
+  end
   s.room = section("room", roomInfo, level, curses)
   s.players = {}
   s.humans = try(humanCount) or 1
@@ -2288,6 +2325,13 @@ function lines(s) {
   out.push(f ? "floor: stage " + f.stage + " type " + f.stageType + ", curses " + f.curses +
     (s.map && s.map.mirrored ? ", MIRROR WORLD" : "") + (s.transition ? ", leaving by " + s.transition : "")
     : "floor: not sent (see PROBLEMS)");
+  var mw = s.mapWatch;
+  if (mw) {
+    out.push("map: dimension " + mw.dimension + ", rooms GetRooms visited/display vs this dimension's:");
+    out.push("  " + (mw.rooms.map(function (x) {
+      return x.index + ": " + x.visited + "/" + x.display + (x.same ? " same" : " vs " + x.dimVisited + "/" + x.dimDisplay + " DIFFERENT");
+    }).join("; ") || "none"));
+  }
   var c = s.chances || {};
   out.push("chances: devil " + pct(c.devil) + ", angel " + pct(c.angel) + ", planetarium " + pct(c.planetarium));
   (s.players || []).forEach(function (p) {
