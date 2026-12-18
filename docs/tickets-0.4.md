@@ -389,7 +389,7 @@ Sean sent photos of odd map behaviour and wants it smoother, easier to understan
 
 Full handoff: Project doc "Handoff - performance audit first, hearts H3 (Dec 18)". Mock-ups for H3 were made in chat from the game's heart sheet (`ui_hearts.anm2`) and not saved to the repo (game art).
 
-### P1 Performance audit (read-only report) `done` (Dec 18: report in docs/perf-audit-0.5.md; proposed tickets P2 to P10 are in it, not yet copied here)
+### P1 Performance audit (read-only report) `done` (Dec 18: report in docs/perf-audit-0.5.md; proposed tickets P2 to P10 are copied below)
 - **Agent:** schoolbag-architect (Opus high, read-only). Report only, no code changes. Stop after the one report.
 - **Objective (Sean, Dec 14):** make sure Schoolbag does not hurt Isaac's performance on the AYN Thor in any way. Find and rank everything the mod and app do per frame or per poll that could cost frame time, memory, battery or heat, and say how to measure each.
 - **Scope, mod (`mod/schoolbag/main.lua`):** everything on the render and update callbacks: `updateGameHud` (checked every frame), `drawTopHearts` (rebuilds `healthInfo` and `heartRow`, with a `try` per API call, every frame; sprite and font loads), the twin corners, banners, stand-ins and bars; building and encoding `/state` and how often; the HTTP server and its polling; anything that allocates tables or strings every frame (GC pressure on the game's Lua). Count Lua allocations and calls per frame in `tests/stub_isaac.lua` where it can be done honestly.
@@ -413,3 +413,74 @@ Waits for P1, and for two picks from Sean (below). Mock-ups done in chat.
 - **References:** the wiki says the ghost form keeps the main character's health and picks up health for it, and that the mantle shows next to the hearts. A removed community mod's change notes say vanilla draws the mantle over the hearts under white fires and Soul of the Lost; no pixel details were found. Sean chose B anyway.
 - **Acceptance:** `tests/check_hearts.lua` updated and passing (flag set under Unknown, `CurseHeart` row, 5x placement, two-row cap with overflow right, ghost form row = mantle first then dimmed hearts, no change for the real Lost, Keeper, Jacob & Esau); `HudView`/Render stills with `mod.heartsOnTop` true show no hearts on the lower screen in any state, including a state with the flag absent from a 0.5.x mod; `StyleCheck` and the other app checks pass; Thor checklist lines added (resume shows no lower-screen hearts; Unknown `?` heart on the top screen; ghost form layout and dim; twelve hearts plus mantle stays two rows).
 
+
+### P2 to P10: tickets from the P1 audit (Dec 18 2026)
+Briefs come from `docs/perf-audit-0.5.md` (findings F0 to F10, with the numbers each acceptance line refers to). Order: P2, then P3, P4, P7; P5 with or after H3; P6, P8, P9, P10 only on Thor evidence.
+
+#### P2 Measure the mod's frame work on the Thor `open`
+- **Agent:** schoolbag-builder (Sonnet medium). Mod, plus a small app part. Verifier: yes (additive protocol fields).
+- **Objective:** on-device timings for every part of the mod that runs per frame or per update, and a logcat timing for the app's cold placement searches. No change to what the player sees.
+- **Decisions:**
+  1. `perf.clock` uses LuaSocket's `socket.gettime()` when the server's `socket` module loaded; today's fallbacks stay.
+  2. Each 5-second window adds to `perf`, additively: `renderAvgMs`/`renderMaxMs` (the whole `MC_POST_RENDER` callback), `drawAvgMs`/`drawMaxMs` (`drawStandIns`), `updateAvgMs`/`updateMaxMs` (the whole `MC_POST_UPDATE` callback), `scanMaxMs` (item-order scan), `leftoversMaxMs` (`leftovers.scan`), `saveMaxMs` (`saveRun`), and `luaKb` (`collectgarbage("count")` at the window's end).
+  3. The `/watch` summary shows them. About is unchanged unless Sean asks.
+  4. App: when `Hud.pairSpot`, `Switch.tuck` or `Trinkets.tuck` computes a new entry (a cache miss), log one line, tag `Schoolbag`, with the ids, the ms and the thread name. Nothing on hits. `core` stays Android-free: use a hook the app sets.
+  5. Commit the probe as `tests/perf_probe.lua`: measurement only, not pass/fail, not in the Mod workflow's list. It reproduces this report's tables (single and J&E; HUD hidden and kept; 0 and 30 pickups; 40 and 300 entities; Unknown) and prints, for each render, update, scanning update and answer: bytes, calls (mod/API/C), pcalls, draws, desktop us. Its game-loop mode runs one update then two renders, as the game does.
+- **Constraints:** at most two clock reads per timed section per call; new mod code inside a function of its own (200-locals limit); protocol changes additive only, update the `perf` row in `docs/protocol.md`; versions and CHANGELOG per CLAUDE.md.
+- **Acceptance:**
+  - Every mod check passes: `python3 tests/check_mod.py`, and `lua5.3 tests/check_$t.lua` for reminder, hud, banners, bag, net, collection, deals, twins, leftovers, backdrop, options, mouse, hearts.
+  - A check asserts the new `perf` fields appear after 5 s of stubbed frames and are finite numbers.
+  - `tests/perf_probe.lua` single-player numbers are within +/-10% of this report's (render 7,104 B, update 3,285 B, answer 71.8 KB).
+  - The app's off-device checks pass.
+  - A Thor checklist line: "`/watch` `perf` shows render, draw, update and scan times; logcat shows the first-search ms".
+- **Paths:** `mod/schoolbag/main.lua` (`perf`, `serve`, the callbacks, `WATCH_PAGE`), `docs/protocol.md`, `app/src/main/java/.../core/Hud.java`, `Switch.java`, `Trinkets.java`, `App.java` or `MainActivity.java`, `tests/perf_probe.lua`.
+
+#### P3 Cheaper leftovers scan `open`
+- **Agent:** schoolbag-builder (Sonnet medium). Mod only. Verifier: only if the change alters when `L.dirty` is set.
+- **Objective:** the same leftovers with far fewer protected calls per update.
+- **Decisions:** as in the fix above. The scan still runs every update.
+- **Constraints:** no change to what is recorded, saved or sent (blind items, groups, prices, husks, dimensions, caps); new code in functions of their own.
+- **Acceptance:** `tests/check_leftovers.lua` and every other mod check pass unchanged; with `tests/perf_probe.lua` (from P2; add it here if P2 isn't done) at 30 pickups: **pcalls per update <= 60 (was 320)** and **mod-function calls <= 120 (was 411)**; bytes reported before and after; 0 pickups no worse than 3,285 B / 221 calls.
+- **Paths:** `mod/schoolbag/main.lua` (the `leftovers` block), `tests/perf_probe.lua`.
+
+#### P6 Cheaper state encoding `needs evidence` (Thor `avgMs`/`maxMs` from P2)
+- **Agent:** schoolbag-builder (Sonnet medium). Mod only. Verifier: yes (protocol output).
+- **Objective:** the same bytes with less work and garbage per answer.
+- **Constraints:** output byte-identical for the same state tables; new code in functions; protocol unchanged; no rate change.
+- **Acceptance:** for 20 stubbed states (single, J&E, Unknown, Lost, Keeper, shop, cursed, dead) the new output equals the old encoder's byte for byte; `check_net.lua`, `check_mod.py` and `schema.py` pass; `tests/perf_probe.lua` answer allocation <= 40 KB (was 71.8 KB); Thor `avgMs` recorded before and after.
+- **Paths:** `mod/schoolbag/main.lua` (`fast`, `buildState`, `net.serveUdp`).
+
+#### P5 Hearts and render path once per update `open`, after H3 (same function), or folded into H3 if Sean prefers one pass
+- **Agent:** schoolbag-builder (Sonnet medium). Mod only.
+- **Objective:** the same top-screen hearts, J&E corners and HUD hiding with far less work per render frame.
+- **Constraints:** no change to what is drawn, where, in which frame or colour; fades and animations stay per render frame; new code in functions.
+- **Acceptance:** `check_hearts.lua`, `check_twins.lua`, `check_hud.lua` and `check_banners.lua` pass unchanged (same draw calls, positions, animations, colours, scale); `tests/perf_probe.lua` in game-loop mode (one update, two renders), HUD hidden: **single-player render <= 3,500 B and <= 180 calls per frame on average (was 7,104 B / 274)**; **J&E <= 7,000 B (was 14,938)**; numbers reported.
+- **Paths:** `mod/schoolbag/main.lua` (the `twins` block, `updateGameHud`, `MC_POST_RENDER`/`MC_POST_UPDATE`).
+
+#### P4 Spread the pickup-order scan `open`
+- **Agent:** schoolbag-builder (Sonnet medium). Mod only.
+- **Objective:** the same pickup order with no spike update.
+- **Constraints:** same order rules; a full pass every 10 updates; saves and `/state` unchanged; new code in functions.
+- **Acceptance:** `check_mod.py` (pickup order, reorder, continue), `check_bag.lua` and every other mod check pass; `tests/perf_probe.lua` over 50 updates: **the most API calls in any one update <= 170 single player (was 719) and <= 260 J&E (was 1,381)**; a new check: an item added is in the order within 10 updates.
+- **Paths:** `mod/schoolbag/main.lua` (`scanItems`, `scanAllPlayers`, `MC_POST_UPDATE`).
+
+#### P7 Boss scan only while the HUD is hidden `open`
+- **Agent:** schoolbag-mechanical (Sonnet low).
+- **Change:** in `mod/schoolbag/main.lua`'s `MC_POST_UPDATE` callback, call `scanBosses` only when `SchoolbagHudHidden` is true; otherwise set `boss.hp, boss.max = 0, 0`.
+- **Constraints:** nothing else changes. If `check_banners.lua`'s boss-bar case fails only because it fires an update before the HUD hides, add one update to the test.
+- **Acceptance:** every mod check passes; `tests/perf_probe.lua` (if present) with the HUD kept: update allocation at 300 entities equals the 40-entity figure.
+
+#### P8 Idle socket polling every 4th frame `needs evidence` (Thor B against A)
+- **Agent:** schoolbag-builder (Sonnet medium). Mod. Verifier: yes (protocol timing).
+- **Constraints:** no protocol change; app reconnection and `/watch` still work; new code in functions.
+- **Acceptance:** `check_net.lua` and `check_mod.py` pass; a check shows a new client is answered within 4 render frames when idle and every frame while connected; Thor B against A recorded before and after.
+
+#### P9 One draw for the tilted pocket item; fewer painter allocations `needs evidence` (Thor app frame times with two pocket items against one)
+- **Agent:** schoolbag-builder (Sonnet medium). App only.
+- **Constraints:** no look change; `core` stays Android-free; versions and CHANGELOG per CLAUDE.md.
+- **Acceptance:** `SwitchStills`/`Render` stills for states with two pocket items (a card, a pill, a rune) pixel-identical before and after with `DesktopPainter`; a counting `Painter` in a check shows painter calls per frame for those states fall by at least (opaque pixels - 1); `StyleCheck` and every off-device check pass; a Thor checklist line: a screenshot of two pocket items before and after, identical, and `gfxinfo` before and after.
+
+#### P10 New-pair search off the UI thread `needs evidence` (P2's logcat ms on the Thor, and the game's frame times at that moment)
+- **Agent:** schoolbag-builder (Sonnet medium); schoolbag-architect first if the threading design isn't obvious. App only.
+- **Constraints:** identical placements; no look change; caches thread-safe (`CanvasPainter.bounds` too); `core` stays Android-free.
+- **Acceptance:** `SpotCheck`, `SwitchStills` and the other off-device checks pass with identical placements; on the Thor, logcat shows the search on the poller thread and `gfxinfo` shows no app frame over 32 ms when a new pair appears.
