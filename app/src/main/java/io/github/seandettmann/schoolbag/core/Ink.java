@@ -225,7 +225,7 @@ public final class Ink {
 
     /** The tab icons and the draw and erase icons keep their taps in draw mode: from this x and y down (the tab column's hit boxes). */
     public static boolean onControls(float x, float y) {
-        return x >= Hud.COL_CX - 75 && y >= Hud.TAB_Y0 - Hud.TAB_STEP / 2f;
+        return x >= Math.min(Hud.COL_CX - 75, Hud.PENCIL_LEFT) && y >= Hud.TAB_Y0 - Hud.TAB_STEP / 2f;
     }
 
     /** A finger went down at (x, y): true if it starts a stroke (draw mode, nothing moving, not on the icons), so it is not a tap. */

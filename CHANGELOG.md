@@ -8,7 +8,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 13, 2026.
 
-Needs the Schoolbag mod 0.5.1 (Workshop).
+Needs the Schoolbag mod 0.5.2 (Workshop).
 
 ### App
 
@@ -26,11 +26,16 @@ Needs the Schoolbag mod 0.5.1 (Workshop).
 - The map now runs right up to the parchment's torn edge instead of stopping in a straight line.
 - The lower screen never draws hearts, shields or extra lives; they are only on the top screen, so an older mod shows none.
 
-### Mod 0.5.1
+### Mod 0.5.2
 
 #### Added
 
 - The game now tells the Schoolbag app when it has been closed and started again, so drawings on the waiting page can clear.
+
+### Mod 0.5.1
+
+#### Added
+
 - Under the Curse of the Unknown, the game's question-mark heart now shows on the top screen where your hearts would be.
 - In the white-fire ghost form, the Holy Mantle takes the first slot and your hearts fade to partly see-through beside it.
 

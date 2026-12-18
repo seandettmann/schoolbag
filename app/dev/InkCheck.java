@@ -78,6 +78,8 @@ public final class InkCheck {
         ok(ui.tap(PENCIL_X, ICON_Y) && ui.ink.drawIn && !ui.ink.drawOut, "a tap on the pencil icon in a run starts draw mode (the run's)");
         frame(ui, run);
         ok(!ui.ink.begin(1160, 700) && !ui.ink.begin(1100, 600), "a touch on the tab icon column is a tap, not a stroke");
+        ok(!ui.ink.begin(Hud.PENCIL_LEFT, Hud.DRAW_Y + 1) && !ui.ink.begin(Hud.PENCIL_LEFT + 1, 1070) && ui.ink.begin(Hud.PENCIL_LEFT - 2, 1050), "a touch at the pencil's left edge in draw mode is a tap, not a stroke; just left of it draws");
+        ui.ink.end();
         stroke(ui, 300, 400, 500, 450);
         Ink.Layer map = ui.ink.shown("map");
         ok(map != null && ui.ink.shown("items") == null && ui.ink.shown("notes") == null, "the stroke is on the Map's layer only");

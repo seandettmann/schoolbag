@@ -1035,6 +1035,8 @@ public final class Hud {
     // draw and erase icons (16 x 16 art) at 5x, side by side at the bottom right
     static final int DRAW_ZOOM = 5;
     static final float DRAW_Y = 986, DRAW_RIGHT_MARGIN = 12;
+    /** The eraser's and the pencil's left edges (the hit boxes' too). */
+    static final float ERASER_LEFT = W - DRAW_RIGHT_MARGIN - 16 * DRAW_ZOOM, PENCIL_LEFT = ERASER_LEFT - 4 - 16 * DRAW_ZOOM;
 
     /** What a pocket item draws as: {left offset, top offset, width, height} in its 9x or 4x box. */
     private float[] pocketBox(Json.J it, int zoom) {
@@ -1211,7 +1213,7 @@ public final class Hud {
      */
     static void drawEraseIcons(Painter p, Ui ui, boolean onPage) {
         Ink ink = ui.ink;
-        float ex = W - DRAW_RIGHT_MARGIN - 16 * DRAW_ZOOM, px = ex - 4 - 16 * DRAW_ZOOM;
+        float ex = ERASER_LEFT, px = PENCIL_LEFT;
         boolean pencil = ink.tool == Ink.PENCIL;
         // an art bundle from before the dark pencil: the lit one dimmed
         String dark = p.size("draw_pencil3ds_dark") != null ? "draw_pencil3ds_dark" : null;
