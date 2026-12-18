@@ -56,14 +56,6 @@ final class TabMap {
     static final float TWIN_CY = MAP_CY, TWIN_H = MAP_H;
     // the biggest zoom for the rooms (8 x 7 game pixels a cell, plus the outline's last pixel): small floors fill the sheet
     static final int MAP_ZOOM = 14;
-    // the death picture and its line, centred on the parchment's middle across (the sheet's opaque box is x 160 to 1080)
-    // and down the map area, at the same spot on every tab so nothing moves when you switch tabs.
-    // DEATH_GAP: from the picture's last drawn row to the line's ink; DEATH_INK_TOP/H: where the line's
-    // ink sits in its 64-point line box, and how tall it is
-    static final float DEATH_CX = 620, DEATH_CY = 560, DEATH_GAP = 39, DEATH_INK_TOP = 8, DEATH_INK_H = 40;
-    static final float DEATH_CY_MAP = DEATH_CY;
-    static final float DEATH_LINE_DX = 4; // the line ends in dots, whose empty space on the right shifts its ink left
-
     static void page(Painter p) {
         Hud.sheet(p);
     }
@@ -74,17 +66,13 @@ final class TabMap {
         page(p);   // no scratches: the 3DS parchment carries its own faint doodles
         Json.J map = s.get("map");
         // between floors the map stays as it was until the next floor's arrives
-        if (dead(s)) {
-            ghost(h, player);
-        } else {
-            // F1: on a floor change the old map fades out, then the new one in; the curse's block crossfades in place
-            FloorFade ff = h.ui().floorFade;
-            long now = h.now();
-            if (ff.fading(now)) h.ui().wake(now + 16);
-            float ao = ff.oldAlpha(now), an = ff.newAlpha(now);
-            if (ao > 0 && ff.oldMap() != null) body(h, ff.oldMap(), tw, ao);
-            if (an > 0) body(h, map, tw, an);
-        }
+        // F1: on a floor change the old map fades out, then the new one in; the curse's block crossfades in place
+        FloorFade ff = h.ui().floorFade;
+        long now = h.now();
+        if (ff.fading(now)) h.ui().wake(now + 16);
+        float ao = ff.oldAlpha(now), an = ff.newAlpha(now);
+        if (ao > 0 && ff.oldMap() != null) body(h, ff.oldMap(), tw, ao);
+        if (an > 0) body(h, map, tw, an);
         // T60: the strip under the map is gone; its trinkets and pocket items come back in T63 and T64 (strip() is kept for them)
     }
 
@@ -301,106 +289,6 @@ final class TabMap {
     private static int shape(Json.J r) {
         int s = r.get("shape").integer(1);
         return s >= 1 && s <= 12 ? s : 1;
-    }
-
-    // the drawings from the loading screens (cut at half size, in 2-pixel blocks) are drawn at the biggest
-    // of 6, 4 and 2 that keeps them within DEATH_MAX_W x DEATH_MAX_H points; the ghost keeps its 3
-    static final int DEATH_ZOOM = 6;
-    static final float DEATH_MAX_W = 520, DEATH_MAX_H = 310;
-
-    /** The picture the death screen shows: the ghost or a drawing, from the deck, chosen when the screen came up. */
-    static String deathPic(Hud h) {
-        Ui ui = h.ui();
-        if (ui.deathPic == null) ui.deathPic = ui.pictureDecks().deal(Pictures.DEATH, Pictures.pool(h.p(), Pictures.DEATH), null);
-        return ui.deathPic;
-    }
-
-    /** The zoom a death picture is drawn at, given its drawn part's size. */
-    static int deathZoom(String pic, int[] bounds) {
-        if (!Pictures.drawing(pic)) return bounds[2] <= 40 ? DEATH_ZOOM : 3; // the ghost, cut at half size like the drawings, or the old full-size one
-        int z = DEATH_ZOOM;
-        while (z > 2 && (bounds[2] * z > DEATH_MAX_W || bounds[3] * z > DEATH_MAX_H)) z -= 2;
-        return z;
-    }
-
-    /** The death picture's frames' drawn part ({x, y, w, h}), as deathBounds, or the ghost's box if the bundle has no art. */
-    static int[] deathBox(Painter p, String pic) {
-        int[] b = deathBounds(p, Pictures.region(pic, "_a"), Pictures.region(pic, "_b"));
-        return b == null ? new int[]{0, 0, 59, 96} : b;
-    }
-
-    /**
-     * Whether a box on a sheet would sit under the death picture (the ghost or a drawing) or its line:
-     * the room they take, and a little more, or at least the box the ghost always had.
-     */
-    /** The line the death picture is centred on: the middle of this tab's sheet. */
-    static float deathCy(Hud h) {
-        if (!"map".equals(h.ui().tab)) return DEATH_CY;
-        return DEATH_CY_MAP;
-    }
-
-    /**
-     * Where the death picture and its line go so that what shows of them is centred on the sheet,
-     * whatever the picture's size: the picture's drawn part (bounds: {x, y, w, h} in its own pixels,
-     * the union over its frames so none of them jumps) at a zoom, then the gap, then the line's ink,
-     * the whole group centred across DEATH_CX and down DEATH_CY.
-     * Returns {x, y of the picture's top-left, y of the line's box top}.
-     */
-    static float[] deathLayout(int[] bounds, float zoom) { return deathLayout(bounds, zoom, DEATH_CY); }
-
-    static float[] deathLayout(int[] bounds, float zoom, float cy) {
-        float picH = bounds[3] * zoom;
-        float top = cy - (picH + DEATH_GAP + DEATH_INK_H) / 2f;
-        return new float[]{DEATH_CX - (bounds[0] + bounds[2] / 2f) * zoom, top - bounds[1] * zoom,
-                top + picH + DEATH_GAP - DEATH_INK_TOP};
-    }
-
-    /** The drawn part of all the frames of a picture together ({x, y, w, h}), or its whole box. */
-    static int[] deathBounds(Painter p, String... frames) {
-        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
-        for (String f : frames) {
-            int[] b = p.regionBounds(f);
-            if (b == null) { int[] sz = p.size(f); b = sz == null ? null : new int[]{0, 0, sz[0], sz[1]}; }
-            if (b == null) continue;
-            x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]);
-            x1 = Math.max(x1, b[0] + b[2]); y1 = Math.max(y1, b[1] + b[3]);
-        }
-        return x1 < x0 ? null : new int[]{x0, y0, x1 - x0, y1 - y0};
-    }
-
-    /** The run is over: the game's death screen is up. */
-    static boolean dead(Json.J s) {
-        return s.get("death").get("gameOver").bool();
-    }
-
-    /**
-     * The death picture, on every tab's sheet while the game's death screen is
-     * up, at the same spot on each, and who died. The picture is the ghost,
-     * bobbing, or one of the loading screens' drawings, which swap their two
-     * frames every 167 ms like the welcome page's and don't bob.
-     */
-    static void ghost(Hud h, Json.J player) {
-        Painter p = h.p();
-        String pic = deathPic(h);
-        boolean drawing = Pictures.drawing(pic);
-        float bob = 0;
-        boolean a;
-        if (drawing) {
-            a = (h.now() / Pages.PICTURE_MS) % 2 == 0;
-            h.ui().wake((h.now() / Pages.PICTURE_MS + 1) * Pages.PICTURE_MS);
-        } else {
-            double t = (h.now() % 2400) / 2400.0;
-            bob = (float) (-12 * (0.5 - 0.5 * Math.cos(2 * Math.PI * t)));
-            a = (h.now() / 350) % 2 == 0;
-            h.ui().wake(h.now() + 66); // the ghost bobs
-        }
-        int[] b = deathBox(p, pic);
-        int z = deathZoom(pic, b);
-        float[] at = deathLayout(b, z, deathCy(h));
-        p.sprite(Pictures.region(pic, a ? "_a" : "_b"), at[0], at[1] + bob, z, 1f);
-        String who = h.words().text(player.get("name").str());
-        if (who.isEmpty()) who = "Isaac";
-        h.centered(Face.TITLE, 60, 64, who + " died...", DEATH_CX - 480 + DEATH_LINE_DX, at[2], 960, Style.INK_1);
     }
 
     // The strip under the map, between its torn edges, and the middle of its height.

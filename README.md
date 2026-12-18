@@ -410,7 +410,7 @@ python3 tests/check_workshop.py  # the file the Workshop upload is built from
 
 The app's own checks run off the device too (`Render`, `LineCheck`,
 `WelcomeCheck`, `CardCheck`, `MapMarksCheck`, `DrawingsCheck`, and
-`BackdropsCheck`, `PoolsCheck`, `ChallengeCheck`, `DeathCheck`, `SwapCheck`,
+`BackdropsCheck`, `PoolsCheck`, `ChallengeCheck`, `SwapCheck`,
 `StyleCheck`, `SpotCheck`, `FloorFadeCheck`, `RunFadeCheck`, `NextGoalCheck`,
 `LookForCheck` and others in `app/dev/`); [`app/README.md`](app/README.md) says how to run them.
 

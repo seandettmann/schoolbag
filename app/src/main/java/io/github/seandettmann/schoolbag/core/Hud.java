@@ -113,7 +113,6 @@ public final class Hud {
             ui.closeInfo();
             if ("settings".equals(ui.tab)) { ui.tab = "map"; ui.runLang = false; }   // T88: the run's Settings tab does not outlive it
             // no run: the welcome page, or Settings, Help or About on its sheet
-            ui.deathPic = null;
             Pages.draw(this);
             return;
         }
@@ -132,7 +131,6 @@ public final class Hud {
         RunFade rf = ui.runFade;
         if (!live) {
             ui.closeInfo();
-            ui.deathPic = null;
         }
         float black = rf.blackAlpha();
         if (black > 0f) p.rect(-12, -12, W + 24, H + 24, Style.fade(Style.BLACK, Math.round(255 * black)));   // as far out as the wall: the pixel shift never bares the floor
@@ -157,11 +155,10 @@ public final class Hud {
     /** The HUD of a live run (or of the run fading out). */
     private void hud(Json.J s) {
         Json.J player = s.get("players").at(0);
-        if (!TabMap.dead(s)) ui.deathPic = null; // the next death deals a new picture
         twins = twins(s);
         trackSettingsTab(pauseScreen(s));
         int challenge = s.get("run").get("challenge").integer();
-        infoUp = ChallengeInfo.update(this, s, challenge, TabMap.dead(s));
+        infoUp = ChallengeInfo.update(this, s, challenge);
         TabMap.trackPocket(this, player);
         trackActives(player);
         TabMap.trackRoom(ui, s);

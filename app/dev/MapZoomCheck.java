@@ -185,7 +185,9 @@ public final class MapZoomCheck {
         ok(ui.mapFollow && "map".equals(ui.tab), "no toggle over a Settings page");
         ui.settings = "none";
         ui.mapButton(state(13, 0, false, ",\"death\":{\"gameOver\":true}", big()));
-        ok(ui.mapFollow, "no toggle after a death");
+        ok(!ui.mapFollow, "T93: it toggles after a death too (the Map keeps showing the run)");
+        ui.mapButton(state(13, 0, false, ",\"death\":{\"gameOver\":true}", big()));
+        ok(ui.mapFollow, "and back after a death");
         ui.mapButton(Json.parse("{\"inRun\":true,\"map\":{\"hidden\":true,\"width\":13,\"current\":-1,\"rooms\":[]}}"));
         ok(ui.mapFollow, "no toggle with a hidden map");
         ui.mapButton(Json.parse("{\"inRun\":true,\"map\":{\"hidden\":false,\"width\":13,\"current\":-1,\"rooms\":[]}}"));

@@ -91,10 +91,7 @@ final class TabItems {
             ui.itemCountSeen = cells.size();
         }
         int selIndex = ui.sel < 0 || ui.sel >= cells.size() ? cells.size() - 1 : ui.sel;
-        boolean dead = TabMap.dead(s);
-        boolean detail = ui.detail && selIndex >= 0 && !dead;
-
-        if (dead) { ui.itemsPaged = false; TabMap.ghost(h, player); return; }
+        boolean detail = ui.detail && selIndex >= 0;
 
         int cols = cols(detail), per = perPage(detail), pages = pageCount(cells.size(), detail);
         int page = shownPage(ui.itemsPage, selIndex, cells.size(), detail);
@@ -261,27 +258,22 @@ final class TabItems {
         if ((ui.selTwin == 0 ? jc : ec).isEmpty()) ui.selTwin = jc.isEmpty() ? 1 : 0;
         List<Cell> sel = ui.selTwin == 0 ? jc : ec;
         int selIndex = ui.sel < 0 || ui.sel >= sel.size() ? sel.size() - 1 : ui.sel;
-        boolean dead = TabMap.dead(s);
-        boolean detail = ui.detail && selIndex >= 0 && !dead;
+        boolean detail = ui.detail && selIndex >= 0;
         String selHead = ui.selTwin == 0 ? "head_jacob" : "head_esau";
 
-        if (dead) {
-            TabMap.ghost(h, tw[0]);
+        heading(h, tw);
+        if (detail) {
+            h.itemDetail(sel.get(selIndex).id, GRID_TOP + 8);
         } else {
-            heading(h, tw);
-            if (detail) {
-                h.itemDetail(sel.get(selIndex).id, GRID_TOP + 8);
-            } else {
-                int rowsJ = (jc.size() + JACOB_COLS - 1) / JACOB_COLS, rowsE = (ec.size() + ESAU_COLS - 1) / ESAU_COLS;
-                int rows = Math.max(rowsJ, rowsE), most = Math.max(0, rows - Hud.GRID_ROWS);
-                int shared = ui.itemsRow < 0 ? most : Math.min(ui.itemsRow, most);
-                grid(h, jc, 0, JACOB_COLS, Hud.GRID_LEFT, ui.itemsRow < 0 ? Math.max(0, rowsJ - Hud.GRID_ROWS) : Math.min(shared, Math.max(0, rowsJ - Hud.GRID_ROWS)), selIndex);
-                grid(h, ec, 1, ESAU_COLS, ESAU_LEFT, ui.itemsRow < 0 ? Math.max(0, rowsE - Hud.GRID_ROWS) : Math.min(shared, Math.max(0, rowsE - Hud.GRID_ROWS)), selIndex);
-                Hud.pencilDown(p, DIVIDER_X, DIVIDER_TOP, DIVIDER_BOTTOM - DIVIDER_TOP);
-                h.gridScroll(rows, shared);
-            }
+            int rowsJ = (jc.size() + JACOB_COLS - 1) / JACOB_COLS, rowsE = (ec.size() + ESAU_COLS - 1) / ESAU_COLS;
+            int rows = Math.max(rowsJ, rowsE), most = Math.max(0, rows - Hud.GRID_ROWS);
+            int shared = ui.itemsRow < 0 ? most : Math.min(ui.itemsRow, most);
+            grid(h, jc, 0, JACOB_COLS, Hud.GRID_LEFT, ui.itemsRow < 0 ? Math.max(0, rowsJ - Hud.GRID_ROWS) : Math.min(shared, Math.max(0, rowsJ - Hud.GRID_ROWS)), selIndex);
+            grid(h, ec, 1, ESAU_COLS, ESAU_LEFT, ui.itemsRow < 0 ? Math.max(0, rowsE - Hud.GRID_ROWS) : Math.min(shared, Math.max(0, rowsE - Hud.GRID_ROWS)), selIndex);
+            Hud.pencilDown(p, DIVIDER_X, DIVIDER_TOP, DIVIDER_BOTTOM - DIVIDER_TOP);
+            h.gridScroll(rows, shared);
         }
-        if (selIndex >= 0 && !dead && !h.infoUp()) { // after a death the strip is left blank
+        if (selIndex >= 0 && !h.infoUp()) {
             Cell c = sel.get(selIndex);
             h.itemCard(c.id, c.name, detail, "Tap here again for all your items", () -> ui.detail = !ui.detail, selHead);
         }

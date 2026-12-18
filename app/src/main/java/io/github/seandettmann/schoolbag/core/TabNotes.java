@@ -124,7 +124,6 @@ final class TabNotes {
         Ui ui = h.ui();
         Hud.sheet(p);
         ui.gridRows = 0;
-        if (TabMap.dead(s)) { TabMap.ghost(h, player); return; }
         TabItems.spaced(h, Face.TITLE, HEAD_SIZE, HEAD_TRACK, HEAD_SIZE, "Transformations", HEAD_X, HEAD_TOP);
 
         Json.J unlocks = GameData.unlocks(p), pools = GameData.pools(p);

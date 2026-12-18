@@ -26,9 +26,6 @@ import java.util.Map;
  *   shift=<x>,<y>     the pixel shift, as HudView draws it (the frame is cut to the screen)
  *   killer=<type>.<variant>[.<subtype>]   what killed Isaac (the mod's death.killer), for the
  *                     death lines that name it
- * With a state whose run is over (death.gameOver), pic=ghost or pic=dr<N> chooses the death page's
- * picture (otherwise the deck's next), and t=<ms> its frame (167 to 333: a drawing's second frame; the
- * ghost swaps every 350).
  * And for any page:
  *   challenge=<id>    a run on that challenge (the state's run.challenge)
  *   curses=<bits>     the floor's curses (floor.curses: 1 Darkness, 2 Labyrinth, 4 Lost, 8 Unknown, 16 Cursed, 32 Maze, 64 Blind, 128 Giant)
@@ -194,7 +191,6 @@ public final class Render {
             ui.killedBy = Json.parse("{\"type\":" + k[0] + ",\"variant\":" + (k.length > 1 ? k[1] : "0")
                     + ",\"subtype\":" + (k.length > 2 ? k[2] : "0") + "}");
         }
-        if (state != null && opt.containsKey("pic")) ui.deathPic = opt.get("pic");
         String lang = opt.getOrDefault("lang", "en");
         Json.J words = Json.parse(new String(Files.readAllBytes(new File(art, "strings/" + lang + ".json").toPath()), "UTF-8"));
         Map<String, String> w = new HashMap<>();

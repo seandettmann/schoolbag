@@ -138,12 +138,12 @@ final class ChallengeInfo {
      * run is over, the tab changed, the floor changed, the time is up), starts its clock on its first
      * frame, and asks to be drawn again when the time is up. True while it shows.
      */
-    static boolean update(Hud h, Json.J s, int challenge, boolean dead) {
+    static boolean update(Hud h, Json.J s, int challenge) {
         Ui ui = h.ui();
         if (!ui.infoOpen()) return false;
         Json.J floor = s.get("floor");
         String where = floor.get("stage").integer() + ":" + floor.get("stageType").integer();
-        boolean gone = dead;
+        boolean gone = false;
         if (ui.challengeInfo) gone |= GameData.challengeGoal(h.p(), challenge) == null;
         else gone |= (floor.get("curses").integer() & (1 << ui.curseInfo)) == 0;
         if (gone) { ui.closeInfo(); return false; }

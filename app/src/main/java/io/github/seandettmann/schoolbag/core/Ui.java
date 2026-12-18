@@ -144,8 +144,6 @@ public final class Ui {
 
     // the pictures' decks (the welcome page's and the death page's), and which picture the death page shows
     private Pictures.Decks pictureDecks;
-    /** The death page's picture ("ghost" or dr<N>), chosen when the death screen comes up; null while the run goes on. */
-    public String deathPic = null;
 
     Pictures.Decks pictureDecks() {
         if (pictureDecks == null) pictureDecks = new Pictures.Decks(new Random());
@@ -225,7 +223,7 @@ public final class Ui {
     public void mapButton(Json.J s) {
         boolean onMap = "map".equals(tab) && "none".equals(settings);
         Json.J map = s.get("map");
-        boolean roomsShow = !TabMap.dead(s) && !map.get("hidden").bool() && map.get("rooms").items().size() > 0;
+        boolean roomsShow = !map.get("hidden").bool() && map.get("rooms").items().size() > 0;
         if (onMap && roomsShow) mapFollow = !mapFollow;
         selectTab("map");
     }

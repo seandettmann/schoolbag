@@ -114,7 +114,6 @@ public final class DrawingsCheck {
         }
         strokes(p, welcome);
         welcomePage(p, welcome);
-        deathPage(p, death);
         decks(p, welcome, death);
         System.out.println(failures == 0 ? "all ok" : failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
@@ -206,56 +205,6 @@ public final class DrawingsCheck {
                 && Math.max(a[1] + a[3], b[1] + b[3]) == sz[1];
     }
 
-    // ---------------------------------------------------------------- the death page
-
-    static final String DEAD = "{\"inRun\":true,\"players\":[{\"name\":\"Isaac\",\"type\":0}],\"death\":{\"gameOver\":true}}";
-
-    static void deathPage(Recorder p, List<String> pool) {
-        Json.J state = Json.parse(DEAD);
-        float lineDy = Float.NaN;
-        for (String pic : pool) {
-            Float prevX = null;
-            for (int f = 0; f < 2; f++) {
-                Ui ui = new Ui();
-                ui.deathPic = pic;
-                ui.tab = "map";
-                p.clear();
-                // the ghost swaps its frame every 350 ms and bobs from 0 at t = 0; a drawing swaps every 167 ms
-                long t = Pictures.GHOST.equals(pic) ? (f == 0 ? 0 : 350) : 1003 + 167 * f;
-                Hud.draw(p, state, ui, new Words(new HashMap<>(), Json.J.NONE), t);
-                String region = Pictures.region(pic, f == 0 ? "_a" : "_b");
-                Object[] s = p.find(region);
-                String what = pic + " frame " + (f == 0 ? "a" : "b");
-                ok(what + ": drawn on the death page", s != null);
-                if (s == null) continue;
-                int[] b = TabMap.deathBox(p, pic);
-                float z = (Float) s[3], x = (Float) s[1], y = (Float) s[2];
-                expect(what + ": zoom", z, (float) TabMap.deathZoom(pic, b));
-                float cx = x + (b[0] + b[2] / 2f) * z;
-                ok(what + ": drawn part centred across (" + cx + ")", Math.abs(cx - TabMap.DEATH_CX) < 0.01);
-                if (Pictures.GHOST.equals(pic) && f == 1) continue; // the ghost bobs: its height is checked in the first frame
-                float left = x + b[0] * z, top = y + b[1] * z;
-                String died = null; float base = 0;
-                for (Object[] tx : p.texts) if (((String) tx[0]).endsWith("died...")) { died = (String) tx[0]; base = (Float) tx[2]; }
-                ok(what + ": the line is drawn", died != null);
-                float inkBottom = top + b[3] * z + TabMap.DEATH_GAP + TabMap.DEATH_INK_H;
-                ok(what + ": picture and line centred down on the Map sheet", Math.abs((top + inkBottom) / 2f - TabMap.DEATH_CY_MAP) < 0.01);
-                // the line sits at the same offset under any picture's bottom as under the ghost's
-                float dy = base - (top + b[3] * z);
-                if (Float.isNaN(lineDy)) lineDy = dy;
-                else ok(what + ": the line's gap under the picture (" + dy + " vs " + lineDy + ")", Math.abs(dy - lineDy) < 0.01);
-                // nothing clipped: the sheet's paper (the 3DS parchment's opaque box, T60) and the screen, at every shift
-                float right = left + b[2] * z;
-                ok(what + ": inside the paper across", left >= Hud.SHEET_LEFT + 8 && right <= Hud.SHEET_RIGHT - 8);
-                ok(what + ": inside the paper down", top >= Hud.SHEET_TOP + 8 && inkBottom <= Hud.SHEET_BOTTOM - 8);
-                for (int sx : SHIFT) for (int sy : SHIFT)
-                    ok(what + ": on the screen at shift " + sx + "," + sy,
-                            Hud.MX + left + sx >= 0 && Hud.MY + top + sy >= 0 && Hud.MX + right + sx <= Hud.W && Hud.MY + inkBottom + sy <= Hud.H);
-            }
-        }
-        System.out.println("death page: " + pool.size() + " pictures x 2 frames checked");
-    }
-
     // ---------------------------------------------------------------- the decks
 
     static void decks(Recorder p, List<String> welcome, List<String> death) {
@@ -314,22 +263,6 @@ public final class DrawingsCheck {
             after.add(ui2.picture);
         }
         expect("welcome page: after a restart the next " + welcome.size() + " are a whole shuffle too", after.size(), welcome.size());
-        // the death page: a new death, a new picture, every one before a repeat, across a restart
-        Json.J dead = Json.parse(DEAD), alive = Json.parse("{\"inRun\":true,\"players\":[{\"name\":\"Isaac\",\"type\":0}],\"death\":{\"gameOver\":false}}");
-        Ui dui = new Ui();
-        Set<String> deaths = new HashSet<>();
-        for (int i = 0; i < death.size(); i++) {
-            Hud.draw(p, alive, dui, new Words(new HashMap<>(), Json.J.NONE), 1000 + i);
-            String before = null;
-            for (int fr = 0; fr < 3; fr++) {
-                Hud.draw(p, dead, dui, new Words(new HashMap<>(), Json.J.NONE), 2000 + 167 * fr);
-                if (before == null) before = dui.deathPic;
-                expect("death page: the picture holds while the death screen is up", dui.deathPic, before);
-            }
-            deaths.add(dui.deathPic);
-            if (i == death.size() / 2 - 1) { Ui r = new Ui(); r.loadPictures(dui.savePictures()); r.deathPic = null; dui = carry(dui, r); }
-        }
-        expect("death page: " + death.size() + " deaths show every picture once (a restart in the middle)", deaths.size(), death.size());
     }
 
     /** What a restart keeps of a Ui, for the check: the pictures' decks. */
