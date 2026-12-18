@@ -8,7 +8,7 @@ import java.util.Locale;
  * Draws the bottom screen from the mod's state in the New 3DS layout: the three
  * tabs' pages (Map, Items, Notes) on the parchment, the actives and their charge
  * bars, the pickups column, trinkets and chances, the pocket items and tab icons
- * (hearts only when the mod isn't drawing them, mod.heartsOnTop), and the clock on
+ * and the clock on
  * the parchment; outside a run, the welcome page (Pages). Positions come from the
  * picked mock-ups (1240 x 1080 points).
  */
@@ -504,38 +504,9 @@ public final class Hud {
         boolean hasBag = bag.exists() && bag.get("id").integer() > 0;
         boolean hasActive = primary.exists() && primary.get("id").integer() > 0;
         actives(primary, bag, hasActive, hasBag);
-        float heartsX = HEARTS_X; // the active's space stays reserved with or without one (T6)
-        // H2: the mod draws the hearts, shields and lives on the top screen (mod.heartsOnTop); absent from an older mod
-        boolean heartsOnTop = s.get("mod").get("heartsOnTop").bool();
-        int row1 = 0;
-        float left = heartsX;
-        if (!heartsOnTop) {
-            boolean dead = s.get("death").get("gameOver").bool();
-            boolean unknown = (s.get("floor").get("curses").integer() & 8) != 0 || player.get("health").get("hidden").bool();
-            List<Hearts.Heart> slots = new ArrayList<>();
-            if (dead) {
-                for (int i = 0; i < 6; i++) slots.add(heart("EmptyHeart"));
-            } else if (unknown) {
-                slots.add(heart("CurseHeart"));
-            } else {
-                slots.addAll(Hearts.of(player));
-                for (Json.J sh : player.get("shields").items()) slots.add(heart(Hearts.shield(sh.str())));
-            }
-            for (int i = 0; i < slots.size() && i < 12; i++)
-                drawHeart(slots.get(i), heartsX + (i % 6) * 60, HEARTS_Y + (i / 6) * 50, 5);
-            for (int i = 12; i < slots.size(); i++)
-                drawHeart(slots.get(i), heartsX + 360 + (i - 12) * 60, HEARTS_Y + 50, 5);
-            // the header's line stops short of the hearts' first row and the lives
-            row1 = Math.min(Math.min(slots.size(), 12), 6);
-            if (row1 > 0) left = heartsX + (row1 - 1) * 60 + 75;
-            int lives = player.get("lives").integer();
-            if (lives > 0 && !dead) {
-                float lx = heartsX + row1 * 60 + 22;
-                String t = "x" + lives + (player.get("livesMaybe").bool() ? "?" : "");
-                outlined(Face.NUMBER, 52, 52, t, lx, HEARTS_Y + 14, g.main, 4);
-                left = Math.max(left, lx + p.width(Face.NUMBER, 52, t));
-            }
-        }
+        // H3: the app draws no hearts, shields or extra lives of its own. The mod draws them on the top screen; with an
+        // older mod (no mod.heartsOnTop) the bottom screen simply shows none. The active's space stays reserved (T6).
+        float left = HEARTS_X;
         headerRight(s, left + 24);
     }
 
@@ -565,19 +536,6 @@ public final class Hud {
         ui.active1 = b;
         ui.activeSeen0 = ja;
         ui.activeSeen1 = jb;
-    }
-
-    private static Hearts.Heart heart(String name) { return new Hearts.Heart(name); }
-
-    private void drawHeart(Hearts.Heart h, float x, float y, float zoom) {
-        if (h.gap) return;
-        float a = h.alpha;
-        if (h.pulse) {
-            a = (float) (0.525 - 0.175 * Math.cos(2 * Math.PI * (now % 2400) / 2400.0)); // 35-70%, 2.4 s
-            ui.wake(now + 66);
-        }
-        p.sprite("h-" + h.sprite, x, y, zoom, a);
-        if (h.overlay != null) p.sprite("h-" + h.overlay, x, y, zoom, a);
     }
 
     // T79, the 3DS+ layout's two active templates, in screen points on the 1240 x 1080 bottom screen. With one active held it is

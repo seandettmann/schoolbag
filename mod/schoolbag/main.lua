@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.5.0"
+local VERSION = "0.5.1"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -1485,6 +1485,12 @@ end
   end
 end)()
 
+-- (pcall(method, object) rather than try(function ...): no closure for a call that is always there; P5)
+local function optional(f, p, ...)
+  local ok, v = pcall(f, p, ...)
+  if ok then return v end
+end
+
 local function healthInfo(p)
   local soul = p:GetSoulHearts()
   local bone = p:GetBoneHearts()
@@ -1497,17 +1503,15 @@ local function healthInfo(p)
     boneHearts = bone,
     goldenHearts = p:GetGoldenHearts(),
     eternalHearts = p:GetEternalHearts(),
-    rottenHearts = try(function() return p:GetRottenHearts() end) or 0,
-    brokenHearts = try(function() return p:GetBrokenHearts() end) or 0,
-    heartLimit = try(function() return p:GetHeartLimit() end),
+    rottenHearts = optional(p.GetRottenHearts, p) or 0,
+    brokenHearts = optional(p.GetBrokenHearts, p) or 0,
+    heartLimit = optional(p.GetHeartLimit, p),
   }
   local mask = 0
   local slots = math.ceil(soul / 2) + bone
-  local slot
-  local function isBone() return p:IsBoneHeart(slot) end
   for k = 0, math.min(slots, 30) - 1 do
-    slot = k
-    if try(isBone) then mask = mask | (1 << k) end
+    local ok, isBone = pcall(p.IsBoneHeart, p, k)
+    if ok and isBone then mask = mask | (1 << k) end
   end
   h.boneMask = mask
   return h
@@ -1516,8 +1520,9 @@ end
 -- Holy Mantle-type shields. The game tracks them as one effect with a count;
 -- which item gave which shield is worked out from what the player holds.
 -- Returned in draw order: the last entry breaks first.
-local function shieldsInfo(p)
-  local n = try(function() return p:GetEffects():GetCollectibleEffectNum(K.HOLY_MANTLE) end) or 0
+local function shieldsInfo(p, ghost)
+  local ok, effects = pcall(p.GetEffects, p)
+  local n = ok and effects and optional(effects.GetCollectibleEffectNum, effects, K.HOLY_MANTLE) or 0
   if n <= 0 then return {} end
   local breakOrder = {}
   if p:HasTrinket(K.WOODEN_CROSS) then breakOrder[#breakOrder + 1] = "woodenCross" end
@@ -1528,7 +1533,7 @@ local function shieldsInfo(p)
   -- a shield nothing above explains: The Lost starts with the plain Holy Mantle as an
   -- effect (H1b); for anyone else it is a Holy Card's. Tainted Lost uses a real Holy
   -- Card, so his stays "holyCard".
-  local filler = try(function() return p:GetPlayerType() end) == enum(PlayerType, "PLAYER_THELOST", 10)
+  local filler = (ghost or optional(p.GetPlayerType, p) == enum(PlayerType, "PLAYER_THELOST", 10))
     and "holyMantle" or "holyCard"
   while #breakOrder < n do breakOrder[#breakOrder + 1] = filler end
   -- shields that already broke are the first ones in break order
@@ -2483,11 +2488,12 @@ local function appWatching()
 end
 
 local function setGameHud(visible)
-  local hud = try(function() return game:GetHUD() end)
-  if not hud then return end
+  local ok, hud = pcall(game.GetHUD, game)
+  if not ok or not hud then return end
   -- checked every frame: the game can switch its HUD back on by itself
-  if try(function() return hud:IsVisible() end) ~= visible then
-    try(function() hud:SetVisible(visible) end)
+  local ok2, shown = pcall(hud.IsVisible, hud)
+  if (ok2 and shown or nil) ~= visible then
+    pcall(hud.SetVisible, hud, visible)
   end
   SchoolbagHudHidden = not visible
 end
@@ -2520,8 +2526,21 @@ local function coopRun()
   return (try(humanCount) or 1) > 1
 end
 
+-- Co-op and the crafting preview only change with the game's updates, so the
+-- decision is made once per update (keyed on the game's frame count; P5), not
+-- every render frame. `signals.hudDecision.frame = nil` forgets it (a new run).
+signals.hudDecision = { frame = nil, hide = false }
+local function hudMayHide()
+  local d, f = signals.hudDecision, game:GetFrameCount()
+  if d.frame ~= f then
+    d.frame = f
+    d.hide = not try(craftingPreviewShowing) and not coopRun()
+  end
+  return d.hide
+end
+
 local function updateGameHud()
-  if run.inRun and appWatching() and not try(craftingPreviewShowing) and not coopRun() then
+  if run.inRun and appWatching() and hudMayHide() then
     setGameHud(false)
   elseif SchoolbagHudHidden then
     setGameHud(true)
@@ -3108,28 +3127,36 @@ local function itemSprite(art, id)
   return s
 end
 
-local function drawItem(art, active, x, y, scale)
+-- Shared by every draw below (P5): one white colour and one white KColor, shapes
+-- of a single Vector reused where a position doesn't change. The game copies a
+-- sprite's Color and Scale when they are assigned, so sharing them is safe.
+local WHITE, WHITE_K, OUTLINE = nil, nil, nil
+local SCALE_ONE, SCALE_HALF = nil, nil
+local function sharedArt()
+  if WHITE then return end
+  WHITE, WHITE_K = Color(1, 1, 1, 1, 0, 0, 0), KColor(1, 1, 1, 1)
+  OUTLINE = Color(0, 0, 0, 1, 1, 1, 1)
+  SCALE_ONE, SCALE_HALF = Vector(1, 1), Vector(0.5, 0.5)
+  zero2 = zero2 or Vector(0, 0)
+end
+
+local function drawItem(art, active, pos, half, outline)
   local s = itemSprite(art, active.id)
   if not s then return end
-  s.Scale = Vector(scale, scale)
+  s.Scale = half and SCALE_HALF or SCALE_ONE
   local full = active.maxCharge > 0 and active.charge >= active.maxCharge
   if full then -- the game's white outline: the picture in white a point out all round
-    s.Color = Color(0, 0, 0, 1, 1, 1, 1)
-    for dy = -1, 1 do
-      for dx = -1, 1 do
-        if dx ~= 0 or dy ~= 0 then s:Render(Vector(x + dx, y + dy), zero2, zero2) end
-      end
-    end
+    s.Color = OUTLINE
+    for i = 1, #outline do s:Render(outline[i], zero2, zero2) end
   end
-  s.Color = Color(1, 1, 1, 1, 0, 0, 0)
-  s:Render(Vector(x, y), zero2, zero2)
+  s.Color = WHITE
+  s:Render(pos, zero2, zero2)
 end
 
 -- The charge bar, filled to charge / maxCharge, with its notches. Always drawn for
--- an active that takes charges, empty at 0. x is the middle of the bar's top.
-local function drawBar(s, h, active, x, y)
+-- an active that takes charges, empty at 0. pos is the middle of the bar's top.
+local function drawBar(s, h, active, pos)
   if not s or active.maxCharge <= 0 then return end
-  local pos = Vector(x, y)
   s:SetFrame("Empty", 0)
   s:Render(pos, zero2, zero2)
   local cur = math.min(active.maxCharge, math.max(0, active.charge))
@@ -3145,10 +3172,10 @@ local function drawBar(s, h, active, x, y)
   end
 end
 
-local function drawHeart(s, entry, cx, cy, flip)
-  local pos = Vector(cx, cy)
+-- One heart (or shield): its picture, the eternal heart's white half, and the gold outline.
+local function drawHeart(s, entry, pos, flip, color)
   s.FlipX = flip
-  s.Color = Color(1, 1, 1, 1, 0, 0, 0)
+  s.Color = color or WHITE
   s:SetFrame(entry.name, 0)
   s:Render(pos, zero2, zero2)
   if entry.eternal then
@@ -3165,111 +3192,238 @@ local function drawHeart(s, entry, cx, cy, flip)
   end
 end
 
+-- The HUD Offset menu step, 0 to 10 (Options.HUDOffset is 0 to 1).
+local function readHudOffset() return Options.HUDOffset end
+local function hudSteps()
+  local ok, off = pcall(readHudOffset)
+  if not ok or type(off) ~= "number" or off ~= off then return TW_OFFSET end
+  return math.max(0, math.min(TW_OFFSET, math.floor(off * 100 + 0.5) / 10))
+end
+
 -- How far a corner is from where it was measured, with the player's HUD Offset.
 local function hudShift(side)
-  -- Options.HUDOffset is 0 to 1; the menu, and the measured points, use 0 to 10
-  local off = try(function() return Options.HUDOffset end)
-  if type(off) ~= "number" or off ~= off then off = TW_OFFSET
-  else off = math.max(0, math.min(TW_OFFSET, math.floor(off * 100 + 0.5) / 10)) end
+  local off = hudSteps()
   local u = TW_OFFSET_UNIT[side]
   return u[1] * (off - TW_OFFSET), u[2] * (off - TW_OFFSET)
 end
 
-local function drawCorner(art, side, p)
-  local L = TW[side]
-  local sw, sh = Isaac.GetScreenWidth(), Isaac.GetScreenHeight()
-  local sx, sy = hudShift(side)
-  local function at(c) -- a measured point, on this screen with this HUD Offset
-    if side == "jacob" then return c[1] + sx, c[2] + sy end
-    return sw + (c[1] - TW_W) + sx, sh + (c[2] - TW_H) + sy
+-- What each draw needs from the game is read once per game update (keyed on
+-- game:GetFrameCount(); P5), not every render frame: health changes only on an
+-- update (one changed while paused shows when the game runs again). Where things
+-- go is kept until the screen's size, the HUD Offset or the row's length change.
+-- Fades stay per render frame.
+local cornersModel = nil
+local cornerSpotsOf = {}
+local function callOf(f, o) local ok, v = pcall(f, o) if ok then return v end end
+local function getParent(o) return o.Parent end
+
+local HEALTH_FIELDS = { "maxHearts", "hearts", "soulHearts", "blackMask", "boneHearts", "goldenHearts", "eternalHearts",
+  "rottenHearts", "brokenHearts", "boneMask" }
+local function sameHealth(a, b)
+  for i = 1, #HEALTH_FIELDS do
+    local k = HEALTH_FIELDS[i]
+    if a[k] ~= b[k] then return false end
   end
-  local actives = activesInfo(p)
-  local main, second
-  for _, a in ipairs(actives) do
-    if a.slot == 0 then main = a elseif a.slot == 1 then second = a end
+  return true
+end
+local function sameList(a, b)
+  if #a ~= #b then return false end
+  for i = 1, #a do
+    if a[i] ~= b[i] then return false end
   end
-  if main then
-    local x, y = at(L.item)
-    drawItem(art, main, x, y, 1)
-    local bx, by = at(L.bar)
-    drawBar(art.bar, 32, main, bx, by)
-  end
-  if second then
-    local x, y = at(L.small)
-    drawItem(art, second, x, y, 0.5)
-    local bx, by = at(L.sbar)
-    drawBar(art.small, 16, second, bx, by)
-  end
-  -- hearts, then shields after them; the first heart's frame is 16 x 16, 12 points apart
-  local row = heartRow(healthInfo(p))
-  for _, kind in ipairs(shieldsInfo(p)) do row[#row + 1] = { name = SHIELD_ART[kind] or "HolyMantle" } end
-  local hx, hy = at(L.heart)
-  local flip = side == "esau"
-  for i, entry in ipairs(row) do
-    local k = i - 1
-    drawHeart(art.hearts, entry, hx + 8 + (k % TW_PER_ROW) * L.step, hy + 8 + (k // TW_PER_ROW) * TW_ROW_STEP, flip)
-  end
-  -- extra lives, beside the first row's end
-  local lives = p:GetExtraLives()
-  if lives > 0 and art.font then
-    local text = "x" .. lives
-    local n = math.max(1, math.min(#row, TW_PER_ROW))
-    local x = hx + (n * L.step) + (flip and 0 or 4)
-    if flip then x = x - (try(function() return art.font:GetStringWidth(text) end) or 0) - 4 end
-    art.font:DrawString(text, x, hy + 2, KColor(1, 1, 1, 1), 0, false)
-  end
+  return true
 end
 
--- Single-player hearts on the top screen (H1). While the mod hides the game's HUD
--- it draws the player's own row where the game's HUD would be: the game's hearts
--- (twinArt's ui_hearts.anm2), shields and "xN" lives, at 4 screen pixels to a
+local function buildCorner(p, prev)
+  local c = { p = p, row = nil, lives = 0 }
+  for _, a in ipairs(activesInfo(p)) do
+    if a.slot == 0 then c.main = a elseif a.slot == 1 then c.second = a end
+  end
+  local h, kinds = healthInfo(p), shieldsInfo(p)
+  if prev and sameHealth(prev.h, h) and sameList(prev.kinds, kinds) then
+    c.row = prev.row
+  else
+    c.row = heartRow(h)
+    for _, kind in ipairs(kinds) do c.row[#c.row + 1] = { name = SHIELD_ART[kind] or "HolyMantle" } end
+  end
+  c.h, c.kinds = h, kinds
+  c.lives = p:GetExtraLives()
+  return c
+end
+
+local function buildCorners(frame, prev)
+  local m = { frame = frame }
+  local jacob, esau
+  for i = 0, game:GetNumPlayers() - 1 do
+    local p = Isaac.GetPlayer(i)
+    if p and callOf(getParent, p) == nil then
+      local t = p:GetPlayerType()
+      if t == PLAYER_JACOB then jacob = jacob or p elseif t == PLAYER_ESAU then esau = esau or p end
+    end
+  end
+  if jacob then m.jacob = buildCorner(jacob, prev and prev.jacob) end
+  if esau then m.esau = buildCorner(esau, prev and prev.esau) end
+  return m
+end
+
+-- A corner's Vectors for the screen it was worked out on.
+local function cornerSpots(art, side, c, sw, sh, sx, sy)
+  local sp = cornerSpotsOf[side]
+  local n = #c.row
+  if sp and sp.sw == sw and sp.sh == sh and sp.sx == sx and sp.sy == sy and sp.n == n and sp.lives == c.lives then return sp end
+  local L = TW[side]
+  local function at(pt) -- a measured point, on this screen with this HUD Offset
+    if side == "jacob" then return pt[1] + sx, pt[2] + sy end
+    return sw + (pt[1] - TW_W) + sx, sh + (pt[2] - TW_H) + sy
+  end
+  sp = { sw = sw, sh = sh, sx = sx, sy = sy, n = n, lives = c.lives, hearts = {} }
+  local function outlineAround(x, y)
+    local list = {}
+    for dy = -1, 1 do
+      for dx = -1, 1 do
+        if dx ~= 0 or dy ~= 0 then list[#list + 1] = Vector(x + dx, y + dy) end
+      end
+    end
+    return list
+  end
+  local x, y = at(L.item)
+  sp.item, sp.outline = Vector(x, y), outlineAround(x, y)
+  sp.bar = Vector(at(L.bar))
+  x, y = at(L.small)
+  sp.small, sp.soutline = Vector(x, y), outlineAround(x, y)
+  sp.sbar = Vector(at(L.sbar))
+  -- hearts, then shields after them; the first heart's frame is 16 x 16, 12 points apart
+  local hx, hy = at(L.heart)
+  for i = 1, n do
+    local k = i - 1
+    sp.hearts[i] = Vector(hx + 8 + (k % TW_PER_ROW) * L.step, hy + 8 + (k // TW_PER_ROW) * TW_ROW_STEP)
+  end
+  if c.lives > 0 and art.font then
+    local text = "x" .. c.lives
+    local m = math.max(1, math.min(n, TW_PER_ROW))
+    local x2 = hx + (m * L.step) + (side == "esau" and 0 or 4)
+    if side == "esau" then x2 = x2 - (try(function() return art.font:GetStringWidth(text) end) or 0) - 4 end
+    sp.text, sp.textX, sp.textY = text, x2, hy + 2
+  end
+  cornerSpotsOf[side] = sp
+  return sp
+end
+
+local function drawCorner(art, side, c)
+  local sw, sh = Isaac.GetScreenWidth(), Isaac.GetScreenHeight()
+  local sx, sy = hudShift(side)
+  local sp = cornerSpots(art, side, c, sw, sh, sx, sy)
+  if c.main then
+    drawItem(art, c.main, sp.item, false, sp.outline)
+    drawBar(art.bar, 32, c.main, sp.bar)
+  end
+  if c.second then
+    drawItem(art, c.second, sp.small, true, sp.soutline)
+    drawBar(art.small, 16, c.second, sp.sbar)
+  end
+  local flip = side == "esau"
+  local row = c.row
+  for i = 1, #row do drawHeart(art.hearts, row[i], sp.hearts[i], flip) end
+  -- extra lives, beside the first row's end
+  if sp.text then art.font:DrawString(sp.text, sp.textX, sp.textY, WHITE_K, 0, false) end
+end
+
+-- Single-player hearts on the top screen (H1, H3). While the mod hides the game's
+-- HUD it draws the player's own row where the game's HUD would be: the game's hearts
+-- (twinArt's ui_hearts.anm2), shields and "xN" lives, at 5 screen pixels to a
 -- sprite pixel (the app's top screen is 1920 x 1080 for a 426.67 x 240 view, so
--- that is 0.889 of the game's point scale), the block's bottom-left corner 24
--- pixels from the left and bottom edges. Jacob & Esau keep their corners above.
+-- that is 1.11 of the game's point scale), the block's bottom-left corner 24
+-- pixels from the left and bottom edges. Never more than two rows: what is past
+-- twelve carries on along the second row. Jacob & Esau keep their corners above.
+-- Under Curse of the Unknown the game's own `?` heart (CurseHeart) stands where
+-- the row would. In the white-fire ghost form (the level's Curse of the Lost on
+-- a player who isn't The Lost) the shield comes first and the player's hearts
+-- follow, faded to GHOST_SEE_THROUGH see-through over GHOST_FADE_MS.
 -- The placement is this one table, so a toggle only has to switch `anchor`
 -- ("bl" bottom-left, "tl" top-left). `offsetAt` is the HUD Offset menu step at
 -- which the margin is exact: each step above it moves the block inward by the
 -- measured per-step units (x: Jacob's 2 points; y from the bottom: Esau's 0.6, from
 -- the top: Jacob's 1.2). The bottom-left y and x are derived, not measured.
-local HEARTS_TOP = { anchor = "bl", margin = { 24, 24 }, px = 4, offsetAt = 0, screen = { 1920, 1080 } }
+local HEARTS_TOP = { anchor = "bl", margin = { 24, 24 }, px = 5, offsetAt = 0, screen = { 1920, 1080 } }
+local HEARTS_PER_ROW, HEARTS_MAX_ROWS = TW_PER_ROW, 2
+local GHOST_SEE_THROUGH = 0.45 -- Sean's pick A (Dec 18): the ghost form's hearts are 45% see-through
+local GHOST_FADE_MS = 500      -- entering and leaving the ghost form takes about half a second
 local PLAYER_KEEPER = enum(PlayerType, "PLAYER_KEEPER", 14)
 local PLAYER_KEEPER_B = enum(PlayerType, "PLAYER_KEEPERB", 33)
+local PLAYER_THELOST = enum(PlayerType, "PLAYER_THELOST", 10)
 local heartsTopArt, heartsTopOff = nil, false
+local topModel = nil
+local ghostFade, ghostFadeAt = 0, nil   -- 0 (normal) to 1 (ghost form), moved every render frame
+local fadeColor, fadeColorA = nil, nil
 
-local function drawTopHearts()
-  -- no hiddenByPause(): like the game's own hearts, they stay up while it is paused
-  signals.heartsDrawn = false
-  if heartsTopOff then return end
+-- What the top hearts show, read from the game once per update. Nothing to draw
+-- (`drawn` unset) for Jacob & Esau or a second body. The row is built again only
+-- when what it is made of changed since the last update.
+local function buildTop(frame, prev)
   local p = Isaac.GetPlayer(0)
-  if not p then return end
+  if not p then return { frame = frame } end
   local t = p:GetPlayerType()
-  if t == PLAYER_JACOB or t == PLAYER_ESAU then return end
-  if try(function() return p.Parent end) ~= nil then return end
-  local level = try(function() return game:GetLevel() end)
-  local curses = level and try(function() return level:GetCurses() end) or 0
-  if curses & K.CURSE_UNKNOWN ~= 0 then return end -- the game hides them, so the mod does not draw them
-  local art = twinArtLoad()
-  if not art.hearts then return end
-  if heartsTopArt == nil then heartsTopArt = loadSprite("gfx/ui/ui_hearts.anm2") or false end
-  local sprite = heartsTopArt
-  if not sprite then return end
-  zero2 = zero2 or Vector(0, 0)
+  if t == PLAYER_JACOB or t == PLAYER_ESAU then return { frame = frame } end
+  if callOf(getParent, p) ~= nil then return { frame = frame } end
+  local level = callOf(game.GetLevel, game)
+  local curses = level and callOf(level.GetCurses, level) or 0
+  if curses & K.CURSE_UNKNOWN ~= 0 then
+    if prev and prev.unknown then prev.frame = frame return prev end
+    -- the game hides the health, so one `?` heart, no lives
+    return { frame = frame, drawn = true, unknown = true, lives = 0, row = { { name = "CurseHeart", heart = true } } }
+  end
+  local ghost = curses & K.CURSE_LOST ~= 0 and t ~= PLAYER_THELOST
+  local keeper = t == PLAYER_KEEPER or t == PLAYER_KEEPER_B
+  local h, kinds, lives = healthInfo(p), shieldsInfo(p, ghost), p:GetExtraLives()
+  if prev and prev.drawn and prev.h and prev.ghost == ghost and prev.keeper == keeper and prev.lives == lives
+    and sameHealth(prev.h, h) and sameList(prev.kinds, kinds) then
+    prev.frame = frame
+    return prev
+  end
+  local hearts = heartRow(h, keeper)
+  for _, e in ipairs(hearts) do e.heart = true end
+  local shields = {}
+  for _, kind in ipairs(kinds) do shields[#shields + 1] = { name = SHIELD_ART[kind] or "HolyMantle" } end
+  local row
+  if ghost then -- the shield takes the first slot, the hearts follow
+    row = shields
+    for _, e in ipairs(hearts) do row[#row + 1] = e end
+  else
+    row = hearts
+    for _, e in ipairs(shields) do row[#row + 1] = e end
+  end
+  return { frame = frame, drawn = true, row = row, ghost = ghost, keeper = keeper, lives = lives, h = h, kinds = kinds }
+end
 
-  local row = heartRow(healthInfo(p), t == PLAYER_KEEPER or t == PLAYER_KEEPER_B)
-  for _, kind in ipairs(shieldsInfo(p)) do row[#row + 1] = { name = SHIELD_ART[kind] or "HolyMantle" } end
-  local lives = p:GetExtraLives()
-  signals.heartsDrawn = true
-  if #row == 0 and lives <= 0 then return end
+-- Moves the fade a little towards the form's end, from the clock (so it runs while paused too).
+local function stepFade(ghost)
+  local now = Isaac.GetTime()
+  local dt = (type(now) == "number" and ghostFadeAt) and now - ghostFadeAt or 0
+  if type(now) == "number" then ghostFadeAt = now end
+  if dt < 0 then dt = 0 end
+  local target = ghost and 1 or 0
+  if ghostFade < target then ghostFade = math.min(target, ghostFade + dt / GHOST_FADE_MS)
+  elseif ghostFade > target then ghostFade = math.max(target, ghostFade - dt / GHOST_FADE_MS) end
+end
 
+-- The colour of the player's own hearts now (the shield is never dimmed).
+local function heartColor()
+  if ghostFade <= 0 then return WHITE end
+  local a = 1 - GHOST_SEE_THROUGH * ghostFade
+  if fadeColorA ~= a then fadeColor, fadeColorA = Color(1, 1, 1, a, 0, 0, 0), a end
+  return fadeColor
+end
+
+-- Where the row's pieces go on this screen with this HUD Offset, for this many entries.
+local function topSpots(m, sw, sh, steps)
+  local sp = m.spots
+  local n = #m.row
+  if sp and sp.sw == sw and sp.sh == sh and sp.steps == steps and sp.n == n and sp.lives == m.lives then return sp end
   local place = HEARTS_TOP
-  local sw, sh = Isaac.GetScreenWidth(), Isaac.GetScreenHeight()
   local pxX, pxY = sw / place.screen[1], sh / place.screen[2] -- points to a screen pixel
   local k = place.px * math.min(pxX, pxY)                       -- points to a sprite pixel
-  local rows = math.max(1, (#row + TW_PER_ROW - 1) // TW_PER_ROW)
+  local rows = math.max(1, math.min(HEARTS_MAX_ROWS, (n + HEARTS_PER_ROW - 1) // HEARTS_PER_ROW))
   local height = ((rows - 1) * TW_ROW_STEP + 16) * k
-  -- HUD Offset steps (0 to 10), read the way the corners do
-  local jx = hudShift("jacob")
-  local steps = jx / TW_OFFSET_UNIT.jacob[1] + TW_OFFSET
   local more = steps - place.offsetAt
   local left = place.margin[1] * pxX + TW_OFFSET_UNIT.jacob[1] * more
   local top
@@ -3278,20 +3432,53 @@ local function drawTopHearts()
   else
     top = sh - place.margin[2] * pxY + TW_OFFSET_UNIT.esau[2] * more - height
   end
-
-  sprite.Scale = Vector(k, k)
-  for i, entry in ipairs(row) do
-    local n = i - 1
-    drawHeart(sprite, entry, left + (8 + (n % TW_PER_ROW) * TW.jacob.step) * k,
-      top + (8 + (n // TW_PER_ROW) * TW_ROW_STEP) * k, false)
+  sp = { sw = sw, sh = sh, steps = steps, n = n, lives = m.lives, scale = Vector(k, k), k = k, vecs = {} }
+  for i = 1, n do
+    local c = i - 1 -- past the twelfth, the second row carries on to the right
+    local row = math.min(c // HEARTS_PER_ROW, HEARTS_MAX_ROWS - 1)
+    local col = c - row * HEARTS_PER_ROW
+    sp.vecs[i] = Vector(left + (8 + col * TW.jacob.step) * k, top + (8 + row * TW_ROW_STEP) * k)
   end
-  if lives > 0 and art.font then
-    local text = "x" .. lives
-    local n = math.max(1, math.min(#row, TW_PER_ROW))
-    local x, y = left + (n * TW.jacob.step + 4) * k, top + 2 * k
-    local color = KColor(1, 1, 1, 1)
-    if not pcall(art.font.DrawStringScaled, art.font, text, x, y, k, k, color, 0, false) then
-      art.font:DrawString(text, x, y, color, 0, false)
+  if m.lives > 0 then
+    local first = math.max(1, math.min(n, HEARTS_PER_ROW))
+    sp.text, sp.textX, sp.textY = "x" .. m.lives, left + (first * TW.jacob.step + 4) * k, top + 2 * k
+  end
+  m.spots = sp
+  return sp
+end
+
+local function drawTopHearts()
+  -- no hiddenByPause(): like the game's own hearts, they stay up while it is paused
+  signals.heartsDrawn = false
+  if heartsTopOff then return end
+  local frame = game:GetFrameCount()
+  local m = topModel
+  if not m or m.frame ~= frame then
+    m = buildTop(frame, m)
+    topModel = m
+  end
+  if not m.drawn then return end
+  local art = twinArtLoad()
+  if not art.hearts then return end
+  if heartsTopArt == nil then heartsTopArt = loadSprite("gfx/ui/ui_hearts.anm2") or false end
+  local sprite = heartsTopArt
+  if not sprite then return end
+  sharedArt()
+  signals.heartsDrawn = true
+  local row = m.row
+  if #row == 0 and m.lives <= 0 then return end
+
+  stepFade(m.ghost)
+  local sp = topSpots(m, Isaac.GetScreenWidth(), Isaac.GetScreenHeight(), hudSteps())
+  sprite.Scale = sp.scale
+  local dim = heartColor()
+  for i = 1, #row do
+    local entry = row[i]
+    drawHeart(sprite, entry, sp.vecs[i], false, entry.heart and dim or WHITE)
+  end
+  if sp.text and art.font then
+    if not pcall(art.font.DrawStringScaled, art.font, sp.text, sp.textX, sp.textY, sp.k, sp.k, WHITE_K, 0, false) then
+      art.font:DrawString(sp.text, sp.textX, sp.textY, WHITE_K, 0, false)
     end
   end
 end
@@ -3301,23 +3488,26 @@ local function drawTwinCorners()
   -- no hiddenByPause(): these are the HUD the game would draw, so they stay up (and
   -- follow HUD Offset, read every frame) while the game is paused, pause menu included
   if twinsOff then return end
-  local jacob, esau
-  for i = 0, game:GetNumPlayers() - 1 do
-    local p = Isaac.GetPlayer(i)
-    if p and try(function() return p.Parent end) == nil then
-      local t = p:GetPlayerType()
-      if t == PLAYER_JACOB then jacob = jacob or p elseif t == PLAYER_ESAU then esau = esau or p end
-    end
+  local frame = game:GetFrameCount()
+  local m = cornersModel
+  if not m or m.frame ~= frame then
+    m = buildCorners(frame, m)
+    cornersModel = m
   end
-  if not (jacob or esau) then return end
+  if not (m.jacob or m.esau) then return end
   local art = twinArtLoad()
   if not art.hearts then return end
-  zero2 = zero2 or Vector(0, 0)
-  if jacob then drawCorner(art, "jacob", jacob) end
-  if esau then drawCorner(art, "esau", esau) end
+  sharedArt()
+  if m.jacob then drawCorner(art, "jacob", m.jacob) end
+  if m.esau then drawCorner(art, "esau", m.esau) end
 end
 
-return { draw = drawTwinCorners, heartRow = heartRow, off = function() twinsOff = true end,
+-- A new run starts from nothing: forget what was read and where the fade stood.
+local function forgetDrawn()
+  topModel, cornersModel, ghostFade, ghostFadeAt, cornerSpotsOf = nil, nil, 0, nil, {}
+end
+
+return { draw = drawTwinCorners, heartRow = heartRow, off = function() twinsOff = true end, reset = forgetDrawn,
   hearts = drawTopHearts, heartsOff = function() heartsTopOff = true signals.heartsDrawn = false end }
 end)()
 
@@ -3343,6 +3533,8 @@ local sawLifecycle = false -- false until we see a run start or end
 mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   sawLifecycle = true
   resetRun()
+  signals.hudDecision.frame = nil
+  pcall(twins.reset)
   if isContinued then loadRun() end
   pcall(leftovers.newRoom) -- so the room being continued in is recorded
   run.inRun = true

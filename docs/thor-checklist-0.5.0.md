@@ -68,6 +68,16 @@ Everything here was verified off-device only (Render, the off-device checks, the
 - [ ] The values are not all whole milliseconds (the clock now ticks finer than 1 ms).
 - [ ] `adb logcat -s Schoolbag` shows one line with the ms and thread the first time each new active pair, pocket pair or trinket pair appears, and nothing on later frames.
 
+## Hearts (H3: needs mod 0.5.1 and app 0.5.1)
+- [ ] Resuming a run shows no hearts on the lower screen at any moment, Keeper's coin hearts included.
+- [ ] Under Curse of the Unknown the `?` heart shows on the top screen in the hearts' place, nothing over the active item on the lower screen.
+- [ ] The top-screen hearts are at the larger size (a six-heart row is about 380 px wide on the 1920 x 1080 screen).
+- [ ] Twelve hearts plus a Holy Mantle stays on two rows, the extra ones carrying on to the right of the second row.
+- [ ] White-fire ghost form (Downpour II or Dross II): the hearts fade to partly see-through over about half a second, the mantle takes the first slot with the hearts to its right; leaving the form fades them back.
+- [ ] In the ghost form the hearts' numbers are still readable and the Curse of the Lost flag clears when Isaac returns to normal (if not, capture `/watch`).
+- [ ] The real Lost (no hearts) looks as before; Jacob and Esau and co-op unchanged.
+- [ ] `/watch` `perf` render and draw times with hearts, before and after (P5).
+
 ## Known unverified (not checked in the real game)
 - The top-screen heart offset units: the bottom-left anchor's HUD Offset step is derived from Jacob's and Esau's measured units, not measured itself.
 - The eternal heart's half cut: the white half is the game's half heart turned and cut to one half (an 8 point clip); how it lines up with the game's art is untried.

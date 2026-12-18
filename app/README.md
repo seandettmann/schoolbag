@@ -25,10 +25,10 @@ libraries.
   the welcome page through an evening's states, and `...core.CardCheck <art
   folder>` fits every card's name on the Map strip in every language.
   `TabsCheck <art folder> <state.json>` (no package) checks that a tap on each tab icon selects its tab.
-  A state with `mod.heartsOnTop` true (what mod 0.5.0 sends while it draws the
-  hearts on the top screen) leaves the hearts, shields and extra lives out of the
-  frame; stills and mock-ups are rendered from such a state, and without it only
-  for the old-mod compatibility check.
+  The app draws no hearts, shields or extra lives at all (H3): the mod draws them on
+  the top screen (what mod 0.5.0 and later send as `mod.heartsOnTop`), and with an
+  older mod the bottom screen simply shows none. Stills and mock-ups are still
+  rendered from a state with `mod.heartsOnTop` true, as the mod's own state has it.
   `...core.StackCheck <art folder> <state.json>` checks the trinkets' places and the chances stack's slide.
   `...core.MapMarksCheck` (no art folder needed) checks the layout of the
   marks on the Map's rooms: their slots for every room shape, mirrored or

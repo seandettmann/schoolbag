@@ -1,6 +1,6 @@
 -- Checks the single-player hearts the mod draws on the top screen (H1) while the
 -- game's HUD is hidden: the player's red, soul, black, bone, eternal, rotten,
--- golden and broken hearts (Keeper's as coins), shields and extra lives, at 4
+-- golden and broken hearts (Keeper's as coins), shields and extra lives, at 5
 -- screen pixels to a sprite pixel with the block's bottom-left corner 24 pixels
 -- from the left and bottom edges of a 1920 x 1080 screen; that they follow the
 -- HUD Offset and the view's size, stay while paused, and are not drawn with the
@@ -159,13 +159,13 @@ c, h = with(REP, function() local cc = frame() return cc, hearts(cc) end)
 check(#h == 9, "6 red containers and 3 soul hearts = 9 hearts, two rows (" .. #h .. ")")
 check(names(h) == "RedHeartFull RedHeartFull RedHeartFull RedHeartFull RedHeartHalf EmptyHeart BlueHeartFull BlueHeartFull BlackHeartFull",
   "red 4 and a half, an empty one, then two blue and a black heart (mask 4): " .. names(h))
-local K4 = 4 * 426.67 / 1920 -- 0.8889 points to a sprite pixel
-check(near(h[1].scale, K4) and near(h[9].scale, K4), "scale 4 / 4.5 of the game's point scale (" .. h[1].scale .. ")")
--- bottom-left corner of the block at (24, 1056) px; two rows: (10 + 16) * 4 = 104 px tall; a heart's centre is 8 sprite pixels (32 px) in
-check(near(h[1].x, pts(24 + 32)) and near(h[1].y, ptsY(1056 - 104 + 32)), "first heart's centre at px (56, 984): " .. h[1].x .. ", " .. h[1].y)
-check(near(h[2].x - h[1].x, pts(48)) and near(h[6].x - h[1].x, pts(240)) and near(h[6].y, h[1].y), "12 sprite pixels (48 px) apart, six to a row")
-check(near(h[7].x, h[1].x) and near(h[7].y - h[1].y, ptsY(40)), "the second row starts under the first, 10 sprite pixels (40 px) down")
-check(near(ptsY(1056) - (h[7].y + ptsY(32)), 0), "and the block's bottom edge is 24 px above the screen's bottom (1056 px)")
+local K4 = 5 * 426.67 / 1920 -- 1.111 points to a sprite pixel (5 screen pixels)
+check(near(h[1].scale, K4) and near(h[9].scale, K4), "scale 5 / 4.5 of the game's point scale (" .. h[1].scale .. ")")
+-- bottom-left corner of the block at (24, 1056) px; two rows: (10 + 16) * 5 = 130 px tall; a heart's centre is 8 sprite pixels (40 px) in
+check(near(h[1].x, pts(24 + 40)) and near(h[1].y, ptsY(1056 - 130 + 40)), "first heart's centre at px (64, 966): " .. h[1].x .. ", " .. h[1].y)
+check(near(h[2].x - h[1].x, pts(60)) and near(h[6].x - h[1].x, pts(300)) and near(h[6].y, h[1].y), "12 sprite pixels (60 px) apart, six to a row")
+check(near(h[7].x, h[1].x) and near(h[7].y - h[1].y, ptsY(50)), "the second row starts under the first, 10 sprite pixels (50 px) down")
+check(near(ptsY(1056) - (h[7].y + ptsY(40)), 0), "and the block's bottom edge is 24 px above the screen's bottom (1056 px)")
 check(not h[1].flip, "not mirrored")
 local tx = texts(c)
 check(#tx == 0, "no extra lives, no text")
@@ -176,10 +176,10 @@ W.items[313], W.effectsMantle = 1, 1
 c, h = with({ GetMaxHearts = ret(4), GetHearts = ret(3), GetSoulHearts = ret(0), GetExtraLives = ret(2) }, function()
   local cc = frame() return cc, hearts(cc) end)
 check(names(h) == "RedHeartFull RedHeartHalf HolyMantle", "two red hearts then the shield: " .. names(h))
-check(near(h[1].y, ptsY(1056 - 16 * 4 + 32)), "one row: the first row sits at the bottom (centre at 1024 px), so it moves up when a row is added")
+check(near(h[1].y, ptsY(1056 - 16 * 5 + 40)), "one row: the first row sits at the bottom (centre at 1016 px), so it moves up when a row is added")
 tx = texts(c)
 check(#tx == 1 and tx[1].text == "x2" and near(tx[1].scale, K4), "extra lives: x2 at the same scale")
-check(tx[1] and near(tx[1].x, pts(24 + 3 * 48 + 16)) and near(tx[1].y, ptsY(1056 - 64 + 8)), "after the row (three 48 px steps and 16 px) and 8 px from the block's top: " .. (tx[1] and (tx[1].x .. ", " .. tx[1].y) or "none"))
+check(tx[1] and near(tx[1].x, pts(24 + 3 * 60 + 20)) and near(tx[1].y, ptsY(1056 - 80 + 10)), "after the row (three 60 px steps and 20 px) and 10 px from the block's top: " .. (tx[1] and (tx[1].x .. ", " .. tx[1].y) or "none"))
 W.items[313], W.effectsMantle = nil, 0
 
 print("HUD Offset 0, 5 and 10 (menu steps; Options.HUDOffset is 0 to 1)")
@@ -191,7 +191,7 @@ end
 local o0 = firstHeart(0.0)
 local o5 = firstHeart(0.5)
 local o10 = firstHeart(1.0)
-check(near(o0.x, pts(56)) and near(o0.y, ptsY(984)), "0: at the 24 px margins")
+check(near(o0.x, pts(64)) and near(o0.y, ptsY(966)), "0: at the 24 px margins")
 -- derived units: Jacob's 2 points a step in x, Esau's 0.6 points a step in y, inward (right and up)
 check(near(o5.x - o0.x, 10) and near(o0.y - o5.y, 3), "5: 5 steps inward: 10 points right, 3 points up (" .. (o5.x - o0.x) .. ", " .. (o0.y - o5.y) .. ")")
 check(near(o10.x - o0.x, 20) and near(o0.y - o10.y, 6), "10: 20 points right, 6 points up (" .. (o10.x - o0.x) .. ", " .. (o0.y - o10.y) .. ")")
@@ -199,15 +199,15 @@ Options.HUDOffset = 0.49999991059303 -- what the game reports for menu 5
 check(near(firstHeart(0.49999991059303).x, o5.x), "the game's own 0.4999999 counts as menu 5")
 Options.HUDOffset = 0.0
 
-print("another view size (480 x 270 points, a 4 px scale)")
+print("another view size (480 x 270 points, a 5 px scale)")
 SCREEN_W, SCREEN_H = 480, 270
 local h2 = with(REP, function() return hearts(frame()) end)
-check(near(h2[1].scale, 1.0), "hearts scale to 4 screen pixels: 1.0 point to a sprite pixel (" .. h2[1].scale .. ")")
-check(near(h2[1].x, 14) and near(h2[1].y, 270 - 6 - 26 + 8), "first heart's centre at (14, " .. (270 - 6 - 26 + 8) .. "): " .. h2[1].x .. ", " .. h2[1].y)
-check(near(h2[2].x - h2[1].x, 12) and near(h2[7].y - h2[1].y, 10), "12 and 10 points apart")
+check(near(h2[1].scale, 1.25), "hearts scale to 5 screen pixels: 1.25 points to a sprite pixel (" .. h2[1].scale .. ")")
+check(near(h2[1].x, 16) and near(h2[1].y, 270 - 6 - 32.5 + 10), "first heart's centre at (16, " .. (270 - 6 - 32.5 + 10) .. "): " .. h2[1].x .. ", " .. h2[1].y)
+check(near(h2[2].x - h2[1].x, 15) and near(h2[7].y - h2[1].y, 12.5), "15 and 12.5 points apart")
 Options.HUDOffset = 1.0
 h2 = with(REP, function() return hearts(frame()) end)
-check(near(h2[1].x, 14 + 20) and near(h2[1].y, 270 - 6 - 26 + 8 - 6), "HUD Offset 10 moves it 20 points right and 6 up as well")
+check(near(h2[1].x, 16 + 20) and near(h2[1].y, 270 - 6 - 32.5 + 10 - 6), "HUD Offset 10 moves it 20 points right and 6 up as well")
 Options.HUDOffset = 0.0
 SCREEN_W, SCREEN_H = 426.67, 240
 
@@ -250,7 +250,7 @@ local function lost(typ, count, items)
 end
 h, st = lost(10, 1)
 check(#h == 1 and h[1].anim == "HolyMantle", "The Lost with the mantle effect: one plain HolyMantle (" .. names(h) .. ")")
-check(near(h[1].x, pts(56)) and near(h[1].y, ptsY(1056 - 16 * 4 + 32)), "at the first heart's place: px (56, 1024) for a one-row block: " .. h[1].x .. ", " .. h[1].y)
+check(near(h[1].x, pts(64)) and near(h[1].y, ptsY(1056 - 16 * 5 + 40)), "at the first heart's place: px (64, 1016) for a one-row block: " .. h[1].x .. ", " .. h[1].y)
 check(#st == 1 and st[1] == "holyMantle", "the state's shields say holyMantle for the app too")
 h, st = lost(10, 0)
 check(#h == 0 and #st == 0, "mantle broken (count 0): nothing drawn, no shields")
@@ -273,14 +273,103 @@ h = kinds({ GetMaxHearts = ret(2), GetHearts = ret(2) })
 check(names(h) == "CoinHeartFull", "Tainted Keeper too: " .. names(h))
 W.playerType = 0
 
-print("hidden by Curse of the Unknown")
+print("Curse of the Unknown: one `?` heart where the row would be (H3)")
 W.curses = 1 | 8
-h = with(REP, function() return hearts(frame()) end)
-check(#h == 0, "no hearts drawn")
-check(stateNow().mod.heartsOnTop == nil, "and the state doesn't say they are")
+c, h = with(REP, function() local cc = frame() return cc, hearts(cc) end)
+check(#h == 1 and h[1].anim == "CurseHeart", "only the game's CurseHeart is drawn (" .. names(h) .. ")")
+check(near(h[1].x, pts(64)) and near(h[1].y, ptsY(1056 - 16 * 5 + 40)), "in the first heart's place, a one-row block: " .. h[1].x .. ", " .. h[1].y)
+check(near(h[1].scale, K4), "at the same 5x scale")
+check(#texts(c) == 0, "no extra lives under the curse")
+c, h = with({ GetSoulHearts = ret(6), GetExtraLives = ret(2) }, function() local cc = frame() return cc, hearts(cc) end)
+check(#h == 1 and #texts(c) == 0, "even with lives and shields")
+check(stateNow().mod.heartsOnTop == true, "and the state says the mod draws the hearts (the app draws none)")
 W.curses = 1
 h = with(REP, function() return hearts(frame()) end)
 check(#h == 9, "back without the curse")
+
+print("never more than two rows (H3)")
+local function manyHearts(containers, mantle)
+  W.items[313], W.effectsMantle = mantle and 1 or nil, mantle and 1 or 0
+  local cc, hh = with({ GetMaxHearts = ret(containers * 2), GetHearts = ret(containers * 2), GetSoulHearts = ret(0),
+    GetBlackHearts = ret(0), GetExtraLives = ret(0) }, function() local c2 = frame() return c2, hearts(c2) end)
+  W.items[313], W.effectsMantle = nil, 0
+  return hh
+end
+h = manyHearts(12, true)
+check(#h == 13 and names(h):sub(-10) == "HolyMantle", "twelve hearts and a mantle: 13 entries, the mantle last")
+local ys = {}
+for _, x in ipairs(h) do ys[#ys + 1] = x.y end
+local rowsSeen = {}
+for _, y in ipairs(ys) do rowsSeen[string.format("%.3f", y)] = true end
+local nrows = 0 for _ in pairs(rowsSeen) do nrows = nrows + 1 end
+check(nrows == 2, "two rows, not three (" .. nrows .. ")")
+check(near(h[12].y - h[1].y, ptsY(50)) and near(h[7].y, h[12].y) and near(h[12].x, h[6].x), "the seventh heart starts the second row, the twelfth is under the sixth")
+check(near(h[13].y, h[12].y) and near(h[13].x - h[12].x, pts(60)), "the thirteenth carries on to the right on the second row")
+check(near(h[1].y, ptsY(1056 - 130 + 40)), "the block is two rows tall at the bottom")
+
+print("the white-fire ghost form (H3)")
+W.curses = 1
+local clock = 0
+Isaac.GetTime = function() return clock end
+local function alphas(list) local o = {} for _, x in ipairs(list) do o[#o + 1] = x.color and x.color.a end return o end
+local function ghostFrame(over)
+  local cc, hh = with(over or REP, function() local c2 = frame() return c2, hearts(c2) end)
+  return hh
+end
+W.playerType, W.effectsMantle = 0, 1
+clock = 1000
+ghostFrame() -- a normal frame first, so the fade has a start
+W.curses = 1 | 4
+h = ghostFrame()
+check(names(h) == "HolyMantle RedHeartFull RedHeartFull RedHeartFull RedHeartFull RedHeartHalf EmptyHeart BlueHeartFull BlueHeartFull BlackHeartFull",
+  "mantle first, then the player's own hearts: " .. names(h))
+check(h[1].color.a == 1, "the mantle is not dimmed")
+check(near(h[1].x, pts(64)) and near(h[2].x - h[1].x, pts(60)), "the mantle in the first slot, the hearts one slot to the right")
+check(near(h[2].color.a, 1), "the fade starts at full colour (" .. tostring(h[2].color.a) .. ")")
+local seen = {}
+for i = 1, 30 do
+  clock = clock + 1000 / 60 * 1 -- one render frame is 1/60 s; frame() renders twice (the request's frame and its own), see below
+  h = ghostFrame()
+  seen[#seen + 1] = h[2].color.a
+end
+check(math.abs(seen[1] - (1 - 0.45 / 30)) < 1e-6 and math.abs(seen[2] - (1 - 0.45 * 2 / 30)) < 1e-6,
+  "each render frame (1/60 s) moves it 1/30 of the way: " .. tostring(seen[1]) .. ", " .. tostring(seen[2]))
+check(near(seen[#seen], 0.55), "after about half a second the hearts are 45% see-through: alpha " .. tostring(seen[#seen]))
+local steady = true
+for i = 2, #seen do if seen[i] > seen[i - 1] + 1e-9 then steady = false end end
+check(steady and seen[1] < 1, "the alpha only goes down while entering the form")
+for i = 1, 5 do clock = clock + 1000 h = ghostFrame() end
+check(near(h[2].color.a, 0.55) and h[1].color.a == 1, "and stays there, the mantle undimmed")
+h = ghostFrame({ GetMaxHearts = ret(4), GetHearts = ret(4), GetSoulHearts = ret(0), GetBlackHearts = ret(0), GetExtraLives = ret(0), GetEternalHearts = ret(1) })
+local half = has(h, "WhiteHeartHalf")
+check(half and near(half.color.a, 0.55), "the eternal heart's white half dims with its heart")
+local timeline = {}
+W.curses = 1 -- leaving the form: the layout snaps back and the hearts fade back to full
+for i = 1, 40 do
+  clock = clock + 1000 / 60
+  h = ghostFrame()
+  timeline[#timeline + 1] = h[1].color.a
+end
+check(names(h):sub(1, 12) == "RedHeartFull" and names(h):sub(-18) == "HolyMantleHolyCard", "back to hearts first and the shield after (a Holy Card's, as for anyone not in the form): " .. names(h))
+check(timeline[1] > 0.55 and near(timeline[#timeline], 1), "the hearts fade back to full over about half a second (" .. timeline[1] .. " to " .. timeline[#timeline] .. ")")
+-- the real Lost: curse flag set, no hearts, today's look
+W.curses = 1 | 4
+W.playerType = 10
+h = lost(10, 1)
+check(#h == 1 and h[1].anim == "HolyMantle" and h[1].color.a == 1, "The Lost himself: unchanged, the mantle alone and undimmed")
+W.curses = 1
+-- paused: the fade is on the clock, not on game updates
+W.curses = 1 | 4
+W.playerType = 0
+clock = clock + 5000
+ghostFrame()
+W.paused = true
+local before = ghostFrame()[2].color.a
+check(near(before, 0.55), "in the form while paused: settled")
+W.curses = 1
+W.paused = false
+W.items[313], W.effectsMantle, W.playerType = nil, 0, 0
+Isaac.GetTime = function() return 0 end
 
 print("the game's HUD showing, and pausing")
 W.hudVisible = true
@@ -296,10 +385,27 @@ check(#h == 9, "paused for a moment: they stay")
 for _ = 1, 100 do frame() end
 Options.HUDOffset = 1.0
 h = with(REP, function() return hearts(frame()) end)
-check(#h == 9 and near(h[1].x, pts(56) + 20), "paused for good (the pause menu): still drawn, and a HUD Offset changed meanwhile moves them")
+check(#h == 9 and near(h[1].x, pts(64) + 20), "paused for good (the pause menu): still drawn, and a HUD Offset changed meanwhile moves them")
 Options.HUDOffset = 0.0
 W.paused = false
 check(stateNow().mod.heartsOnTop == true, "the state still says so")
+
+print("health is read once per game update, not every render frame (P5)")
+local reads = 0
+local counting = { GetHearts = function() reads = reads + 1 return 3 end, GetMaxHearts = ret(6), GetSoulHearts = ret(0), GetExtraLives = ret(0) }
+with(counting, function()
+  frames(1)
+  reads = 0
+  frames(1) -- one update, one render
+  local afterOne = reads
+  W.paused = true
+  frames(5) -- five renders, no update
+  W.paused = false
+  check(afterOne == 1 and reads == 1, "one update and one render read it once; five more renders while paused read it no more (" .. afterOne .. ", " .. reads .. ")")
+  local c2 = frames(1)
+  check(reads == 2, "the next update reads it again (" .. reads .. ")")
+  return nil
+end)
 
 print("Jacob & Esau keep their corners")
 W.playerType = 19
