@@ -18,7 +18,7 @@ Verified off-device only (Render and the off-device checks). Note anything off w
 ## Settings icon while paused (T88)
 - [ ] Open the pause menu: after about three quarters of a second a Gamekid appears above the Map tab, fading in. Map, Items, Notes, the pencil and the eraser stay put.
 - [ ] Walking between rooms or taking a quick pause does not make the icon flicker on and off.
-- [ ] Boss intro and floor change: note whether the icon shows (it is expected to; the game gives no exact pause signal).
+- [ ] Boss intro and floor change (Sean, Dec 18: the icon must NOT show on these): with the build that has the pause-only fix, no icon appears during a boss intro or a floor change. Until that fix is in, the icon does show there (known).
 - [ ] Tap the Gamekid: the Settings tab opens with the Gamekid lit. Three rows (Hide the game's HUD, Backgrounds, Banner language), centred, easy to read, no Back button.
 - [ ] Toggle Hide the game's HUD and change Backgrounds from there: the game's screen reacts as it does from the welcome page's Settings.
 - [ ] Banner language opens a list inside the tab; picking one works; tapping the Gamekid or another tab leaves the list.
