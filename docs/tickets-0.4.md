@@ -506,7 +506,14 @@ Sean's notes: (1) all tab selection and changing animations should be more subtl
 - **Acceptance:** `SwapCheck` passes with the cases above; `SwitchStills` for card+card still flips and for card+pill slides. CHANGELOG bullet under the next app version (plain language, e.g. "Pocket items now only flip when you swap two cards; everything else slides.").
 - **Paths:** `app/src/main/java/io/github/seandettmann/schoolbag/core/Switch.java`, `.../Hud.java`, `app/dev/SwapCheck.java`, `CHANGELOG.md`.
 
-### T87 Tab animations: more subtle and shorter `needs decision` (mock-ups first; Sean picks)
-- **Agent:** schoolbag-builder (Sonnet medium) once picked.
-- **Today (`core/Pop.java`, `Hud.tabs`):** the selected tab icon grows from 5x to 7x and settles back over 12 frames of 45 ms (540 ms) while it lights and the old one dims over the same 540 ms.
-- **Open:** which animations count as "tab changing" (the Pop and its light/dim for sure; the floor and run fades, the Items reflow and the pocket slide are not covered unless Sean says so); how subtle and how fast. Mock-ups of the options go to Sean; the ticket is finalised from his pick.
+### T87 Tab animation: minimal (option B) `ready` (Sean picked B, Dec 18)
+- **Agent:** schoolbag-mechanical (Sonnet low), done in the same session as T86 (one CHANGELOG section, one version bump).
+- **Decision (Sean, Dec 18):** option B "minimal": the selected tab icon no longer grows; it stays at its rest zoom 5 and only the light and dim crossfade, over 200 ms (was a 5-6-7-7-6-6-5 grow over 540 ms). Applies to the tab Pop only (the tab icons); floor and run fades, the Items reflow and the pocket slide are not covered.
+- **Change:** `core/Pop.java`: `KEYS = {5}`, `FRAMES = 4`, `FRAME_MS = 50` (so `MS` = 200); update the class javadoc. `Hud.tabs` needs no change (it reads `Pop.scale`, `Pop.lighting`, `Pop.dimming`, `Pop.MS`). Update `app/dev/TabsCheck.java`: its Pop scale sequence now stays at 5x throughout, and the Pop is over by 200 ms.
+- **Acceptance:** `TabsCheck` passes with the new sequence; a Render at 0, 100 and 200 ms after selecting Items shows the Items icon at 5x lighting up and Map dimming, matching the mock-up `tabs_B` (rendered Dec 18). CHANGELOG bullet (Changed): "Tab icons no longer grow when selected; they simply light up faster."
+- **Paths:** `core/Pop.java`, `app/dev/TabsCheck.java`, `CHANGELOG.md`.
+
+### T88 Settings icon while the game is paused `needs decision` (mock-ups first; Sean, Dec 18)
+- **Sean:** show a Settings icon for Schoolbag when the game is paused: show on pause, hide on resume, more or less, so players can reach settings without stopping their run.
+- **Found:** the protocol already sends `paused` and `pauseMenu` (paused for 3/4 s or more; also true for boss intros and floor changes, which fits "more or less"). No mod change is needed unless Sean wants exact pause detection. Today `ui.settings` opens only on the welcome page (no run).
+- **Open:** where the icon sits (a fourth icon on the tab stack, or beside it), what it looks like (the game's own art or the hand-drawn Gamekid from the waiting screen), how it appears and goes (fade), whether Settings opens over the run's page and what closes it, and what happens if the game resumes while it is open.
