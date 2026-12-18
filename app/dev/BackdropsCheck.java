@@ -359,9 +359,9 @@ public final class BackdropsCheck {
         ui.firstDone = true;
         ui.settings = "main";
         Hud.draw(painter(img), null, ui, words(), 1000);
-        check(ui.hits.size() == 4, "Settings has three rows and BACK (" + ui.hits.size() + ")");
-        if (ui.hits.size() != 4) return;
-        List<Ui.Hit> hits = new ArrayList<>(ui.hits);
+        check(ui.hits.size() == 7, "Settings has three rows, BACK and the three icons (" + ui.hits.size() + ")");   // W1: the icons' taps come after the page's
+        if (ui.hits.size() != 7) return;
+        List<Ui.Hit> hits = new ArrayList<>(ui.hits.subList(0, 4));
         for (int i = 0; i < 3; i++) {
             Ui.Hit r = hits.get(i), next = hits.get(i + 1);
             check(r.y + r.h <= next.y + 0.001f, "row " + i + " ends above the next (" + (r.y + r.h) + " vs " + next.y + ")");

@@ -7,11 +7,11 @@ import java.util.Random;
 
 /**
  * The pages outside a run, on the 3DS paper (T73, Dec 12 2026): the game's pale menu wall with its doodles up
- * behind, and on it the same parchment the tabs use (Hud.sheet). On the paper, the welcome page: SCHOOLBAG as
- * the game's artist lettered it, a line from Isaac for what's going on (Lines), Settings, Help and About in
- * the game's HUD font (the pickup font, 10x, no icons; Sean, Dec 11 2026) and one of the loading screen's little
- * pictures, always moving. Settings, Help, About and Language open on the same paper, each with its
- * hand-lettered title and a Back in the HUD font. (A bundle without the font keeps the hand lettering.)
+ * behind, and on it the same parchment the tabs use (Hud.sheet). On the paper, the waiting page (W1, Dec 18 2026): one
+ * big drawing from the loading screens, always moving, and nothing else; Settings, Help and About are the Gamekid,
+ * Magic 8 Ball and Polaroid icons in the tab column, with the draw and erase icons under them. Settings, Help,
+ * About and Language open on the same paper, each with its hand-lettered title and a Back in the HUD font. (A bundle
+ * without the font keeps the hand lettering.) What Isaac's line, the entries and the title were is kept below, unused.
  *
  * Positions are in sheet pixels, a quarter of a screen point, from the screen's top-left (the 3DS mock-ups'
  * 1240 x 1080 points), and drawn at 4x like the rest of the game's art. Lines drop a pixel every 33 across,
@@ -62,6 +62,10 @@ final class Pages {
     // the drawings (dr<N>, from the loading screens) are drawn at the biggest whole zoom up to this
     // that fits beside the entries; the four little pictures at the page's own 4x
     static final int DRAWING_ZOOM = 4;
+    // W1: the waiting page's drawing: 4 screen px per source pixel (the line stays about 10 px), centred across the
+    // parchment and 10 above its middle (the parchment's opaque part is x 160 to 1080, y 107 to 1055)
+    static final int BIG_ZOOM = 4, DRAWING_UP = 10;
+    static final float PAGE_CX = (Hud.SHEET_LEFT + Hud.SHEET_RIGHT) / 2f, PAGE_CY = (float) Math.floor((Hud.SHEET_TOP + Hud.SHEET_BOTTOM - 1) / 2f);   // the middle of its opaque rows, as the mock-up's
     /** The hand lettering's dice (Render's seed=N fixes them so two renders of a page match). */
     static Random RNG = new Random();
     /** Isaac's line: the game's font at 3 of its 16-pixel grid, one row every 12 sheet pixels. */
@@ -141,6 +145,7 @@ final class Pages {
             case "about": about(h, k); break;
             default: home(h, k);
         }
+        icons(h);   // after the page, so its own taps come first
     }
 
     /** Without the welcome art in the bundle: the wall's colour and Isaac's line. */
@@ -188,9 +193,8 @@ final class Pages {
             Lines.Line l = ui.decks().deal(state, line -> !line.killer() || ui.killer != null);
             ui.welcomeLine = l;
             ui.welcomeState = state;
-            // a line tied to a picture shows that picture; any other line, the deck's next
-            if (l != null && l.picture != null) ui.picture = ui.pictureDecks().deal(Pictures.WELCOME, Pictures.pool(h.p(), Pictures.WELCOME), l.picture);
-            else if (fresh || ui.picture == null) ui.picture = ui.pictureDecks().deal(Pictures.WELCOME, Pictures.pool(h.p(), Pictures.WELCOME), null);
+            // a new drawing each time the page appears (the lines are not drawn any more, so none is tied to a picture)
+            if (fresh || ui.picture == null) ui.picture = ui.pictureDecks().deal(Pictures.WELCOME, Pictures.pool(h.p(), Pictures.WELCOME), null);
             if (state.equals(Lines.DEATH) || state.equals(Lines.WIN) || state.equals(Lines.SAVED)) ui.runEndShown = true;
             ui.welcomeFresh = false;
         }
@@ -212,87 +216,65 @@ final class Pages {
     private static void home(Hud h, Hand.Kit k) {
         Painter p = h.p();
         Ui ui = h.ui();
-        Lines.Line line = deal(h);
-
-        int[] t = titleBox(p, k);
-        p.sprite("wel_title", sx(k, t[0]), sy(k, t[1]), Z, 1f);
-
-        // Isaac's line under it, in the game's font, centred across the paper and stepping down with the slope;
-        // two rows at most (LineCheck)
-        int[] lb = lineBox(p, k);
-        int y = lb[0], avail = lb[1];
-        String killer = ui.killer != null ? ui.killer : GameData.killer(p, ui.killedBy);
-        String text = line == null ? "" : line.text.replace("{KILLER}",
-                killer == null ? "" : killer.toUpperCase(Locale.ROOT));
-        int rows = 0;
-        if (!text.isEmpty()) {
-            for (String part : h.wrap(Face.SMALL, SUB, text, avail * Z)) {
-                float pw = p.width(Face.SMALL, SUB, part);
-                float x = Math.round(CX * Z - pw / 2f);
-                stepped(h, Face.SMALL, SUB, SUB, part, x, sy(k, y) - SUB_RAISE, Style.INK_1);
-                y += ROW;
-                rows++;
-            }
-        }
-        // the rule under it: flat, a little lower under a second row
-        p.rect(RULE_X, RULE_Y + Math.max(0, rows - 1) * RULE_ROW, RULE_W, RULE_H, Style.RULE);
-
-        // the entries in the game's HUD font at 10x, no icons, at the mock-up's rows
-        int[][] words = new int[ENTRIES.length][]; // each entry's ink, in sheet pixels: left, top, right, bottom
-        BitmapFont pf = h.pickupFont();
-        for (int i = 0; i < ENTRIES.length; i++) {
-            final String page = ENTRIES[i][0];
-            String label = ENTRIES[i][2];
-            if (pf != null && pf.has(label)) {
-                int[] box = pfBox(pf, label, PF_X, PF_Y[i]);
-                pf.draw(p, label, PF_X, PF_Y[i], PF_ZOOM, 0, 1f);
-                ui.hit(box[0] - 24, box[1] - 24, box[2] - box[0] + 48, box[3] - box[1] + 48, () -> open(ui, page));
-                words[i] = new int[]{box[0] / Z, box[1] / Z, (box[2] + Z - 1) / Z, (box[3] + Z - 1) / Z};
-                continue;
-            }
-            // a bundle without the font: the hand lettering
-            Hand.Line w = word(k, ENTRIES[i][1]);
-            int by = Math.round(ENTRY_Y[i] / (float) Z - (w.top + w.bottom) / 2f);
-            Hand.draw(p, w, sx(k, ENTRY_X), sy(k, by), Z);
-            ui.hit(sx(k, ENTRY_X - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, () -> open(ui, page));
-            words[i] = new int[]{ENTRY_X, by + w.top, ENTRY_X + w.width, by + w.bottom};
-        }
-        int lineBottom = y;
-
-        // the picture: bottom right, clear of the entries, inside the paper and above its torn bottom edge
+        deal(h); // keeps what is going on and the drawing dealt (W1: no logo, line, rule or entries on the paper)
+        // one big drawing, centred across the parchment and DRAWING_UP above its middle, its two frames swapping steadily
         String frame = (h.now() / PICTURE_MS) % 2 == 0 ? "_a" : "_b";
-        String pic = ui.picture == null ? "run" : ui.picture;
-        int[] ps = p.size(Pictures.region(pic, "_a"));
-        if (ps != null && !Pictures.drawing(pic)) {
-            int py = PICTURE_BOTTOM - ps[1];
-            int px = PICTURE_RIGHT - ps[0];
-            p.sprite(Pictures.region(pic, frame), sx(k, px), sy(k, py), Z, 1f);
-        } else if (ps != null) {
-            // a drawing from the loading screens (bigger than the little pictures): the biggest whole zoom
-            // that has room, at the bottom right; room is whatever the line and the entries left of it
-            // leave above, so a tall narrow drawing goes up beside the entries and a wide one sits lower
-            for (int z = DRAWING_ZOOM; z >= 1; z--) {
-                int w = (int) Math.ceil(ps[0] * z / (double) Z), hh = (int) Math.ceil(ps[1] * z / (double) Z);
-                int bottom = PICTURE_BOTTOM, px = 0, clear = 0;
-                boolean fits = false;
-                for (int round = 0; round < 4 && !fits; round++) {
-                    px = PICTURE_RIGHT - w;
-                    clear = lineBottom + 5;
-                    for (int[] e : words) if (e != null && e[2] + 6 > px && e[0] - 6 < px + w) clear = Math.max(clear, e[3] + 5);
-                    int want = Math.max(PICTURE_BOTTOM, clear + hh);
-                    if (want > PICTURE_FLOOR) break;
-                    fits = want == bottom;
-                    bottom = want;
-                }
-                if (!fits) continue;
-                int top = bottom - hh;
-                // the box is the drawn part of both frames (the bundle cuts them to one), so what shows is what's placed
-                p.sprite(Pictures.region(pic, frame), Math.round(sx(k, px) + (w * Z - ps[0] * z) / 2f),
-                        Math.round(sy(k, top) + (hh * Z - ps[1] * z) / 2f), z, 1f);
-                break;
-            }
-        }
+        String pic = ui.picture == null ? "" : ui.picture;
+        String region = Pictures.big(p, pic, frame);
+        float z = BIG_ZOOM;
+        if (region == null && Pictures.drawing(pic)) { region = Pictures.region(pic, frame); z = BIG_ZOOM * 2; } // an old bundle: the 2-pixel cut
+        int[] ps = region == null ? null : p.size(region);
+        if (ps != null) p.sprite(region, Math.round(PAGE_CX - ps[0] * z / 2f), Math.round(PAGE_CY - DRAWING_UP - ps[1] * z / 2f), z, 1f);
         ui.wake((h.now() / PICTURE_MS + 1) * PICTURE_MS);
+    }
+
+    // ---- W1: the three icons (Settings, Help, About) in the tab stack's column, and the draw and erase icons under them ----
+
+    /** The items whose sprites are the icons, top to bottom, and the page each opens. */
+    static final int[] ICON_ITEMS = {93, 194, 327};           // The Gamekid, Magic 8 Ball, The Polaroid
+    static final String[] ICON_PAGES = {"main", "help", "about"};
+
+    /** Which icon a page lights (Settings' Language page too), or -1 for the waiting page. */
+    static int iconOf(String page) {
+        if ("language".equals(page)) page = "main";
+        for (int i = 0; i < ICON_PAGES.length; i++) if (ICON_PAGES[i].equals(page)) return i;
+        return -1;
+    }
+
+    private static float lit(int icon, int open) { return open < 0 || open == icon ? 1f : Hud.TAB_DIM; }
+
+    /**
+     * The icons, as the in-run tabs: 5x, 140 apart in the tab column. All lit on the waiting page; an open page lights
+     * its icon and dims the other two, and the tap on the lit one goes back to the waiting page. The Pop and the buzz
+     * are the tabs' (Pop, Ui.tap).
+     */
+    static void icons(Hud h) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        long now = h.now();
+        int open = iconOf(ui.settings);
+        if (open != ui.iconOpen) { ui.iconPrev = ui.iconOpen; ui.iconOpen = open; ui.iconAt = now; }
+        long since = now - ui.iconAt;
+        if (since >= 0 && since < Pop.MS) ui.wake(now + 16);
+        for (int i = 0; i < ICON_ITEMS.length; i++) {
+            float cy = Hud.TAB_Y0 + i * Hud.TAB_STEP;
+            boolean pops = open >= 0 ? i == open : i == ui.iconPrev;   // the icon just opened, or the one just closed
+            float z = pops ? Pop.scale(since) : Hud.TAB_ZOOM;
+            float from = lit(i, ui.iconPrev), to = lit(i, open);
+            float light = from + (to - from) * Pop.progress(since);
+            p.save();
+            p.brightness(light >= 1f ? Hud.STATIC : light);
+            int[] b = p.pictureBounds("items", ICON_ITEMS[i]);
+            if (b == null) b = new int[]{0, 0, 32, 32};
+            p.picture("items", ICON_ITEMS[i], Hud.COL_CX - b[2] * z / 2f, cy - b[3] * z / 2f, z, 1f, true);
+            p.restore();
+            final String page = ICON_PAGES[i];
+            final boolean isOpen = i == open;
+            ui.hit(Hud.COL_CX - 75, cy - Hud.TAB_STEP / 2f, 150, Hud.TAB_STEP, () -> {
+                if (isOpen) { ui.settings = "none"; ui.welcomeFresh = true; } else open(ui, page);
+            });
+        }
+        Hud.drawEraseIcons(p);
     }
 
     private static void open(Ui ui, String page) {

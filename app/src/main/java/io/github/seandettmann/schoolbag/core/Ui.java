@@ -313,6 +313,10 @@ public final class Ui {
     boolean popPending = false;
     public long tabPopAt = Long.MIN_VALUE;
 
+    /** W1: the waiting page's icons: the one lit now (-1: all), the one before, and when it changed (for the Pop). */
+    int iconOpen = -1, iconPrev = -1;
+    long iconAt = Long.MIN_VALUE / 2;
+
     /** Switches to the next tab (+1) or the previous one (-1), as a swipe does. */
     public void stepTab(int dir) {
         closeInfo();

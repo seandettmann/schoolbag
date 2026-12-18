@@ -40,10 +40,14 @@ public final class RunFadeCheck {
             super.spritePart(r, sx, sy, sw, sh, x, y, z, al * group);
         }
         float of(String region) { List<Float> l = seen.get(region); return l == null ? -1f : l.get(0); }
+        /** W1: the page's contents' opacity: the waiting page's big drawing (no title any more), or -1 when it is not drawn. */
+        float page() { for (String k : seen.keySet()) if (k.startsWith("drb")) return seen.get(k).get(0); return -1f; }
         int count(String region) { List<Float> l = seen.get(region); return l == null ? 0 : l.size(); }
         /** The first map room's opacity (the HUD's, through its group), or -1 when no room is drawn. */
         float hud() { for (String k : seen.keySet()) if (k.startsWith("m-")) return seen.get(k).get(0); return -1f; }
     }
+
+    private static int pageAt(Rec r) { for (int i = 0; i < r.names.size(); i++) if (r.names.get(i).startsWith("drb")) return i; return -1; }
 
     private static boolean sameCalls(Rec a, Rec b) {
         if (!a.names.equals(b.names) || a.calls.size() != b.calls.size()) return false;
@@ -141,7 +145,7 @@ public final class RunFadeCheck {
         ui.mapFollow = false;
         // the page before the run (state null), settled
         p.reset(); Hud.draw(p, null, ui, w, 1000);
-        ok(p.of("wel_bg") == 1f && p.count("paper3ds") == 6 && p.of("wel_title") == 1f && p.hud() < 0 && ui.hits.size() > 0, "between runs: wall, parchment, page contents; no HUD; taps on the menu");
+        ok(p.of("wel_bg") == 1f && p.count("paper3ds") == 6 && p.page() == 1f && p.hud() < 0 && ui.hits.size() > 0, "between runs: wall, parchment, page contents; no HUD; taps on the icons");
         // a run starts at t0
         long t0 = 2000;
         List<Rec> start = new ArrayList<>();
@@ -152,20 +156,20 @@ public final class RunFadeCheck {
             start.add(r);
             float pg = 1 - sm(ms / 300.0), wl = 1 - sm(ms / 1050.0), hd = sm((ms - 600) / 450.0);
             if (ms == 1050) {
-                ok(r.of("wel_bg") < 0 && r.of("wel_title") < 0 && near(r.hud(), 1f) && ui.wakeAt == Long.MAX_VALUE, "start at 1050 ms: the HUD alone, nothing asks for a redraw");
+                ok(r.of("wel_bg") < 0 && r.page() < 0 && near(r.hud(), 1f) && ui.wakeAt == Long.MAX_VALUE, "start at 1050 ms: the HUD alone, nothing asks for a redraw");
                 continue;
             }
-            boolean pageOk = pg > 0 ? near(r.of("wel_title"), pg) : r.of("wel_title") < 0;
+            boolean pageOk = pg > 0 ? near(r.page(), pg) : r.page() < 0;
             ok(near(r.of("wel_bg"), wl) && pageOk && near(r.hud(), hd) && r.count("paper3ds") == 6 && r.of("paper3ds") == 1f
                     && ui.hits.isEmpty() && ui.wakeAt != Long.MAX_VALUE,
-                    "start at " + ms + " ms: wall " + r.of("wel_bg") + ", page " + r.of("wel_title") + ", HUD " + r.hud() + ", parchment drawn once at full, no taps, next frame asked");
+                    "start at " + ms + " ms: wall " + r.of("wel_bg") + ", page " + r.page() + ", HUD " + r.hud() + ", parchment drawn once at full, no taps, next frame asked");
         }
         ok(start.get(0).tiles.equals(start.get(6).tiles) && !start.get(0).tiles.isEmpty(), "the floor under it is the run's own at every step (its tiles: " + start.get(0).tiles + ")");
         Rec fresh = new Rec(art);
         { Ui u = new Ui(); u.firstDone = true; u.tab = "map"; u.mapFollow = false; Hud.draw(fresh, run, u, w, 9000); }
         ok(sameCalls(start.get(6), fresh), "after the fade the frame draws exactly what a never-moved HUD frame does (" + fresh.calls.size() + " calls)");
         // the parchment under everything, and before the page and the HUD
-        ok(start.get(1).names.indexOf("wel_bg") < start.get(1).names.indexOf("paper3ds") && start.get(1).names.indexOf("paper3ds") < start.get(1).names.indexOf("wel_title"),
+        ok(start.get(1).names.indexOf("wel_bg") < start.get(1).names.indexOf("paper3ds") && start.get(1).names.indexOf("paper3ds") < pageAt(start.get(1)),
                 "order: wall, then parchment, then the page's contents");
         // a run ends at t1: the last state is gone (HudView drops it after the grace), the HUD fades out from the held one
         long t1 = 20_000;
@@ -177,14 +181,14 @@ public final class RunFadeCheck {
             long u = 1050 - ms;
             float pg = 1 - sm(u / 300.0), wl = 1 - sm(u / 1050.0), hd = sm((u - 600) / 450.0);
             if (ms == 1050) {
-                ok(near(r.of("wel_bg"), 1f) && near(r.of("wel_title"), 1f) && r.hud() < 0 && !ui.hits.isEmpty(), "end at 1050 ms: the page alone, taps back");
+                ok(near(r.of("wel_bg"), 1f) && near(r.page(), 1f) && r.hud() < 0 && !ui.hits.isEmpty(), "end at 1050 ms: the page alone, taps back");
                 continue;
             }
             boolean hudOk = hd > 0 ? near(r.hud(), hd) : r.hud() < 0;
-            boolean pageOk = pg > 0 ? near(r.of("wel_title"), pg) : r.of("wel_title") < 0;
+            boolean pageOk = pg > 0 ? near(r.page(), pg) : r.page() < 0;
             ok(near(r.of("wel_bg"), wl) && pageOk && hudOk && r.count("paper3ds") == 6 && ui.hits.isEmpty() && ui.wakeAt != Long.MAX_VALUE
                     && r.tiles.equals(start.get(6).tiles),
-                    "end at " + ms + " ms: wall " + r.of("wel_bg") + ", page " + r.of("wel_title") + ", HUD " + r.hud() + ", the run's floor under it, no taps");
+                    "end at " + ms + " ms: wall " + r.of("wel_bg") + ", page " + r.page() + ", HUD " + r.hud() + ", the run's floor under it, no taps");
         }
         // the mod's own "not in a run" state (inRun false) ends the run the same way, from the held state
         Ui ue = new Ui(); ue.firstDone = true; ue.everAnswered = true; ue.tab = "map"; ue.mapFollow = false;

@@ -30,6 +30,7 @@ public final class WelcomeCheck {
     }
 
     public static void main(String[] a) throws Exception {
+        artDir = a[0];
         Painter p = new LineCheck.Sizes(new File(a[0]));
         Ui ui = new Ui();
         ui.openedAt = now;
@@ -144,7 +145,80 @@ public final class WelcomeCheck {
         expect("between runs, 10 then a restart then 10: repeats", rest.size(), 0);
         expect("a damaged saved deck starts afresh", Lines.Decks.load("between=20:x:y;junk", new java.util.Random()).deal(Lines.BETWEEN, null) != null, true);
 
+        icons(p);
+
         System.out.println(failures == 0 ? "all ok" : failures + " failed");
         if (failures > 0) System.exit(1);
+    }
+
+    /** W1: the three icons (Settings, Help, About) in the tab column: all lit on the waiting page, an open page lights its icon and dims the rest, the lit one's tap goes back. */
+    static void icons(Painter base) throws Exception {
+        final java.util.List<Float> lights = new java.util.ArrayList<>();
+        final float[] cur = {1f};
+        final java.util.List<Object[]> pics = new java.util.ArrayList<>();
+        Painter p = new LineCheck.Sizes(new File(artDir)) {
+            @Override public void brightness(float f) { cur[0] = f; }
+            @Override public void restore() { cur[0] = 1f; super.restore(); }
+            @Override public boolean picture(String kind, int id, float x, float y, float zoom, float alpha, boolean trim) {
+                pics.add(new Object[]{id, cur[0], zoom});
+                return true;
+            }
+        };
+        Ui ui = new Ui();
+        ui.everAnswered = true;
+        long t = 5_000_000;
+        // the waiting page: all three lit, 5x, three taps and no others
+        Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t);
+        expect("icons: three tap targets on the waiting page", ui.hits.size(), 3);
+        expect("icons: the Gamekid, Magic 8 Ball and Polaroid, top to bottom", ids(pics), "[93, 194, 327]");
+        expect("icons: all lit on the waiting page", lit(pics, 1f), 3);
+        float[] zs = {(Float) pics.get(0)[2], (Float) pics.get(1)[2], (Float) pics.get(2)[2]};
+        expect("icons: at 5x at rest", zs[0] + "," + zs[1] + "," + zs[2], "5.0,5.0,5.0");
+        // a tap on Help opens it; its icon is lit and the others dim once the Pop is over
+        float x = Hud.COL_CX, y1 = Hud.TAB_Y0 + Hud.TAB_STEP;
+        expect("icons: a tap on the second icon is acted on (the buzz)", ui.tap(x, y1), true);
+        expect("icons: Help is open", ui.settings, "help");
+        Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 1000);
+        pics.clear();
+        Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 1700);   // the Pop (540 ms) is over
+        expect("icons: Help lit, the other two dim (62%)", brightness(pics), "[0.62, 1.0, 0.62]");
+        expect("icons: the page still has its three icons as the only taps besides Back", ui.hits.size(), 4);
+        // a tap on another icon moves to its page
+        expect("icons: a tap on the third icon opens About", ui.tap(x, Hud.TAB_Y0 + 2 * Hud.TAB_STEP), true);
+        expect("icons: About is open", ui.settings, "about");
+        // the lit icon's tap returns to the waiting page, with a new drawing
+        Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 2000);
+        expect("icons: the lit icon's tap is acted on", ui.tap(x, Hud.TAB_Y0 + 2 * Hud.TAB_STEP), true);
+        expect("icons: back on the waiting page", ui.settings, "none");
+        Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 4000);
+        pics.clear();
+        Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 4700);
+        expect("icons: all lit again", lit(pics, 1f), 3);
+        // Settings' Language page keeps Settings' icon lit
+        ui.settings = "language";
+        Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 6000);
+        pics.clear();
+        Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 6700);
+        expect("icons: Language keeps Settings' icon lit", brightness(pics), "[1.0, 0.62, 0.62]");
+    }
+
+    static String artDir;
+
+    static String ids(java.util.List<Object[]> pics) {
+        java.util.List<Object> l = new java.util.ArrayList<>();
+        for (Object[] o : pics) l.add(o[0]);
+        return l.toString();
+    }
+
+    static String brightness(java.util.List<Object[]> pics) {
+        java.util.List<Object> l = new java.util.ArrayList<>();
+        for (Object[] o : pics) l.add(o[1]);
+        return l.toString();
+    }
+
+    static int lit(java.util.List<Object[]> pics, float v) {
+        int n = 0;
+        for (Object[] o : pics) if ((Float) o[1] == v) n++;
+        return n;
     }
 }

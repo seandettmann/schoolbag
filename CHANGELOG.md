@@ -14,6 +14,7 @@ Needs the Schoolbag mod 0.5.1 (Workshop).
 
 #### Changed
 
+- The waiting page is now the parchment with one big drawing of Isaac's; Settings, Help and About are the Gamekid, Magic 8 Ball and Polaroid icons beside it.
 - A single active item now sits centred on its charge bar.
 - The map now runs right up to the parchment's torn edge instead of stopping in a straight line.
 - The lower screen never draws hearts, shields or extra lives; they are only on the top screen, so an older mod shows none.

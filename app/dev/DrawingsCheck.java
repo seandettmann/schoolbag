@@ -3,6 +3,7 @@ package io.github.seandettmann.schoolbag.core;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -12,12 +13,14 @@ import java.util.Set;
 import javax.imageio.ImageIO;
 
 /**
- * Checks, for EVERY picture in the welcome pool (the four little ones and the loading-screen drawings)
- * and the death pool (the ghost and the drawings), both frames, at the pixel shift 0,0 and +-8,+-8:
+ * Checks, for EVERY picture in the welcome pool (W1: the loading-screen drawings, cut on the source-pixel grid
+ * and drawn big) and the death pool (the ghost and the drawings), both frames, at the pixel shift 0,0 and +-8,+-8:
  * that nothing is clipped (the drawn part, as the app draws it, stays on the screen, and on the paper),
- * that no welcome picture sits on an entry, that a death picture's drawn part is centred (and the line
+ * that the welcome drawing is centred across the parchment and 10 above its middle at 4 screen px per source
+ * pixel, that its line is 2.6 source px wide (measured on the sheet), that no tap target is left but the three icons,
+ * that a death picture's drawn part is centred (and the line
  * under it sits where it does for the ghost), and that each page's deck shows every picture once before
- * repeating, ties a line to its picture, and keeps its place across a restart.
+ * repeating and keeps its place across a restart.
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.DrawingsCheck <art bundle>
  */
@@ -103,11 +106,13 @@ public final class DrawingsCheck {
         Recorder p = new Recorder(new File(a[0]));
         List<String> welcome = Pictures.pool(p, Pictures.WELCOME), death = Pictures.pool(p, Pictures.DEATH);
         System.out.println(welcome.size() + " welcome pictures, " + death.size() + " death pictures");
-        ok("the welcome pool has the four little pictures and the drawings", welcome.size() > 4 && welcome.containsAll(java.util.Arrays.asList(Pictures.LITTLE)));
+        ok("the welcome pool is the drawings alone (no little pictures)", welcome.size() > 4 && Collections.disjoint(welcome, java.util.Arrays.asList(Pictures.LITTLE)));
         ok("the death pool has the ghost and the drawings", death.size() > 1 && death.get(0).equals(Pictures.GHOST));
         for (String pic : welcome) {
-            expect(pic + ": both frames cut to one box", java.util.Arrays.toString(p.size(Pictures.region(pic, "_b"))), java.util.Arrays.toString(p.size(Pictures.region(pic, "_a"))));
+            ok(pic + ": has its source-grid cut", Pictures.big(p, pic, "_a") != null && Pictures.big(p, pic, "_b") != null);
+            expect(pic + ": both frames cut to one box", java.util.Arrays.toString(p.size(Pictures.big(p, pic, "_b"))), java.util.Arrays.toString(p.size(Pictures.big(p, pic, "_a"))));
         }
+        strokes(p, welcome);
         welcomePage(p, welcome);
         deathPage(p, death);
         decks(p, welcome, death);
@@ -115,56 +120,88 @@ public final class DrawingsCheck {
         System.exit(failures == 0 ? 0 : 1);
     }
 
+    // ---------------------------------------------------------------- the line weight
+
+    /** Drawings too heavy to thin to 2.6 (solid blobs: the cut does what it can, shown as the widest it reaches). */
+    static final java.util.Set<String> HEAVY = new HashSet<>(java.util.Arrays.asList("dr57", "dr58", "dr61", "dr76"));
+
+    /** A frame's mean stroke width in source pixels as the cut measures it: twice the inked area over its perimeter. */
+    static double strokeWidth(Recorder p, String region) throws Exception {
+        int[] q = p.box.get(region);
+        BufferedImage img = p.sheets.get(p.sheetOf.get(region));
+        if (img == null) { img = ImageIO.read(new File(p.art, "sheets/" + p.sheetOf.get(region))); p.sheets.put(p.sheetOf.get(region), img); }
+        boolean[][] m = new boolean[q[3] + 2][q[2] + 2];
+        long area = 0, perim = 0;
+        for (int y = 0; y < q[3]; y++) for (int x = 0; x < q[2]; x++) if ((img.getRGB(q[0] + x, q[1] + y) >>> 24) > 0) { m[y + 1][x + 1] = true; area++; }
+        for (int y = 0; y < m.length; y++) for (int x = 0; x < m[0].length; x++) {
+            if (x > 0 && m[y][x] != m[y][x - 1]) perim++;
+            if (y > 0 && m[y][x] != m[y - 1][x]) perim++;
+        }
+        return perim == 0 ? 0 : 2.0 * area / perim;
+    }
+
+    static void strokes(Recorder p, List<String> pool) throws Exception {
+        int within = 0;
+        for (String pic : pool) {
+            double w = strokeWidth(p, Pictures.big(p, pic, "_a"));
+            boolean good = Math.abs(w - 2.6) <= 0.2;
+            if (good) within++;
+            else if (HEAVY.contains(pic)) ok(pic + ": too heavy to thin to 2.6, but no wider than 3.4 (" + w + ")", w <= 3.4);
+            else ok(pic + ": stroke width 2.6 source px +- 0.2 (" + w + ")", false);
+        }
+        // the drawing the mock-up shows (drawing 2), both frames: the second follows the first's fit, so a hair more room
+        double a2 = strokeWidth(p, Pictures.big(p, "dr2", "_a")), b2 = strokeWidth(p, Pictures.big(p, "dr2", "_b"));
+        ok("dr2 frame a: stroke 2.6 +- 0.2 source px (" + a2 + ")", Math.abs(a2 - 2.6) <= 0.2);
+        ok("dr2 frame b: stroke 2.6 +- 0.2 source px (" + b2 + ")", Math.abs(b2 - 2.6) <= 0.2);
+        System.out.printf("stroke width: dr2 %.2f and %.2f source px; %d of %d drawings within 2.6 +- 0.2 (the rest heavy: %s)%n", a2, b2, within, pool.size(), HEAVY);
+    }
+
     // ---------------------------------------------------------------- the welcome page
 
     static void welcomePage(Recorder p, List<String> pool) {
-        int lines = Ui.lineCount(Lines.BETWEEN), short_ = 0, long_ = 0;
-        for (int i = 0; i < lines; i++) {
-            if (Ui.lineText(Lines.BETWEEN, i).length() < Ui.lineText(Lines.BETWEEN, short_).length()) short_ = i;
-            if (Ui.lineText(Lines.BETWEEN, i).length() > Ui.lineText(Lines.BETWEEN, long_).length()) long_ = i;
-        }
-        Hand.Kit k = Hand.kit(p);
-        int zoomed = 0;
-        List<String> smaller = new ArrayList<>();
-        for (int line : new int[]{short_, long_}) {          // a line on one row, and one on two
-            for (String pic : pool) {
-                float[] first = null;
-                Ui ui = new Ui(); // one page, drawn at both frames (its line's rows are laid out once, as on the device)
-                ui.everAnswered = true;
-                ui.pinLine(Lines.BETWEEN, line, pic);
-                for (int f = 0; f < 2; f++) {
-                    p.clear();
-                    Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), 1003 + 167 * f);
-                    String region = Pictures.region(pic, f == 0 ? "_a" : "_b");
-                    Object[] s = p.find(region);
-                    String what = pic + " frame " + (f == 0 ? "a" : "b") + " line " + line;
-                    ok(what + ": drawn", s != null);
-                    if (s == null) continue;
-                    int[] b = p.size(region); // the box both frames are cut to: what shows of either is inside it
-                    float z = (Float) s[3], x = (Float) s[1], y = (Float) s[2], w = b[0] * z, h = b[1] * z;
-                    if (f == 0) first = new float[]{x, y, w, h, z};
-                    else ok(what + ": the frames swap in the same place and size", Math.abs(first[0] - x) < 0.01 && Math.abs(first[1] - y) < 0.01 && first[2] == w && first[3] == h);
-                    if (Pictures.drawing(pic) && f == 0) { if (z == Pages.DRAWING_ZOOM) zoomed++; else smaller.add(pic + " (line " + line + ")"); }
-                    // the paper: inside its right edge and above its bottom, and the screen, at every shift
-                    float paperRight = Pages.sx(k, Pages.rightAt((int) Math.floor(y / Pages.Z), (int) Math.ceil((y + h) / Pages.Z)));
-                    ok(what + ": the box is tight on what shows", Pictures.drawing(pic) ? tight(p, pic) : true);
-                    ok(what + ": inside the paper's right edge", x + w <= paperRight);
-                    ok(what + ": above the floor", y + h <= Pages.sy(k, Pages.PICTURE_FLOOR) + 1);
-                    for (int sx : SHIFT) for (int sy : SHIFT) {
-                        ok(what + ": on the screen at shift " + sx + "," + sy,
-                                x + sx >= 0 && y + sy >= 0 && x + w + sx <= Hud.W && y + h + sy <= Hud.H);
-                    }
-                    // not on an entry's lettering (its tap area runs 24 points past the ink all round)
-                    for (Ui.Hit hit : ui.hits) {
-                        float inkL = hit.x + 24, inkR = hit.x + hit.w - 24, inkT = hit.y + 24, inkB = hit.y + hit.h - 24;
-                        ok(what + ": clear of the entry at " + hit.x + "," + hit.y,
-                                x + w <= inkL || x >= inkR || y + h <= inkT || y >= inkB);
-                    }
-                    // the line's rows are above it
+        int checked = 0;
+        for (String pic : pool) {
+            float[] first = null;
+            Ui ui = new Ui();
+            ui.everAnswered = true;
+            ui.pinLine(Lines.BETWEEN, 0, pic);
+            for (int f = 0; f < 2; f++) {
+                p.clear();
+                Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), 1003 + 167 * f);
+                String region = Pictures.big(p, pic, f == 0 ? "_a" : "_b");
+                Object[] s = p.find(region);
+                String what = pic + " frame " + (f == 0 ? "a" : "b");
+                ok(what + ": drawn", s != null);
+                if (s == null) continue;
+                checked++;
+                int[] b = p.size(region); // the box both frames are cut to: what shows of either is inside it
+                float z = (Float) s[3], x = (Float) s[1], y = (Float) s[2], w = b[0] * z, h = b[1] * z;
+                expect(what + ": 4 screen px per source pixel", z, 4f);
+                if (f == 0) first = new float[]{x, y, w, h};
+                else ok(what + ": the frames swap in the same place and size", Math.abs(first[0] - x) < 0.01 && Math.abs(first[1] - y) < 0.01 && first[2] == w && first[3] == h);
+                ok(what + ": the box is tight on what shows", tightBig(p, pic));
+                ok(what + ": centred across the parchment (" + (x + w / 2f) + ")", Math.abs(x + w / 2f - Pages.PAGE_CX) <= 0.5f);
+                ok(what + ": 10 above the parchment's middle (" + (y + h / 2f) + ")", Math.abs(y + h / 2f - (Pages.PAGE_CY - Pages.DRAWING_UP)) <= 0.5f);
+                ok(what + ": inside the parchment", x >= Hud.SHEET_LEFT && x + w <= Hud.SHEET_RIGHT && y >= Hud.SHEET_TOP && y + h <= Hud.SHEET_BOTTOM);
+                for (int sx : SHIFT) for (int sy : SHIFT) {
+                    ok(what + ": on the screen at shift " + sx + "," + sy, x + sx >= 0 && y + sy >= 0 && x + w + sx <= Hud.W && y + h + sy <= Hud.H);
+                }
+                // no tap target for the removed menu words: only the three icons are left, in the tab column, clear of the drawing
+                expect(what + ": three tap targets (the icons)", ui.hits.size(), 3);
+                for (Ui.Hit hit : ui.hits) {
+                    ok(what + ": the target at " + hit.x + "," + hit.y + " is an icon in the tab column", hit.x >= Hud.COL_CX - 75 && hit.x + hit.w <= Hud.COL_CX + 75);
+                    ok(what + ": clear of the target at " + hit.x + "," + hit.y, x + w <= hit.x || x >= hit.x + hit.w || y + h <= hit.y || y >= hit.y + hit.h);
                 }
             }
         }
-        System.out.println("welcome page: " + pool.size() + " pictures x 2 frames x 2 lines checked, " + zoomed + " drawings at the full zoom; smaller: " + smaller);
+        System.out.println("welcome page: " + pool.size() + " drawings x 2 frames checked (" + checked + " draws)");
+    }
+
+    /** The big cut's box is tight on the union of both frames' drawn parts. */
+    static boolean tightBig(Recorder p, String pic) {
+        int[] a = p.regionBounds(Pictures.big(p, pic, "_a")), b = p.regionBounds(Pictures.big(p, pic, "_b")), sz = p.size(Pictures.big(p, pic, "_a"));
+        return Math.min(a[0], b[0]) == 0 && Math.min(a[1], b[1]) == 0 && Math.max(a[0] + a[2], b[0] + b[2]) == sz[0]
+                && Math.max(a[1] + a[3], b[1] + b[3]) == sz[1];
     }
 
     // ---------------------------------------------------------------- the death page
@@ -253,14 +290,7 @@ public final class DrawingsCheck {
             for (int i = 0; i < n * 30; i++) { String x = e.deal(page, pool, null); if (x.equals(prev)) same++; prev = x; }
             expect(page + ": the same picture twice in a row, over 30 shuffles", same, 0);
         }
-        // a line tied to a picture shows it, and it counts as dealt
-        Pictures.Decks d = new Pictures.Decks(new Random(5));
         Set<String> seen = new HashSet<>();
-        seen.add(d.deal(Pictures.WELCOME, welcome, "star"));
-        expect("tied: asked for star, got it", seen.iterator().next(), "star");
-        for (int i = 1; i < welcome.size(); i++) seen.add(d.deal(Pictures.WELCOME, welcome, null));
-        expect("tied: with the star counted, the shuffle still shows each once", seen.size(), welcome.size());
-        expect("tied: asking again for a picture already dealt doesn't move the deck", d.deal(Pictures.WELCOME, welcome, "star"), "star");
         // through the page itself
         Ui ui = new Ui();
         ui.everAnswered = true;
@@ -282,22 +312,6 @@ public final class DrawingsCheck {
             after.add(ui2.picture);
         }
         expect("welcome page: after a restart the next " + welcome.size() + " are a whole shuffle too", after.size(), welcome.size());
-        // the four lines tied to their picture
-        Map<String, String> tied = new HashMap<>();
-        for (Lines.Line l : Lines.ALL) if (l.picture != null) tied.put(l.text, l.picture);
-        expect("four lines are tied to a picture", tied.size(), 4);
-        Set<String> tiedSeen = new HashSet<>(), otherPics = new HashSet<>();
-        Ui u3 = new Ui();
-        u3.firstDone = true; // the starting-up lines hold the four tied ones
-        for (int i = 0; i < 400 && tiedSeen.size() < 4; i++) {
-            u3.welcomeFresh = true;
-            Hud.draw(p, null, u3, new Words(new HashMap<>(), Json.J.NONE), 1000 + i);
-            String text = u3.welcomeLine.text;
-            if (tied.containsKey(text)) { tiedSeen.add(text); expect("tied line \"" + text + "\" shows its picture", u3.picture, tied.get(text)); }
-            else otherPics.add(u3.picture);
-        }
-        expect("all four tied lines came up", tiedSeen.size(), 4);
-        ok("any other line shows pictures from the whole deck (drawings too)", otherPics.stream().anyMatch(Pictures::drawing));
         // the death page: a new death, a new picture, every one before a repeat, across a restart
         Json.J dead = Json.parse(DEAD), alive = Json.parse("{\"inRun\":true,\"players\":[{\"name\":\"Isaac\",\"type\":0}],\"death\":{\"gameOver\":false}}");
         Ui dui = new Ui();

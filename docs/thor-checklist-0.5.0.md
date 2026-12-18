@@ -78,6 +78,14 @@ Everything here was verified off-device only (Render, the off-device checks, the
 - [ ] The real Lost (no hearts) looks as before; Jacob and Esau and co-op unchanged.
 - [ ] `/watch` `perf` render and draw times with hearts, before and after (P5).
 
+## Waiting page (W1: app only)
+- [ ] The opening, between-runs, win, death and saved pages show the parchment with one big drawing, centred about 10 px above its middle; no logo, subtitle, divider, menu words or corner doodle.
+- [ ] The drawing swaps its two frames steadily, and a different drawing shows each time the page appears (back from a page, after a run).
+- [ ] The Gamekid, Magic 8 Ball and Polaroid icons sit in the tab column (Settings, Help, About, top to bottom), all lit; the pencil and eraser are under them.
+- [ ] Tapping an icon opens its page with a buzz and the Pop; its icon is lit and the other two dim; tapping the lit icon returns to the waiting page; tapping another icon switches page.
+- [ ] Settings, Help, About and Language look as before; Back still works; Settings' Language page keeps the Settings icon lit.
+- [ ] The line weight of the big drawing looks like the game's little pictures (about 10 px), not heavier.
+
 ## Known unverified (not checked in the real game)
 - The top-screen heart offset units: the bottom-left anchor's HUD Offset step is derived from Jacob's and Esau's measured units, not measured itself.
 - The eternal heart's half cut: the white half is the game's half heart turned and cut to one half (an 8 point clip); how it lines up with the game's art is untried.

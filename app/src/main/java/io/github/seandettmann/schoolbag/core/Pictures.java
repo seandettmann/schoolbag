@@ -1,6 +1,7 @@
 package io.github.seandettmann.schoolbag.core;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,8 +16,8 @@ import java.util.Set;
  * kept across restarts (as Isaac's lines are), so every picture shows before any
  * repeats.
  *
- * The welcome pool is the loading screen's four little pictures (run, star, face,
- * poop) and the drawings Sean sorted into welcome or both (data/drawings.json).
+ * The welcome pool is the drawings Sean sorted into welcome or both (data/drawings.json); a bundle
+ * with no drawings falls back to the loading screen's four little pictures (run, star, face, poop).
  * The death pool is the ghost and the drawings sorted into death or both. A
  * drawing is named dr<N>; its two frames are the regions dr<N>_a and dr<N>_b.
  */
@@ -28,6 +29,16 @@ final class Pictures {
 
     /** A drawing (dr12), as against one of the four little pictures or the ghost. */
     static boolean drawing(String pic) { return pic != null && pic.startsWith("dr"); }
+
+    /**
+     * W1: the waiting page's big cut of a drawing (drb<N>_a/_b, on the source-pixel grid: 4 screen px per source pixel
+     * keeps the 2.6 px line), or null if the bundle has none (an older art bundle: the small cut, 8x, is used then).
+     */
+    static String big(Painter p, String pic, String frame) {
+        if (!drawing(pic)) return null;
+        String name = "drb" + pic.substring(2) + frame;
+        return p.size(name) != null ? name : null;
+    }
 
     /** The region of a picture's frame ("_a" or "_b"). */
     static String region(String pic, String frame) {
@@ -62,6 +73,8 @@ final class Pictures {
                     // a damaged list: the four and the ghost
                 }
             }
+            // W1: the waiting page shows one big drawing, never the four little pictures (unless the bundle has no drawings)
+            if (w.size() > LITTLE.length) w.removeAll(Arrays.asList(LITTLE));
             pools.put(WELCOME, w);
             pools.put(DEATH, d);
         }

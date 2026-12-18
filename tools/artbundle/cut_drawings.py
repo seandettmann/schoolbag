@@ -16,6 +16,13 @@ Adds to the bundle (replacing what an earlier run added):
                           app centres a picture by what shows of it)
     data/drawings.json    {"use": {"<N>": "welcome" | "death" | "both"}}
 
+With --source-grid it also adds (W1, the waiting page's big drawing) every welcome and both drawing cut on the
+source-pixel grid (PIXEL 1, STROKE 2.6), so it keeps a 2.6 px line when drawn at 4 screen px per source pixel
+(the 2-pixel cuts above at 8x would give a 21 px line):
+    sheets/drawings_big.png   one sheet with every such frame
+    regions.json              drb<N>_a and drb<N>_b, cut to one box like dr<N>_a and dr<N>_b
+Without the flag, none of that is touched and the outputs above are as before.
+
 Game art: the output goes in the private art repo, never here.
 """
 import argparse, json, os, re
@@ -40,6 +47,7 @@ def listing(path):
 PIXEL = 2                     # source pixels per picture pixel: the drawings are drawn at this many times the zoom of their size
 THRESH = 100                  # a picture pixel is ink when this much of its source block is
 EMBOLDEN = 1                  # pixels the strokes grow by on every side; used only when STROKE is 0
+BINARY = False                # with PIXEL 1 (the --source-grid cut): threshold each source pixel too, so STROKE can be met
 STROKE = 2.6                  # the one line weight, in picture pixels, every drawing is cut to (0: the fixed EMBOLDEN and THRESH above).
                               # The game's little pictures are about 3.7; the drawings come out between 2.6 and 4.7 when cut alike
                               # and the heavy ones fill in their eyes and mouths.
@@ -62,8 +70,8 @@ def fit(a):
     if not STROKE:
         return EMBOLDEN, THRESH
     best = None
-    for emb in (0, 1):
-        for th in range(30, 230, 10):
+    for emb in (-1, 0, 1) if (PIXEL == 1 and BINARY) else (0, 1):
+        for th in (range(30, 230, 10) if not (PIXEL == 1 and BINARY) else range(20, 255, 3)):
             w = stroke_width(steps(a, emb, th)[..., 3])
             if w and (best is None or abs(w - STROKE) < best[0]):
                 best = (abs(w - STROKE), emb, th)
@@ -79,10 +87,16 @@ def steps(a, embolden=None, thresh=None):
     a[a[..., 3] < FAINT] = 0
     if embolden:
         from PIL import ImageFilter
-        al = Image.fromarray(a[..., 3]).filter(ImageFilter.MaxFilter(2 * embolden + 1))
+        n = 2 * abs(embolden) + 1                   # negative: the strokes shrink (the source-pixel cut's heavy drawings)
+        al = Image.fromarray(a[..., 3]).filter(ImageFilter.MaxFilter(n) if embolden > 0 else ImageFilter.MinFilter(n))
         pad = np.array(al)
         a = np.dstack([a[..., :3], pad])
-    if PIXEL > 1:                                   # hard pixel steps like the game's little pictures
+    if PIXEL == 1 and BINARY:                       # the source-pixel cut: every source pixel ink or not, at the fitted threshold
+        out = np.zeros(a.shape, np.uint8)
+        out[..., :3] = INK
+        out[..., 3] = np.where(a[..., 3] >= thresh, 255, 0)
+        a = out
+    elif PIXEL > 1:                                 # hard pixel steps like the game's little pictures
         h, w = a.shape[:2]
         al = np.zeros((-h // PIXEL * -PIXEL, -w // PIXEL * -PIXEL), np.float32)
         al[:h, :w] = a[..., 3]
@@ -153,7 +167,27 @@ def pack(pieces, width=1024):
     return sheet, pos
 
 
-def add(ui, bundle, listfile=None):
+def add_big(ui, bundle, rows):
+    """W1: the welcome and both drawings on the source-pixel grid, drb<N>_a/_b on sheets/drawings_big.png."""
+    old = PIXEL, STROKE, BINARY
+    globals()['PIXEL'], globals()['STROKE'], globals()['BINARY'] = 1, 2.6, True
+    try:
+        pieces = drawings(os.path.join(ui, 'loadimages'), [r for r in rows if r[3] in ('welcome', 'both')])
+    finally:
+        globals()['PIXEL'], globals()['STROKE'], globals()['BINARY'] = old
+    pieces = {'drb' + k[2:]: v for k, v in pieces.items()}
+    img, pos = pack(pieces, 2048)
+    img.save(os.path.join(bundle, 'sheets', 'drawings_big.png'), optimize=True)
+    rpath = os.path.join(bundle, 'regions.json')
+    regions = json.load(open(rpath))
+    regions = {k: v for k, v in regions.items() if not re.match(r'drb\d+_[ab]$', k)}
+    for n, p in pos.items():
+        regions[n] = ['drawings_big.png'] + p
+    json.dump(regions, open(rpath, 'w'))
+    print('drawings_big sheet', img.size, len(pieces) // 2, 'drawings')
+
+
+def add(ui, bundle, listfile=None, big=False):
     rows = listing(listfile or os.path.join(HERE, '..', '..', 'docs', 'loading-drawings.md'))
     pieces = drawings(os.path.join(ui, 'loadimages'), rows)
     pieces.update(ghost(bundle))
@@ -172,6 +206,8 @@ def add(ui, bundle, listfile=None):
     json.dump(regions, open(rpath, 'w'))
     json.dump({'use': {str(n): use for n, _, _, use in rows}}, open(os.path.join(bundle, 'data', 'drawings.json'), 'w'))
     from collections import Counter
+    if big:
+        add_big(ui, bundle, rows)
     print('drawings sheet', img.size, len(rows), 'drawings', dict(Counter(u for _, _, _, u in rows)))
 
 
@@ -184,9 +220,10 @@ def main():
     ap.add_argument('--thresh', type=int, default=THRESH)
     ap.add_argument('--embolden', type=int, default=EMBOLDEN, help='grow the strokes by this many pixels (with --stroke 0)')
     ap.add_argument('--stroke', type=float, default=STROKE, help='line weight in picture pixels; 0 uses --embolden and --thresh')
+    ap.add_argument('--source-grid', action='store_true', help='also cut the welcome and both drawings on the source-pixel grid (W1)')
     a = ap.parse_args()
     globals()['EMBOLDEN'], globals()['PIXEL'], globals()['THRESH'], globals()['STROKE'] = a.embolden, a.pixel, a.thresh, a.stroke
-    add(a.ui, a.bundle, a.list)
+    add(a.ui, a.bundle, a.list, a.source_grid)
 
 
 if __name__ == '__main__':
