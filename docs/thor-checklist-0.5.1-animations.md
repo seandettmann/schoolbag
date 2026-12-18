@@ -19,7 +19,7 @@ Verified off-device only (Render and the off-device checks). Note anything off w
 - [ ] Open the pause menu: after about three quarters of a second a Gamekid appears above the Map tab, fading in. Map, Items, Notes, the pencil and the eraser stay put.
 - [ ] Walking between rooms or taking a quick pause does not make the icon flicker on and off.
 - [ ] Pause in a normal room: the icon appears after about 3/4 s. Pause right after entering an ordinary room: it appears (no waiting window).
-- [ ] Uncleared boss room (mod 0.5.2, T89): no icon during the VS screen; read `pauseGap` on `/watch` and raise the mod's boss gap if it is over 60. Pause about 2 s after entering a boss room: the icon appears.
+- [ ] Uncleared boss room (mod 0.6.0, T89): no icon during the VS screen; read `pauseGap` on `/watch` and raise the mod's boss gap if it is over 60. Pause about 2 s after entering a boss room: the icon appears.
 - [ ] Trapdoor and light beam: no icon through the cutscene and the new floor's arrival. If reached: Mom's Heart, Hush, Delirium, Mega Satan, Mother, a Greed-mode boss wave (known: pauses with no room change may still show it).
 - [ ] Tap the Gamekid: the Settings tab opens with the Gamekid lit. Three rows (Hide the game's HUD, Backgrounds, Banner language), centred, easy to read, no Back button.
 - [ ] Toggle Hide the game's HUD and change Backgrounds from there: the game's screen reacts as it does from the welcome page's Settings.

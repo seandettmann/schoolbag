@@ -100,7 +100,7 @@ def validate(s):
     # optional (mod 0.3.0): the pause menu, the Map button, the mod's own timing
     if "pauseMenu" in s and not isinstance(s["pauseMenu"], bool):
         errs.append("state.pauseMenu is not a bool")
-    if "pauseScreen" in s and not isinstance(s["pauseScreen"], bool):  # optional (mod 0.5.2)
+    if "pauseScreen" in s and not isinstance(s["pauseScreen"], bool):  # optional (mod 0.6.0)
         errs.append("state.pauseScreen is not a bool")
     if "pauseGap" in s and (isinstance(s["pauseGap"], bool) or not isinstance(s["pauseGap"], int)):
         errs.append("state.pauseGap is not an int")

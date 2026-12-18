@@ -4,11 +4,11 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
-## 0.5.1
+## 0.6.0
 
 Released December 18, 2026.
 
-Needs the Schoolbag mod 0.5.2 (Workshop).
+Needs the Schoolbag mod 0.6.0 (Workshop).
 
 ### App
 
@@ -37,34 +37,26 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 
 - The Cracked Key now shows a picture in the pocket slot instead of being blank.
 
-### Mod 0.5.2
+### Mod 0.6.0
 
 #### Added
 
 - The mod now tells the app which map effects and run restrictions are active, for the new icon area.
 - The mod now also tells the app when you hold Restock.
 - The game now tells the Schoolbag app when it has been closed and started again, so drawings on the waiting page can clear.
-
-#### Changed
-
-- The app's Settings icon now appears only for the pause menu, not during boss intros or floor changes.
-- The extra-lives count beside the hearts now uses the game's own pickup font.
-
-#### Fixed
-
-- Rooms you have visited on Dross II and Downpour II now light up on the map, and the mirror world no longer shows every room as visited.
-
-### Mod 0.5.1
-
-#### Added
-
 - Under the Curse of the Unknown, the game's question-mark heart now shows on the top screen where your hearts would be.
 - In the white-fire ghost form, the Holy Mantle takes the first slot and your hearts fade to partly see-through beside it.
 
 #### Changed
 
+- The app's Settings icon now appears only for the pause menu, not during boss intros or floor changes.
+- The extra-lives count beside the hearts now uses the game's own pickup font.
 - The top-screen hearts are larger, and a long row now carries on along a second row instead of starting a third.
 - Hearts and the Jacob and Esau corners now do less work on each frame.
+
+#### Fixed
+
+- Rooms you have visited on Dross II and Downpour II now light up on the map, and the mirror world no longer shows every room as visited.
 
 ## 0.5.0
 
