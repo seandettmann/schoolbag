@@ -959,10 +959,10 @@ public final class Hud {
     static final float PK3_ZOOM = 3f;
     static final java.util.Map<String, float[]> PK3_AT = new java.util.HashMap<>();
     static {
-        PK3_AT.put("pk3_coin", new float[]{8, -51});
-        PK3_AT.put("pk3_bomb", new float[]{6, -50});
-        PK3_AT.put("pk3_key", new float[]{5, -48});
-        PK3_AT.put("pk3_goldkey", new float[]{5, -48});
+        PK3_AT.put("pk3_coin", new float[]{8, -55});
+        PK3_AT.put("pk3_bomb", new float[]{6, -54});
+        PK3_AT.put("pk3_key", new float[]{5, -52});
+        PK3_AT.put("pk3_goldkey", new float[]{5, -52});
     }
 
     /** The game's pickup font from the bundle, read once; null if the bundle has none (an old one). */
