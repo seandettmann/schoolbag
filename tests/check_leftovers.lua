@@ -142,6 +142,34 @@ update()
 check(left(45) == nil, "after everything is removed, left is gone")
 check(room(45) ~= nil, "the room is still on the map")
 
+-- the scan's fast path (one protected call per entity) and its fallback (a method that errors) give the same record
+local function mixedRoom(breakMethods)
+  W.pickups = {}
+  local list = {
+    spawn(100, 118, { Position = { X = 200, Y = 200 } }), spawn(100, 33, { Position = { X = 100, Y = 120 } }),
+    spawn(20, 1), spawn(20, 2), spawn(20, 1, { collecting = true }), spawn(10, 1, { Price = 3 }), spawn(30, 1),
+    spawn(40, 3), spawn(50, 0), spawn(54, 1), spawn(70, 3, { removed = true }), spawn(350, 7),
+  }
+  W.slots = { { Variant = 1 }, { Variant = 4, anim = "Broken" }, { Variant = 6, anim = "Idle" }, { Variant = 8 },
+    { Variant = 9, removed = true } }
+  if breakMethods then
+    for _, e in ipairs(list) do
+      if not e.removed then e.Exists = false end -- calling it errors (the entity is still there): the slow path judges it
+    end
+  end
+  update()
+  return show(left(45))
+end
+print("the scan's fast path and fallback agree")
+local fastRec = mixedRoom(false)
+check(fastRec == '{"chests":1,"coins":2,"items":[{"id":33},{"id":118}],"keys":1,"machines":2,"trinkets":1}',
+  "a room of mixed pickups is recorded as before: " .. fastRec)
+local slowRec = mixedRoom(true)
+check(slowRec == fastRec, "the fallback path records the same: " .. slowRec)
+W.slots = {}
+W.pickups = {}
+update()
+
 print("walking to another room")
 clear()
 spawn(100, 118, { Position = { X = 200, Y = 200 } })

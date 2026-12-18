@@ -1198,6 +1198,54 @@ end
     return spr ~= nil and call(spr, "IsPlaying", "Collect") == true
   end
 
+  -- The scan's per-entity checks, each as direct method calls under ONE pcall
+  -- (the `call` path above makes two per method, ten per pickup). If anything
+  -- errors or a method is missing, that entity alone is judged by the slow path,
+  -- so the answer is the same as before.
+  local function itemFast(e)
+    local p = e:ToPickup()
+    if not p then return nil end
+    if e:Exists() == false or e:IsDead() == true then return nil end
+    if e:GetSprite():IsPlaying("Collect") == true then return nil end
+    return p
+  end
+  local function itemSlow(e)
+    local p = call(e, "ToPickup")
+    if p and not taken(e) then return p end
+  end
+  local function freeFast(e)
+    local p = e:ToPickup()
+    if not p then return false end
+    local price = p.Price
+    if price ~= 0 and num(price) ~= 0 then return false end
+    if e:Exists() == false or e:IsDead() == true then return false end
+    return e:GetSprite():IsPlaying("Collect") ~= true
+  end
+  local function freeSlow(e)
+    local p = call(e, "ToPickup")
+    return (p and num(p.Price) == 0 and not taken(e)) and true or false
+  end
+  local function slotFast(e)
+    if e:Exists() == false or e:IsDead() == true then return false end
+    local spr = e:GetSprite()
+    if spr:IsPlaying("Collect") == true then return false end
+    local anim = spr:GetAnimation()
+    return not (anim and HUSK[anim])
+  end
+  local function slotSlow(e)
+    if taken(e) then return false end
+    local spr = call(e, "GetSprite")
+    local anim = spr and call(spr, "GetAnimation")
+    return not (anim and HUSK[anim])
+  end
+
+  -- the pedestals' order is the one roomInfo uses: rows of 40 units, then x
+  local function byRow(a, b)
+    local ay, by = math.floor(a.e.Position.Y / 40), math.floor(b.e.Position.Y / 40)
+    if ay ~= by then return ay < by end
+    return a.e.Position.X < b.e.Position.X
+  end
+
   function L.scan()
     local key = L.key
     if not key then return end
@@ -1209,37 +1257,36 @@ end
       local k = KIND[v]
       if v == ITEM then
         if e.SubType > 0 then
-          local p = call(e, "ToPickup")
-          if p and not taken(e) then
+          local ok, p = pcall(itemFast, e)
+          if not ok then p = itemSlow(e) end
+          if p then
             local group = num(p.OptionsPickupIndex)
             items[#items + 1] = { e = e, group = group ~= 0 and group or nil,
               blind = pedestalIsBlind(p, curses) or nil }
           end
         end
       elseif k and not (v == BOMB and TROLL[e.SubType]) and (v == GRAB_BAG or k ~= "chests" or e.SubType ~= 0) then
-        local p = call(e, "ToPickup")
-        if p and num(p.Price) == 0 and not taken(e) then
+        local ok, free = pcall(freeFast, e)
+        if not ok then free = freeSlow(e) end
+        if free then
           counts[k] = math.min((counts[k] or 0) + 1, MAX_COUNT)
           any = true
         end
       end
     end
     for _, e in ipairs(Isaac.FindByType(SLOT, -1, -1, false, false)) do
-      if MACHINES[e.Variant] and not taken(e) then
-        local spr = call(e, "GetSprite")
-        local anim = spr and call(spr, "GetAnimation")
-        if not (anim and HUSK[anim]) then
-          counts.machines = math.min((counts.machines or 0) + 1, MAX_COUNT)
-          any = true
-        end
+      local live = false
+      if MACHINES[e.Variant] then
+        local ok
+        ok, live = pcall(slotFast, e)
+        if not ok then live = slotSlow(e) end
+      end
+      if live then
+        counts.machines = math.min((counts.machines or 0) + 1, MAX_COUNT)
+        any = true
       end
     end
-    -- the pedestals' order is the one roomInfo uses: rows of 40 units, then x
-    table.sort(items, function(a, b)
-      local ay, by = math.floor(a.e.Position.Y / 40), math.floor(b.e.Position.Y / 40)
-      if ay ~= by then return ay < by end
-      return a.e.Position.X < b.e.Position.X
-    end)
+    if #items > 1 then table.sort(items, byRow) end
     local rec = nil
     if #items > 0 or any then
       rec = { items = {}, counts = counts }

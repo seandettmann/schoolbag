@@ -435,7 +435,7 @@ Briefs come from `docs/perf-audit-0.5.md` (findings F0 to F10, with the numbers 
   - A Thor checklist line: "`/watch` `perf` shows render, draw, update and scan times; logcat shows the first-search ms".
 - **Paths:** `mod/schoolbag/main.lua` (`perf`, `serve`, the callbacks, `WATCH_PAGE`), `docs/protocol.md`, `app/src/main/java/.../core/Hud.java`, `Switch.java`, `Trinkets.java`, `App.java` or `MainActivity.java`, `tests/perf_probe.lua`.
 
-#### P3 Cheaper leftovers scan `open`
+#### P3 Cheaper leftovers scan `done`
 - **Agent:** schoolbag-builder (Sonnet medium). Mod only. Verifier: only if the change alters when `L.dirty` is set.
 - **Objective:** the same leftovers with far fewer protected calls per update.
 - **Decisions:** as in the fix above. The scan still runs every update.
