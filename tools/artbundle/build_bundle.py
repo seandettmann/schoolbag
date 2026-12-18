@@ -218,6 +218,9 @@ def main():
 
     import cut_pools
     cut_pools.add(a.ui, a.data, out)
+    # the passive run icons (T94: pa_<name> from hudpickups and mapitemicons)
+    import cut_passive
+    cut_passive.add(a.ui, out)
     # what needs unlocking, and the completion marks table (docs/notes-data.md)
     if a.marks:
         import cut_unlocks
