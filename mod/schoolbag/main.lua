@@ -3270,8 +3270,12 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     perf.note("leftovers", perf.clock() - tLeft)
     if not ok then logOnce("couldn't scan the room's leftovers: " .. shortErr(err)) end
     if run.bagsDirty then saveRun() end -- the game could be closed before the next floor
-    ok, err = pcall(scanBosses)
-    if not ok then boss.max = 0 end
+    if SchoolbagHudHidden then
+      ok, err = pcall(scanBosses)
+      if not ok then boss.max = 0 end
+    else
+      boss.hp, boss.max = 0, 0
+    end
   end
   perf.note("update", perf.clock() - tUpdate)
 end)

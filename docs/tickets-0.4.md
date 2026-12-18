@@ -464,7 +464,7 @@ Briefs come from `docs/perf-audit-0.5.md` (findings F0 to F10, with the numbers 
 - **Acceptance:** `check_mod.py` (pickup order, reorder, continue), `check_bag.lua` and every other mod check pass; `tests/perf_probe.lua` over 50 updates: **the most API calls in any one update <= 170 single player (was 719) and <= 260 J&E (was 1,381)**; a new check: an item added is in the order within 10 updates.
 - **Paths:** `mod/schoolbag/main.lua` (`scanItems`, `scanAllPlayers`, `MC_POST_UPDATE`).
 
-#### P7 Boss scan only while the HUD is hidden `open`
+#### P7 Boss scan only while the HUD is hidden `done`
 - **Agent:** schoolbag-mechanical (Sonnet low).
 - **Change:** in `mod/schoolbag/main.lua`'s `MC_POST_UPDATE` callback, call `scanBosses` only when `SchoolbagHudHidden` is true; otherwise set `boss.hp, boss.max = 0, 0`.
 - **Constraints:** nothing else changes. If `check_banners.lua`'s boss-bar case fails only because it fires an update before the HUD hides, add one update to the test.
