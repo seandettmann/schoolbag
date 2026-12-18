@@ -493,3 +493,20 @@ Mock-ups are in the private art repo: `tools/mockups/3dsplus/out/waiting_*.png` 
 - W1 Waiting page: big drawing, icon tabs, no logo `done` (Dec 18, 71a469b; full text: docs/tickets-0.4-archive.md)
 - W2 Draw and erase, mod `session` id `done` (Dec 18, 4cd9285 and 74bec7b; Thor test open; the mod 0.5.2 upload is waiting for Sean's say-so; full text: docs/tickets-0.4-archive.md)
 - W3 Run start and end: the black hold `done` (Dec 18, 5d89bd9 and c42e40c, hold capped at 8.0 s; Thor test open; full text: docs/tickets-0.4-archive.md)
+
+## Animation polish (Sean, Dec 18 2026, 11:16 am)
+
+Sean's notes: (1) all tab selection and changing animations should be more subtle; (2) the tab selection icon animation should be shorter or faster; (3) pocket items flip only when it is two cards; every other combination swaps (slides).
+
+### T86 Pocket switch: flip only for two cards `ready`
+- **Agent:** schoolbag-mechanical (Sonnet low). Named files, exact change.
+- **Decision (Sean, Dec 18):** the flip is for exactly two cards changing places. Every other combination slides: card with pill, card with rune or soul stone, two non-cards, and a card with an item that wasn't showing before. This replaces the Dec 12 rule ("mixed swap flips only when a card moves to the front").
+- **Change:** `Switch.flips(card, from)` in `core/Switch.java`: both entries true only when `card[0] && card[1]` and both are showing and moved (`from[0] == 1 && from[1] == 0`); otherwise both false. Update its javadoc and the comment on `switchPockets` in `core/Hud.java`. Update `app/dev/SwapCheck.java`: card+card swap flips both; card+pill, pill+card (front or back), card+rune, pill+pill, a card whose partner wasn't showing, and no-move all slide.
+- **Constraints:** poses, easing, the 500 ms length and everything else in `Switch` stay as they are (T87 may change timing separately). No look change beyond which items flip, so no mock-up.
+- **Acceptance:** `SwapCheck` passes with the cases above; `SwitchStills` for card+card still flips and for card+pill slides. CHANGELOG bullet under the next app version (plain language, e.g. "Pocket items now only flip when you swap two cards; everything else slides.").
+- **Paths:** `app/src/main/java/io/github/seandettmann/schoolbag/core/Switch.java`, `.../Hud.java`, `app/dev/SwapCheck.java`, `CHANGELOG.md`.
+
+### T87 Tab animations: more subtle and shorter `needs decision` (mock-ups first; Sean picks)
+- **Agent:** schoolbag-builder (Sonnet medium) once picked.
+- **Today (`core/Pop.java`, `Hud.tabs`):** the selected tab icon grows from 5x to 7x and settles back over 12 frames of 45 ms (540 ms) while it lights and the old one dims over the same 540 ms.
+- **Open:** which animations count as "tab changing" (the Pop and its light/dim for sure; the floor and run fades, the Items reflow and the pocket slide are not covered unless Sean says so); how subtle and how fast. Mock-ups of the options go to Sean; the ticket is finalised from his pick.
