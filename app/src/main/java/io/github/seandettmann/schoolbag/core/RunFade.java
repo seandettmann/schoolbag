@@ -1,66 +1,160 @@
 package io.github.seandettmann.schoolbag.core;
 
 /**
- * F2: the run start and run end transition between the welcome pages (welcome, between runs, death, win, saved) and
- * the HUD. Pure (a clock is passed in), so the off-device checks drive it.
+ * F2 and W3: the run start and run end transition between the waiting pages (welcome, between runs, death, win, saved) and
+ * the HUD, through a hold on the empty parchment over pure black (#000000, the OLED off). Pure (a clock is passed in),
+ * so the off-device checks drive it.
  *
- * One position u, 0 (the page) to MS (the HUD), moves toward its target at one millisecond a millisecond: forward
- * when a run starts, backward when it ends, so the end is the start run backwards and a run starting (or ending)
- * half way turns round from where it is, never jumping. Every layer is a smoothstep of u:
- *   page contents (logo, line, menu words, doodle)   out over 0 to PAGE_OUT
- *   welcome wall (over the floor's own backdrop)     out over 0 to MS, the floor under it showing through, no black
- *   HUD contents (and its map)                       in over HUD_FROM to MS
- * The parchment is drawn once, fixed, under the page contents and the HUD.
+ * One clock t, in ms since the transition began, and three legs (every fade a smoothstep):
+ *   out   0 to OUT_MS      what was showing leaves: its contents out over 0 to CONTENTS_OUT, its backdrop eased to black
+ *                          over BLACK_FROM to OUT_MS
+ *   hold  OUT_MS on        the parchment alone over black, for at least HOLD_MIN and until the next state's data is in
+ *   in    from the release the next state arrives: its backdrop over BACK_IN, then its contents over FRONT_IN
+ * Run start (from the page): page contents and tab icons out, the welcome wall to black; then the run's floor in from black,
+ * then the HUD. Run end (from the HUD): the HUD out, the run's floor to black; then the welcome wall in, then the page and
+ * its icons last. The parchment is drawn once, fixed, under the contents and never fades.
  *
- * The run's end is what Hud.live() says: the mod's state with inRun false, or HudView dropping the state after GRACE of
- * silence (a floor loading keeps the HUD up; the fade starts only when the grace is over). The first call decides the
- * start (a frame drawn with a run already live is a settled HUD, as the checks and an app joining a run draw it).
+ * The next state is ready when the run it shows has its floor and room (what the floor's look and the HUD need), or at
+ * once when it is the page. The hold runs HOLD_MIN from the moment the black is reached, whenever the data came; later
+ * data only lengthens it. The 10 s grace is the caller's: HudView keeps the run live through a floor loading, so RunFade
+ * only ever sees a run end after GRACE of silence (or the mod's inRun false), and a game returning inside the grace
+ * never starts a hold. A run coming back after the hold has begun is the next state of that hold (it waits for its data
+ * like any other).
+ *
+ * The first call decides the start (a frame drawn with a run already live is a settled HUD, as the checks and an app
+ * joining a run draw it).
  */
 public final class RunFade {
-    public static final long MS = 1050, PAGE_OUT = 300, HUD_FROM = 600;
+    /** Contents (the page and its tab icons, or the HUD) leave over this long from the start. */
+    public static final long CONTENTS_OUT = 300;
+    /** The backdrop eases to black from BLACK_FROM to OUT_MS; the hold starts at OUT_MS. */
+    public static final long BLACK_FROM = 200, OUT_MS = 800;
+    /** The hold lasts at least this long, and until the next state's data has arrived. */
+    public static final long HOLD_MIN = 3000;
+    /** Coming back: the backdrop over BACK_IN, then the contents over FRONT_IN (the HUD, or the page and its icons). */
+    public static final long BACK_IN = 600, FRONT_IN = 400;
+    /** The whole way back. */
+    public static final long IN_MS = BACK_IN + FRONT_IN;
+    /** The earliest the way back can begin, on the transition's clock. */
+    public static final long HOLD_END = OUT_MS + HOLD_MIN;
     /** Silence from the mod kept as the same run (a floor loading): the HUD stays up for this long. */
     public static final long GRACE = 10_000;
+    /** While the hold waits for data nobody asks for a redraw but the data's own arrival; this is the backstop. */
+    static final long WAIT_POLL = 250;
 
-    private long u = 0, at = -1;
-    private boolean live;
-    private Json.J held;   // the last live state, drawn while the HUD fades out
+    private boolean side;          // what is on screen (settled) or what is leaving (moving): true the HUD, false the page
+    private boolean moving;
+    private long t;                // ms since the transition began
+    private long release = -1;     // t when the way back began, -1 while out or holding
+    private boolean to;            // the side coming (set at the release)
+    private long at = -1;
+    private boolean live, ready;
+    private Json.J held;           // the last live state, drawn while the HUD fades out and the floor goes black
 
     /** Forget everything: the next call is the first. */
-    public void reset() { u = 0; at = -1; live = false; held = null; }
+    public void reset() { side = false; moving = false; t = 0; release = -1; to = false; at = -1; live = false; ready = false; held = null; }
 
     /** Whether the silence since lastAnswer is long enough that the run has ended (HudView.silence). */
     public static boolean graceOver(long now, long lastAnswer) { return now - lastAnswer > GRACE; }
+
+    /** A run's state has what its floor and HUD need: the room's type and the floor's stage. */
+    public static boolean dataIn(Json.J s) {
+        return s != null && s.get("room").get("type").exists() && s.get("floor").get("stage").exists();
+    }
 
     /** Call with the state when a run is live (Hud.live), null when not, in each frame (twice in a frame is fine). */
     public void track(Json.J liveState, long now) {
         boolean l = liveState != null;
         if (at < 0) {
-            u = l ? MS : 0;
+            side = l;
         } else if (now > at) {
-            long d = now - at;
-            u = live ? Math.min(MS, u + d) : Math.max(0, u - d);
+            advance(now - at);
         }
         at = Math.max(at, now);
         live = l;
+        ready = !l || dataIn(liveState);
         if (l) held = liveState;
-        else if (u <= 0) held = null;
+        if (!moving && live != side) { moving = true; t = 0; release = -1; }
+        if (moving && release < 0 && t >= HOLD_END && ready) { release = t; to = live; }
+        if (!moving && !side && !live) held = null;
     }
 
-    /** Position, 0 (page) to MS (HUD), as of the last track. */
-    public long position() { return u; }
+    private void advance(long d) {
+        if (!moving) return;
+        long before = t;
+        t += d;
+        // the hold's minimum ran out (or the data came, at the last call) inside this step: the way back begins exactly then
+        if (release < 0 && ready && t >= HOLD_END) { release = Math.max(before, HOLD_END); to = live; }
+        if (release >= 0 && t - release >= IN_MS) {
+            moving = false;
+            side = to;
+            t = 0;
+            release = -1;
+            if (!side) held = null;
+        }
+    }
 
-    /** Nothing is moving: the page alone (not live, at 0) or the HUD alone (live, at MS). */
-    public boolean settled() { return live ? u >= MS : u <= 0; }
+    /** Nothing is moving: the page alone (not live) or the HUD alone (live). */
+    public boolean settled() { return !moving; }
 
-    /** The state of the run fading out (not live, still showing), else null. */
-    public Json.J held() { return !live && u > 0 ? held : null; }
+    public boolean running() { return moving; }
 
-    public boolean running() { return !settled(); }
+    /** The transition's clock, ms since it began (0 when settled). */
+    public long elapsed() { return moving ? t : 0; }
 
-    public float pageAlpha() { return 1 - FloorFade.smooth(u / (float) PAGE_OUT); }
+    /** Out leg done, the way back not begun: the parchment alone on black. */
+    public boolean holding() { return moving && t >= OUT_MS && release < 0; }
 
-    /** Opacity of the welcome wall over the floor's own backdrop. */
-    public float wallAlpha() { return 1 - FloorFade.smooth(u / (float) MS); }
+    /** The transition's clock when the way back began, or -1 (out, or holding). */
+    public long releasedAt() { return moving ? release : -1; }
 
-    public float hudAlpha() { return FloorFade.smooth((u - HUD_FROM) / (float) (MS - HUD_FROM)); }
+    /** The state of the run fading out or hidden under the black (not live, still moving), else null. */
+    public Json.J held() { return !live && moving ? held : null; }
+
+    // ---- the layers ----
+
+    private float back() { return FloorFade.smooth((t - release) / (float) BACK_IN); }
+
+    private float front() { return FloorFade.smooth((t - release - BACK_IN) / (float) FRONT_IN); }
+
+    private float sink() { return FloorFade.smooth((t - BLACK_FROM) / (float) (OUT_MS - BLACK_FROM)); }
+
+    /** Opacity of the page's contents and its tab icons. */
+    public float pageAlpha() {
+        if (!moving) return side ? 0f : 1f;
+        if (release >= 0) return to ? 0f : front();
+        return side ? 0f : 1f - FloorFade.smooth(t / (float) CONTENTS_OUT);
+    }
+
+    /** Opacity of the HUD's contents. */
+    public float hudAlpha() {
+        if (!moving) return side ? 1f : 0f;
+        if (release >= 0) return to ? front() : 0f;
+        return side ? 1f - FloorFade.smooth(t / (float) CONTENTS_OUT) : 0f;
+    }
+
+    /** Opacity of the welcome wall, over the black. */
+    public float wallAlpha() {
+        if (!moving) return side ? 0f : 1f;
+        if (release >= 0) return to ? 0f : back();
+        return side ? 0f : 1f - sink();
+    }
+
+    /** Opacity of the black over the run's own floor (settled: none; the wall or the HUD's floor shows as it is). */
+    public float blackAlpha() {
+        if (!moving) return 0f;
+        if (release >= 0) return to ? 1f - back() : 1f;
+        return side ? sink() : 1f;
+    }
+
+    /**
+     * When the next frame is needed, absolute ms: soon while a leg fades; at the end of the hold's minimum while it
+     * holds; a slow backstop while it waits for data (whose arrival redraws anyway); Long.MAX_VALUE when settled.
+     */
+    public long wakeAt(long now) {
+        if (!moving) return Long.MAX_VALUE;
+        if (release >= 0 || t < OUT_MS) return now + 33;
+        if (t < HOLD_END) return now + Math.max(1, HOLD_END - t);
+        return now + WAIT_POLL;
+    }
 }

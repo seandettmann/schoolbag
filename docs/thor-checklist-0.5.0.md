@@ -86,6 +86,14 @@ Everything here was verified off-device only (Render, the off-device checks, the
 - [ ] Settings, Help, About and Language look as before; Back still works; Settings' Language page keeps the Settings icon lit.
 - [ ] The line weight of the big drawing looks like the game's little pictures (about 10 px), not heavier.
 
+## Run start and end: the black hold (W3: app only)
+- [ ] Starting a run: the page's drawing and the tab icons fade out in about 0.3 s, the backdrop sinks to pure black by about 0.8 s, and only the empty parchment shows on black (the lower screen's OLED looks fully off around it).
+- [ ] The black holds for at least 3.0 s, longer if the run's first state is slow; then the floor backdrop fades in over about 0.6 s and the HUD over about 0.4 s after it.
+- [ ] Ending a run (death, win, save and quit, game closed): the HUD fades out, the floor sinks to black, the parchment holds on black for at least 3.0 s, then the pale wall fades in and the page and its icons last. The death page now shows at least 3.0 s after the run ends: judge whether that feels too long.
+- [ ] A floor change mid-run, the mirror world and Ascent show no black (the F1 fade as before); a floor loading for up to 10 s keeps the HUD with no fade out and no black; the game answering again within the 10 s shows no black.
+- [ ] Locking the screen or switching apps during the hold and coming back: it carries on or has finished, never stuck black.
+- [ ] Taps are ignored for the whole transition (about 4.8 s at the shortest): how that feels.
+
 ## Known unverified (not checked in the real game)
 - The top-screen heart offset units: the bottom-left anchor's HUD Offset step is derived from Jacob's and Esau's measured units, not measured itself.
 - The eternal heart's half cut: the white half is the game's half heart turned and cut to one half (an 8 point clip); how it lines up with the game's art is untried.
@@ -96,4 +104,4 @@ Everything here was verified off-device only (Render, the off-device checks, the
 - `HudView` and `CanvasPainter` compiling and running for real: their first real Android compile is the App workflow's gradle build; only the off-device checks (which run the core package) ran.
 - The Pale and Dynamic text ink flipping during the Backgrounds crossfade (dark text to light, or the reverse), which may show a frame of poor contrast.
 - The welcome page always draws the pale wall, so the Backgrounds crossfade can't be seen there.
-- Taps ignored for about a second during run start and end (the intended behaviour; how it feels is not known).
+- Taps ignored for about 4.8 s at the shortest during run start and end (the intended behaviour since W3; how it feels is not known).

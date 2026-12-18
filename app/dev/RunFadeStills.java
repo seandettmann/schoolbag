@@ -12,11 +12,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * F2: mid-fade stills of a run starting and a run ending, off the device, through Hud.draw (it draws the floor, the wall,
- * the parchment, the page and the HUD itself, as the app's layers do):
+ * F2 and W3: stills of a run starting and a run ending (the black hold), off the device, through Hud.draw (it draws the
+ * floor, the black, the wall, the parchment, the page and the HUD itself, as the app's layers do):
  *   java -cp <classes> RunFadeStills <art bundle> <state.json (mod.heartsOnTop true)> <out dir> [bg=pale|dirt|dynamic]
- * Writes start_<ms>.png and end_<ms>.png at 0, 150, 300, 450, 600, 825 and 1050 ms, and grace_*.png: the HUD 9.9 s into silence
- * (still the HUD) and the fade of the run's end begun just after the grace (10.0 s and the 600 ms into it).
+ * Writes start_<ms>.png and end_<ms>.png at 0, 150, 300, 500, 800, 2300 (mid-hold), 3800, 4200, 4600 and 4800 ms (the storyboard's 0.3 s,
+ * 0.8 s, mid-hold, 4.2 s and 4.6 s are in it), and grace_*.png: the HUD 9.9 s into silence (still the HUD) and the end begun just
+ * after the grace (the frame 0 and 2300 ms into it). The hold stills' pixels outside the parchment are checked to be exactly
+ * #000000 (exit 1 if not).
  */
 public final class RunFadeStills {
     static Ui ui(String bg) {
@@ -38,6 +40,21 @@ public final class RunFadeStills {
         ImageIO.write(img, "png", out);
     }
 
+    static boolean bad;
+
+    /** The hold: every pixel in the corners and the strip right of the parchment is exactly #000000 (the OLED off). */
+    static void black(File f) throws Exception {
+        BufferedImage img = ImageIO.read(f);
+        int[][] spots = {{2, 2}, {1237, 2}, {2, 1077}, {1237, 1077}, {1150, 300}, {1150, 700}, {1150, 1000}, {80, 540}, {620, 40}, {620, 1070}};
+        for (int[] sp : spots) {
+            int rgb = img.getRGB(sp[0], sp[1]) & 0xFFFFFF;
+            if (rgb != 0) { System.out.println("NOT BLACK in " + f.getName() + " at " + sp[0] + "," + sp[1] + ": " + Integer.toHexString(rgb)); bad = true; }
+        }
+        int parch = img.getRGB(620, 540) & 0xFFFFFF;
+        if (parch == 0) { System.out.println("NO PARCHMENT in " + f.getName()); bad = true; }
+        System.out.println(f.getName() + ": " + spots.length + " spots outside the parchment are #000000, the parchment's middle is #" + Integer.toHexString(parch));
+    }
+
     public static void main(String[] a) throws Exception {
         File art = new File(a[0]), out = new File(a[2]);
         String bg = a.length > 3 ? a[3].replace("bg=", "") : "dynamic";
@@ -49,7 +66,7 @@ public final class RunFadeStills {
         Words w = new Words(m, items);
         out.mkdirs();
         Hud.seed(1);
-        long[] ts = {0, 150, 300, 450, 600, 825, 1050};
+        long[] ts = {0, 150, 300, 500, 800, 2300, 3800, 4200, 4600, 4800};
         for (long ms : ts) {
             // the page first (the fade's clock starts with the first frame that has the run), then the run, ms later
             Ui u = ui(bg);
@@ -64,12 +81,14 @@ public final class RunFadeStills {
             frame(art, w, null, u, 9000, new File(out, "scrap.png"));          // the run's end begins here
             frame(art, w, null, u, 9000 + ms, new File(out, "end_" + ms + ".png"));
         }
+        for (String k : new String[]{"start_2300", "end_2300"}) black(new File(out, k + ".png"));
         // the grace: the mod goes quiet (a floor loading); HudView keeps the state for 10 s, so Hud.draw still gets the run
         Ui u = ui(bg);
         frame(art, w, run, u, 1000, new File(out, "scrap.png"));
         frame(art, w, run, u, 10_900, new File(out, "grace_9900ms_still_the_hud.png"));
         frame(art, w, null, u, 11_001, new File(out, "grace_over_0ms.png"));     // 10.001 s of silence: the run has ended
-        frame(art, w, null, u, 11_001 + 600, new File(out, "grace_over_600ms.png"));
+        frame(art, w, null, u, 11_001 + 2300, new File(out, "grace_over_2300ms.png"));
         new File(out, "scrap.png").delete();
+        if (bad) System.exit(1);
     }
 }

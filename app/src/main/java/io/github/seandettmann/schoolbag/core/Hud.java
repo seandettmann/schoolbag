@@ -120,9 +120,10 @@ public final class Hud {
     private static boolean sheetDone;   // F2: the transition has drawn the parchment; the tabs and pages leave theirs out
 
     /**
-     * F2: a run starting or ending (RunFade). Back to front: the welcome wall at its opacity over the floor's own backdrop
-     * (the floor is opaque, so no black shows at any point), the parchment once and never faded, the page's contents at
-     * their opacity, the HUD at its own. Taps are not taken while it runs.
+     * F2 and W3: a run starting or ending (RunFade). Back to front: the black over the run's own floor (the app and the
+     * checks draw that floor first), the welcome wall over the black, the parchment once and never faded, the page's
+     * contents and tab icons, the HUD. Each at its own opacity, so at the hold only the parchment shows, on pure black.
+     * Taps are not taken while it runs.
      */
     private void transition(Json.J show, boolean live) {
         RunFade rf = ui.runFade;
@@ -130,12 +131,14 @@ public final class Hud {
             ui.closeInfo();
             ui.deathPic = null;
         }
-        Pages.wall(this, rf.wallAlpha());
+        float black = rf.blackAlpha();
+        if (black > 0f) p.rect(-12, -12, W + 24, H + 24, Style.fade(Style.BLACK, Math.round(255 * black)));   // as far out as the wall: the pixel shift never bares the floor
+        if (rf.wallAlpha() > 0f) Pages.wall(this, rf.wallAlpha());
         sheet(p);
         sheetDone = true;
         try {
             if (rf.pageAlpha() > 0f) Pages.contents(this, rf.pageAlpha());
-            // a live run's trackers (actives, pocket, room) keep running from the first frame; one leaving is not drawn before its HUD shows
+            // a live run's trackers (actives, pocket, room) keep running from the first frame, through the hold; one leaving is not drawn before its HUD shows
             if (show != null && (live || rf.hudAlpha() > 0f)) {
                 p.group(rf.hudAlpha());
                 hud(show);
@@ -145,7 +148,7 @@ public final class Hud {
             sheetDone = false;
         }
         ui.hits.clear();
-        ui.wake(now + 33);
+        ui.wake(rf.wakeAt(now));
     }
 
     /** The HUD of a live run (or of the run fading out). */

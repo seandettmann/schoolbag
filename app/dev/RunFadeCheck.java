@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * F2 (run start and run end fades) checks, off the device, with a time argument like FloorFadeCheck's: the pure timing of every
- * layer, the frames Hud.draw makes at 0, 150, 300, 450, 600, 825 and 1050 ms of a run starting and of a run ending (a recording
- * painter notes each layer's opacity: the wall, the parchment, the page's contents, the HUD), turning round half way, and the
- * 10 s grace (silence that is not a run's end).
+ * F2 and W3 (run start and run end: the black hold) checks, off the device: the pure timing of every layer (page, wall, black,
+ * HUD) through the out leg, the hold (at least 3.0 s, longer while the next state's data is late) and the way back; the frames
+ * Hud.draw makes at 0, 150, 300, 800, mid-hold, 3800, 4200, 4400, 4600 and 4800 ms of a run starting and of a run ending (a
+ * recording painter notes each layer's opacity: the black, the wall, the parchment, the page's contents, the HUD); the hold at
+ * mid-point shows the parchment alone on pure black; a run turning round; the 10 s grace (silence that is not a run's end,
+ * and no hold on a quick return); and a floor change (no black).
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.RunFadeCheck <art bundle> <state.json (mod.heartsOnTop true)>
  */
@@ -29,9 +31,28 @@ public final class RunFadeCheck {
         float group = 1f;
         final List<Float> stack = new ArrayList<>();
         final List<String> tiles = new ArrayList<>();
+        final List<Float> blacks = new ArrayList<>();   // each full-screen pure black rect's opacity
         final java.util.Map<String, List<Float>> seen = new java.util.HashMap<>();
         Rec(java.io.File art) throws Exception { super(art); }
-        void reset() { clear(); tiles.clear(); seen.clear(); group = 1f; stack.clear(); }
+        void reset() { clear(); tiles.clear(); seen.clear(); blacks.clear(); group = 1f; stack.clear(); }
+        @Override public void rect(float x, float y, float w, float h, int argb) {
+            float al = (argb >>> 24) / 255f * group;
+            if ((argb & 0xFFFFFF) == 0 && w >= 1240) { blacks.add(al); names.add("black"); calls.add(new float[]{x, y, w, h, 0, 0, 0, al}); return; }
+            names.add("rect"); calls.add(new float[]{x, y, w, h, 0, 0, 0, al});
+        }
+        @Override public void text(Face face, float size, String t, float x, float baseline, int argb) {
+            names.add("text"); calls.add(new float[]{x, baseline, 0, 0, 0, 0, 0, (argb >>> 24) / 255f * group});
+        }
+        @Override public boolean picture(String kind, int id, float x, float y, float z, float al, boolean trim) { return super.picture(kind, id, x, y, z, al * group, trim); }
+        /** The black's opacity this frame (0 when none is drawn). */
+        float black() { float m = 0; for (float b : blacks) m = Math.max(m, b); return m; }
+        /** Everything drawn after the black but the parchment is invisible (opacity 0): the hold's parchment alone (the floor is under the black). */
+        boolean parchmentAlone() {
+            int from = names.indexOf("black");
+            if (from < 0) return false;
+            for (int i = from + 1; i < names.size(); i++) if (!names.get(i).equals("paper3ds") && calls.get(i)[7] > 0.0001f) return false;
+            return true;
+        }
         @Override public void group(float a) { stack.add(group); group *= a; }
         @Override public void endGroup() { group = stack.remove(stack.size() - 1); }
         @Override public void tile(String r, float x, float y, float w, float h, float z) { tiles.add(r); }
@@ -55,86 +76,157 @@ public final class RunFadeCheck {
         return a.tiles.equals(b.tiles);
     }
 
+
+    /** What the spec says at ms into a run start whose way back begins at r (the page, wall, black and HUD opacities), written out here. */
+    private static float[] startAt(long ms, long r) {
+        if (ms < r) return new float[]{1 - sm(ms / 300.0), 1 - sm((ms - 200) / 600.0), 1, 0};
+        long s = ms - r;
+        return new float[]{0, 0, 1 - sm(s / 600.0), sm((s - 600) / 400.0)};
+    }
+
+    /** The same for a run end: the HUD out, the floor to black, then the wall in and the page and its icons last. */
+    private static float[] endAt(long ms, long r) {
+        if (ms < r) return new float[]{0, 0, sm((ms - 200) / 600.0), 1 - sm(ms / 300.0)};
+        long s = ms - r;
+        return new float[]{sm((s - 600) / 400.0), sm(s / 600.0), s >= RunFade.IN_MS ? 0 : 1, 0};   // settled: the wall alone covers the floor, no black is drawn
+    }
+
+    private static boolean layers(RunFade f, float[] e) {
+        return near(f.pageAlpha(), e[0]) && near(f.wallAlpha(), e[1]) && near(f.blackAlpha(), e[2]) && near(f.hudAlpha(), e[3]);
+    }
+
+    private static String show(RunFade f) {
+        return "page " + f.pageAlpha() + ", wall " + f.wallAlpha() + ", black " + f.blackAlpha() + ", HUD " + f.hudAlpha();
+    }
+
+    @SuppressWarnings("unchecked")
     public static void main(String[] a) throws Exception {
         java.io.File art = new java.io.File(a[0]);
         String base = new String(java.nio.file.Files.readAllBytes(new java.io.File(a[1]).toPath()), "UTF-8");
-        Json.J items = Json.parse(new String(java.nio.file.Files.readAllBytes(new java.io.File(art, "data/items.json").toPath()), "UTF-8"));
+        Json.J items = Json.parse(new String(Files_read(art, "data/items.json"), "UTF-8"));
         Words w = new Words(new java.util.HashMap<String, String>(), items);
         Json.J run = Json.parse(base);
+        Json.J late = Json.parse(base);   // the same run with no room yet: its data is not all in
+        ((java.util.Map<String, Object>) late.raw()).remove("room");
+        ok(RunFade.dataIn(run) && !RunFade.dataIn(late) && !RunFade.dataIn(null), "dataIn: a state with its room and floor is ready, one without its room is not");
+        ok(RunFade.HOLD_MIN == 3000 && RunFade.OUT_MS == 800 && RunFade.HOLD_END == 3800 && RunFade.IN_MS == 1000, "the spec's numbers: out 0.8 s, hold at least 3.0 s, the way back 1.0 s");
+        long[] ts = {0, 150, 300, 800, 2300, 3799, 3800, 4200, 4400, 4600, 4800};
 
-        // ---- the pure timing: u moves one ms a ms toward its target, every layer a smoothstep of it ----
+        // ---- the pure timing: a run start, data in early ----
         RunFade rf = new RunFade();
         rf.track(null, 100);
-        ok(rf.settled() && rf.position() == 0 && near(rf.pageAlpha(), 1) && near(rf.wallAlpha(), 1) && near(rf.hudAlpha(), 0), "first call with no run: the page alone");
+        ok(rf.settled() && layers(rf, new float[]{1, 1, 0, 0}), "first call with no run: the page alone, no black (" + show(rf) + ")");
         rf.track(run, 1000);
-        ok(!rf.settled() && rf.position() == 0, "a run starting: the fade begins at 0 and the page is still all there");
-        long[] ts = {0, 150, 300, 450, 600, 825, 1050};
-        float[] page = {1, sm(1 - .5), 0, 0, 0, 0, 0}, wall = new float[7], hud = new float[7];
-        for (int i = 0; i < ts.length; i++) { page[i] = 1 - sm(ts[i] / 300.0); wall[i] = 1 - sm(ts[i] / 1050.0); hud[i] = sm((ts[i] - 600) / 450.0); }
-        for (int i = 0; i < ts.length; i++) {
-            rf.track(run, 1000 + ts[i]);
-            ok(rf.position() == ts[i] && near(rf.pageAlpha(), page[i]) && near(rf.wallAlpha(), wall[i]) && near(rf.hudAlpha(), hud[i]),
-                    "start at " + ts[i] + " ms: page " + rf.pageAlpha() + ", wall " + rf.wallAlpha() + ", HUD " + rf.hudAlpha());
+        ok(!rf.settled() && rf.elapsed() == 0 && layers(rf, startAt(0, 3800)), "a run starting: the fade begins at 0, the page still all there, black under the wall");
+        for (long ms : ts) {
+            rf.track(run, 1000 + ms);
+            ok(layers(rf, startAt(ms, 3800)) && (ms == 4800) == rf.settled(), "start at " + ms + " ms: " + show(rf));
         }
-        ok(rf.settled() && rf.hudAlpha() == 1f && rf.wallAlpha() == 0f && rf.pageAlpha() == 0f, "at 1050 ms: settled, the HUD alone");
-        rf.track(run, 5000);
-        ok(rf.settled() && rf.position() == RunFade.MS, "and it stays there");
-        ok(rf.held() == null, "nothing is held while live");
-        // the run ending is the same sequence backwards
-        rf.track(null, 6000);
-        ok(!rf.settled() && rf.held() == run, "run end: the fade begins from the HUD and holds the last state");
-        for (int i = 0; i < ts.length; i++) {
-            rf.track(null, 6000 + ts[i]);
-            long u = 1050 - ts[i];
-            ok(rf.position() == u && near(rf.pageAlpha(), 1 - sm(u / 300.0)) && near(rf.wallAlpha(), 1 - sm(u / 1050.0)) && near(rf.hudAlpha(), sm((u - 600) / 450.0)),
-                    "end at " + ts[i] + " ms: page " + rf.pageAlpha() + ", wall " + rf.wallAlpha() + ", HUD " + rf.hudAlpha());
+        ok(rf.settled() && rf.hudAlpha() == 1f && rf.wallAlpha() == 0f && rf.pageAlpha() == 0f && rf.blackAlpha() == 0f, "at 4800 ms: settled, the HUD alone, no black");
+        rf.track(run, 9000);
+        ok(rf.settled() && rf.held() == null, "and it stays there, nothing held");
+        // the hold: 3.0 s from the black (0.8 s), the way back begins at 3.8 s and not before
+        RunFade h = new RunFade();
+        h.track(null, 0); h.track(run, 500);
+        h.track(run, 500 + 799);
+        ok(!h.holding() && h.releasedAt() < 0, "at 799 ms the out leg is not done");
+        h.track(run, 500 + 800);
+        ok(h.holding() && near(h.blackAlpha(), 1) && h.wallAlpha() == 0f && h.pageAlpha() == 0f && h.hudAlpha() == 0f, "at 800 ms the hold begins: parchment alone on black (" + show(h) + ")");
+        h.track(run, 500 + 3799);
+        ok(h.holding() && h.releasedAt() < 0, "data ready early: still holding at 3799 ms");
+        h.track(run, 500 + 3800);
+        ok(h.releasedAt() == 3800 && h.releasedAt() - RunFade.OUT_MS >= RunFade.HOLD_MIN && !h.holding(), "and the way back begins at 3800 ms: the hold lasted exactly 3.0 s");
+        // a frame long after the minimum (the app was away) still counts the way back from when it was due
+        RunFade lag = new RunFade();
+        lag.track(null, 0); lag.track(run, 100);
+        lag.track(run, 100 + 4100);
+        ok(lag.releasedAt() == 3800 && near(lag.blackAlpha(), 1 - sm(300 / 600.0)), "a late frame (4100 ms): the way back counts from 3800, not from the frame (" + show(lag) + ")");
+        lag.track(run, 100 + 9000);
+        ok(lag.settled() && lag.hudAlpha() == 1f, "a frame after the app was away a long time: settled on the HUD");
+        // the data is late: the hold goes on until it arrives, then the way back begins at once
+        RunFade dl = new RunFade();
+        dl.track(null, 0); dl.track(late, 1000);
+        for (long ms : new long[]{800, 3800, 5199}) {
+            dl.track(late, 1000 + ms);
+            ok(dl.holding() && dl.releasedAt() < 0 && layers(dl, startAt(ms, Long.MAX_VALUE)), "data late: still holding at " + ms + " ms, black (" + show(dl) + ")");
         }
-        ok(rf.settled() && rf.held() == null && near(rf.pageAlpha(), 1) && near(rf.hudAlpha(), 0), "at 1050 ms: the page alone, nothing held");
-        // no black: the wall is the only thing that ever fades over the (opaque) floor, so wall + floor is always whole
-        boolean mono = true;
-        RunFade m = new RunFade();
-        m.track(null, 0);
-        float last = 2;
-        for (long t = 0; t <= 1050; t += 7) { m.track(run, t); if (m.wallAlpha() > last + 1e-6) mono = false; last = m.wallAlpha(); }
-        ok(mono && near(last, 0), "the wall only ever fades out going to the HUD (a smooth, continuous crossfade)");
-        // turning round: a run ends 300 ms into its start and comes back; no jump at the turn
-        RunFade tr = new RunFade();
-        tr.track(null, 0); tr.track(run, 100); tr.track(run, 400);
-        long uTurn = tr.position();
-        float hudBefore = tr.hudAlpha(), wallBefore = tr.wallAlpha();
-        tr.track(null, 400);
-        ok(tr.position() == uTurn && near(tr.hudAlpha(), hudBefore) && near(tr.wallAlpha(), wallBefore), "a run ending as it starts turns round from where it is (u " + uTurn + ")");
-        tr.track(null, 500);
-        ok(tr.position() == uTurn - 100, "and goes back at the same pace");
+        dl.track(run, 1000 + 5200);
+        ok(dl.releasedAt() == 5200 && dl.releasedAt() - RunFade.OUT_MS > RunFade.HOLD_MIN && layers(dl, startAt(5200, 5200)), "the data arrives at 5200 ms: the hold (4.4 s) ends then, black begins to lift");
+        dl.track(run, 1000 + 5200 + 800);
+        ok(near(dl.hudAlpha(), 0.5f) && near(dl.blackAlpha(), 0), "800 ms after: the floor is in and the HUD is half way (" + show(dl) + ")");
+        dl.track(run, 1000 + 5200 + 1000);
+        ok(dl.settled() && dl.hudAlpha() == 1f, "and the HUD is up at 1000 ms after");
+        // the run's end is the mirror: the HUD out, the floor to black, the wall in, the page and its icons last
+        rf.track(null, 10_000);
+        ok(!rf.settled() && rf.held() == run && layers(rf, endAt(0, 3800)), "run end: begins from the HUD and holds the last state");
+        for (long ms : ts) {
+            rf.track(null, 10_000 + ms);
+            ok(layers(rf, endAt(ms, 3800)) && (ms == 4800) == rf.settled() && (ms == 4800) == (rf.held() == null), "end at " + ms + " ms: " + show(rf));
+        }
+        ok(rf.settled() && rf.pageAlpha() == 1f && rf.wallAlpha() == 1f && rf.blackAlpha() == 0f && rf.hudAlpha() == 0f, "at 4800 ms: the page alone, nothing held");
+        ok(rf.pageAlpha() == 1f, "the page (the death page) comes back only after the hold: 3.0 s late at least");
+        { // the page's contents are absent for the whole of the hold and the wall's coming back
+            RunFade e = new RunFade();
+            e.track(run, 0); e.track(null, 1000);
+            boolean none = true;
+            for (long ms = 300; ms < 3800 + 600; ms += 10) { e.track(null, 1000 + ms); if (e.pageAlpha() > 0f) none = false; }
+            ok(none, "no page contents until 600 ms into the way back (the wall first, the page and icons last)");
+        }
+        // black is pure: opacity 1 for the whole hold, and the wall and the HUD are 0
+        { RunFade e = new RunFade(); e.track(null, 0); e.track(run, 0);
+          boolean pure = true;
+          for (long ms = 800; ms < 3800; ms += 13) { e.track(run, ms); if (e.blackAlpha() != 1f || e.wallAlpha() != 0f || e.hudAlpha() != 0f || e.pageAlpha() != 0f) pure = false; }
+          ok(pure, "the whole hold (800 to 3800 ms) is black 1.0 with every other layer 0"); }
         // the first call with a run live (a checks' frame, an app joining) is a settled HUD, never a fade
         RunFade j = new RunFade();
         j.track(run, 0);
-        ok(j.settled() && j.position() == RunFade.MS, "the first frame with a run live is settled");
+        ok(j.settled() && j.hudAlpha() == 1f && j.blackAlpha() == 0f, "the first frame with a run live is settled");
 
-        // ---- the grace: silence is not a run's end until RunFade.GRACE has passed ----
+        // ---- turning round ----
+        // a start whose run is gone again in the out leg: no jump, and the hold still lasts its 3.0 s
+        RunFade tr = new RunFade();
+        tr.track(null, 0); tr.track(run, 100); tr.track(run, 400);
+        String before = show(tr);
+        tr.track(null, 400);
+        ok(show(tr).equals(before), "a run gone 300 ms into its start: no jump (" + before + ")");
+        tr.track(null, 100 + 3799);
+        ok(tr.holding() && tr.releasedAt() < 0, "and the hold still runs to 3.0 s");
+        tr.track(null, 100 + 3800 + 300);
+        ok(tr.releasedAt() == 3800 && near(tr.wallAlpha(), sm(300 / 600.0)) && near(tr.blackAlpha(), 1) && tr.pageAlpha() == 0f, "then the page comes back (wall first) from the black (" + show(tr) + ")");
+        tr.track(null, 100 + 3800 + 1000);
+        ok(tr.settled() && tr.pageAlpha() == 1f && tr.held() == null, "and the page is back");
+        // a run ending whose game returns after the grace, in the out leg and then with its data late
+        RunFade rt = new RunFade();
+        rt.track(run, 0); rt.track(null, 100); rt.track(null, 400);
+        before = show(rt);
+        rt.track(late, 400);
+        ok(show(rt).equals(before) && rt.held() == null, "the game returning 300 ms into the end: no jump (" + before + ")");
+        rt.track(late, 100 + 3800 + 500);
+        ok(rt.holding() && rt.blackAlpha() == 1f && rt.hudAlpha() == 0f, "its data is not all in: the hold goes on past 3.0 s (" + show(rt) + ")");
+        rt.track(run, 100 + 5000);
+        rt.track(run, 100 + 5000 + 800);
+        ok(rt.releasedAt() == 5000 && near(rt.blackAlpha(), 0) && near(rt.hudAlpha(), 0.5f), "the data arrives: the floor and the HUD come back (" + show(rt) + ")");
+
+        // ---- the grace: silence is not a run's end until RunFade.GRACE has passed, and no hold on a quick return ----
         ok(!RunFade.graceOver(9999 + 5000, 5000) && !RunFade.graceOver(10000 + 5000, 5000) && RunFade.graceOver(10001 + 5000, 5000), "graceOver: 10 s of silence is kept, more is the run's end");
         ok(RunFade.GRACE == 10_000, "the grace is T55's 10 seconds");
         // HudView keeps its state through the grace (so the HUD is live) and drops it after: the same decisions drive RunFade here
         RunFade g = new RunFade();
         long lastAnswer = 0;
         g.track(run, 0);
-        boolean everFaded = false;
+        boolean everMoved = false;
         for (long t = 1000; t <= 10_000; t += 1000) {
             boolean live = !RunFade.graceOver(t, lastAnswer);
             g.track(live ? run : null, t);
-            if (!g.settled()) everFaded = true;
+            if (!g.settled() || g.holding() || g.blackAlpha() > 0f) everMoved = true;
         }
-        ok(!everFaded && g.position() == RunFade.MS, "9 s of silence (a floor loading) and then 10 s: the HUD never moves, no fade out");
+        ok(!everMoved && g.hudAlpha() == 1f, "9 s of silence (a floor loading) and then 10 s: the HUD never moves, no hold, no black");
         lastAnswer = 12_000;   // the game answers again inside the grace
         g.track(run, 12_000);
-        ok(g.settled() && g.hudAlpha() == 1f, "the game comes back inside the grace: the HUD is as it was (no fade out, no bounce back)");
+        ok(g.settled() && g.hudAlpha() == 1f && g.blackAlpha() == 0f, "the game comes back inside the grace: the HUD is as it was (no fade out, no hold, no bounce back)");
         boolean live = !RunFade.graceOver(12_000 + 10_001, lastAnswer);
         g.track(live ? run : null, 12_000 + 10_001);
-        ok(!live && !g.settled() && g.position() == RunFade.MS && g.hudAlpha() == 1f, "more than 10 s of silence is the run's end: the fade starts, from the full HUD");
-        g.track(null, 12_000 + 10_001 + 300);
-        float mid = g.hudAlpha();
-        g.track(run, 12_000 + 10_001 + 300);   // the game returns after the grace: a new run starts (or the same one resumes) from this point
-        ok(near(g.hudAlpha(), mid), "the game returning during the end fade turns it round without a jump");
+        ok(!live && !g.settled() && g.elapsed() == 0 && g.hudAlpha() == 1f && g.blackAlpha() == 0f, "more than 10 s of silence is the run's end: the fade starts then, from the full HUD");
 
         // ---- Hud.draw: the layers of each frame ----
         Rec p = new Rec(art);
@@ -145,7 +237,7 @@ public final class RunFadeCheck {
         ui.mapFollow = false;
         // the page before the run (state null), settled
         p.reset(); Hud.draw(p, null, ui, w, 1000);
-        ok(p.of("wel_bg") == 1f && p.count("paper3ds") == 6 && p.page() == 1f && p.hud() < 0 && ui.hits.size() > 0, "between runs: wall, parchment, page contents; no HUD; taps on the icons");
+        ok(p.of("wel_bg") == 1f && p.count("paper3ds") == 6 && p.page() == 1f && p.hud() < 0 && p.black() == 0f && ui.hits.size() > 0, "between runs: wall, parchment, page contents; no HUD, no black; taps on the icons");
         // a run starts at t0
         long t0 = 2000;
         List<Rec> start = new ArrayList<>();
@@ -154,23 +246,48 @@ public final class RunFadeCheck {
             Rec r = new Rec(art);
             Hud.draw(r, run, ui, w, t0 + ms);
             start.add(r);
-            float pg = 1 - sm(ms / 300.0), wl = 1 - sm(ms / 1050.0), hd = sm((ms - 600) / 450.0);
-            if (ms == 1050) {
-                ok(r.of("wel_bg") < 0 && r.page() < 0 && near(r.hud(), 1f) && ui.wakeAt == Long.MAX_VALUE, "start at 1050 ms: the HUD alone, nothing asks for a redraw");
+            float[] e = startAt(ms, 3800);
+            if (ms == 4800) {
+                ok(r.of("wel_bg") < 0 && r.page() < 0 && near(r.hud(), 1f) && r.black() == 0f && ui.wakeAt == Long.MAX_VALUE, "start at 4800 ms: the HUD alone, no black, nothing asks for a redraw");
                 continue;
             }
-            boolean pageOk = pg > 0 ? near(r.page(), pg) : r.page() < 0;
-            ok(near(r.of("wel_bg"), wl) && pageOk && near(r.hud(), hd) && r.count("paper3ds") == 6 && r.of("paper3ds") == 1f
+            boolean wallOk = e[1] > 0 ? near(r.of("wel_bg"), e[1]) : r.of("wel_bg") < 0;
+            boolean pageOk = e[0] > 0 ? near(r.page(), e[0]) : r.page() < 0;
+            ok(wallOk && pageOk && near(Math.max(0, r.hud()), e[3]) && near(r.black(), e[2]) && r.count("paper3ds") == 6 && r.of("paper3ds") == 1f
                     && ui.hits.isEmpty() && ui.wakeAt != Long.MAX_VALUE,
-                    "start at " + ms + " ms: wall " + r.of("wel_bg") + ", page " + r.page() + ", HUD " + r.hud() + ", parchment drawn once at full, no taps, next frame asked");
+                    "start at " + ms + " ms: black " + r.black() + ", wall " + r.of("wel_bg") + ", page " + r.page() + ", HUD " + r.hud() + ", parchment drawn once at full, no taps, next frame asked");
         }
-        ok(start.get(0).tiles.equals(start.get(6).tiles) && !start.get(0).tiles.isEmpty(), "the floor under it is the run's own at every step (its tiles: " + start.get(0).tiles + ")");
+        Rec mid = start.get(4);
+        ok(mid.parchmentAlone() && near(mid.black(), 1f) && mid.of("paper3ds") == 1f, "mid-hold (2300 ms): the parchment alone, over a pure black (#000000) of full opacity");
+        ok(start.get(3).parchmentAlone() && near(start.get(3).black(), 1f), "and at 800 ms, where the hold begins");
+        ok(start.get(5).parchmentAlone() && near(start.get(5).black(), 1f), "the hold's last frame (3799 ms) is still the parchment alone on black");
+        // the next frame is asked for at the hold's end, not every 33 ms
+        Ui uw = new Ui(); uw.firstDone = true; uw.tab = "map"; uw.mapFollow = false;
+        Hud.draw(new Rec(art), null, uw, w, 1000);
+        uw.wakeAt = Long.MAX_VALUE; Hud.draw(new Rec(art), run, uw, w, 5000);
+        uw.wakeAt = Long.MAX_VALUE; Hud.draw(new Rec(art), run, uw, w, 5000 + 2300);
+        ok(uw.wakeAt == 5000 + 3800, "in the hold the next frame is asked for at its minimum's end, once (wake at " + (uw.wakeAt - 5000) + " ms)");
+        uw.wakeAt = Long.MAX_VALUE; Hud.draw(new Rec(art), run, uw, w, 5000 + 3801);
+        ok(uw.wakeAt == 5000 + 3801 + 33, "and every 33 ms on the way back");
+        ok(start.get(0).tiles.equals(start.get(10).tiles) && !start.get(0).tiles.isEmpty() && start.get(4).tiles.equals(start.get(0).tiles), "the floor under it is the run's own at every step, through the hold (its tiles: " + start.get(0).tiles + ")");
         Rec fresh = new Rec(art);
         { Ui u = new Ui(); u.firstDone = true; u.tab = "map"; u.mapFollow = false; Hud.draw(fresh, run, u, w, 9000); }
-        ok(sameCalls(start.get(6), fresh), "after the fade the frame draws exactly what a never-moved HUD frame does (" + fresh.calls.size() + " calls)");
+        ok(sameCalls(start.get(10), fresh) && fresh.black() == 0f, "after the fade the frame draws exactly what a never-moved HUD frame does (" + fresh.calls.size() + " calls)");
         // the parchment under everything, and before the page and the HUD
         ok(start.get(1).names.indexOf("wel_bg") < start.get(1).names.indexOf("paper3ds") && start.get(1).names.indexOf("paper3ds") < pageAt(start.get(1)),
                 "order: wall, then parchment, then the page's contents");
+        // the data is late through Hud.draw: the black stays until the state with its room comes
+        Ui ul = new Ui(); ul.firstDone = true; ul.tab = "map"; ul.mapFollow = false;
+        Hud.draw(new Rec(art), null, ul, w, 1000);
+        for (long ms : new long[]{0, 3800, 5999}) {
+            Rec r = new Rec(art);
+            Hud.draw(r, late, ul, w, 2000 + ms);
+            ok(ms == 0 ? near(r.black(), 1f) : r.parchmentAlone() && near(r.black(), 1f) && ul.runFade.holding(), "data late, " + ms + " ms: black" + (ms == 0 ? "" : " and the parchment alone (still holding)"));
+        }
+        Rec rl = new Rec(art);
+        Hud.draw(new Rec(art), run, ul, w, 2000 + 6000);
+        Hud.draw(rl, run, ul, w, 2000 + 6000 + 300);
+        ok(near(rl.black(), 1 - sm(300 / 600.0)) && ul.runFade.releasedAt() == 6000, "the room arrives at 6000 ms: the floor starts to come in (black " + rl.black() + ")");
         // a run ends at t1: the last state is gone (HudView drops it after the grace), the HUD fades out from the held one
         long t1 = 20_000;
         Hud.draw(new Rec(art), run, ui, w, t1 - 1);
@@ -178,17 +295,18 @@ public final class RunFadeCheck {
             ui.wakeAt = Long.MAX_VALUE;
             Rec r = new Rec(art);
             Hud.draw(r, null, ui, w, t1 + ms);
-            long u = 1050 - ms;
-            float pg = 1 - sm(u / 300.0), wl = 1 - sm(u / 1050.0), hd = sm((u - 600) / 450.0);
-            if (ms == 1050) {
-                ok(near(r.of("wel_bg"), 1f) && near(r.page(), 1f) && r.hud() < 0 && !ui.hits.isEmpty(), "end at 1050 ms: the page alone, taps back");
+            float[] e = endAt(ms, 3800);
+            if (ms == 4800) {
+                ok(near(r.of("wel_bg"), 1f) && near(r.page(), 1f) && r.hud() < 0 && r.black() == 0f && !ui.hits.isEmpty(), "end at 4800 ms: the page alone, no black, taps back");
                 continue;
             }
-            boolean hudOk = hd > 0 ? near(r.hud(), hd) : r.hud() < 0;
-            boolean pageOk = pg > 0 ? near(r.page(), pg) : r.page() < 0;
-            ok(near(r.of("wel_bg"), wl) && pageOk && hudOk && r.count("paper3ds") == 6 && ui.hits.isEmpty() && ui.wakeAt != Long.MAX_VALUE
-                    && r.tiles.equals(start.get(6).tiles),
-                    "end at " + ms + " ms: wall " + r.of("wel_bg") + ", page " + r.page() + ", HUD " + r.hud() + ", the run's floor under it, no taps");
+            boolean wallOk = e[1] > 0 ? near(r.of("wel_bg"), e[1]) : r.of("wel_bg") < 0;
+            boolean hudOk = e[3] > 0 ? near(r.hud(), e[3]) : r.hud() <= 0;
+            boolean pageOk = e[0] > 0 ? near(r.page(), e[0]) : r.page() < 0;
+            ok(wallOk && pageOk && hudOk && near(r.black(), e[2]) && r.count("paper3ds") == 6 && ui.hits.isEmpty() && ui.wakeAt != Long.MAX_VALUE
+                    && r.tiles.equals(start.get(10).tiles),
+                    "end at " + ms + " ms: black " + r.black() + ", wall " + r.of("wel_bg") + ", page " + r.page() + ", HUD " + r.hud() + ", the run's floor under it, no taps");
+            if (ms == 2300) ok(r.parchmentAlone() && near(r.black(), 1f), "end, mid-hold (2300 ms): the parchment alone on pure black");
         }
         // the mod's own "not in a run" state (inRun false) ends the run the same way, from the held state
         Ui ue = new Ui(); ue.firstDone = true; ue.everAnswered = true; ue.tab = "map"; ue.mapFollow = false;
@@ -197,10 +315,10 @@ public final class RunFadeCheck {
         ((java.util.Map<String, Object>) out.raw()).put("inRun", Boolean.FALSE);
         Rec re = new Rec(art);
         Hud.draw(re, out, ue, w, 5000);
-        ok(near(re.hud(), 1f) && near(re.of("wel_bg"), 0f), "a state with inRun false starts the fade from the full HUD, drawn from the held state");
+        ok(near(re.hud(), 1f) && re.black() == 0f && re.of("wel_bg") < 0, "a state with inRun false starts the end from the full HUD, drawn from the held state");
         Rec re2 = new Rec(art);
-        Hud.draw(re2, out, ue, w, 5000 + 825);
-        ok(re2.hud() < 0 && near(re2.of("wel_bg"), 1 - sm(225 / 1050.0)), "and at 825 ms the HUD is gone and the page is coming back");
+        Hud.draw(re2, out, ue, w, 5000 + 3800 + 300);
+        ok(re2.hud() <= 0 && near(re2.of("wel_bg"), sm(300 / 600.0)) && near(re2.black(), 1f), "and 300 ms into the way back the wall is coming in over the black, the HUD gone");
         // the grace through Hud.draw: the same state drawn after 9.9 s of nothing is the settled HUD
         Ui ug = new Ui(); ug.firstDone = true; ug.tab = "map"; ug.mapFollow = false;
         Hud.draw(new Rec(art), run, ug, w, 0);
@@ -208,8 +326,33 @@ public final class RunFadeCheck {
         Hud.draw(g2, run, ug, w, 9_900);
         Rec g3 = new Rec(art);
         { Ui u = new Ui(); u.firstDone = true; u.tab = "map"; u.mapFollow = false; Hud.draw(g3, run, u, w, 9_900); }
-        ok(sameCalls(g2, g3) && g2.of("wel_bg") < 0 && ug.runFade.settled(), "the grace: a live frame after 9.9 s with the same run is the settled HUD (no wall, no page, no fade)");
+        ok(sameCalls(g2, g3) && g2.of("wel_bg") < 0 && g2.black() == 0f && ug.runFade.settled(), "the grace: a live frame after 9.9 s with the same run is the settled HUD (no wall, no page, no black, no fade)");
+        // a floor change mid-run is F1's: no black, no wall, no hold (RunFade never moves)
+        Ui uf = new Ui(); uf.firstDone = true; uf.tab = "map"; uf.mapFollow = false;
+        Hud.draw(new Rec(art), run, uf, w, 0);
+        Json.J next = Json.parse(base);
+        ((java.util.Map<String, Object>) next.get("floor").raw()).put("stage", 3.0);
+        boolean quiet = true;
+        for (long ms : new long[]{100, 300, 800, 2300, 3800, 4400}) {
+            Rec r = new Rec(art);
+            Hud.draw(r, next, uf, w, ms);
+            if (!uf.runFade.settled() || r.black() != 0f || r.of("wel_bg") >= 0 || r.page() >= 0) quiet = false;
+        }
+        ok(quiet, "a floor change: RunFade never moves, no black, no wall, no page at any time (F1's fade is FloorFadeCheck's)");
+        Json.J mirror = Json.parse(base);
+        ((java.util.Map<String, Object>) mirror.get("map").raw()).put("mirrored", Boolean.TRUE);
+        quiet = true;
+        for (long ms : new long[]{5000, 5300, 5800, 8000}) {
+            Rec r = new Rec(art);
+            Hud.draw(r, mirror, uf, w, ms);
+            if (!uf.runFade.settled() || r.black() != 0f) quiet = false;
+        }
+        ok(quiet, "the mirror world (a floor change too): no black, no hold");
         System.out.println(bad == 0 ? "RunFadeCheck: all passed" : "RunFadeCheck: " + bad + " FAILED");
         if (bad != 0) System.exit(1);
+    }
+
+    private static byte[] Files_read(java.io.File art, String path) throws Exception {
+        return java.nio.file.Files.readAllBytes(new java.io.File(art, path).toPath());
     }
 }
