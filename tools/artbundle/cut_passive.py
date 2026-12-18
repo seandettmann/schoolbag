@@ -9,7 +9,7 @@ earlier run added):
     sheets/mapitemicons.png    the map item and curse icons sheet (64 x 64)
     regions.json               pa_<name>, 16 x 16 except pa_lamb and pa_megasatan (24 x 16, the game's own frames):
         status       hard noach greed greedier daily   (hudpickups.anm2 Idle: frames 4, 5, 7, 11, 8)
-        map items    mind bluemap treasuremap restock compass   (mapitemicons.anm2 icons: frames 0, 1, 2, 4, 5)
+        map items    compass bluemap treasuremap restock mind   (mapitemicons.anm2 icons: frames 0, 1, 2, 4, 5)
         curses       darkness labyrinth lost unknown cursed maze blind giant   (mapitemicons.anm2 curses: frames 0 to 7)
         destination  mom momsheart satan isaac lamb bluebaby megasatan hush delirium mother beast
                      (hudpickups.anm2 Destination, the same frame order as cut_goals.py)
@@ -27,7 +27,7 @@ from cut_goals import GOALS, find
 
 # name -> frame index in the animation
 STATUS = {'hard': 4, 'noach': 5, 'greed': 7, 'daily': 8, 'greedier': 11}  # hudpickups.anm2 Idle
-MAPS = {'mind': 0, 'bluemap': 1, 'treasuremap': 2, 'restock': 4, 'compass': 5}  # mapitemicons.anm2 icons
+MAPS = {'compass': 0, 'bluemap': 1, 'treasuremap': 2, 'restock': 4, 'mind': 5}  # Sean, Dec 18: the eye ring is the Compass, the arrow The Mind  # mapitemicons.anm2 icons
 CURSES = ['darkness', 'labyrinth', 'lost', 'unknown', 'cursed', 'maze', 'blind', 'giant']  # curses, frames 0..7
 DEST = {'mom': 'mom', 'momsheart': 'heart', 'satan': 'satan', 'isaac': 'isaac', 'lamb': 'lamb', 'bluebaby': 'bluebaby',
         'megasatan': 'megasatan', 'hush': 'hush', 'delirium': 'delirium', 'mother': 'mother', 'beast': 'beast'}
