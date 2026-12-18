@@ -336,7 +336,7 @@ Gap list with every measurement: `docs/mockup-gaps-0.5.0.md` (read the section f
 - T81 the 6 point clearance is measured between the charged outlines `done` (full text: docs/tickets-0.4-archive.md)
 
 ## 0.5.0: fades and transitions (Sean's decisions, Dec 11 and Dec 12 2026; full handoff in the Project doc "Handoff - 0.4.7 fades and transitions (Dec 11)")
-Timing **B (Soft)** was picked from the mock-up (`fade_B.gif` etc. live in the art repo's mock-up outputs if present; otherwise the numbers below are the spec). All fades use smoothstep. No black ever shows between backdrops. **Assumption to confirm with Sean after F1 is seen:** he said "B is good to go" for the whole sheet, so floor change uses B's 600 ms timings too.
+Timing **B (Soft)** was picked from the mock-up (`fade_B.gif` etc. live in the art repo's mock-up outputs if present; otherwise the numbers below are the spec). All fades use smoothstep. No black ever shows between backdrops (**run start and run end: superseded by W3, Dec 18: a black hold**). **Assumption to confirm with Sean after F1 is seen:** he said "B is good to go" for the whole sheet, so floor change uses B's 600 ms timings too.
 
 - F1 floor-change fade (and the Backgrounds crossfade); built and pushed, Thor check in docs/thor-checklist-0.5.0.md `done` (full text: docs/tickets-0.4-archive.md)
 - F2 run start and run end fades with the 10 s grace; built and pushed, Thor check in docs/thor-checklist-0.5.0.md `done` (full text: docs/tickets-0.4-archive.md)
@@ -485,3 +485,38 @@ Briefs come from `docs/perf-audit-0.5.md` (findings F0 to F10, with the numbers 
 - **Agent:** schoolbag-builder (Sonnet medium); schoolbag-architect first if the threading design isn't obvious. App only.
 - **Constraints:** identical placements; no look change; caches thread-safe (`CanvasPainter.bounds` too); `core` stays Android-free.
 - **Acceptance:** `SpotCheck`, `SwitchStills` and the other off-device checks pass with identical placements; on the Thor, logcat shows the search on the poller thread and `gfxinfo` shows no app frame over 32 ms when a new pair appears.
+
+## Waiting screen v2 (Sean's picks, Dec 18 2026; full spec in the Project doc "Requirements - waiting screen v2 (Dec 18)")
+
+Mock-ups are in the private art repo: `tools/mockups/3dsplus/out/waiting_*.png` (script `scripts/waiting_v2.py`). Picked: graphic **A** (one big drawing), icons **Gamekid / Magic 8 Ball / Polaroid** (Settings / Help / About), hold **at least 3.0 s, until the next state is ready**. Never put the mock-ups or any game art in this repo.
+
+### W1 Waiting page: big drawing, icon tabs, no logo `open`
+- **Agent:** schoolbag-builder (Sonnet medium). App only. CHANGELOG bullet in the same commit.
+- **Objective:** the no-run page (opening, between runs, win, death, saved) becomes the 3DS+ parchment and welcome background with **no logo, subtitle, divider, menu words or corner doodle**; one big rotating drawing centred on the parchment (about 10 px above centre); Settings, Help and About are three item icons in the tab-stack column; draw and erase icons sit under them as in a run.
+- **Decisions:**
+  - Drawing: cut on the source-pixel grid (`PIXEL = 1`, `STROKE = 2.6` in `tools/artbundle/cut_drawings.py`, add a flag and a second sheet/regions set; keep the existing cuts), drawn at **4 screen px per source pixel**, so the line stays about 10 px (an 8x upscale of the current cuts gives a 21 px line: rejected). Same welcome/both drawing list, two frames at 167 ms, a different drawing each time the page appears; the death ghost stays after a death. Mock used drawing 2 (161x114 source px).
+  - Icons (the game's own item sprites with their native outline; Gamekid 093, Magic 8 Ball 194, Polaroid 327), 5x, centred in the strip between the parchment's right edge and the screen's right edge (`RC = (PX + PW + W) // 2`), 140 px apart, stack bottom at y 962 (same geometry as the in-run tab icons; reuse it). Top to bottom: Settings, Help, About. Draw and erase as in a run (pencil lit, eraser dark).
+  - Lit/dim: all three lit on the waiting page; opening a page lights its icon and dims the other two to 62%; tapping the lit icon returns to the waiting page. Haptic buzz on tap and the Pop animation, as the in-run tabs.
+  - Settings, Help, About and Language pages keep their 3DS+ look (title, body, Back in the game font); only how they are reached changes.
+- **Constraints:** art goes in the private `schoolbag-art` repo, pushed **before** the app change; whole-pixel steps, no rotation; colours from `Style`; `core` stays Android-free; mock-ups leave the hearts out.
+- **Acceptance:** `Render` still of the waiting page matches `waiting_A_big_drawing.png` within about 6 px (bounding boxes); the drawing's measured stroke width is 2.6 source px +/- 0.2 (extend `DrawingsCheck`); `WelcomeCheck`, `StyleCheck`, `DrawingsCheck` and the other off-device checks pass; no tap target remains for the removed menu words; Thor check line added to the checklist (icons reachable, dim rule, drawing rotates).
+- **Paths:** `core/Pages.java`, `core/Pictures.java`, `core/Hud.java`/`Ui.java` (tab stack geometry), `tools/artbundle/cut_drawings.py`, `app/dev/WelcomeCheck.java`, `app/dev/DrawingsCheck.java`.
+
+### W2 Draw and erase `needs decision` (eraser size; whether out-of-run strokes clear when a run starts, assumed yes)
+After W1. Do not start until Sean picks the eraser size (options in the Project doc: A one size 48 px; B three sizes 24/48/96 px by tapping the eraser again, lean; C one size plus long press clears the page).
+- **Agent:** schoolbag-builder (Sonnet medium). App only (Android touch). Verifier afterwards: persistence rules.
+- **Rules (Sean, Dec 18):**
+  - Out of a run: tapping Draw clears the parchment's contents (the big drawing; the paper's baked doodles stay) and gives a blank place to draw; **tapping Draw again toggles back to the drawing**.
+  - In a run: strokes draw **on top of whatever is showing**. They belong to the page they were drawn on (Map, Items, Notes each their own layer) and **do not show on the other pages**. They **survive pause and resume** and **go away when the run is over**. Assumed: tapping Draw in a run again leaves draw mode and keeps the strokes.
+  - Pencil line 8 px (2 game pixels), ink 372B2D with a pale 233,218,223 edge in a run so it reads over dark backdrops (not decided; change in `Style` if Sean says so). Strokes hard-stepped to whole pixels. Draw and erase icons: the lit one is the active tool.
+- **Constraints:** a run's end is the existing run-end signal (the F2 grace applies: a quick return within 10 s keeps the strokes); strokes live in memory only; no protocol change; drawing must not cost frames (draw strokes into an offscreen layer per page, blit it).
+- **Acceptance:** an off-device check for the layers (draw on Map, switch to Items: not shown; back: shown; pause/resume: kept; run end: cleared; return within the grace: kept); `Render` stills of the draw states match `waiting_draw_states.png`; all off-device checks pass; Thor checklist lines.
+
+### W3 Run start and end: the black hold `open`
+- **Agent:** schoolbag-builder (Sonnet high: `RunFade` timing and the hold-until-ready logic). Verifier afterwards (transition state machine, regression risk).
+- **Objective:** replace the F2 run start and run end cross-fade, which never showed black, with a hold on the empty parchment over **pure #000000** (OLED off). Parchment never fades. The tab-stack icons fade out with the page (the run's own stack takes over).
+- **Timing (smoothstep):** 0.0 to 0.3 s page contents and tab icons fade out; 0.2 to 0.8 s backdrop eases to #000000; from 0.8 s **hold: at least 3.0 s and until the next state's data has arrived**; then the backdrop fades in over 0.4 to 0.6 s and the HUD over about 0.4 s (run start), or the page and its icons fade in last (run end).
+- **Unchanged:** floor-change fade (mid-run), mirror-world and Ascent cases, in-place crossfades, no fades for room reveals, tab switches and pausing. The 10 s silence grace still applies: the hold must not start inside it, nor when the game returns within it (no fade out and bounce back).
+- **Constraints:** no protocol change; stored fade state survives the app being backgrounded; `RunFadeCheck` and `RunFadeStills` updated.
+- **Acceptance:** stills at 0.3 s, 0.8 s, mid-hold, 4.2 s and 4.6 s match `waiting_transition_storyboard.png`; a check shows the hold lasts at least 3.0 s with data ready early and longer with data late; no black inside a floor change; no hold on a return within the grace; `RunFadeCheck` and the other off-device checks pass. Risk to tell Sean after the Thor test: the death page now appears at least 3.0 s after the run ends.
+- **Paths:** `core/RunFade.java`, `core/FloorFade.java` (leave), `core/Backdrops.java`, `app/dev/RunFadeCheck.java`, `app/dev/RunFadeStills.java`.
