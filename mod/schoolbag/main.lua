@@ -41,8 +41,8 @@ local misses, missSeen = {}, {}
 
 -- Run fn and return its result, or nil if it errors (for API calls that may
 -- not exist in every game version).
-local function try(fn)
-  local ok, v = pcall(fn)
+local function try(fn, ...)
+  local ok, v = pcall(fn, ...)
   if ok then return v end
   if not missSeen[v] then
     missSeen[v] = true
@@ -667,53 +667,117 @@ do
   local ESCAPES = { ['"'] = '\\"', ['\\'] = '\\\\', ['\n'] = '\\n', ['\r'] = '\\r', ['\t'] = '\\t' }
   local function escapeChar(c) return ESCAPES[c] or string.format("\\u%04x", c:byte()) end
 
-  local function encodeInto(v, out)
-    local t = type(v)
-    if t == "string" then
-      out[#out + 1] = '"' .. v:gsub('[%c"\\]', escapeChar) .. '"'
-    elseif t == "number" then
-      if v ~= v or v == math.huge or v == -math.huge then
-        out[#out + 1] = "null"
-      elseif math.type(v) == "integer" then
-        out[#out + 1] = tostring(v)
-      else
-        out[#out + 1] = string.format("%.14g", v)
-      end
-    elseif t == "boolean" then
-      out[#out + 1] = v and "true" or "false"
-    elseif t == "table" then
-      if getmetatable(v) == RAW then
-        out[#out + 1] = v.text
-      elseif next(v) == nil then
-        out[#out + 1] = "[]"
-      elseif v[1] ~= nil then
-        out[#out + 1] = "["
-        for i = 1, #v do
-          if i > 1 then out[#out + 1] = "," end
-          encodeInto(v[i], out)
-        end
-        out[#out + 1] = "]"
-      else
-        out[#out + 1] = "{"
-        local first = true
-        for k, val in pairs(v) do
-          if not first then out[#out + 1] = "," end
-          first = false
-          encodeInto(tostring(k), out)
-          out[#out + 1] = ":"
-          encodeInto(val, out)
-        end
-        out[#out + 1] = "}"
-      end
-    else
-      out[#out + 1] = "null"
-    end
+  -- One buffer, reused: parts are added at position n (an explicit length, so
+  -- nothing is cleared between answers), and bytes counts their length, so an
+  -- answer's head can be joined on with its body in one go. A nested encode
+  -- (not expected) gets a buffer of its own. Keys are cached as '"key":' (and
+  -- ',"key":' for every key after the first); a string with nothing to escape
+  -- is added as it is; the text of small whole numbers is kept.
+  local buf, n, bytes, busy = {}, 0, 0, false
+  local firstKeys, nextKeys, keyCount = {}, {}, 0
+  local MAX_KEYS = 4000
+  local FLOAT_LIMIT = 1e14
+  local intText, intCount = {}, 0
+  local MAX_INTS, INT_RANGE = 4000, 100000
+
+  local function keyParts(k)
+    local ks = type(k) == "string" and k or tostring(k)
+    local f = firstKeys[ks]
+    if f then return f, nextKeys[ks] end
+    f = '"' .. ks:gsub('[%c"\\]', escapeChar) .. '":'
+    local g = "," .. f
+    if keyCount >= MAX_KEYS then firstKeys, nextKeys, keyCount = {}, {}, 0 end
+    firstKeys[ks], nextKeys[ks], keyCount = f, g, keyCount + 1
+    return f, g
   end
 
-  function fast.encode(v)
-    local out = {}
-    encodeInto(v, out)
-    return table.concat(out)
+  local function intString(v) -- v is an integer
+    local text = intText[v]
+    if text then return text end
+    text = tostring(v)
+    if v > -INT_RANGE and v < INT_RANGE then
+      if intCount >= MAX_INTS then intText, intCount = {}, 0 end
+      intText[v], intCount = text, intCount + 1
+    end
+    return text
+  end
+
+  local function encodeInto(v)
+    local t = type(v)
+    local x
+    if t == "string" then
+      if v:find('[%c"\\]') then
+        x = '"' .. v:gsub('[%c"\\]', escapeChar) .. '"'
+      else
+        buf[n + 1], buf[n + 2], buf[n + 3] = '"', v, '"'
+        n, bytes = n + 3, bytes + #v + 2
+        return
+      end
+    elseif t == "number" then
+      if v ~= v or v == math.huge or v == -math.huge then
+        x = "null"
+      elseif math.type(v) == "integer" then
+        x = intString(v)
+      elseif v ~= 0 and v == math.floor(v) and v > -FLOAT_LIMIT and v < FLOAT_LIMIT then
+        x = intString(math.tointeger(v)) -- "%.14g" of a whole number under 1e14 is its digits
+      else
+        x = string.format("%.14g", v)
+      end
+    elseif t == "boolean" then
+      x = v and "true" or "false"
+    elseif t == "table" then
+      if getmetatable(v) == RAW then
+        x = v.text
+      elseif next(v) == nil then
+        x = "[]"
+      elseif v[1] ~= nil then
+        n, bytes = n + 1, bytes + 1
+        buf[n] = "["
+        for i = 1, #v do
+          if i > 1 then n, bytes = n + 1, bytes + 1 buf[n] = "," end
+          encodeInto(v[i])
+        end
+        n, bytes = n + 1, bytes + 1
+        buf[n] = "]"
+        return
+      else
+        n, bytes = n + 1, bytes + 1
+        buf[n] = "{"
+        local first = true
+        for k, val in pairs(v) do
+          local f, g = keyParts(k)
+          if first then first = false else f = g end
+          n, bytes = n + 1, bytes + #f
+          buf[n] = f
+          encodeInto(val)
+        end
+        n, bytes = n + 1, bytes + 1
+        buf[n] = "}"
+        return
+      end
+    else
+      x = "null"
+    end
+    n, bytes = n + 1, bytes + #x
+    buf[n] = x
+  end
+
+  -- Encodes v; with a head and a tail (the text of an HTTP answer before and
+  -- after its Content-Length) returns head .. length .. tail .. body instead,
+  -- joined in one go.
+  function fast.encode(v, head, tail)
+    local saved, savedN, savedBytes
+    if busy then saved, savedN, savedBytes, buf = buf, n, bytes, {} end -- not expected: encode inside an encode
+    busy, n, bytes = true, head and 3 or 0, 0
+    local ok, err = pcall(encodeInto, v)
+    local out
+    if ok then
+      if head then buf[1], buf[2], buf[3] = head, bytes, tail end
+      out = table.concat(buf, "", 1, n)
+    end
+    if saved then buf, n, bytes = saved, savedN, savedBytes else busy = false end
+    if not ok then error(err, 0) end
+    return out
   end
 
   -- Parts of the state kept as encoded text until their signature changes.
@@ -726,6 +790,36 @@ do
     f = { sig = sig, value = fast.raw(fast.encode(value)) }
     fragments[key] = f
     return f.value
+  end
+
+  -- The same, with a signature of two values compared as they are (no string to build).
+  local byTwo = {}
+  function fast.cachedBy(key, a, b, build)
+    local f = byTwo[key]
+    if f and f.a == a and f.b == b then return f.value end
+    local value = build()
+    if value == nil then byTwo[key] = nil return nil end
+    f = { a = a, b = b, value = fast.raw(fast.encode(value)) }
+    byTwo[key] = f
+    return f.value
+  end
+
+  -- The player's Gamma and HUD Offset, as the game reports them (T25).
+  local function index(t, k) return t[k] end
+  local function readOption(o, key, name)
+    local ok, v = pcall(index, Options, name)
+    if ok and type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge then
+      o[key] = v
+    else
+      problem("options." .. key .. " can't be read")
+    end
+  end
+  function fast.options()
+    local o = {}
+    readOption(o, "gamma", "Gamma")
+    readOption(o, "hudOffset", "HUDOffset")
+    if next(o) == nil then return nil end
+    return o
   end
 
   -- The map's signature. mapEpoch is bumped by anything that can change what
@@ -1409,8 +1503,11 @@ local function healthInfo(p)
   }
   local mask = 0
   local slots = math.ceil(soul / 2) + bone
+  local slot
+  local function isBone() return p:IsBoneHeart(slot) end
   for k = 0, math.min(slots, 30) - 1 do
-    if try(function() return p:IsBoneHeart(k) end) then mask = mask | (1 << k) end
+    slot = k
+    if try(isBone) then mask = mask | (1 << k) end
   end
   h.boneMask = mask
   return h
@@ -1523,9 +1620,13 @@ end
 local function pillsInfo(p)
   local list = {}
   local pool = game:GetItemPool()
-  for color = 1, PILL_GOLD - 1 do
-    if try(function() return pool:IsPillIdentified(color) end) == true then
-      local entry = { color = color, effect = try(function() return pool:GetPillEffect(color, p) end) }
+  local color -- one closure each for the loop, not two per colour (P6)
+  local function identified() return pool:IsPillIdentified(color) end
+  local function effect() return pool:GetPillEffect(color, p) end
+  for c = 1, PILL_GOLD - 1 do
+    color = c
+    if try(identified) == true then
+      local entry = { color = color, effect = try(effect) }
       if entry.effect then entry.name = configName("pill", entry.effect) end
       list[#list + 1] = entry
     end
@@ -1543,8 +1644,11 @@ end
 
 local function formsInfo(p)
   local list = {}
+  local form
+  local function counter() return p:GetPlayerFormCounter(form) end
   for f = 0, K.NUM_FORMS - 1 do
-    list[#list + 1] = try(function() return p:GetPlayerFormCounter(f) end) or 0
+    form = f
+    list[#list + 1] = try(counter) or 0
   end
   return list
 end
@@ -1641,28 +1745,28 @@ local function playerInfo(i, p, curses)
     },
     stats = statsInfo(p),
     controller = try(function() return p.ControllerIndex end),
-    twin = try(function() return twinInfo(p) end),
+    twin = try(twinInfo, p),
     actives = activesInfo(p),
     trinkets = trinketsInfo(p),
     pockets = pocketsInfo(p),
     pills = pillsInfo(p),
     items = fast.cached("items" .. i, table.concat(playerBook(i).order, ","), function() return itemsInfo(i) end),
     forms = formsInfo(p),
-    bag = try(function() return bagInfo(i, p) end),
+    bag = try(bagInfo, i, p),
   }
   -- co-op: a dead player's ghost, a co-op baby, and helpers such as Strawman's
   -- Keeper (a player with a parent)
   if try(function() return p:IsCoopGhost() end) == true then t.ghost = true end
   if try(function() return p.Variant end) == 1 then t.baby = true end
   if try(function() return p.Parent end) ~= nil then t.child = true end
-  t.poops = try(function() return poopsInfo(p) end)
+  t.poops = try(poopsInfo, p)
   if healthHidden then
     t.health = { hidden = true }
     t.shields = {}
   else
     t.health = healthInfo(p)
     t.shields = shieldsInfo(p)
-    t.otherForm = try(function() return otherFormInfo(p) end)
+    t.otherForm = try(otherFormInfo, p)
   end
   return t
 end
@@ -1759,8 +1863,8 @@ end
 
 -- Build one part of the state. If it fails (say, a game update renamed
 -- something), that part is left out and the rest still goes to the app.
-local function section(name, fn)
-  local ok, v = pcall(fn)
+local function section(name, fn, ...)
+  local ok, v = pcall(fn, ...)
   if ok then return v end
   problem(name .. " failed: " .. shortErr(v))
   return nil
@@ -1828,29 +1932,18 @@ local function buildState()
     input = { mapAt = signals.mapAt, -- Isaac.GetFrameCount() of the last Map button press
       mouse = signals.mouse and { x = signals.mouse.x, y = signals.mouse.y, down = signals.mouse.down,
         presses = signals.mouse.presses } or { available = false } }, -- the game's mouse, for /watch
-    perf = perf.last and { answers = perf.last.answers, avgMs = perf.last.avgMs, maxMs = perf.last.maxMs,
-      frameMaxMs = perf.last.frameMaxMs, seconds = perf.last.seconds, transport = perf.transport,
-      renderAvgMs = perf.last.extra.renderAvgMs, renderMaxMs = perf.last.extra.renderMaxMs,
-      drawAvgMs = perf.last.extra.drawAvgMs, drawMaxMs = perf.last.extra.drawMaxMs,
-      updateAvgMs = perf.last.extra.updateAvgMs, updateMaxMs = perf.last.extra.updateMaxMs,
-      scanMaxMs = perf.last.extra.scanMaxMs, leftoversMaxMs = perf.last.extra.leftoversMaxMs,
-      saveMaxMs = perf.last.extra.saveMaxMs, luaKb = perf.last.extra.luaKb } or nil,
+    perf = perf.last and fast.cachedBy("perf", perf.last, perf.transport, function() -- changes every 5 s (P6)
+      return { answers = perf.last.answers, avgMs = perf.last.avgMs, maxMs = perf.last.maxMs,
+        frameMaxMs = perf.last.frameMaxMs, seconds = perf.last.seconds, transport = perf.transport,
+        renderAvgMs = perf.last.extra.renderAvgMs, renderMaxMs = perf.last.extra.renderMaxMs,
+        drawAvgMs = perf.last.extra.drawAvgMs, drawMaxMs = perf.last.extra.drawMaxMs,
+        updateAvgMs = perf.last.extra.updateAvgMs, updateMaxMs = perf.last.extra.updateMaxMs,
+        scanMaxMs = perf.last.extra.scanMaxMs, leftoversMaxMs = perf.last.extra.leftoversMaxMs,
+        saveMaxMs = perf.last.extra.saveMaxMs, luaKb = perf.last.extra.luaKb }
+    end) or nil,
     strings = stringCount, -- 0 means the app should send POST /strings
     hudHidden = SchoolbagHudHidden == true, -- the mod is hiding the game's HUD
-    options = (function() -- the player's Gamma and HUD Offset, as the game reports them (T25)
-      local o = {}
-      for _, pair in ipairs({ { "gamma", "Gamma" }, { "hudOffset", "HUDOffset" } }) do
-        local key, name = pair[1], pair[2]
-        local ok, v = pcall(function() return Options[name] end)
-        if ok and type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge then
-          o[key] = v
-        else
-          problem("options." .. key .. " can't be read")
-        end
-      end
-      if next(o) == nil then return nil end
-      return o
-    end)(),
+    options = fast.options(),
     problems = problems, -- parts of the mod that failed (for /watch and testing)
     misses = misses,     -- game calls that didn't answer (often fine)
     collection = collection.report(), -- how the save's item collection was read (for /watch)
@@ -1862,24 +1955,25 @@ local function buildState()
   local level = game:GetLevel()
   local curses = level:GetCurses()
   s.run = section("run", runInfo)
-  s.floor = section("floor", function() return floorInfo(level, curses) end)
+  s.floor = section("floor", floorInfo, level, curses)
   s.map = fast.cached("map", fast.mapSignature(level, curses), function()
-    return section("map", function() return mapInfo(level, curses, leftovers.forRoom) end)
+    return section("map", mapInfo, level, curses, leftovers.forRoom)
   end)
-  s.room = section("room", function() return roomInfo(level, curses) end)
+  s.room = section("room", roomInfo, level, curses)
   s.players = {}
   s.humans = try(humanCount) or 1
   try(refreshPlayerSlots)
   for i = 0, game:GetNumPlayers() - 1 do
     local p = Isaac.GetPlayer(i)
-    local info = p and section("player", function() return playerInfo(i, p, curses) end)
+    local info = p and section("player", playerInfo, i, p, curses)
     if info then s.players[#s.players + 1] = info end
   end
-  s.chances = section("chances", function() return chancesInfo(level) end)
-  s.transition = try(function() return transitionInfo(Isaac.GetPlayer(0)) end)
+  s.chances = section("chances", chancesInfo, level)
+  s.transition = try(transitionInfo, Isaac.GetPlayer(0))
   s.death = { gameOver = run.ended == "loss", killer = run.lastDamage }
   return s
 end
+SchoolbagBuildState, SchoolbagFast = buildState, fast -- for tests
 
 ------------------------------------------------------------------------------
 -- The local HTTP server
@@ -1991,16 +2085,30 @@ function net.nextRequest(c)
   return { method = method, path = path, body = body, length = length, close = close }
 end
 
+-- The head of an answer, up to its length and after it, is the same every time
+-- for a status, type and keep-alive setting; kept so an answer is one join (P6).
+net.heads = {}
+function net.head(status, contentType, close)
+  local byStatus = net.heads[status]
+  if not byStatus then byStatus = {} net.heads[status] = byStatus end
+  local byType = byStatus[contentType]
+  if not byType then byType = {} byStatus[contentType] = byType end
+  local key = close and 1 or 2
+  local head = byType[key]
+  if not head then
+    head = {
+      "HTTP/1.1 " .. status .. "\r\nContent-Type: " .. contentType .. "\r\nContent-Length: ",
+      "\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nConnection: "
+        .. (close and "close" or "keep-alive") .. "\r\n\r\n",
+    }
+    byType[key] = head
+  end
+  return head[1], head[2]
+end
+
 local function respond(c, status, contentType, body, close)
-  c.out = table.concat({
-    "HTTP/1.1 " .. status,
-    "Content-Type: " .. contentType,
-    "Content-Length: " .. #body,
-    "Cache-Control: no-store",
-    "Access-Control-Allow-Origin: *",
-    "Connection: " .. (close and "close" or "keep-alive"),
-    "", "",
-  }, "\r\n") .. body
+  local head, tail = net.head(status, contentType, close)
+  c.out = head .. #body .. tail .. body
   c.sent = 0
   c.closeAfter = close
 end
@@ -2222,8 +2330,8 @@ tick();
 
 local lastPoll = nil -- Isaac.GetFrameCount() of the app's last /state request
 
-function net.stateJson()
-  return fast.encode(buildState())
+function net.stateJson(head, tail) -- with a head and tail: the whole HTTP answer
+  return fast.encode(buildState(), head, tail)
 end
 
 local function handle(c, req)
@@ -2252,13 +2360,14 @@ local function handle(c, req)
       lastPoll = Isaac.GetFrameCount()
     end
     local t0 = perf.clock()
-    local ok, text = pcall(net.stateJson)
+    local head, tail = net.head("200 OK", "application/json", close)
+    local ok, out = pcall(net.stateJson, head, tail)
     if ok then
-      respond(c, "200 OK", "application/json", text, close)
+      c.out, c.sent, c.closeAfter = out, 0, close
       perf.answer(perf.clock() - t0)
     else
-      problem("state failed: " .. shortErr(text))
-      respond(c, "500 Internal Server Error", "text/plain", tostring(text), close)
+      problem("state failed: " .. shortErr(out))
+      respond(c, "500 Internal Server Error", "text/plain", tostring(out), close)
     end
   elseif path == "/health" then
     respond(c, "200 OK", "text/plain", "ok", close)
@@ -2308,7 +2417,9 @@ function net.serveUdp()
     return
   end
   -- the run clock changes every update; it alone waits for the heartbeat
-  local same = text:gsub('"timeFrames":%d+', "")
+  local same = text
+  local from, to = text:find('"timeFrames":%d+')
+  if from then same = text:sub(1, from - 1) .. text:sub(to + 1) end
   if net.pushNow or same ~= net.lastPush or f - net.lastPushAt >= net.HEARTBEAT then
     if #text > net.UDP_MAX then text = '{"tooBig":true}' end
     udp:sendto(text, app.ip, app.port)
