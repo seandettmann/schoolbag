@@ -957,6 +957,9 @@ public final class Hud {
     /** Dec 18: the 3DS icons at 3x (they were 4x and the bomb touched its digits). Cells' top-left: x from the screen's left edge, y from the row's middle,
      *  so the drawn pixels sit clear of the digits (which start at 92): the coin ends 12 and the bomb 11 points before them, the key 15, and the coin and key are centred on the digits' height. */
     static final float PK3_ZOOM = 3f;
+    /** The PC art's 16 x 16 icons stay at 5x (golden bomb, poop, the Bethanys' charges: their drawn size is close to the 3DS icons at 3x); the giga bomb fills its whole cell, so it is 4x (it was 5x and crowded its number). */
+    static final float PK_PC_ZOOM = 5f, PK_GIGA_ZOOM = 4f;
+    static final float PK_GOLDBOMB_DY = -3;   // it sat a little low beside its number
     static final java.util.Map<String, float[]> PK3_AT = new java.util.HashMap<>();
     static {
         PK3_AT.put("pk3_coin", new float[]{8, -55});
@@ -980,13 +983,13 @@ public final class Hud {
         List<Object[]> rows = new ArrayList<>(); // {sprite, text, dx, dy, zoom}
         float none = 0;
         rows.add(new Object[]{"pk3_coin", two(pk.get("coins").integer()), none, PK_ICON_DY, PK3_ZOOM});
-        if (type == 25) rows.add(new Object[]{"p-poop", two(pk.get("poopMana").integer()), none, none, 5f});   // Tainted ???
-        else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk_giga", two(pk.get("gigaBombs").integer()), PK_BOMB_DX, none, 5f});
-        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), PK_BOMB_DX, none, pk.get("goldenBomb").bool() ? 5f : PK3_ZOOM});
+        if (type == 25) rows.add(new Object[]{"p-poop", two(pk.get("poopMana").integer()), none, none, PK_PC_ZOOM});   // Tainted ???
+        else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk_giga", two(pk.get("gigaBombs").integer()), PK_BOMB_DX, none, PK_GIGA_ZOOM});
+        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), PK_BOMB_DX, pk.get("goldenBomb").bool() ? PK_GOLDBOMB_DY : none, pk.get("goldenBomb").bool() ? PK_PC_ZOOM : PK3_ZOOM});
         rows.add(new Object[]{pk.get("goldenKey").bool() ? "pk3_goldkey" : "pk3_key", two(pk.get("keys").integer()), none, PK_ICON_DY, PK3_ZOOM});
         // the game sends both charges for everyone; only the Bethanys use them
-        if (type == 18) rows.add(new Object[]{"p-soul", two(pk.get("soulCharge").integer()), none, none, 5f});
-        if (type == 36) rows.add(new Object[]{"p-blood", two(pk.get("bloodCharge").integer()), none, none, 5f});
+        if (type == 18) rows.add(new Object[]{"p-soul", two(pk.get("soulCharge").integer()), none, none, PK_PC_ZOOM});
+        if (type == 36) rows.add(new Object[]{"p-blood", two(pk.get("bloodCharge").integer()), none, none, PK_PC_ZOOM});
         BitmapFont f = pickupFont();
         float last = PK_Y0;
         for (int i = 0; i < rows.size(); i++) {

@@ -30,7 +30,7 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 - Tab icons no longer grow when selected; they simply light up faster.
 - After you die, the Map, Items and Notes tabs keep showing your run instead of the death page.
 - The second trinket and the second pocket item now sit a set distance from the first, measured on their drawn pixels, so differently sized items keep an even gap.
-- The coin, bomb and key icons beside the pickup counters are smaller and no longer touch their numbers.
+- The coin, bomb and key icons beside the pickup counters are smaller and level with their numbers; the giga bomb no longer crowds its number.
 
 #### Fixed
 
