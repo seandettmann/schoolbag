@@ -443,7 +443,7 @@ Briefs come from `docs/perf-audit-0.5.md` (findings F0 to F10, with the numbers 
 - **Acceptance:** `tests/check_leftovers.lua` and every other mod check pass unchanged; with `tests/perf_probe.lua` (from P2; add it here if P2 isn't done) at 30 pickups: **pcalls per update <= 60 (was 320)** and **mod-function calls <= 120 (was 411)**; bytes reported before and after; 0 pickups no worse than 3,285 B / 221 calls.
 - **Paths:** `mod/schoolbag/main.lua` (the `leftovers` block), `tests/perf_probe.lua`.
 
-#### P6 Cheaper state encoding `needs evidence` (Thor `avgMs`/`maxMs` from P2)
+#### P6 Cheaper state encoding `open` (evidence Dec 18, Sean's Thor, mod 0.5.0 About: 2.80 ms a state, worst 4.0, worst frame 8.0; old whole-ms clock, scene unknown)
 - **Agent:** schoolbag-builder (Sonnet medium). Mod only. Verifier: yes (protocol output).
 - **Objective:** the same bytes with less work and garbage per answer.
 - **Constraints:** output byte-identical for the same state tables; new code in functions; protocol unchanged; no rate change.
