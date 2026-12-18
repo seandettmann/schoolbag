@@ -21,8 +21,12 @@ def check(cond, msg):
 def step(cmd, settle=0.45):
     if os.path.exists(ACK):
         os.remove(ACK)
-    with open(CTL, "w") as f:
+    # write the command atomically: run_mod.lua polls this file, and reading it between
+    # the truncate and the write gave an empty command ("unknown scenario nil") and
+    # killed the stub, the cause of the one-run-in-six ConnectionRefusedError
+    with open(CTL + ".tmp", "w") as f:
         f.write(cmd + "\n")
+    os.replace(CTL + ".tmp", CTL)
     for _ in range(200):
         if os.path.exists(ACK):
             break
