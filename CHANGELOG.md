@@ -42,6 +42,7 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 #### Changed
 
 - The app's Settings icon now appears only for the pause menu, not during boss intros or floor changes.
+- The extra-lives count beside the hearts now uses the game's own pickup font.
 
 ### Mod 0.5.1
 

@@ -3182,7 +3182,7 @@ local function twinArtLoad()
     small = loadSprite("gfx/ui/schoolbag_bar_small.anm2"),
     items = {},
   }
-  twinArt.font = loadFont(DETAIL_FONTS)
+  twinArt.font = loadFont(LINE_FONTS)
   return twinArt
 end
 
