@@ -156,6 +156,36 @@ public final class RunFadeCheck {
         ok(near(dl.hudAlpha(), 0.5f) && near(dl.blackAlpha(), 0), "800 ms after: the floor is in and the HUD is half way (" + show(dl) + ")");
         dl.track(run, 1000 + 5200 + 1000);
         ok(dl.settled() && dl.hudAlpha() == 1f, "and the HUD is up at 1000 ms after");
+        // the data never comes (the mod's floor and room section keeps failing while the game answers): the hold ends at its cap, 8.0 s from the black
+        ok(RunFade.HOLD_MAX == 8000 && RunFade.HOLD_CAP == 8800, "the cap: the hold is at most 8.0 s, from 0.8 s to 8.8 s");
+        RunFade nv = new RunFade();
+        nv.track(null, 0); nv.track(late, 1000);
+        for (long ms : new long[]{3800, 6000, 8799}) {
+            nv.track(late, 1000 + ms);
+            ok(nv.holding() && nv.releasedAt() < 0 && near(nv.blackAlpha(), 1), "no data: still holding at " + ms + " ms (" + show(nv) + ")");
+        }
+        nv.track(late, 1000 + 8800);
+        ok(nv.releasedAt() == 8800 && !nv.holding() && nv.releasedAt() - RunFade.OUT_MS == RunFade.HOLD_MAX, "no data: the way back begins at the cap, 8800 ms (a hold of 8.0 s)");
+        nv.track(late, 1000 + 8800 + 800);
+        ok(near(nv.blackAlpha(), 0) && near(nv.hudAlpha(), 0.5f), "and the HUD comes back without its floor data (" + show(nv) + ")");
+        nv.track(late, 1000 + 8800 + 1000);
+        ok(nv.settled() && nv.hudAlpha() == 1f && nv.blackAlpha() == 0f, "and settles: black never hangs");
+        RunFade nl = new RunFade();
+        nl.track(null, 0); nl.track(late, 100); nl.track(late, 100 + 20_000);
+        ok(nl.settled() && nl.hudAlpha() == 1f, "no data and one frame long after (the app was away): settled on the HUD");
+        { RunFade nc = new RunFade(); nc.track(null, 0); nc.track(late, 100); nc.track(late, 100 + 12_000);
+          ok(nc.settled(), "a frame well past the cap, no data: the way back counted from the cap (done by 9.8 s)"); }
+        { RunFade nc = new RunFade(); nc.track(null, 0); nc.track(late, 100); nc.track(late, 100 + 9000);
+          ok(nc.releasedAt() == 8800 && near(nc.blackAlpha(), 1 - sm(200 / 600.0)), "a frame 200 ms past the cap, no data: counted from 8800, not from the frame (" + show(nc) + ")"); }
+        // the data arrives just before the cap: as without a cap
+        RunFade nb = new RunFade();
+        nb.track(null, 0); nb.track(late, 1000);
+        nb.track(late, 1000 + 8799);
+        nb.track(run, 1000 + 8799);
+        ok(nb.releasedAt() == 8799 && nb.holding() == false, "data at 8799 ms, just before the cap: the way back begins then, as without a cap");
+        ok(nb.wakeAt(0) == 33, "and the way back asks for a frame every 33 ms");
+        { RunFade w2 = new RunFade(); w2.track(null, 0); w2.track(late, 1000); w2.track(late, 1000 + 8700);
+          ok(w2.wakeAt(1000 + 8700) == 1000 + 8700 + 100, "waiting for data near the cap: the next frame is asked for at the cap, not later"); }
         // the run's end is the mirror: the HUD out, the floor to black, the wall in, the page and its icons last
         rf.track(null, 10_000);
         ok(!rf.settled() && rf.held() == run && layers(rf, endAt(0, 3800)), "run end: begins from the HUD and holds the last state");
@@ -288,6 +318,16 @@ public final class RunFadeCheck {
         Hud.draw(new Rec(art), run, ul, w, 2000 + 6000);
         Hud.draw(rl, run, ul, w, 2000 + 6000 + 300);
         ok(near(rl.black(), 1 - sm(300 / 600.0)) && ul.runFade.releasedAt() == 6000, "the room arrives at 6000 ms: the floor starts to come in (black " + rl.black() + ")");
+        // the data never comes through Hud.draw: the black lifts at the cap and the HUD comes back
+        Ui un = new Ui(); un.firstDone = true; un.tab = "map"; un.mapFollow = false;
+        Hud.draw(new Rec(art), null, un, w, 1000);
+        Hud.draw(new Rec(art), late, un, w, 2000);
+        Rec nh = new Rec(art);
+        Hud.draw(nh, late, un, w, 2000 + 8799);
+        ok(nh.parchmentAlone() && near(nh.black(), 1f) && un.runFade.holding(), "no data, 8799 ms: still the parchment alone on black");
+        Rec nh2 = new Rec(art);
+        Hud.draw(nh2, late, un, w, 2000 + 8800 + 800);
+        ok(near(nh2.black(), 0f) && near(Math.max(0, nh2.hud()), 0.5f), "no data, 800 ms after the cap: the floor is in, the HUD half way");
         // a run ends at t1: the last state is gone (HudView drops it after the grace), the HUD fades out from the held one
         long t1 = 20_000;
         Hud.draw(new Rec(art), run, ui, w, t1 - 1);

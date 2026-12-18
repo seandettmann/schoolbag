@@ -92,6 +92,7 @@ Everything here was verified off-device only (Render, the off-device checks, the
 - [ ] Ending a run (death, win, save and quit, game closed): the HUD fades out, the floor sinks to black, the parchment holds on black for at least 3.0 s, then the pale wall fades in and the page and its icons last. The death page now shows at least 3.0 s after the run ends: judge whether that feels too long.
 - [ ] A floor change mid-run, the mirror world and Ascent show no black (the F1 fade as before); a floor loading for up to 10 s keeps the HUD with no fade out and no black; the game answering again within the 10 s shows no black.
 - [ ] Locking the screen or switching apps during the hold and coming back: it carries on or has finished, never stuck black.
+- [ ] If a run's first state never gets its room and floor (the mod's floor section failing while the game answers), the black still ends by about 8.8 s and the HUD comes back without its floor, never hanging on black.
 - [ ] Taps are ignored for the whole transition (about 4.8 s at the shortest): how that feels.
 
 ## Known unverified (not checked in the real game)

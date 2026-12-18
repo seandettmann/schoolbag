@@ -16,7 +16,8 @@ package io.github.seandettmann.schoolbag.core;
  *
  * The next state is ready when the run it shows has its floor and room (what the floor's look and the HUD need), or at
  * once when it is the page. The hold runs HOLD_MIN from the moment the black is reached, whenever the data came; later
- * data only lengthens it. The 10 s grace is the caller's: HudView keeps the run live through a floor loading, so RunFade
+ * data only lengthens it, but never past HOLD_MAX from the black (a state that never gets its data still comes back, as
+ * a HUD without its floor, as before W3). The 10 s grace is the caller's: HudView keeps the run live through a floor loading, so RunFade
  * only ever sees a run end after GRACE of silence (or the mod's inRun false), and a game returning inside the grace
  * never starts a hold. A run coming back after the hold has begun is the next state of that hold (it waits for its data
  * like any other).
@@ -35,8 +36,10 @@ public final class RunFade {
     public static final long BACK_IN = 600, FRONT_IN = 400;
     /** The whole way back. */
     public static final long IN_MS = BACK_IN + FRONT_IN;
-    /** The earliest the way back can begin, on the transition's clock. */
-    public static final long HOLD_END = OUT_MS + HOLD_MIN;
+    /** The hold never lasts longer than this from the black, data or not. */
+    public static final long HOLD_MAX = 8000;
+    /** The earliest the way back can begin, and the latest, on the transition's clock. */
+    public static final long HOLD_END = OUT_MS + HOLD_MIN, HOLD_CAP = OUT_MS + HOLD_MAX;
     /** Silence from the mod kept as the same run (a floor loading): the HUD stays up for this long. */
     public static final long GRACE = 10_000;
     /** While the hold waits for data nobody asks for a redraw but the data's own arrival; this is the backstop. */
@@ -75,7 +78,7 @@ public final class RunFade {
         ready = !l || dataIn(liveState);
         if (l) held = liveState;
         if (!moving && live != side) { moving = true; t = 0; release = -1; }
-        if (moving && release < 0 && t >= HOLD_END && ready) { release = t; to = live; }
+        if (moving && release < 0 && t >= HOLD_END && (ready || t >= HOLD_CAP)) { release = t; to = live; }
         if (!moving && !side && !live) held = null;
     }
 
@@ -84,7 +87,10 @@ public final class RunFade {
         long before = t;
         t += d;
         // the hold's minimum ran out (or the data came, at the last call) inside this step: the way back begins exactly then
-        if (release < 0 && ready && t >= HOLD_END) { release = Math.max(before, HOLD_END); to = live; }
+        if (release < 0 && t >= HOLD_END) {
+            if (ready) { release = Math.max(before, HOLD_END); to = live; }
+            else if (t >= HOLD_CAP) { release = Math.max(before, HOLD_CAP); to = live; }   // the data never came: back as it is
+        }
         if (release >= 0 && t - release >= IN_MS) {
             moving = false;
             side = to;
@@ -155,6 +161,6 @@ public final class RunFade {
         if (!moving) return Long.MAX_VALUE;
         if (release >= 0 || t < OUT_MS) return now + 33;
         if (t < HOLD_END) return now + Math.max(1, HOLD_END - t);
-        return now + WAIT_POLL;
+        return now + Math.max(1, Math.min(WAIT_POLL, HOLD_CAP - t));
     }
 }
