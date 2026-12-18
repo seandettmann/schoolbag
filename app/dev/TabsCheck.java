@@ -12,7 +12,7 @@ import java.util.HashMap;
 /**
  * T64: a tap on a tab icon in the right column (Map, Items, Notes has its own page since T74) selects that tab,
  * and a tap beside the icons selects nothing. T67: a tap on a tab that isn't open starts its Pop and counts as acted on
- * (the app buzzes for it), a tap on the open tab changes nothing and doesn't (no buzz); the Pop's scale sequence ends
+ * (the app buzzes for it), a tap on the open tab changes nothing and doesn't (no buzz); the Pop's scale stays
  * at 5x; Select (the game's Map button) returns to the Map from Items and Notes, in the map mode last used, with a Pop.
  *   java -cp <classes> TabsCheck <art bundle> <state.json>
  */
@@ -52,15 +52,15 @@ public final class TabsCheck {
     /** T67: the Pop and Select-to-Map. */
     private static int pop(File art, Json.J state, Json.J items) throws Exception {
         int bad = 0;
-        float[] want = {5, 5, 6, 6, 7, 7, 7, 6, 6, 6, 6, 5};
-        for (int f = 0; f < 12; f++) {
-            float got = Hud.popScale(f * 45 + 10);
+        float[] want = {5, 5, 5, 5};
+        for (int f = 0; f < 4; f++) {
+            float got = Hud.popScale(f * 50 + 10);
             if (got != want[f]) { System.out.println("FAIL Pop frame " + f + ": " + got + ", want " + want[f]); bad++; }
         }
-        if (Hud.popScale(-5) != 5 || Hud.popScale(540) != 5 || Hud.popScale(100000) != 5) { System.out.println("FAIL the Pop does not end at 5x"); bad++; }
+        if (Hud.popScale(-5) != 5 || Hud.popScale(200) != 5 || Hud.popScale(100000) != 5) { System.out.println("FAIL the Pop does not end at 5x"); bad++; }
         float max = 0;
         for (long t = 0; t < 600; t += 5) max = Math.max(max, Hud.popScale(t));
-        if (max != 7) { System.out.println("FAIL the Pop's largest frame is " + max + ", want 7"); bad++; }
+        if (max != 5) { System.out.println("FAIL the Pop's largest frame is " + max + ", want 5"); bad++; }
         // through the Hud: tapping a tab starts the Pop at the next frame; the same tab again does not
         Ui ui = new Ui();
         draw(art, state, ui, items);

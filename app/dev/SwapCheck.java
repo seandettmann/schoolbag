@@ -53,11 +53,13 @@ public final class SwapCheck {
         boolean[] pp = Switch.flips(new boolean[]{false, false}, new int[]{1, 0});
         ok(!pp[0] && !pp[1], "pill and pill (or rune): both swap");
         boolean[] front = Switch.flips(new boolean[]{true, false}, new int[]{1, 0});
-        ok(front[0] && !front[1], "a card to the front, a non-card to the back: the card flips, the other slides");
+        ok(!front[0] && !front[1], "a card to the front, a non-card to the back: both slide");
         boolean[] back = Switch.flips(new boolean[]{false, true}, new int[]{1, 0});
         ok(!back[0] && !back[1], "a non-card to the front, a card to the back: both swap");
         boolean[] gone = Switch.flips(new boolean[]{true, true}, new int[]{1, -1});
-        ok(gone[0] && !gone[1], "the first used up: the old second, a card, flips to the front; the new one only fades in");
+        ok(!gone[0] && !gone[1], "the first used up: the old second slides to the front; the new one only fades in");
+        boolean[] cp = Switch.flips(new boolean[]{true, false}, new int[]{1, -1});
+        ok(!cp[0] && !cp[1], "a card whose partner wasn't showing slides");
         boolean[] still = Switch.flips(new boolean[]{true, true}, new int[]{0, 1});
         ok(!still[0] && !still[1], "two of the same card that stay put don't flip");
         ok(Switch.widthScale(true, 0) == 1 && near(Switch.widthScale(true, 0.5f), 0, 1e-6f) && near(Switch.widthScale(true, 1), 1, 1e-6f)
@@ -145,7 +147,7 @@ public final class SwapCheck {
             // before, after, regions drawn for the items, whether the first (now at the front) and second flip
             {"pill:0:3,pill:0:5", "pill:0:5,pill:0:3", "pill-3,pill-5", "slide", "slide"},
             {"card:1:0,card:2:0", "card:2:0,card:1:0", "card-1,card-2", "flip", "flip"},
-            {"pill:0:3,card:1:0", "card:1:0,pill:0:3", "pill-3,card-1", "flip", "slide"},   // the card to the front
+            {"pill:0:3,card:1:0", "card:1:0,pill:0:3", "pill-3,card-1", "slide", "slide"},  // the card to the front
             {"card:1:0,pill:0:3", "pill:0:3,card:1:0", "pill-3,card-1", "slide", "slide"},  // the pill to the front
             {"card:32:0,pill:0:3", "pill:0:3,card:32:0", "pill-3,i-rune", "slide", "slide"} // a rune is not a card
         };

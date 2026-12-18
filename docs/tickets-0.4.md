@@ -498,7 +498,8 @@ Mock-ups are in the private art repo: `tools/mockups/3dsplus/out/waiting_*.png` 
 
 Sean's notes: (1) all tab selection and changing animations should be more subtle; (2) the tab selection icon animation should be shorter or faster; (3) pocket items flip only when it is two cards; every other combination swaps (slides).
 
-### T86 Pocket switch: flip only for two cards `ready`
+### T86 Pocket switch: flip only for two cards `done`
+- **Result (Dec 18):** flips() now true only for two showing cards that swapped; SwapCheck updated and passing.
 - **Agent:** schoolbag-mechanical (Sonnet low). Named files, exact change.
 - **Decision (Sean, Dec 18):** the flip is for exactly two cards changing places. Every other combination slides: card with pill, card with rune or soul stone, two non-cards, and a card with an item that wasn't showing before. This replaces the Dec 12 rule ("mixed swap flips only when a card moves to the front").
 - **Change:** `Switch.flips(card, from)` in `core/Switch.java`: both entries true only when `card[0] && card[1]` and both are showing and moved (`from[0] == 1 && from[1] == 0`); otherwise both false. Update its javadoc and the comment on `switchPockets` in `core/Hud.java`. Update `app/dev/SwapCheck.java`: card+card swap flips both; card+pill, pill+card (front or back), card+rune, pill+pill, a card whose partner wasn't showing, and no-move all slide.
@@ -506,7 +507,8 @@ Sean's notes: (1) all tab selection and changing animations should be more subtl
 - **Acceptance:** `SwapCheck` passes with the cases above; `SwitchStills` for card+card still flips and for card+pill slides. CHANGELOG bullet under the next app version (plain language, e.g. "Pocket items now only flip when you swap two cards; everything else slides.").
 - **Paths:** `app/src/main/java/io/github/seandettmann/schoolbag/core/Switch.java`, `.../Hud.java`, `app/dev/SwapCheck.java`, `CHANGELOG.md`.
 
-### T87 Tab animation: minimal (option B) `ready` (Sean picked B, Dec 18)
+### T87 Tab animation: minimal (option B) `done`
+- **Result (Dec 18):** Pop is KEYS={5}, 4 frames of 50 ms (200 ms); TabsCheck updated and passing.
 - **Agent:** schoolbag-mechanical (Sonnet low), done in the same session as T86 (one CHANGELOG section, one version bump).
 - **Decision (Sean, Dec 18):** option B "minimal": the selected tab icon no longer grows; it stays at its rest zoom 5 and only the light and dim crossfade, over 200 ms (was a 5-6-7-7-6-6-5 grow over 540 ms). Applies to the tab Pop only (the tab icons); floor and run fades, the Items reflow and the pocket slide are not covered.
 - **Change:** `core/Pop.java`: `KEYS = {5}`, `FRAMES = 4`, `FRAME_MS = 50` (so `MS` = 200); update the class javadoc. `Hud.tabs` needs no change (it reads `Pop.scale`, `Pop.lighting`, `Pop.dimming`, `Pop.MS`). Update `app/dev/TabsCheck.java`: its Pop scale sequence now stays at 5x throughout, and the Pop is over by 200 ms.

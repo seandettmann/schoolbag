@@ -1101,7 +1101,7 @@ public final class Hud {
 
     /**
      * The two pocket items changing places (T66): each slides to the other's place, its size and tilt going between 9x
-     * upright and 4x tilted; cards flip instead (Switch.flips); an item that wasn't showing fades in. False when a
+     * upright and 4x tilted; two cards changing places flip instead, everything else slides (Switch.flips); an item that wasn't showing fades in. False when a
      * picture is missing.
      */
     private boolean switchPockets(List<Json.J> pk, float t) {

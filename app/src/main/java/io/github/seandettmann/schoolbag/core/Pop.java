@@ -1,18 +1,17 @@
 package io.github.seandettmann.schoolbag.core;
 
 /**
- * The tab Pop (T67): the tab icon just selected grows a size and settles, over 12 frames of 45 ms, while it lights to
- * full brightness and the one that was selected dims. Pure, so it can be checked off the device.
+ * The tab Pop (T67, minimal since T87): the tab icon just selected stays at its rest zoom while it lights to full
+ * brightness and the one that was selected dims, over 4 frames of 50 ms (200 ms). Pure, so it can be checked off the device.
  *
- * The keyframes are 5, 6, 7, 7, 6, 6, 5 (zoom of the 32 x 32 icon frame; 5 is its size at rest). They are spread over
- * the 12 frames, each held until its turn: frame f shows keyframe floor(f * 7 / 12), so 5, 5, 6, 6, 7, 7, 7, 6, 6, 6, 6, 5.
+ * The only keyframe is 5 (zoom of the 32 x 32 icon frame; its size at rest), so the icon never grows.
  */
 final class Pop {
     private Pop() {}
 
-    static final float[] KEYS = {5, 6, 7, 7, 6, 6, 5};
-    static final int FRAMES = 12;
-    static final long FRAME_MS = 45, MS = FRAMES * FRAME_MS;
+    static final float[] KEYS = {5};
+    static final int FRAMES = 4;
+    static final long FRAME_MS = 50, MS = FRAMES * FRAME_MS;
 
     /** The icon's zoom this long after it was selected: the rest zoom (KEYS' last) before and after the Pop. */
     static float scale(long sinceMs) {

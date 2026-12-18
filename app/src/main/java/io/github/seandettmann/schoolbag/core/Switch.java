@@ -28,18 +28,12 @@ final class Switch {
 
     /**
      * Which of the two items now showing flip, given whether each is a card and where it came from ({@link
-     * TabMap#swapSources}: 0 or 1 its old place, -1 one that wasn't showing). A card flips when it moves and the other
-     * item that moved is a card too, or the card is the one now at the front; a non-card always slides.
-     * A card moving to the back with a non-card coming to the front slides: the non-card leads.
+     * TabMap#swapSources}: 0 or 1 its old place, -1 one that wasn't showing). Both flip only when two cards change
+     * places (both are cards, both showing and both moved); every other combination slides.
      */
     static boolean[] flips(boolean[] card, int[] from) {
-        boolean[] f = new boolean[2];
-        for (int i = 0; i < 2; i++) {
-            int o = 1 - i;
-            boolean otherMovedCard = card[o] && from[o] >= 0 && from[o] != o;
-            f[i] = card[i] && from[i] >= 0 && from[i] != i && (i == 0 || otherMovedCard);
-        }
-        return f;
+        boolean both = card[0] && card[1] && from[0] == 1 && from[1] == 0;
+        return new boolean[]{both, both};
     }
 
     /** 0 to 1 over the switch, easing out; 1 once it is over (or before it began: the static layout). */

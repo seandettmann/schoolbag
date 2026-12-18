@@ -25,6 +25,8 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 - A single active item now sits centred on its charge bar.
 - The map now runs right up to the parchment's torn edge instead of stopping in a straight line.
 - The lower screen never draws hearts, shields or extra lives; they are only on the top screen, so an older mod shows none.
+- Pocket items now flip only when two cards swap places; every other swap slides.
+- Tab icons no longer grow when selected; they simply light up faster.
 
 #### Fixed
 
