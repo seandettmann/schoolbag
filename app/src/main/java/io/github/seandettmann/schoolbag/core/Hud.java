@@ -159,7 +159,7 @@ public final class Hud {
         Json.J player = s.get("players").at(0);
         if (!TabMap.dead(s)) ui.deathPic = null; // the next death deals a new picture
         twins = twins(s);
-        trackSettingsTab(s.get("pauseMenu").bool());
+        trackSettingsTab(pauseScreen(s));
         int challenge = s.get("run").get("challenge").integer();
         infoUp = ChallengeInfo.update(this, s, challenge, TabMap.dead(s));
         TabMap.trackPocket(this, player);
@@ -1210,6 +1210,13 @@ public final class Hud {
     // T88: the Gamekid (Items picture 93, the waiting page's Settings icon) at 7x in the column above Map, faded in while the game's pause menu is up
     static final int GK_PICTURE = 93, GK_ZOOM = 7;
     static final float GK_CY = 448.5f;
+
+    /** T89: the pause menu as the mod tells it (pauseScreen); an older mod has none, so pauseMenu unless a trapdoor or beam is playing. */
+    static boolean pauseScreen(Json.J s) {
+        Json.J ps = s.get("pauseScreen");
+        if (ps.exists()) return ps.bool();
+        return s.get("pauseMenu").bool() && s.get("transition").str().isEmpty();
+    }
 
     /** T88: the fade follows pauseMenu; Settings open when it ends goes back to the tab it was opened from. */
     private void trackSettingsTab(boolean pauseMenu) {

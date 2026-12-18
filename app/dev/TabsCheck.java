@@ -40,12 +40,55 @@ public final class TabsCheck {
         if (ui.tap(1160, 500) && !ui.tab.equals("items")) { System.out.println("FAIL a tap above the icons changed the tab to " + ui.tab); bad++; }
         bad += pop(art, state, items);
         bad += settingsTab(art, state, items);
+        bad += pauseScreenCheck(art, state, items);
         System.out.println(bad == 0 ? "TabsCheck ok" : "TabsCheck FAILED");
         if (bad > 0) System.exit(1);
     }
 
     @SuppressWarnings("unchecked")
     private static void pause(Json.J state, boolean on) { ((java.util.Map<String, Object>) state.raw()).put("pauseMenu", on); }
+
+    @SuppressWarnings("unchecked")
+    private static void screen(Json.J state, Object on) {
+        java.util.Map<String, Object> m = (java.util.Map<String, Object>) state.raw();
+        if (on == null) m.remove("pauseScreen"); else m.put("pauseScreen", on);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void transition(Json.J state, Object t) {
+        java.util.Map<String, Object> m = (java.util.Map<String, Object>) state.raw();
+        if (t == null) m.remove("transition"); else m.put("transition", t);
+    }
+
+    /** T89: the icon follows pauseScreen; an older mod (no pauseScreen) falls back to pauseMenu and no transition. */
+    private static int pauseScreenCheck(File art, Json.J state, Json.J items) throws Exception {
+        int bad = 0;
+        Object[][] cases = {
+            // pauseMenu, pauseScreen (null: absent), transition (null: none), shown
+            {true, false, null, false}, {true, true, null, true}, {true, null, "trapdoor", false}, {true, null, null, true}, {false, true, null, true},
+        };
+        for (Object[] c : cases) {
+            Ui ui = new Ui();
+            pause(state, false); screen(state, null); transition(state, null);
+            draw(art, state, ui, items, 1000);
+            pause(state, (Boolean) c[0]); screen(state, c[1]); transition(state, c[2]);
+            draw(art, state, ui, items, 2000); draw(art, state, ui, items, 2200);
+            boolean shown = ui.gkAlpha(2200) == 1f;
+            if (shown != (Boolean) c[3]) bad += fail("pauseMenu " + c[0] + " pauseScreen " + c[1] + " transition " + c[2] + ": icon " + (shown ? "shown" : "hidden"));
+        }
+        // with Settings open, pauseScreen going false returns to the previous tab
+        Ui ui = new Ui();
+        ui.tab = "notes";
+        pause(state, true); screen(state, true); transition(state, null);
+        draw(art, state, ui, items, 1000); draw(art, state, ui, items, 1300);
+        if (!ui.tap(1160, 448) || !ui.tab.equals("settings")) bad += fail("the icon did not open Settings on pauseScreen");
+        draw(art, state, ui, items, 1400);
+        screen(state, false);
+        draw(art, state, ui, items, 1600);
+        if (!ui.tab.equals("notes")) bad += fail("pauseScreen false left tab " + ui.tab + ", want notes");
+        pause(state, false); screen(state, null); transition(state, null);
+        return bad;
+    }
 
     private static int fail(String what) { System.out.println("FAIL " + what); return 1; }
 

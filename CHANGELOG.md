@@ -39,6 +39,10 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 
 - The game now tells the Schoolbag app when it has been closed and started again, so drawings on the waiting page can clear.
 
+#### Changed
+
+- The app's Settings icon now appears only for the pause menu, not during boss intros or floor changes.
+
 ### Mod 0.5.1
 
 #### Added

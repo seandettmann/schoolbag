@@ -181,6 +181,48 @@ W.paused = false
 frames(2)
 check(state().pauseMenu == false, "unpaused again")
 
+-- T89: pauseScreen is the pause menu, not a boss intro or a floor change
+print("the pause screen")
+local function pauseFor(n) W.paused = true frames(n) local s = state() W.paused = false frames(2) return s end
+local BOSS = 5
+local s = pauseFor(60)
+check(s.pauseMenu and s.pauseScreen == true, "a plain pause: pause menu and pause screen")
+s = state()
+check(s.pauseMenu == false and s.pauseScreen == false, "unpaused: both false")
+check(s.pauseGap == nil, "no pauseGap while unpaused")
+W.roomType = BOSS fire(ModCallbacks.MC_POST_NEW_ROOM)
+s = pauseFor(60)
+check(s.pauseMenu == true and s.pauseScreen == false, "boss room then pause: the intro, not the menu")
+check(s.pauseGap == 0 or s.pauseGap == 1, "pauseGap right after the room change: " .. tostring(s.pauseGap))
+W.roomType = BOSS fire(ModCallbacks.MC_POST_NEW_ROOM) frames(10)
+check(pauseFor(60).pauseScreen == false, "boss room, 10 frames, pause: still the intro")
+W.roomType = BOSS fire(ModCallbacks.MC_POST_NEW_ROOM) frames(120)
+check(pauseFor(60).pauseScreen == true, "boss room, 120 frames, pause: the menu")
+W.roomType = 1 fire(ModCallbacks.MC_POST_NEW_ROOM)
+check(pauseFor(60).pauseScreen == true, "an ordinary room then pause at once: the menu")
+W.playing = "Trapdoor" frames(4)
+check(pauseFor(60).pauseScreen == false, "a trapdoor then pause: not the menu")
+W.playing = nil frames(4)
+W.paused = true frames(20) fire(ModCallbacks.MC_POST_NEW_LEVEL) frames(40)
+s = state() W.paused = false frames(2)
+check(s.pauseMenu == true and s.pauseScreen == false, "a new floor while paused: not the menu")
+frames(120)
+check(pauseFor(60).pauseScreen == true, "120 frames after the floor: the menu again")
+W.roomType = BOSS fire(ModCallbacks.MC_POST_NEW_ROOM) W.paused = true frames(60)
+check(state().pauseScreen == false, "a boss room entered while paused is the game's")
+W.paused = false frames(2) W.roomType = nil
+-- REPENTOGON's own answer, when the game has it, is used exactly
+local g = Game()
+g.IsPauseMenuOpen = function() return W.menuOpen end
+W.menuOpen = false W.paused = true frames(60)
+check(state().pauseMenu == true and state().pauseScreen == false, "REPENTOGON: menu not open, so not the pause screen")
+W.menuOpen = true
+check(state().pauseScreen == true, "REPENTOGON: menu open")
+W.paused = false frames(2)
+check(state().pauseScreen == true, "REPENTOGON: follows it exactly, even unpaused")
+g.IsPauseMenuOpen = nil W.menuOpen = nil
+check(state().pauseScreen == false, "REPENTOGON absent: the rule again")
+
 print("the encoder")
 W.playerName = 'Is"aac\\ \n\1'
 local cc = assert(socket.connect("127.0.0.1", 8089))

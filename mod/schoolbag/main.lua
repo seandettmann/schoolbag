@@ -608,7 +608,11 @@ end
 -- button (ACTION_PAUSE "can only be detected when holding P after closing the
 -- pause menu"). So `pauseMenu` means paused for 3/4 s or more: the pause menu,
 -- but also boss intros and floor changes. The app only uses it to poll more slowly.
-local signals = { pausedFrames = 0, mapAt = 0, mapHeld = false, PAUSE_MENU = 45, heartsDrawn = false }
+-- `pauseScreen` (T89) is the pause menu as best the mod can tell: `pauseMenu` unless the
+-- pause began with the game's own doing (a trapdoor or beam, a new floor, a boss room's intro).
+local signals = { pausedFrames = 0, mapAt = 0, mapHeld = false, PAUSE_MENU = 45, heartsDrawn = false,
+  LEVEL_GAP = 120, BOSS_GAP = 90, renderN = 0, roomAt = -1e9, levelAt = -1e9, roomBoss = false,
+  leaving = false, byGame = false }
 do
   local ACTION_MAP = enum(ButtonAction, "ACTION_MAP", 13)
   local function mapDown(ci)
@@ -623,6 +627,57 @@ do
   end
   function signals.pauseMenu()
     return signals.pausedFrames >= signals.PAUSE_MENU
+  end
+
+  -- T89: a room or floor change (MC_POST_NEW_ROOM, MC_POST_NEW_LEVEL). One into a boss room, or a new
+  -- floor, while already paused is the game's pause; an ordinary room change never is.
+  function signals.gameEvent(newLevel)
+    if newLevel then
+      signals.levelAt = signals.renderN
+      if signals.pausedFrames > 0 then signals.byGame = true end
+    else
+      signals.roomAt = signals.renderN
+      signals.roomBoss = try(function() return game:GetRoom():GetType() == K.ROOM_BOSS end) == true
+      if signals.roomBoss and signals.pausedFrames > 0 then signals.byGame = true end
+    end
+  end
+
+  -- Every render frame. When a pause begins, decide whether the game started it.
+  function signals.tick(paused)
+    signals.renderN = signals.renderN + 1
+    if not paused then
+      signals.pausedFrames, signals.byGame = 0, false
+      return
+    end
+    signals.pausedFrames = signals.pausedFrames + 1
+    if signals.pausedFrames == 1 then
+      local n = signals.renderN
+      signals.byGame = signals.leaving
+        or n - signals.levelAt <= signals.LEVEL_GAP
+        or (signals.roomBoss and n - signals.roomAt <= signals.BOSS_GAP)
+    end
+  end
+
+  -- Render frames from the latest room or floor change to the start of this pause (testing); nil when not paused.
+  function signals.gap()
+    if signals.pausedFrames == 0 then return nil end
+    local at = math.max(signals.roomAt, signals.levelAt)
+    if at < 0 then return nil end
+    return signals.renderN - signals.pausedFrames + 1 - at
+  end
+
+  -- REPENTOGON, when it is there, answers exactly; otherwise the rule above. Inert without it.
+  function signals.pauseScreen()
+    local open = try(function()
+      local g = Game()
+      if type(g.IsPauseMenuOpen) ~= "function" then return nil end
+      local o = g:IsPauseMenuOpen()
+      if o and RoomTransition and type(RoomTransition.IsRenderingBossIntro) == "function"
+        and RoomTransition.IsRenderingBossIntro() then return false end
+      return o == true
+    end)
+    if open ~= nil then return open end
+    return signals.pauseMenu() and not signals.byGame
   end
 
   -- The mouse (M2): does the game see a tap on the Thor's top screen? Read each
@@ -1954,6 +2009,8 @@ local function buildState()
     inRun = run.inRun,
     paused = try(function() return game:IsPaused() end) == true,
     pauseMenu = signals.pauseMenu(), -- paused for 3/4 s or more (the pause menu, a boss intro, a floor change)
+    pauseScreen = signals.pauseScreen(), -- T89: the pause menu as best the mod can tell (not a boss intro or floor change)
+    pauseGap = signals.gap(), -- T89, testing: render frames from the last room or floor change to the pause's start
     input = { mapAt = signals.mapAt, -- Isaac.GetFrameCount() of the last Map button press
       mouse = signals.mouse and { x = signals.mouse.x, y = signals.mouse.y, down = signals.mouse.down,
         presses = signals.mouse.presses } or { available = false } }, -- the game's mouse, for /watch
@@ -2209,7 +2266,7 @@ function lines(s) {
   var pf = s.perf;
   out.push("speed: " + (pf ? pf.answers + " answers in " + pf.seconds + " s via " + pf.transport + ", " + pf.avgMs +
     " ms each (worst " + pf.maxMs + " ms), worst frame " + pf.frameMaxMs + " ms" : "measuring (5 s)") +
-    "   pause menu: " + s.pauseMenu + "   map button at frame " + (s.input ? s.input.mapAt : "?"));
+    "   pause menu: " + s.pauseMenu + (s.pauseScreen != null ? " (screen " + s.pauseScreen + (s.pauseGap != null ? ", gap " + s.pauseGap : "") + ")" : "") + "   map button at frame " + (s.input ? s.input.mapAt : "?"));
   if (pf && pf.renderAvgMs != null) out.push("frame work (avg/worst ms): render " + pf.renderAvgMs + "/" + pf.renderMaxMs +
     ", draw " + pf.drawAvgMs + "/" + pf.drawMaxMs + ", update " + pf.updateAvgMs + "/" + pf.updateMaxMs +
     "; worst scan " + pf.scanMaxMs + ", leftovers " + pf.leftoversMaxMs + ", save " + pf.saveMaxMs + "; Lua " + pf.luaKb + " KB");
@@ -3594,6 +3651,11 @@ mod:AddCallback(enum(ModCallbacks, "MC_PRE_PICKUP_COLLISION", 38), function(_, p
   return nil
 end)
 
+-- T89: a room or floor change tells the pause signal whether a pause came from the game.
+for i, cb in ipairs({ enum(ModCallbacks, "MC_POST_NEW_ROOM", 19), enum(ModCallbacks, "MC_POST_NEW_LEVEL", 18) }) do
+  mod:AddCallback(cb, function() pcall(signals.gameEvent, i == 2) end)
+end
+
 -- Save the pickup order every floor too, in case the game is closed without
 -- going through the menu.
 mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function()
@@ -3621,6 +3683,7 @@ end)
 
 mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
   local tUpdate = perf.clock()
+  signals.leaving = try(transitionInfo, Isaac.GetPlayer(0)) ~= nil -- T89: a trapdoor or beam exit
   do -- one tenth of the pickup-order scan per update
     local tScan = perf.clock()
     scanAllPlayers(game:GetFrameCount() % SCAN_EVERY)
@@ -3688,11 +3751,7 @@ end
 -- paused (the update callback doesn't).
 mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
   local tRender = perf.clock()
-  if try(function() return game:IsPaused() end) then
-    signals.pausedFrames = signals.pausedFrames + 1
-  else
-    signals.pausedFrames = 0
-  end
+  signals.tick(try(function() return game:IsPaused() end) == true)
   if not run.inRun and not sawLifecycle then
     -- the mod was loaded mid-run (e.g. `luamod`), so pick the run up
     if game:GetFrameCount() > 0 then
