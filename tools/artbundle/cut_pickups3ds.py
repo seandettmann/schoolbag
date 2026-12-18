@@ -7,6 +7,8 @@ Adds to the bundle (replacing what an earlier run added):
     sheets/pickupfont.png       the pickup font's page (PFTempestaSevenCondensed_0.png, 512 x 256): white fill, black
                                 outline and grey shadow baked into every glyph
     data/pickupfont.fnt         the font's binary BMFont file, copied as it is (core/BitmapFont reads it)
+    sheets/pickups_thin.png     96 x 32: the PC art's Tainted ??? poop, Bethany soul heart and Tainted Bethany blood heart (health.png), doubled to the 3DS icons' size with
+                                the outline thinned to one pixel of that size, so their outline is as thick as the 3DS icons' (pk3_poop, pk3_soul, pk3_blood: 32 x 32 cells; see add_thin)
     regions.json                pk3_coin, pk3_key, pk3_goldkey, pk3_bomb (32 x 32 cells of the 3DS sheet, the icon in the middle, outlined; the 3DS art is twice the PC's size);
                                 pk_goldbomb and pk_giga (the PC sheet's golden bomb and giga bomb, which the 3DS sheet
                                 lacks; sheets/hudpickups.png is already in the bundle); pickupfont (the whole page)
@@ -14,6 +16,44 @@ Adds to the bundle (replacing what an earlier run added):
 Game art: the output goes in the private art repo, never here.
 """
 import argparse, json, os, shutil
+
+
+def thin(im):
+    """A PC pickup sprite (RGBA, 16 x 16) at the 3DS icons' size: doubled, then the outline cut to one pixel of the doubled art (the PC art's is one or two
+    of its own, so two or four): an outline pixel stays only if it touches (even at a corner) the sprite's coloured fill. Registration is kept: the 32 x 32 cell has the
+    sprite where the 16 x 16 had it, doubled."""
+    from PIL import Image
+    big = im.convert('RGBA').resize((im.width * 2, im.height * 2), Image.NEAREST)
+    px = big.load()
+    w, h = big.size
+
+    def dark(x, y):
+        r, g, b, a = px[x, y]
+        return a > 0 and r + g + b < 90
+
+    def fill(x, y):
+        return 0 <= x < w and 0 <= y < h and px[x, y][3] > 0 and not dark(x, y)
+
+    cut = [(x, y) for y in range(h) for x in range(w)
+           if dark(x, y) and not any(fill(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)))]
+    for x, y in cut:
+        px[x, y] = (0, 0, 0, 0)
+    return big
+
+
+def add_thin(bundle):
+    """pk3_poop, pk3_soul, pk3_blood from the bundle's health.png (regions p-poop, p-soul, p-blood), on one new sheet."""
+    from PIL import Image
+    rpath = os.path.join(bundle, 'regions.json')
+    regions = json.load(open(rpath))
+    health = Image.open(os.path.join(bundle, 'sheets', regions['p-soul'][0])).convert('RGBA')
+    sheet = Image.new('RGBA', (96, 32), (0, 0, 0, 0))
+    for i, (new, old) in enumerate((('pk3_poop', 'p-poop'), ('pk3_soul', 'p-soul'), ('pk3_blood', 'p-blood'))):
+        _, x, y, w, h = regions[old]
+        sheet.paste(thin(health.crop((x, y, x + w, y + h))), (i * 32, 0))
+        regions[new] = ['pickups_thin.png', i * 32, 0, 32, 32]
+    sheet.save(os.path.join(bundle, 'sheets', 'pickups_thin.png'))
+    json.dump(regions, open(rpath, 'w'))
 
 
 def add(ui3ds, font, bundle):
@@ -30,6 +70,7 @@ def add(ui3ds, font, bundle):
     regions['pk_giga'] = ['hudpickups.png', 96, 16, 16, 16]
     regions['pickupfont'] = ['pickupfont.png', 0, 0, 512, 256]
     json.dump(regions, open(rpath, 'w'))
+    add_thin(bundle)
     print('pickups3ds: sheet and font added')
 
 

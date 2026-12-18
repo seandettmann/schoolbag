@@ -957,15 +957,21 @@ public final class Hud {
     /** Dec 18: the 3DS icons at 3x (they were 4x and the bomb touched its digits). Cells' top-left: x from the screen's left edge, y from the row's middle,
      *  so the drawn pixels sit clear of the digits (which start at 92): the coin ends 12 and the bomb 11 points before them, the key 15, and the coin and key are centred on the digits' height. */
     static final float PK3_ZOOM = 3f;
-    /** The PC art's 16 x 16 icons stay at 5x (golden bomb, poop, the Bethanys' charges: their drawn size is close to the 3DS icons at 3x); the giga bomb fills its whole cell, so it is 4x (it was 5x and crowded its number). */
+    /** The PC art's golden bomb stays at 5x (its drawn size is close to the 3DS bomb at 3x); the giga bomb fills its whole cell, so it is 4x (it was 5x and crowded its number).
+     *  Nudges from Sean, Dec 18: the golden bomb 4 right and 3 up; the giga bomb 6 right and 4 up. */
     static final float PK_PC_ZOOM = 5f, PK_GIGA_ZOOM = 4f;
-    static final float PK_GOLDBOMB_DY = -3;   // it sat a little low beside its number
+    static final float PK_GOLDBOMB_DX = 4, PK_GOLDBOMB_DY = -3, PK_GIGA_DX = 6, PK_GIGA_DY = -4;
     static final java.util.Map<String, float[]> PK3_AT = new java.util.HashMap<>();
     static {
         PK3_AT.put("pk3_coin", new float[]{8, -55});
         PK3_AT.put("pk3_bomb", new float[]{6, -54});
         PK3_AT.put("pk3_key", new float[]{5, -52});
         PK3_AT.put("pk3_goldkey", new float[]{5, -52});
+        // the PC art's poop and hearts, redrawn at the 3DS icons' size with their outline (tools/artbundle/cut_pickups3ds.py add_thin): the cell's middle at the
+        // icons' middle (52 from the left, the row's middle), the poop 3 right and 4 up (Sean, Dec 18)
+        PK3_AT.put("pk3_soul", new float[]{4, -48});
+        PK3_AT.put("pk3_blood", new float[]{4, -48});
+        PK3_AT.put("pk3_poop", new float[]{7, -52});
     }
 
     /** The game's pickup font from the bundle, read once; null if the bundle has none (an old one). */
@@ -983,13 +989,13 @@ public final class Hud {
         List<Object[]> rows = new ArrayList<>(); // {sprite, text, dx, dy, zoom}
         float none = 0;
         rows.add(new Object[]{"pk3_coin", two(pk.get("coins").integer()), none, PK_ICON_DY, PK3_ZOOM});
-        if (type == 25) rows.add(new Object[]{"p-poop", two(pk.get("poopMana").integer()), none, none, PK_PC_ZOOM});   // Tainted ???
-        else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk_giga", two(pk.get("gigaBombs").integer()), PK_BOMB_DX, none, PK_GIGA_ZOOM});
-        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), PK_BOMB_DX, pk.get("goldenBomb").bool() ? PK_GOLDBOMB_DY : none, pk.get("goldenBomb").bool() ? PK_PC_ZOOM : PK3_ZOOM});
+        if (type == 25) rows.add(new Object[]{"pk3_poop", two(pk.get("poopMana").integer()), none, none, PK3_ZOOM});   // Tainted ???
+        else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk_giga", two(pk.get("gigaBombs").integer()), PK_BOMB_DX + PK_GIGA_DX, PK_GIGA_DY, PK_GIGA_ZOOM});
+        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), pk.get("goldenBomb").bool() ? PK_BOMB_DX + PK_GOLDBOMB_DX : PK_BOMB_DX, pk.get("goldenBomb").bool() ? PK_GOLDBOMB_DY : none, pk.get("goldenBomb").bool() ? PK_PC_ZOOM : PK3_ZOOM});
         rows.add(new Object[]{pk.get("goldenKey").bool() ? "pk3_goldkey" : "pk3_key", two(pk.get("keys").integer()), none, PK_ICON_DY, PK3_ZOOM});
         // the game sends both charges for everyone; only the Bethanys use them
-        if (type == 18) rows.add(new Object[]{"p-soul", two(pk.get("soulCharge").integer()), none, none, PK_PC_ZOOM});
-        if (type == 36) rows.add(new Object[]{"p-blood", two(pk.get("bloodCharge").integer()), none, none, PK_PC_ZOOM});
+        if (type == 18) rows.add(new Object[]{"pk3_soul", two(pk.get("soulCharge").integer()), none, none, PK3_ZOOM});
+        if (type == 36) rows.add(new Object[]{"pk3_blood", two(pk.get("bloodCharge").integer()), none, none, PK3_ZOOM});
         BitmapFont f = pickupFont();
         float last = PK_Y0;
         for (int i = 0; i < rows.size(); i++) {
