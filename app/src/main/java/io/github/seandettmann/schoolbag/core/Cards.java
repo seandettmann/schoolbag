@@ -2,8 +2,8 @@ package io.github.seandettmann.schoolbag.core;
 
 /**
  * A pocket card's picture, as the game's HUD shows it: every card by its ID
- * (card-&lt;id&gt;, from ui_cardspills.anm2), soul stones as their pickups, and
- * runes as the game's own rune icon (the minimap's), since the game's card
+ * (card-&lt;id&gt;, from ui_cardspills.anm2), soul stones as their pickups, the Cracked Key as its
+ * Bag of Crafting icon, and runes as the game's own rune icon (the minimap's), since the game's card
  * sheet has none.
  */
 final class Cards {
@@ -42,6 +42,7 @@ final class Cards {
         int max = zoom;
         float boxW = 16 * zoom, boxH = 24 * zoom, shift = 0;
         if (rune(id)) { region = "i-rune"; max = zoom * 2; }
+        else if (id == 78) max = zoom * 2; // Cracked Key: its Bag of Crafting icon (16 x 16), drawn larger
         else if (id >= 81 && id <= 97) { boxW = 22 * zoom; shift = -3 * zoom; } // soul stones: pickups, a little wider than a card
         else if (p.size(region) == null) region = "cardfront-Outline";
         int[] b = p.regionBounds(region);

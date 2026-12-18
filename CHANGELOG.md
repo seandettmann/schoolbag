@@ -26,6 +26,10 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 - The map now runs right up to the parchment's torn edge instead of stopping in a straight line.
 - The lower screen never draws hearts, shields or extra lives; they are only on the top screen, so an older mod shows none.
 
+#### Fixed
+
+- The Cracked Key now shows a picture in the pocket slot instead of being blank.
+
 ### Mod 0.5.2
 
 #### Added

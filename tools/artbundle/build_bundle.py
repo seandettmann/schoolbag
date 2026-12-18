@@ -129,6 +129,10 @@ def main():
     # picture of their own here: the app uses the game's minimap rune.
     for cid, (x, y, w, h) in card_frames(find(a.ui, 'ui_cardspills.anm2')).items():
         regions['card-%d' % cid] = ['ui_cardfronts.png', x, y, w, h]
+    # the Cracked Key (78) is blank in the card sheet: use its icon from the Bag
+    # of Crafting sheet (frame 25, 16 x 16)
+    sheet(find(a.ui, 'ui_crafting.png'), 'ui_crafting.png')
+    regions['card-78'] = ['ui_crafting.png', 16, 48, 16, 16]
     sheet(find(a.pickups, 'pickup_soulstones.png'), 'pickup_soulstones.png')
     for i in range(17):
         regions['card-%d' % (81 + i)] = ['pickup_soulstones.png', (i % 8) * 32, (i // 8) * 32, 32, 32]
