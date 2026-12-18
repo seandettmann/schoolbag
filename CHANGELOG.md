@@ -18,7 +18,7 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 - The eraser now has three sizes, Small, Medium and Large, shown by small squares above it, with a ring that follows your finger.
 - Drawings on the waiting page are kept between runs and cleared when Schoolbag or the game is started again.
 - While the game is paused, a Settings icon appears beside the tabs so you can change settings without leaving your run.
-- A column of small icons under your pocket items shows your run's mode, map effects, curses and, in a challenge, its destination, and stays visible while the game is paused.
+- A column of small icons under your pocket items shows your run's mode, map effects (The Mind's icon replaces the other map icons, as in the game), curses and, in a challenge, its destination, and stays visible while the game is paused.
 
 #### Changed
 

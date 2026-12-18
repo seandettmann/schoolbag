@@ -166,9 +166,26 @@ public final class PassiveCheck {
         ok(PassiveIcons.names(Json.parse("{\"run\":{\"difficulty\":3},\"floor\":{\"curses\":0}}")).toString().equals("[pa_greedier]"), "an older mod (no passives): the difficulty alone");
         for (String n : PassiveIcons.names(Json.parse("{\"run\":{\"difficulty\":1},\"floor\":{\"curses\":255},\"passives\":{\"achievementsOff\":true,\"maps\":{\"treasure\":true,\"blue\":true,\"compass\":true,\"mind\":true}}}")))
             ok(p.size(n) != null && p.size(n)[0] == 16 && p.size(n)[1] == 16, n + " is a 16 x 16 region");
+        // The Mind's icon replaces treasure, blue and compass; Restock draws alongside, after the map group
+        String H = "{\"run\":{\"difficulty\":0},\"floor\":{\"curses\":0},\"passives\":{\"maps\":";
+        ok(PassiveIcons.names(Json.parse(H + "{\"mind\":true}}}")).toString().equals("[pa_mind]"), "The Mind alone: pa_mind");
+        ok(PassiveIcons.names(Json.parse(H + "{\"treasure\":true,\"blue\":true,\"compass\":true,\"mind\":true}}}")).toString().equals("[pa_mind]"), "The Mind with the other three: only pa_mind");
+        ok(PassiveIcons.names(Json.parse(H + "{\"treasure\":true,\"compass\":true,\"restock\":true,\"mind\":true}}}")).toString().equals("[pa_mind, pa_restock]"), "The Mind with Restock: pa_mind, pa_restock");
+        ok(PassiveIcons.names(Json.parse(H + "{\"treasure\":true,\"blue\":true,\"compass\":true,\"restock\":true,\"mind\":false}}}")).toString().equals("[pa_treasuremap, pa_bluemap, pa_compass, pa_restock]"), "no Mind: the three maps, then Restock");
+        ok(PassiveIcons.names(Json.parse(H + "{\"treasure\":true}}}")).toString().equals("[pa_treasuremap]"), "no Mind, no mind field: unchanged");
+        ok(PassiveIcons.names(Json.parse("{\"run\":{\"difficulty\":1},\"floor\":{\"curses\":0},\"passives\":{}}")).toString().equals("[pa_hard]"), "absent maps field: nothing");
+        {   // the counts feed the layout: Mind + 3 others is one icon; 2, 3 and 4 icons keep their zooms
+            float tp = Hud.passiveTop(p, java.util.Arrays.asList(card(1), card(2)), false);
+            Json.J mm = Json.parse("{\"run\":{\"difficulty\":1},\"floor\":{\"curses\":1},\"passives\":{\"achievementsOff\":true,\"maps\":{\"treasure\":true,\"blue\":true,\"compass\":true,\"restock\":true,\"mind\":true}}}");
+            int n = PassiveIcons.names(mm).size();
+            PassiveIcons.Layout lp = PassiveIcons.layout(n, tp, Hud.PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT);
+            PassiveIcons.Layout lz = PassiveIcons.layout(n, tp, gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, Hud.PASSIVE_PAUSED_MAX_ZOOM);
+            ok(n == 5 && PassiveIcons.names(mm).toString().equals("[pa_hard, pa_noach, pa_mind, pa_restock, pa_darkness]") && lp.zoom == 4 && lz.zoom == 2 && lz.shown == 5,
+                    "hard, noach, Mind (+3 hidden), Restock, darkness: " + n + " icons, " + lp.zoom + "x playing, " + lz.zoom + "x paused");
+        }
         // T99: Restock between Compass and The Mind; the destination last; the goal-to-icon mapping
         Json.J rs = Json.parse("{\"run\":{\"difficulty\":0},\"floor\":{\"curses\":4},\"passives\":{\"maps\":{\"treasure\":false,\"blue\":false,\"compass\":true,\"restock\":true,\"mind\":true}}}");
-        ok(PassiveIcons.names(rs).toString().equals("[pa_compass, pa_restock, pa_mind, pa_lost]"), "Restock between compass and mind: " + PassiveIcons.names(rs));
+        ok(PassiveIcons.names(rs).toString().equals("[pa_mind, pa_restock, pa_lost]"), "Mind alone, then Restock, then curses: " + PassiveIcons.names(rs));
         ok(PassiveIcons.names(Json.parse("{\"run\":{\"difficulty\":0},\"floor\":{},\"passives\":{\"maps\":{\"compass\":true}}}")).toString().equals("[pa_compass]"), "an older mod (no restock field): nothing for Restock");
         ok(PassiveIcons.names(s, null).equals(PassiveIcons.names(s)) && !PassiveIcons.names(s).toString().contains("pa_mom"), "a normal run (no goal) draws no destination");
         ok(PassiveIcons.names(s, "goal_megasatan").toString().equals("[pa_hard, pa_noach, pa_treasuremap, pa_compass, pa_darkness, pa_blind, pa_megasatan]"), "the destination is last: " + PassiveIcons.names(s, "goal_megasatan"));
@@ -204,7 +221,7 @@ public final class PassiveCheck {
             ok(a3.zoom == 3 && a3.shown == 4 && a3.y[2] == top3 + 48 && a3.x[1] == PassiveIcons.RIGHT - 144,
                     "four wide icons: 4x needs 4 rows (256 > 205), so 3x with two per row (zoom " + a3.zoom + ")");
             boolean fits = true;
-            for (int zoom = 4; zoom >= 2; zoom--) {
+            {
                 for (int[] set : new int[][]{{24}, {16, 24}, {24, 24}, {16, 16, 16, 24}, {24, 16, 16, 16, 16, 24}, {16, 16, 16, 16, 16, 16, 16, 24}}) {
                     for (int phase = 0; phase < 2; phase++) {
                         PassiveIcons.Layout l = PassiveIcons.layout(set, top3, phase == 0 ? Hud.PASSIVE_BOTTOM : gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, phase == 0 ? 4 : Hud.PASSIVE_PAUSED_MAX_ZOOM);
@@ -218,7 +235,6 @@ public final class PassiveCheck {
                         fits &= l.shown == set.length || l.zoom == 2;
                     }
                 }
-                if (zoom == 4) break;
             }
             ok(fits, "wide-icon sets: every cell inside the area and the band, none overlapping, hidden ones only at 2x");
             // zoom by width: 16, 16, 16, 16 + one wide (5 icons, 4x holds 2 per row = 3 rows of 64 high needs room); compare with uniform
