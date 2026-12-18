@@ -202,5 +202,18 @@ else
   row("scanning update", measure(N, function()
     while (W.frame + 1) % 10 ~= 0 do update() end
   end, update))
+  -- the worst single update over 50 in a row (the scan is spread over ten, so no update is a spike)
+  local worst = 0
+  for _ = 1, 50 do
+    local a = 0
+    debug.sethook(function()
+      local info = debug.getinfo(2, "S")
+      if info.what ~= "C" and info.source ~= MAIN then a = a + 1 end
+    end, "c")
+    update()
+    debug.sethook()
+    if a > worst then worst = a end
+  end
+  print(string.format("  most API calls in any one of 50 updates: %d", worst))
   row("answer (render frame)", measure(N, connect, render, finish))
 end

@@ -457,7 +457,7 @@ Briefs come from `docs/perf-audit-0.5.md` (findings F0 to F10, with the numbers 
 - **Acceptance:** `check_hearts.lua`, `check_twins.lua`, `check_hud.lua` and `check_banners.lua` pass unchanged (same draw calls, positions, animations, colours, scale); `tests/perf_probe.lua` in game-loop mode (one update, two renders), HUD hidden: **single-player render <= 3,500 B and <= 180 calls per frame on average (was 7,104 B / 274)**; **J&E <= 7,000 B (was 14,938)**; numbers reported.
 - **Paths:** `mod/schoolbag/main.lua` (the `twins` block, `updateGameHud`, `MC_POST_RENDER`/`MC_POST_UPDATE`).
 
-#### P4 Spread the pickup-order scan `open`
+#### P4 Spread the pickup-order scan `done`
 - **Agent:** schoolbag-builder (Sonnet medium). Mod only.
 - **Objective:** the same pickup order with no spike update.
 - **Constraints:** same order rules; a full pass every 10 updates; saves and `/state` unchanged; new code in functions.

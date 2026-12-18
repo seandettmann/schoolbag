@@ -245,6 +245,29 @@ print("the bag in the state")
 local s = state()
 check(s.players[1].bag ~= nil and type(s.players[1].bag.items) == "table", "players[].bag has items and sure")
 
+print("pickup order: an item added is in the order within 10 updates, in pickup order")
+local function itemIds()
+  local out = {}
+  for _, it in ipairs(state().players[1].items or {}) do out[#out + 1] = it.id end
+  return out
+end
+W.items = {}
+update(10)
+W.items[600] = 1 -- a high id: its slice is late in the pass
+update(10)
+W.items[5] = 1 -- a low id picked up later: after 600 in the order, though its id is smaller
+update(10)
+check(same(itemIds(), { 600, 5 }), "items added one after another are ordered by pickup: " .. show(itemIds()))
+W.items[8], W.items[650] = 1, 1
+update(10)
+local ids = itemIds()
+check(#ids == 4 and ids[1] == 600 and ids[2] == 5, "two more items added together are both in the order within 10 updates: " .. show(ids))
+W.items[600] = nil
+update(10)
+check(same(itemIds(), { 5, 8, 650 }), "an item removed is out of the order within 10 updates: " .. show(itemIds()))
+W.items = {}
+update(10)
+
 if SchoolbagServer then SchoolbagServer:close() end
 print(failures == 0 and "ALL PASSED" or (failures .. " FAILED"))
 os.exit(failures == 0 and 0 or 1)

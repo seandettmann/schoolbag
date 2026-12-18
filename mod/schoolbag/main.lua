@@ -182,9 +182,12 @@ local function collectibleIds()
   return validIds
 end
 
-local function scanItems(i, player)
+-- from/to: check only that stretch of the id list (nil = all of it).
+local function scanItems(i, player, from, to)
   local book = playerBook(i)
-  for _, id in ipairs(collectibleIds()) do
+  local ids = collectibleIds()
+  for k = from or 1, to or #ids do
+    local id = ids[k]
     local n = player:GetCollectibleNum(id, true)
     local prev = book.counts[id] or 0
     if n > prev then
@@ -203,10 +206,17 @@ local function scanItems(i, player)
   end
 end
 
-local function scanAllPlayers()
+-- slice (0 to SCAN_EVERY - 1): check only that tenth of the id list, so ten
+-- updates in a row make a full pass. nil = the whole list (run start, continue).
+local function scanAllPlayers(slice)
+  local from, to
+  if slice then
+    local n = #collectibleIds()
+    from, to = slice * n // SCAN_EVERY + 1, (slice + 1) * n // SCAN_EVERY
+  end
   for i = 0, game:GetNumPlayers() - 1 do
     local p = Isaac.GetPlayer(i)
-    if p then scanItems(i, p) end
+    if p then scanItems(i, p, from, to) end
   end
 end
 
@@ -3288,9 +3298,9 @@ end)
 
 mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
   local tUpdate = perf.clock()
-  if game:GetFrameCount() % SCAN_EVERY == 0 then
+  do -- one tenth of the pickup-order scan per update
     local tScan = perf.clock()
-    scanAllPlayers()
+    scanAllPlayers(game:GetFrameCount() % SCAN_EVERY)
     perf.note("scan", perf.clock() - tScan)
   end
   if remind.phase then
