@@ -86,6 +86,18 @@ final class Trinkets {
         int[] ab = p.pictureBounds("trinkets", a.id), bb = p.pictureBounds("trinkets", b.id);
         boolean[][] pri = mask(p, a.id, ab), sec = mask(p, b.id, bb);
         float[] r = Switch.secondarySpot(pri, a.zoom, Math.round(a.x), Math.round(a.y), sec, b.zoom, Math.round(b.x), Math.round(b.y), CLEAR);
+        if (r[0] < MIN_LEFT) {
+            // too close to the screen's left edge: stay MIN_LEFT in and go up from where the search ended until the clear space is there again (or, if it is already clear, down until it would not be);
+            // if that would take it off the top of the screen, keep the search's spot (clear, but nearer the edge)
+            int x = Math.round(MIN_LEFT), y = Math.round(r[1]), ax = Math.round(a.x), ay = Math.round(a.y), low = Math.round(b.y);
+            if (Switch.freeAt(pri, a.zoom, ax, ay, sec, b.zoom, x, y, CLEAR)) {
+                // already clear there: come back down as far as it stays clear (no lower than the start), so the gap is not wider than needed
+                while (y < low && Switch.freeAt(pri, a.zoom, ax, ay, sec, b.zoom, x, y + 1, CLEAR)) y++;
+            } else {
+                while (y >= 0 && !Switch.freeAt(pri, a.zoom, ax, ay, sec, b.zoom, x, y, CLEAR)) y--;
+            }
+            if (y >= 0) r = new float[]{x, y};
+        }
         SPOTS.put(key, r);
         Timing.done(t0, "Trinkets.tuck", a.id + "," + b.id);
         return r;

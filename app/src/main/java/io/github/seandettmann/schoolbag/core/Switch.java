@@ -158,21 +158,71 @@ final class Switch {
             }
         int aw = Math.round(a.w), ah = Math.round(a.h);
         boolean[][] m = new boolean[ah][aw];
+        // the primary's drawn pixels, a hollow one (the outline a card with no picture draws) filled so the secondary cannot sit inside it (T91)
+        boolean[][] pri = new boolean[a.sh][a.sw];
+        for (int y = 0; y < a.sh; y++) for (int x = 0; x < a.sw; x++) pri[y][x] = p.regionOpaque(a.region, a.sx + x, a.sy + y);
+        fillHoles(pri);
         for (int y = 0; y < ah; y++)
-            for (int x = 0; x < aw; x++) m[y][x] = p.regionOpaque(a.region, a.sx + (int) (x / a.z), a.sy + (int) (y / a.z));
+            for (int x = 0; x < aw; x++) m[y][x] = pri[Math.min(a.sh - 1, (int) (y / a.z))][Math.min(a.sw - 1, (int) (x / a.z))];
         int left = Math.round(right - aw);                     // the primary's drawn left
         int x2 = Math.round(right - bw + dx);                  // the secondary box's left
         int y2 = Math.round(top + ah - bh);
         for (int guard = 0; guard < 2000 && touches(g, m, x2 - left, y2 - Math.round(top)); guard++) y2++;
         // T91: from that start, the T80 rule over the two drawn masks at their art pixels
-        boolean[][] pri = new boolean[a.sh][a.sw], sec = new boolean[t.h][t.w];
-        for (int y = 0; y < a.sh; y++) for (int x = 0; x < a.sw; x++) pri[y][x] = p.regionOpaque(a.region, a.sx + x, a.sy + y);
+        boolean[][] sec = new boolean[t.h][t.w];
         for (int y = 0; y < t.h; y++) for (int x = 0; x < t.w; x++) sec[y][x] = t.cols[y * t.w + x] >= 0;
         float[] c = secondarySpot(pri, a.z, left, Math.round(top), sec, b.z, x2, y2, clear);
+        // the ink's right edge must stay on the screen's strip: if it ends further right than the column (4 points of slack), keep the start spot
+        int maxU = -1;
+        for (int y = 0; y < t.h; y++) for (int x = t.w - 1; x > maxU; x--) if (sec[y][x]) { maxU = x; break; }
+        if (c[0] + (maxU + 1) * z > right + 4) c = new float[]{x2, y2};
         float[] r = {c[0] + bw / 2f, c[1] + bh / 2f};
         TUCKS.put(key, r);
         Timing.done(t0, "Switch.tuck", a.region + a.sx + "," + a.sy + "|" + b.region + b.sx + "," + b.sy);
         return r;
+    }
+
+    /** T91: sets every false cell of the mask that the outside cannot reach (4-connected, from the mask's border) to true: the holes of a hollow shape. */
+    static void fillHoles(boolean[][] m) {
+        int h = m.length, w = h == 0 ? 0 : m[0].length;
+        boolean[][] out = new boolean[h][w];
+        int[] stack = new int[w * h + 1];
+        int n = 0;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+            if ((y == 0 || x == 0 || y == h - 1 || x == w - 1) && !m[y][x] && !out[y][x]) { out[y][x] = true; stack[n++] = y * w + x; }
+        while (n > 0) {
+            int c = stack[--n], y = c / w, x = c % w;
+            int[][] d = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            for (int[] k : d) {
+                int yy = y + k[1], xx = x + k[0];
+                if (yy >= 0 && xx >= 0 && yy < h && xx < w && !m[yy][xx] && !out[yy][xx]) { out[yy][xx] = true; stack[n++] = yy * w + xx; }
+            }
+        }
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (!out[y][x]) m[y][x] = true;
+    }
+
+    /**
+     * T91: whether the secondary (mask sec, sz points a pixel, corner (ox, oy), whole points) is free of the primary (pri, pz, corner (fx, fy)):
+     * no two drawn pixels with dx*dx + dy*dy < clear*clear (cell offsets, the rule of primarySpot).
+     */
+    static boolean freeAt(boolean[][] pri, int pz, int fx, int fy, boolean[][] sec, int sz, int ox, int oy, int clear) {
+        for (int j = 0; j < sec.length; j++)
+            for (int i = 0; i < sec[j].length; i++) {
+                if (!sec[j][i]) continue;
+                int sx0 = ox + i * sz, sy0 = oy + j * sz;
+                for (int q = 0; q < pri.length; q++) {
+                    int py0 = fy + q * pz;
+                    int gy = Math.max(0, Math.max(py0 - (sy0 + sz - 1), sy0 - (py0 + pz - 1)));
+                    if (gy >= clear) continue;
+                    for (int k = 0; k < pri[q].length; k++) {
+                        if (!pri[q][k]) continue;
+                        int px0 = fx + k * pz;
+                        int gx = Math.max(0, Math.max(px0 - (sx0 + sz - 1), sx0 - (px0 + pz - 1)));
+                        if (gx * gx + gy * gy < clear * clear) return false;
+                    }
+                }
+            }
+        return true;
     }
 
     /**

@@ -46,6 +46,22 @@ public final class StackCheck {
         return false;
     }
 
+    /** T91: a hollow primary is filled before the search (Switch.fillHoles), and freeAt agrees with the disc rule. */
+    static void hollow() {
+        boolean[][] fr = new boolean[10][10];
+        for (int i = 0; i < 10; i++) { fr[0][i] = fr[9][i] = fr[i][0] = fr[i][9] = true; }
+        Switch.fillHoles(fr);
+        boolean all = true;
+        for (boolean[] r : fr) for (boolean c : r) all &= c;
+        ok(all, "a closed frame is filled solid");
+        boolean[][] open = new boolean[5][5];
+        for (int i = 0; i < 5; i++) { open[0][i] = open[4][i] = open[i][0] = true; }   // open on the right: not a hole
+        Switch.fillHoles(open);
+        ok(!open[2][3], "a notch open to the outside is not filled");
+        boolean[][] sq = {{true}};
+        ok(Switch.freeAt(sq, 1, 0, 0, sq, 1, 6, 0, 6) && !Switch.freeAt(sq, 1, 0, 0, sq, 1, 5, 0, 6) && !Switch.freeAt(sq, 1, 0, 0, sq, 1, 4, 4, 6) && Switch.freeAt(sq, 1, 0, 0, sq, 1, 5, 4, 6), "freeAt: offsets 6 are free, 5 and (4, 4) are not, (5, 4) is");
+    }
+
     /** T91: Switch.secondarySpot on solid blocks: the shapes end CLEAR apart (a disc), the last free step along the line, from every side and from a start already too close. */
     static void solidBlocks() {
         boolean[][] pri = new boolean[10][10], sec = new boolean[5][8];
@@ -89,6 +105,7 @@ public final class StackCheck {
         ok(gapTouches(p, two, 0, 0) == false && (gapTouches(p, two, sxs, sys) || gapTouches(p, two, sxs, 0) || gapTouches(p, two, 0, sys)), Trinkets.CLEAR + " points of clear space between the two's nearest pixels (a disc), measured on the drawn pixels; a point nearer would touch");
         ok(two.secondary.x == Math.round(two.secondary.x) && two.secondary.y == Math.round(two.secondary.y) && two.top == Math.min(two.primary.y, two.secondary.y), "the secondary's corner is whole points and the stack's anchor follows its top");
         solidBlocks();
+        hollow();
         ok(two.secondary.x + two.secondary.w / 2f < two.primary.x + two.primary.w / 2f, "the secondary sits a little left of the primary");
         // the slide
         Chances.Slide s = new Chances.Slide();
