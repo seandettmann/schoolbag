@@ -22,6 +22,7 @@ import java.util.Map;
 
 import io.github.seandettmann.schoolbag.core.Face;
 import io.github.seandettmann.schoolbag.core.Json;
+import io.github.seandettmann.schoolbag.core.Ink;
 import io.github.seandettmann.schoolbag.core.Painter;
 import io.github.seandettmann.schoolbag.core.Tint;
 
@@ -135,6 +136,37 @@ final class CanvasPainter implements Painter {
         src.set(q[0] + sx, q[1] + sy, q[0] + sx + sw, q[1] + sy + sh);
         dst.set(x, y, x + sw * zoom, y + sh * zoom);
         canvas.drawBitmap(b, src, dst, added);
+    }
+
+    // W2: a page's strokes, kept as one bitmap per layer (1240 x 1080, the HUD's points) that only the changed rectangle of is rewritten;
+    // a cleared layer gets a new one. Blitted at the HUD's scale, no smoothing, like the sprites.
+    private final Map<Ink.Layer, Object[]> inks = new java.util.WeakHashMap<>();
+    private final Paint inkPaint = new Paint();
+
+    @Override public void ink(Ink.Layer layer, int lineArgb, int edgeArgb) {
+        Object[] c = inks.get(layer);
+        int[] r;
+        if (c == null || (Integer) c[1] != layer.generation) {
+            if (c != null) ((Bitmap) c[0]).recycle();
+            c = new Object[]{Bitmap.createBitmap(Ink.W, Ink.H, Bitmap.Config.ARGB_8888), layer.generation};
+            inks.put(layer, c);
+            layer.takeDirty();
+            r = layer.bounds();                // a fresh copy takes everything drawn so far
+        } else {
+            r = layer.takeDirty();
+        }
+        Bitmap b = (Bitmap) c[0];
+        if (r != null) {
+            int w = r[2] - r[0] + 1, h = r[3] - r[1] + 1;
+            byte[] codes = new byte[w * h];
+            int[] argb = new int[w * h];
+            layer.copy(r[0], r[1], w, h, codes);
+            for (int i = 0; i < codes.length; i++) argb[i] = codes[i] == 0 ? 0 : codes[i] == 1 ? lineArgb : edgeArgb;
+            b.setPixels(argb, 0, w, r[0], r[1], w, h);
+        }
+        inkPaint.setFilterBitmap(false);
+        inkPaint.setAntiAlias(false);
+        canvas.drawBitmap(b, 0, 0, inkPaint);
     }
 
     private final Paint tint = new Paint();

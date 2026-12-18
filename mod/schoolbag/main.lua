@@ -1927,10 +1927,30 @@ local function takeStrings(body)
   return n
 end
 
+-- W2: one id made when the mod loads, so a new one at every game launch; the app clears the player's out-of-run strokes
+-- when it sees a different one (the game was closed and started again). Mixed from the clocks and an address, and kept
+-- off math.random so the game's own dice (and other mods') are not touched. (In a function of its own: the main chunk
+-- is at Lua's 200-local limit.)
+signals.session = (function()
+  local parts = { tostring({}), tostring(os and os.time and os.time() or 0), tostring(os and os.clock and os.clock() or 0) }
+  local ok, t = pcall(function() return Isaac.GetTime() end)
+  parts[#parts + 1] = tostring(ok and t or 0)
+  ok, t = pcall(function() return Isaac.GetFrameCount() end)
+  parts[#parts + 1] = tostring(ok and t or 0)
+  local text = table.concat(parts, "|")
+  local function hash(seed)
+    local h = seed
+    for i = 1, #text do h = (h * 31 + text:byte(i)) % 4294967296 end
+    return h
+  end
+  return string.format("%08x%08x", math.floor(hash(5381)), math.floor(hash(52711)))
+end)()
+
 local function buildState()
   local s = {
     protocol = PROTOCOL,
     mod = { name = "Schoolbag", version = VERSION },
+    session = signals.session, -- W2: this game launch's id (new every launch)
     inRun = run.inRun,
     paused = try(function() return game:IsPaused() end) == true,
     pauseMenu = signals.pauseMenu(), -- paused for 3/4 s or more (the pause menu, a boss intro, a floor change)

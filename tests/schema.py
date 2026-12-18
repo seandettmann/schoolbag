@@ -62,6 +62,8 @@ def validate(s):
     need(s, "inRun", bool, "state")
     need(s, "paused", bool, "state")
     need(s, "strings", int, "state")  # how many of the game's words the app has sent
+    if "session" in s and not (isinstance(s["session"], str) and len(s["session"]) > 0):  # optional (W2): this game launch's id
+        errs.append("state.session is not a non-empty string")
     if "hudHidden" in s and not isinstance(s["hudHidden"], bool):
         errs.append("state.hudHidden is not a bool")
     if "progress" in s:  # optional (mod 0.5.0): the character's marks and achievements, never null

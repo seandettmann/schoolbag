@@ -35,6 +35,13 @@ public final class Style {
     /** The outline round light text, and the one black. */
     public static final int BLACK = 0xFF000000;
 
+    // ---- W2: draw and erase ----
+
+    /** The pencil's pale edge in a run, the eraser ring's pale edge, and the size pips filled for the current size (233, 218, 223). */
+    public static final int INK_PALE = 0xFFE9DADF;
+    /** The size pips not filled (96, 84, 84). */
+    public static final int PIP_DIM = 0xFF605454;
+
     // ---- accents (each one named; a new colour is added here on purpose) ----
 
     public static final int WHITE = 0xFFFFFFFF;

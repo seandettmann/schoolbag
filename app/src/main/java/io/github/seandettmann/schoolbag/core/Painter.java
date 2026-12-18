@@ -118,6 +118,12 @@ public interface Painter {
     default void mask(boolean on) {}
     default void endLayer() {}
 
+    /**
+     * W2: a page's strokes (Ink.Layer: a byte a point, 1 line, 2 its pale edge), 1240 x 1080 points, in the line's colour and the
+     * edge's. A painter keeps a copy of the layer (it changes only when the layer's version does) and blits it. Nothing by default.
+     */
+    default void ink(Ink.Layer layer, int lineArgb, int edgeArgb) {}
+
     /** F1: what is drawn until endGroup() is put on the page at this opacity as one piece (a painter that cannot draws it at full strength). */
     default void group(float alpha) {}
     default void endGroup() {}

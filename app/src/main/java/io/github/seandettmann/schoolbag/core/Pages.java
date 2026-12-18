@@ -217,6 +217,7 @@ final class Pages {
         Painter p = h.p();
         Ui ui = h.ui();
         deal(h); // keeps what is going on and the drawing dealt (W1: no logo, line, rule or entries on the paper)
+        if (ui.ink.drawOut) { ui.ink.paint(p, Ink.OUT); return; }   // W2: Draw tapped: the parchment's contents are cleared, the player's strokes on it
         // one big drawing, centred across the parchment and DRAWING_UP above its middle, its two frames swapping steadily
         String frame = (h.now() / PICTURE_MS) % 2 == 0 ? "_a" : "_b";
         String pic = ui.picture == null ? "" : ui.picture;
@@ -274,12 +275,13 @@ final class Pages {
                 if (isOpen) { ui.settings = "none"; ui.welcomeFresh = true; } else open(ui, page);
             });
         }
-        Hud.drawEraseIcons(p);
+        Hud.drawEraseIcons(p, ui, true);
     }
 
     private static void open(Ui ui, String page) {
         ui.settings = page;
         ui.lastOpened = page;
+        ui.ink.leavePage();   // W2: a page over the waiting page ends its draw mode
         if ("help".equals(page)) ui.firstDone = true;
     }
 

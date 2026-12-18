@@ -81,6 +81,8 @@ try:
     s, h = state()
     check(s["protocol"] == 1 and s["mod"]["name"] == "Schoolbag", "protocol and mod name")
     check(h.get("Access-Control-Allow-Origin") == "*", "CORS header")
+    check(isinstance(s.get("session"), str) and len(s["session"]) == 16, f"the state carries this launch's session id: {s.get('session')}")
+    first_session = s.get("session")
     check(get("/health")[0] == 200 and get("/health")[2] == "ok", "/health answers ok")
     check(get("/nope")[0] == 404, "unknown path is 404")
     step("add4"); step("add1"); step("normal")
@@ -251,6 +253,8 @@ try:
     s, _ = state()
     check(isinstance(s.get("hudHidden"), bool), "state says whether the mod is hiding the HUD")
 
+    s, _ = state()
+    check(s.get("session") == first_session, "the session id stays the same for the whole launch")
     step("quit", settle=0.1)
 finally:
     time.sleep(0.2)

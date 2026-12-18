@@ -68,6 +68,7 @@ public final class Hud {
         h.background = background;
         h.frame(state);
         if (ui.focusNoteUntil > nowMs) h.focusNote();
+        ui.ink.paintRing(p);   // W2: the eraser's ring follows the finger, over everything
     }
 
     private boolean background = true;
@@ -102,6 +103,7 @@ public final class Hud {
         boolean live = live(s, ui);
         RunFade rf = ui.runFade;
         rf.track(live ? s : null, now);   // F2: before the floor, which the transition keeps (the held run's) while the HUD fades out
+        ui.ink.inRun = live; ui.ink.page = ui.tab; ui.ink.settled = rf.settled();   // W2: which layer a touch draws on, and whether it may
         Json.J show = live ? s : rf.held();   // the run on screen: the live one, or the one fading out
         g = Style.onGround(Backdrops.dark(show, ui), Backdrops.DIRT.equals(Backdrops.mode(ui))); // what Backdrops.key draws behind it
         if (background) Backdrops.draw(p, Backdrops.key(show, ui), 0, 0, W, H);
@@ -175,6 +177,7 @@ public final class Hud {
         pickups(player);
         trinketsAndChances(s, player);
         for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); // T79: the actives' bars, fading when the actives move
+        ui.ink.paint(p, ui.tab);   // W2: this page's strokes, over everything but the icon column
         rightColumn(player);
         p.save();
         p.translate(MX, MY);
@@ -1195,14 +1198,41 @@ public final class Hud {
             p.restore();
             ui.hit(COL_CX - 75, cy - TAB_STEP / 2f, 150, TAB_STEP, () -> { if (!ui.selectTab(key)) ui.quiet = true; });
         }
-        drawEraseIcons(p);
+        drawEraseIcons(p, ui, false);
     }
 
-    /** The draw and erase icons: pictures only for now. T71b: the pencil lit and the eraser dark, both the game's own cells
-     *  (as the mock-up draws them), the eraser's right edge 12 in from the screen's, 4 between them. The waiting page has them too (W1). */
-    static void drawEraseIcons(Painter p) {
+    // W2: the size pips above the eraser (20 outer: a 4 black edge, a 12 fill; 4 apart), centred over it, 26 above the icons' top
+    static final int PIP_OUTER = 20, PIP_EDGE = 4, PIP_GAP = 4, PIP_UP = 26;
+
+    /**
+     * The draw and erase icons (W2): the pencil and the eraser, the lit one (the game's own cell) the tool; the 4 between them and
+     * the eraser's right edge 12 in from the screen's (T71b). A tap on either goes to Ink (the waiting page's draw mode when onPage,
+     * else the run's); the size pips show above the eraser only while draw mode is on there. The waiting page has them too (W1).
+     */
+    static void drawEraseIcons(Painter p, Ui ui, boolean onPage) {
+        Ink ink = ui.ink;
         float ex = W - DRAW_RIGHT_MARGIN - 16 * DRAW_ZOOM, px = ex - 4 - 16 * DRAW_ZOOM;
-        p.sprite("draw_pencil3ds", px, DRAW_Y, DRAW_ZOOM, 1f);
-        p.sprite("draw_eraser3ds_dark", ex, DRAW_Y, DRAW_ZOOM, 1f);
+        boolean pencil = ink.tool == Ink.PENCIL;
+        // an art bundle from before the dark pencil: the lit one dimmed
+        String dark = p.size("draw_pencil3ds_dark") != null ? "draw_pencil3ds_dark" : null;
+        if (pencil || dark != null) p.sprite(pencil ? "draw_pencil3ds" : dark, px, DRAW_Y, DRAW_ZOOM, 1f);
+        else { p.save(); p.brightness(TAB_DIM); p.sprite("draw_pencil3ds", px, DRAW_Y, DRAW_ZOOM, 1f); p.restore(); }
+        p.sprite(pencil ? "draw_eraser3ds_dark" : "draw_eraser3ds", ex, DRAW_Y, DRAW_ZOOM, 1f);
+        if (onPage ? ink.drawOut : ink.drawIn) {
+            float x0 = ex + (16 * DRAW_ZOOM - (3 * PIP_OUTER + 2 * PIP_GAP)) / 2, y0 = DRAW_Y - PIP_UP;
+            for (int i = 0; i < 3; i++) {
+                float x = x0 + i * (PIP_OUTER + PIP_GAP);
+                p.rect(x, y0, PIP_OUTER, PIP_OUTER, Style.BLACK);
+                p.rect(x + PIP_EDGE, y0 + PIP_EDGE, PIP_OUTER - 2 * PIP_EDGE, PIP_OUTER - 2 * PIP_EDGE, i <= ink.size ? Style.INK_PALE : Style.PIP_DIM);
+            }
+        }
+        ui.hit(px, DRAW_Y, 16 * DRAW_ZOOM, 16 * DRAW_ZOOM, () -> {
+            if (onPage && !"none".equals(ui.settings)) { ui.settings = "none"; ui.welcomeFresh = true; }   // a page open: Draw closes it
+            ink.tapDraw(onPage);
+        });
+        ui.hit(ex, DRAW_Y, 16 * DRAW_ZOOM, 16 * DRAW_ZOOM, () -> {
+            if (onPage && !"none".equals(ui.settings)) { ui.settings = "none"; ui.welcomeFresh = true; }
+            ink.tapErase(onPage);
+        });
     }
 }

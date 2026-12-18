@@ -321,6 +321,25 @@ public final class DesktopPainter implements Painter {
     }
     @Override public void brightness(float factor) { bright *= factor; }
 
+    // W2: a page's strokes, one image per layer, rebuilt when the layer's version changes
+    private final Map<io.github.seandettmann.schoolbag.core.Ink.Layer, Object[]> inks = new java.util.IdentityHashMap<>();
+
+    @Override public void ink(io.github.seandettmann.schoolbag.core.Ink.Layer layer, int lineArgb, int edgeArgb) {
+        int[] b = layer.bounds();
+        if (b == null) return;
+        Object[] c = inks.get(layer);
+        if (c == null || (Integer) c[0] != layer.version) {
+            int w = b[2] - b[0] + 1, h = b[3] - b[1] + 1;
+            byte[] codes = new byte[w * h];
+            layer.copy(b[0], b[1], w, h, codes);
+            BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+            for (int i = 0; i < codes.length; i++) if (codes[i] != 0) img.setRGB(i % w, i / w, codes[i] == 1 ? lineArgb : edgeArgb);
+            c = new Object[]{layer.version, img};
+            inks.put(layer, c);
+        }
+        g.drawImage((BufferedImage) c[1], b[0], b[1], null);
+    }
+
     // a group kept only where the paper drawn in mask mode is (see Painter.layer)
     @Override public void layer() {
         // the page's size on screen (Render draws into 1240 x 1080; the checks use the same)

@@ -205,6 +205,7 @@ The mod never sends what the game is hiding from the player:
 {
   "protocol": 1,
   "mod": { "name": "Schoolbag", "version": "0.5.0", "heartsOnTop": true },
+  "session": "9f3a6c21b07de458",
   "inRun": true,
   "paused": false,
   "pauseMenu": false,
@@ -228,6 +229,7 @@ The mod never sends what the game is hiding from the player:
 
 | Field | Meaning |
 |---|---|
+| `session` | Additive (W2; `protocol` stays 1): an id the mod makes once, when it loads, so it is new at every game launch and the same in every answer until the game is closed (16 lowercase hex characters, in a run and out of one). The app clears the strokes the player drew out of a run when it sees an id different from the last one it saw (the first one it sees only notes it), so they last until the game is closed and started again. Absent from an older mod: the app then never clears them for this reason. The app only learns of a restart when the mod next answers. Never derived from anything the game hides; it only tells launches apart. |
 | `inRun` | `true` while a run is going. Since the mod only listens during a run, an answer almost always says `true`. |
 | `humans` | How many people are playing (one per controller). More than 1 is co-op, and the mod leaves the game's HUD on. |
 | `strings` | How many of the game's words the app has sent with `POST /strings`. 0 means send them. |

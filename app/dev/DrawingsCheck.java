@@ -187,9 +187,11 @@ public final class DrawingsCheck {
                     ok(what + ": on the screen at shift " + sx + "," + sy, x + sx >= 0 && y + sy >= 0 && x + w + sx <= Hud.W && y + h + sy <= Hud.H);
                 }
                 // no tap target for the removed menu words: only the three icons are left, in the tab column, clear of the drawing
-                expect(what + ": three tap targets (the icons)", ui.hits.size(), 3);
+                expect(what + ": five tap targets (the icons, Draw and Erase)", ui.hits.size(), 5);   // W2: Draw and Erase have taps
+                int n = 0;
                 for (Ui.Hit hit : ui.hits) {
-                    ok(what + ": the target at " + hit.x + "," + hit.y + " is an icon in the tab column", hit.x >= Hud.COL_CX - 75 && hit.x + hit.w <= Hud.COL_CX + 75);
+                    if (n++ < 3) ok(what + ": the target at " + hit.x + "," + hit.y + " is an icon in the tab column", hit.x >= Hud.COL_CX - 75 && hit.x + hit.w <= Hud.COL_CX + 75);
+                    else ok(what + ": the target at " + hit.x + "," + hit.y + " is Draw or Erase, at the screen's bottom right", hit.y >= Hud.DRAW_Y && hit.x + hit.w <= Hud.W);
                     ok(what + ": clear of the target at " + hit.x + "," + hit.y, x + w <= hit.x || x >= hit.x + hit.w || y + h <= hit.y || y >= hit.y + hit.h);
                 }
             }

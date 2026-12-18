@@ -95,6 +95,19 @@ Everything here was verified off-device only (Render, the off-device checks, the
 - [ ] If a run's first state never gets its room and floor (the mod's floor section failing while the game answers), the black still ends by about 8.8 s and the HUD comes back without its floor, never hanging on black.
 - [ ] Taps are ignored for the whole transition (about 4.8 s at the shortest): how that feels.
 
+## Draw and erase (W2: app, and the mod's `session` id)
+- [ ] Out of a run: tapping the pencil clears the parchment's big drawing (the paper's baked doodles stay) and three small size pips appear above the eraser; drawing with a finger leaves an 8 px dark line with no pale edge, hard-stepped, with no visible lag.
+- [ ] Out of a run: tapping the pencil again goes back to the drawing and the pips go; tapping it a third time shows your strokes again where you left them.
+- [ ] Out of a run: opening Settings, Help or About ends draw mode (pips gone, strokes kept); the pencil or eraser on an open page closes it and starts draw mode.
+- [ ] In a run: draw mode lets you draw over the Map, Items and Notes; the line has a pale edge so it reads on the dark backdrop; swipes and taps on the page do not act while drawing, but the tab icons, pencil and eraser still do.
+- [ ] In a run: strokes on the Map are not on Items or Notes (each page its own), and are back when you return to the page; pausing and resuming keeps them; tapping the pencil again leaves draw mode and keeps the strokes.
+- [ ] A run ending (death, win, save and quit, game closed) clears the run's strokes; a floor loading or the game answering again within 10 s keeps them.
+- [ ] Out-of-run strokes survive a run starting and ending; they are cleared when Schoolbag is launched again, and when the Isaac game is closed and started again (the app learns of it when the mod next answers, so check after the next run starts); not when the app is only switched away and back.
+- [ ] Eraser: tapping it selects it (the pencil dims) and a thin ring follows the finger at the true size; tapping it again cycles Small (24 px), Medium (48), Large (96); the pips fill to match; the pips show only while draw mode is on, whichever tool is lit; a long press on it does nothing.
+- [ ] Erasing takes out the pencil's pale edge with the line, and clears the pixels under the ring with hard edges.
+- [ ] A mod without the `session` field (0.5.0 or older) never clears the out-of-run strokes by itself.
+- [ ] Frame rate while drawing and while a finger moves quickly (About's speed lines): the strokes are blitted from an offscreen bitmap, but the whole HUD still redraws on each touch move.
+
 ## Known unverified (not checked in the real game)
 - The top-screen heart offset units: the bottom-left anchor's HUD Offset step is derived from Jacob's and Esau's measured units, not measured itself.
 - The eternal heart's half cut: the white half is the game's half heart turned and cut to one half (an 8 point clip); how it lines up with the game's art is untried.
@@ -102,6 +115,7 @@ Everything here was verified off-device only (Render, the off-device checks, the
 - The Lost's mantle count: that the game's effect count is 1 at the start and falls to 0 when it breaks.
 - The per-frame draw cost of the mod's hearts and of the app's fades on the Thor (`perf` on `/watch`, About's speed lines).
 - The first search of a new active pair on the Thor: the tuck's placement is worked out once per pair (about 74 ms cold, about 6 ms warm on a desktop), which may show as a hitch the first time a pair appears.
+- W2's touch handling (`HudView`) and the stroke bitmap (`CanvasPainter.ink`) have never been compiled or run: the off-device checks drive the core `Ink` only.
 - `HudView` and `CanvasPainter` compiling and running for real: their first real Android compile is the App workflow's gradle build; only the off-device checks (which run the core package) ran.
 - The Pale and Dynamic text ink flipping during the Backgrounds crossfade (dark text to light, or the reverse), which may show a frame of poor contrast.
 - The welcome page always draws the pale wall, so the Backgrounds crossfade can't be seen there.

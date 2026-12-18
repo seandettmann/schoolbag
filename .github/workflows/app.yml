@@ -156,6 +156,14 @@ jobs:
           javac -d /tmp/runfade $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/SwapCheck.java app/dev/RunFadeCheck.java
           java -cp /tmp/runfade io.github.seandettmann.schoolbag.core.RunFadeCheck app/src/main/assets/art /tmp/runfade/state.json
 
+      - name: Ink check
+        # W2 (draw and erase): which page's strokes show, pause and resume, a run's end and the 10 s grace, the waiting page's strokes and the session id, the eraser's sizes, ring and pips, whole-pixel strokes
+        run: |
+          mkdir -p /tmp/ink
+          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; s = m.scenario('normal'); s['mod']['heartsOnTop'] = True; json.dump(s, open('/tmp/ink/state.json', 'w'))"
+          javac -d /tmp/ink $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/InkCheck.java
+          java -cp /tmp/ink io.github.seandettmann.schoolbag.core.InkCheck app/src/main/assets/art /tmp/ink/state.json
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

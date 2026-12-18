@@ -359,8 +359,8 @@ public final class BackdropsCheck {
         ui.firstDone = true;
         ui.settings = "main";
         Hud.draw(painter(img), null, ui, words(), 1000);
-        check(ui.hits.size() == 7, "Settings has three rows, BACK and the three icons (" + ui.hits.size() + ")");   // W1: the icons' taps come after the page's
-        if (ui.hits.size() != 7) return;
+        check(ui.hits.size() == 9, "Settings has three rows, BACK, the three icons, Draw and Erase (" + ui.hits.size() + ")");   // W1: the icons' taps come after the page's
+        if (ui.hits.size() != 9) return;
         List<Ui.Hit> hits = new ArrayList<>(ui.hits.subList(0, 4));
         for (int i = 0; i < 3; i++) {
             Ui.Hit r = hits.get(i), next = hits.get(i + 1);
@@ -409,7 +409,7 @@ public final class BackdropsCheck {
         gone.firstDone = true;
         gone.settings = "backgrounds";
         Hud.draw(painter(img), null, gone, words(), 1000);
-        check(gone.hits.size() < 5, "the old Backgrounds route opens no page of rows");
+        check(gone.hits.size() < 6, "the old Backgrounds route opens no page of rows");
     }
 
     // ---- the Map tab has no doodles ----

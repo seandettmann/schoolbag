@@ -169,7 +169,7 @@ public final class WelcomeCheck {
         long t = 5_000_000;
         // the waiting page: all three lit, 5x, three taps and no others
         Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t);
-        expect("icons: three tap targets on the waiting page", ui.hits.size(), 3);
+        expect("icons: five tap targets on the waiting page (the three icons, Draw and Erase)", ui.hits.size(), 5);   // W2: Draw and Erase have taps
         expect("icons: the Gamekid, Magic 8 Ball and Polaroid, top to bottom", ids(pics), "[93, 194, 327]");
         expect("icons: all lit on the waiting page", lit(pics, 1f), 3);
         float[] zs = {(Float) pics.get(0)[2], (Float) pics.get(1)[2], (Float) pics.get(2)[2]};
@@ -182,7 +182,7 @@ public final class WelcomeCheck {
         pics.clear();
         Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 1700);   // the Pop (540 ms) is over
         expect("icons: Help lit, the other two dim (62%)", brightness(pics), "[0.62, 1.0, 0.62]");
-        expect("icons: the page still has its three icons as the only taps besides Back", ui.hits.size(), 4);
+        expect("icons: the page still has its five icons as the only taps besides Back", ui.hits.size(), 6);
         // a tap on another icon moves to its page
         expect("icons: a tap on the third icon opens About", ui.tap(x, Hud.TAB_Y0 + 2 * Hud.TAB_STEP), true);
         expect("icons: About is open", ui.settings, "about");

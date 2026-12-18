@@ -12,6 +12,12 @@ Needs the Schoolbag mod 0.5.1 (Workshop).
 
 ### App
 
+#### Added
+
+- The pencil now draws on the waiting page and over the Map, Items and Notes; each page keeps its own strokes until the run ends.
+- The eraser now has three sizes, Small, Medium and Large, shown by small squares above it, with a ring that follows your finger.
+- Drawings on the waiting page are kept between runs and cleared when Schoolbag or the game is started again.
+
 #### Changed
 
 - The waiting page is now the parchment with one big drawing of Isaac's; Settings, Help and About are the Gamekid, Magic 8 Ball and Polaroid icons beside it.
@@ -24,6 +30,7 @@ Needs the Schoolbag mod 0.5.1 (Workshop).
 
 #### Added
 
+- The game now tells the Schoolbag app when it has been closed and started again, so drawings on the waiting page can clear.
 - Under the Curse of the Unknown, the game's question-mark heart now shows on the top screen where your hearts would be.
 - In the white-fire ghost form, the Holy Mantle takes the first slot and your hearts fade to partly see-through beside it.
 

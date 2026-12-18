@@ -92,6 +92,7 @@ final class HudView extends View implements Poller.Listener {
     // the touch in progress
     private float downX, downY;
     private long downAt;
+    private boolean stroking;   // W2: it is a stroke (draw mode), not a tap or swipe
 
     HudView(Context c) {
         super(c);
@@ -146,6 +147,8 @@ final class HudView extends View implements Poller.Listener {
         boolean inRun = s.get("inRun").bool();
         boolean wasInRun = state != null && state.get("inRun").bool();
         if (wasInRun && !inRun) runEnded(state);
+        // W2: the player's strokes: a run's go when it ends or a new one begins; the waiting page's when the mod's session id changes
+        ui.ink.track(s.get("session").exists() ? s.get("session").str(null) : null, inRun, inRun ? s.get("run").get("seed").str(null) : null);
         long second = inRun ? s.get("run").get("timeFrames").lng() / 30 : -1;
         if (second != clockSecond) { clockSecond = second; redraw = true; }
 
@@ -194,6 +197,7 @@ final class HudView extends View implements Poller.Listener {
         long now = System.currentTimeMillis();
         if (state != null && RunFade.graceOver(now, lastAnswer)) {
             if (state.get("inRun").bool()) runEnded(state);
+            ui.ink.silence(now, lastAnswer);   // W2: the same grace: a run's strokes go with it
             state = null;
             signature = "";
             clockSecond = -1;
@@ -399,8 +403,28 @@ final class HudView extends View implements Poller.Listener {
                 downX = e.getX();
                 downY = e.getY();
                 downAt = e.getEventTime();
+                // W2: in draw mode a touch off the icon column draws or erases (Ink decides); the icons keep their taps
+                stroking = ui.ink.begin((downX - ox) / scale - shift[0], (downY - oy) / scale - shift[1]);
+                if (stroking) invalidate();
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (stroking) {
+                    for (int i = 0; i < e.getHistorySize(); i++) ui.ink.move((e.getHistoricalX(i) - ox) / scale - shift[0], (e.getHistoricalY(i) - oy) / scale - shift[1]);
+                    ui.ink.move((e.getX() - ox) / scale - shift[0], (e.getY() - oy) / scale - shift[1]);
+                    invalidate();
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                if (stroking) { stroking = false; ui.ink.end(); invalidate(); }
                 return true;
             case MotionEvent.ACTION_UP:
+                if (stroking) {
+                    ui.ink.move((e.getX() - ox) / scale - shift[0], (e.getY() - oy) / scale - shift[1]);
+                    stroking = false;
+                    ui.ink.end();
+                    invalidate();
+                    return true;
+                }
                 break;
             default:
                 return true;
