@@ -14,6 +14,7 @@ import java.util.HashMap;
  * and a tap beside the icons selects nothing. T67: a tap on a tab that isn't open starts its Pop and counts as acted on
  * (the app buzzes for it), a tap on the open tab changes nothing and doesn't (no buzz); the Pop's scale stays
  * at 5x; Select (the game's Map button) returns to the Map from Items and Notes, in the map mode last used, with a Pop.
+ * T88: the Settings tab and its Gamekid icon (settingsTab below).
  *   java -cp <classes> TabsCheck <art bundle> <state.json>
  */
 public final class TabsCheck {
@@ -38,8 +39,99 @@ public final class TabsCheck {
         draw(art, state, ui, items);
         if (ui.tap(1160, 500) && !ui.tab.equals("items")) { System.out.println("FAIL a tap above the icons changed the tab to " + ui.tab); bad++; }
         bad += pop(art, state, items);
+        bad += settingsTab(art, state, items);
         System.out.println(bad == 0 ? "TabsCheck ok" : "TabsCheck FAILED");
         if (bad > 0) System.exit(1);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void pause(Json.J state, boolean on) { ((java.util.Map<String, Object>) state.raw()).put("pauseMenu", on); }
+
+    private static int fail(String what) { System.out.println("FAIL " + what); return 1; }
+
+    /** T88: the Gamekid icon shows while pauseMenu is true (200 ms fade), opens the Settings tab, and the tab goes back when the game resumes. */
+    private static int settingsTab(File art, Json.J state, Json.J items) throws Exception {
+        int bad = 0;
+        final float GX = 1160, GY = 448;
+        Ui ui = new Ui();
+        pause(state, false);
+        draw(art, state, ui, items, 1000);
+        if (ui.gkAlpha(1000) != 0 || ui.tap(GX, GY)) bad += fail("the Settings icon is there with the game not paused");
+        pause(state, true);
+        draw(art, state, ui, items, 2000);
+        if (ui.gkAlpha(2000) != 0) bad += fail("the icon starts visible, alpha " + ui.gkAlpha(2000));
+        draw(art, state, ui, items, 2100);
+        float mid = ui.gkAlpha(2100);
+        if (mid < 0.45f || mid > 0.55f) bad += fail("the icon is not half shown 100 ms in: " + mid);
+        draw(art, state, ui, items, 2200);
+        if (ui.gkAlpha(2200) != 1f || ui.gkAlpha(5000) != 1f) bad += fail("the icon is not fully shown 200 ms after pauseMenu: " + ui.gkAlpha(2200));
+        // the icon sits in its own slot: x 1111 to 1208, y 385 to 511 once drawn; a tap beside it is not the icon's
+        if (ui.tap(GX, 540) && ui.tab.equals("settings")) bad += fail("a tap under the icon opened Settings");
+        ui = new Ui();
+        for (String from : new String[]{"map", "items", "notes"}) {
+            for (boolean lang : new boolean[]{false, true}) {
+                ui = new Ui();
+                ui.tab = from;
+                pause(state, false); draw(art, state, ui, items, 1000);
+                pause(state, true); draw(art, state, ui, items, 2000); draw(art, state, ui, items, 2200);
+                if (!ui.tap(GX, GY) || !ui.tab.equals("settings") || !ui.settingsFrom.equals(from)) { bad += fail("a tap on the icon from " + from + ": tab " + ui.tab); continue; }
+                draw(art, state, ui, items, 2300);
+                if (ui.tap(GX, GY)) bad += fail("a tap on the open Settings icon was acted on");
+                if (lang) {
+                    if (!ui.tap(595, 330 + 2 * 185 + 60) || !ui.runLang) { bad += fail("a tap on the Banner language row did not open the list"); continue; }
+                    draw(art, state, ui, items, 2400);
+                    if (!ui.tap(GX, GY) || ui.runLang || !ui.tab.equals("settings")) bad += fail("the Gamekid did not leave the language list (tab " + ui.tab + ")");
+                    draw(art, state, ui, items, 2500);
+                    ui.tap(595, 330 + 2 * 185 + 60);
+                    draw(art, state, ui, items, 2600);
+                    if (!ui.tap(1160, 740) || !ui.tab.equals("items") || ui.runLang) bad += fail("another tab did not leave the language list (tab " + ui.tab + ")");
+                    draw(art, state, ui, items, 2700);
+                    if (!ui.tap(GX, GY) || !ui.tab.equals("settings") || ui.runLang) bad += fail("Settings did not open on its rows after the list");
+                    draw(art, state, ui, items, 2800);
+                    ui.runLang = true;
+                }
+                // the game resumes: the tab it was opened from, the icon faded out
+                pause(state, false);
+                draw(art, state, ui, items, 3000);
+                String want = lang ? "items" : from;   // the language run went to Items and reopened Settings from there
+                if (!ui.tab.equals(want)) bad += fail("resume from Settings (" + (lang ? "language list" : "rows") + ") left tab " + ui.tab + ", want " + want);
+                if (ui.runLang) bad += fail("the language list stayed up after resume");
+                if (ui.gkAlpha(3200) != 0f) bad += fail("the icon did not fade out");
+                draw(art, state, ui, items, 3200);
+                if (ui.tap(GX, GY)) bad += fail("the icon was tappable after resume");
+            }
+        }
+        // the rows: three taps, no back button (nothing left of the column but the three rows' boxes), the toggles work
+        ui = new Ui();
+        pause(state, true);
+        draw(art, state, ui, items, 1000); draw(art, state, ui, items, 1300);
+        ui.tap(GX, GY);
+        draw(art, state, ui, items, 1400);
+        int left = 0;
+        for (Ui.Hit h : ui.hits) if (h.x < 1060) { left++; if (h.x < 230 || h.x + h.w > 960 + 1 || h.y < 280) bad += fail("a tap target outside the rows: " + h.x + "," + h.y + " " + h.w + "x" + h.h); }
+        if (left != 3) bad += fail("Settings has " + left + " tap targets on the page, want its 3 rows (no Back)");
+        boolean hide = ui.hideHud;
+        ui.tap(595, 330 + 40);
+        if (ui.hideHud == hide) bad += fail("the Hide the game's HUD row did not toggle");
+        draw(art, state, ui, items, 1500);
+        String bg = ui.bgMode;
+        ui.tap(595, 330 + 185 + 40);
+        if (ui.bgMode.equals(bg)) bad += fail("the Backgrounds row did not change its value");
+        // a swipe does not step off Settings, and Select returns to the Map
+        draw(art, state, ui, items, 1600);
+        ui.stepTab(1); ui.stepTab(-1);
+        if (!ui.tab.equals("settings")) bad += fail("a swipe left Settings: " + ui.tab);
+        ui.mapButton(state);
+        if (!ui.tab.equals("map")) bad += fail("Select did not return to the Map from Settings");
+        pause(state, false);
+        return bad;
+    }
+
+    private static void draw(File art, Json.J state, Ui ui, Json.J items, long now) throws Exception {
+        BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        Hud.draw(new DesktopPainter(art, g), state, ui, new Words(new HashMap<>(), items), now);
+        g.dispose();
     }
 
     private static void draw(File art, Json.J state, Ui ui, Json.J items) throws Exception {

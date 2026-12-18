@@ -17,6 +17,7 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 - The pencil now draws on the waiting page and over the Map, Items and Notes; each page keeps its own strokes until the run ends.
 - The eraser now has three sizes, Small, Medium and Large, shown by small squares above it, with a ring that follows your finger.
 - Drawings on the waiting page are kept between runs and cleared when Schoolbag or the game is started again.
+- While the game is paused, a Settings icon appears beside the tabs so you can change settings without leaving your run.
 
 #### Changed
 

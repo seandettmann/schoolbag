@@ -304,10 +304,28 @@ public final class Ui {
      */
     public boolean selectTab(String key) {
         if (key.equals(tab)) return false;
+        if ("settings".equals(key)) settingsFrom = tab;
+        if ("settings".equals(tab)) runLang = false;
         tabPrev = tab;
         tab = key;
         popPending = true;
         return true;
+    }
+
+    /** T88: the Settings tab (a run's, shown while the game is paused): the tab it was opened from, and whether its language list is up. */
+    public String settingsFrom = "map";
+    public boolean runLang = false;
+
+    /** T88: the Gamekid icon's fade: where it was heading (shown), the opacity it left from, and when it turned. */
+    boolean gkShown = false;
+    float gkFrom = 0;
+    long gkAt = Long.MIN_VALUE / 2;
+    public static final long GK_MS = 200;
+
+    /** The Gamekid's opacity at now (0 to 1): 200 ms from where it was to where it is heading. */
+    public float gkAlpha(long now) {
+        float to = gkShown ? 1f : 0f, t = Math.max(0f, Math.min(1f, (now - gkAt) / (float) GK_MS));
+        return gkFrom + (to - gkFrom) * t;
     }
 
     /** The tab left by selectTab, the Pop waiting for its frame and when the last one began (T67). */
@@ -322,6 +340,7 @@ public final class Ui {
     /** Switches to the next tab (+1) or the previous one (-1), as a swipe does. */
     public void stepTab(int dir) {
         closeInfo();
+        if ("settings".equals(tab)) return;   // T88: Settings is not in the row of tabs
         String[] order = {"map", "items", "notes"};
         int i = 0;
         for (int k = 0; k < order.length; k++) if (order[k].equals(tab)) i = k;

@@ -409,6 +409,74 @@ final class Pages {
         back(h, k, "none");
     }
 
+    // T88: the in-run Settings tab (Notes' grammar, text centred on the content, x 230 to 960)
+    static final float TAB_CX = 595, TAB_LEFT = 230, TAB_W = 730;
+    static final float TAB_LABEL = 72, TAB_LABEL_TRACK = 1.6f, TAB_VALUE = 64, TAB_VALUE_TRACK = 1.3f;
+    static final float TAB_TOP = 330, TAB_STEP = 185, TAB_VALUE_DY = 84;   // the three rows' tops, the pitch, and the value under its label
+    static final float TAB_LANG_TOP = 350, TAB_LANG_STEP = 84, TAB_LANG_DX = 190, TAB_LANG_SIZE = 54;
+
+    /** The x a line of letter-spaced text starts at to be centred on cx. */
+    static float centredX(Painter p, Face f, float size, float track, String s, float cx) {
+        return cx - TabItems.spacedWidth(p, f, size, track, s) / 2f;
+    }
+
+    private static Face valueFace(String v) {
+        for (char c : v.toCharArray()) if (c > 0x2FF) return Face.SYSTEM;
+        return Face.SMALL;
+    }
+
+    /** T88: Settings as a tab of the run: a heading and the three settings as rows, centred; its language list inside (no Back). */
+    static void tabSettings(Hud h) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        if (ui.runLang) { tabLanguage(h); return; }
+        String head = "Settings";
+        TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, TabNotes.HEAD_SIZE, head,
+                centredX(p, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, head, TAB_CX), TabNotes.HEAD_TOP);
+        Object[][] rows = {
+                {"Hide the game’s HUD", ui.hideHud ? "On" : "Off", (Runnable) () -> ui.hideHud = !ui.hideHud},
+                {"Backgrounds", modeName(Backdrops.mode(ui)), (Runnable) () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui)), Boolean.TRUE},
+                {"Banner language", langName(ui.language), (Runnable) () -> ui.runLang = true}};
+        for (int r = 0; r < rows.length; r++) {
+            float y = TAB_TOP + r * TAB_STEP;
+            String label = (String) rows[r][0], v = (String) rows[r][1];
+            TabItems.spaced(h, Face.SMALL, TAB_LABEL, TAB_LABEL_TRACK, TAB_LABEL, label, centredX(p, Face.SMALL, TAB_LABEL, TAB_LABEL_TRACK, label, TAB_CX), y);
+            Face vf = valueFace(v);
+            float vy = y + TAB_VALUE_DY, tw = TabItems.spacedWidth(p, vf, TAB_VALUE, TAB_VALUE_TRACK, v);
+            int[] bnd = rows[r].length > 3 ? p.regionBounds("arrow_up") : null;
+            if (bnd != null) {
+                // the value's word centred, an arrow ARROW_GAP clear on each side
+                float aw = bnd[3] * ARROW_ZOOM, ah = bnd[2] * ARROW_ZOOM, mid = vy + TAB_VALUE / 2f + 4, vx = TAB_CX - tw / 2f;
+                arrow(p, bnd, -90, vx - ARROW_GAP - aw / 2f, mid, ah);
+                TabItems.spaced(h, vf, TAB_VALUE, TAB_VALUE_TRACK, TAB_VALUE, v, vx, vy, Style.INK_3);
+                arrow(p, bnd, 90, vx + tw + ARROW_GAP + aw / 2f, mid, ah);
+            } else {
+                TabItems.spaced(h, vf, TAB_VALUE, TAB_VALUE_TRACK, TAB_VALUE, v, TAB_CX - tw / 2f, vy, Style.INK_3);
+            }
+            ui.hit(Hud.MX + TAB_LEFT, Hud.MY + y - 20, TAB_W, TAB_STEP, (Runnable) rows[r][2]);
+        }
+    }
+
+    /** The language list inside the Settings tab: two columns, the chosen one underlined; the Gamekid or another tab leaves it. */
+    private static void tabLanguage(Hud h) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        String head = "Language", sub = "For the banners the mod draws up top";
+        TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, TabNotes.HEAD_SIZE, head,
+                centredX(p, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, head, TAB_CX), TabNotes.HEAD_TOP);
+        TabItems.spaced(h, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, TabNotes.SMALL_SIZE, sub,
+                centredX(p, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, sub, TAB_CX), TabNotes.HEAD_TOP + TabNotes.HEAD_SIZE + 8, Style.INK_3);
+        for (int i = 0; i < LANGS.length; i++) {
+            float cx = TAB_CX + (i % 2 == 0 ? -TAB_LANG_DX : TAB_LANG_DX), top = TAB_LANG_TOP + (i / 2) * TAB_LANG_STEP;
+            Face f = valueFace(LANG_NAMES[i]);
+            float x = centredX(p, f, TAB_LANG_SIZE, TabNotes.NAME_TRACK, LANG_NAMES[i], cx), w = TabItems.spacedWidth(p, f, TAB_LANG_SIZE, TabNotes.NAME_TRACK, LANG_NAMES[i]);
+            TabItems.spaced(h, f, TAB_LANG_SIZE, TabNotes.NAME_TRACK, TAB_LANG_SIZE, LANG_NAMES[i], x, top);
+            if (LANGS[i].equals(ui.language)) Hud.pencil(p, x + 4, top + TAB_LANG_SIZE * f.ascent + 8, w - 8, 0, Style.INK_1);
+            final String code = LANGS[i];
+            ui.hit(Hud.MX + cx - TAB_LANG_DX + 20, Hud.MY + top - 12, 2 * TAB_LANG_DX - 40, TAB_LANG_STEP, () -> { ui.language = code; ui.languageChanged = true; });
+        }
+    }
+
     /** Space between a list value's word and each of its arrows, in points. */
     static final int ARROW_GAP = 14;
     /** The arrows' zoom: 2x, 14 x 40 points once turned. */

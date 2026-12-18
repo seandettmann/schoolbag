@@ -111,6 +111,7 @@ public final class Hud {
         if (!rf.settled()) { transition(show, live); return; }
         if (!live) {
             ui.closeInfo();
+            if ("settings".equals(ui.tab)) { ui.tab = "map"; ui.runLang = false; }   // T88: the run's Settings tab does not outlive it
             // no run: the welcome page, or Settings, Help or About on its sheet
             ui.deathPic = null;
             Pages.draw(this);
@@ -158,6 +159,7 @@ public final class Hud {
         Json.J player = s.get("players").at(0);
         if (!TabMap.dead(s)) ui.deathPic = null; // the next death deals a new picture
         twins = twins(s);
+        trackSettingsTab(s.get("pauseMenu").bool());
         int challenge = s.get("run").get("challenge").integer();
         infoUp = ChallengeInfo.update(this, s, challenge, TabMap.dead(s));
         TabMap.trackPocket(this, player);
@@ -169,6 +171,7 @@ public final class Hud {
         switch (ui.tab) {
             case "map": TabMap.draw(this, s, player); break;
             case "notes": TabNotes.draw(this, s, player); break;
+            case "settings": sheet(p); ui.gridRows = 0; Pages.tabSettings(this); break;
             default: TabItems.draw(this, s, player);
         }
         p.restore();
@@ -1200,7 +1203,40 @@ public final class Hud {
             p.restore();
             ui.hit(COL_CX - 75, cy - TAB_STEP / 2f, 150, TAB_STEP, () -> { if (!ui.selectTab(key)) ui.quiet = true; });
         }
+        settingsIcon(since);
         drawEraseIcons(p, ui, false);
+    }
+
+    // T88: the Gamekid (Items picture 93, the waiting page's Settings icon) at 7x in the column above Map, faded in while the game's pause menu is up
+    static final int GK_PICTURE = 93, GK_ZOOM = 7;
+    static final float GK_CY = 448.5f;
+
+    /** T88: the fade follows pauseMenu; Settings open when it ends goes back to the tab it was opened from. */
+    private void trackSettingsTab(boolean pauseMenu) {
+        if (pauseMenu != ui.gkShown) { ui.gkFrom = ui.gkAlpha(now); ui.gkShown = pauseMenu; ui.gkAt = now; }
+        if (!pauseMenu && "settings".equals(ui.tab)) {
+            String back = "settings".equals(ui.settingsFrom) ? "map" : ui.settingsFrom;
+            ui.runLang = false;
+            ui.selectTab(back);
+        }
+        if (now - ui.gkAt < Ui.GK_MS) ui.wake(now + 16);
+    }
+
+    private void settingsIcon(long since) {
+        float alpha = ui.gkAlpha(now);
+        if (alpha <= 0f) return;
+        boolean selected = "settings".equals(ui.tab), leaving = "settings".equals(ui.tabPrev) && !selected;
+        float light = selected ? Pop.lighting(TAB_DIM, since) : leaving ? Pop.dimming(TAB_DIM, since) : TAB_DIM;
+        int[] b = p.pictureBounds("items", GK_PICTURE);
+        if (b == null) b = new int[]{0, 0, 32, 32};
+        p.save();
+        p.brightness(light >= 1f ? STATIC : light);
+        p.picture("items", GK_PICTURE, COL_CX - b[2] * GK_ZOOM / 2f, GK_CY - b[3] * GK_ZOOM / 2f, GK_ZOOM, alpha, true);
+        p.restore();
+        ui.hit(COL_CX - 75, GK_CY - TAB_STEP / 2f, 150, TAB_STEP, () -> {
+            if (selected && ui.runLang) { ui.runLang = false; return; }   // the Gamekid again leaves the language list
+            if (!ui.selectTab("settings")) ui.quiet = true;
+        });
     }
 
     // W2: the size pips above the eraser (20 outer: a 4 black edge, a 12 fill; 4 apart), centred over it, 26 above the icons' top
