@@ -217,7 +217,7 @@ The mod never sends what the game is hiding from the player:
   "perf": { "answers": 50, "avgMs": 0.42, "maxMs": 1.1, "frameMaxMs": 1.3, "seconds": 5, "transport": "udp" },
   "humans": 1,
   "strings": 2104,
-  "passives": { "achievementsOff": false, "maps": { "treasure": false, "blue": false, "compass": true, "mind": false } },
+  "passives": { "achievementsOff": false, "maps": { "treasure": false, "blue": false, "compass": true, "restock": false, "mind": false } },
   "run": { ... },
   "floor": { ... },
   "map": { ... },
@@ -258,9 +258,11 @@ Additive (T95, mod 0.5.2; `protocol` stays 1): what the app's passive icon area 
 | Field | Meaning |
 |---|---|
 | `achievementsOff` | `true` when the run cannot unlock achievements (a challenge, a seeded run, etc.), from REPENTOGON's `Game():AchievementUnlocksDisallowed()`. Left out without REPENTOGON. |
-| `maps` | `treasure`, `blue`, `compass`, `mind`: `true` when any player holds Treasure Map, Blue Map, Compass or The Mind (item ownership, as the game's minimap shows them), else `false`. The whole object is left out under the Curse of the Lost, which hides the minimap. Not checked: other effects that can switch these off. |
+| `maps` | `treasure`, `blue`, `compass`, `restock`, `mind`: `true` when any player holds Treasure Map, Blue Map, Compass, Restock (item 376; added T99) or The Mind (item ownership, as the game's minimap shows them), else `false`. The whole object is left out under the Curse of the Lost, which hides the minimap. Not checked: other effects that can switch these off. |
 
-Not sent, because the game's Lua API offers no way to read them: `daily`, `restock` and `dest` (the run's destination). The app must treat their absence as "unknown", not "no".
+| `probe` | Testing only (T99), to be removed once the evidence is in; the app ignores it, `/watch` shows it. Raw readings, each through `try()` and left out when the game gives nothing: `dailyCounter` (persistent event counter 191, DAILY_RUN_IS_ACTIVE), `custom` (`Seeds:IsCustomRun()`), `gp` and `dp` (`{e, alt, secret, mega, beast}` from `Game():GetChallengeParams()` and `DailyChallenge.GetChallengeParams()`), `lf` (level state flags 7 to 10 as `f7` to `f10`), `has376` (any player holds Restock). Present even under the Curse of the Lost. |
+
+Not sent, because the game's Lua API offers no way to read them: `daily` and `dest` (the run's destination; the app takes a challenge run's destination from `run.challenge`). The app must treat their absence as "unknown", not "no". An older mod sends no `maps.restock`: the app draws nothing for it.
 
 ## `run`
 

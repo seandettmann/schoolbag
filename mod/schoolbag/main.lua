@@ -2036,9 +2036,9 @@ end)()
 -- The run's passive icons (T95): what the app's icon area needs besides run.difficulty,
 -- run.challenge and floor.curses. Only what the game itself shows the player; a field that
 -- can't be read is left out, never guessed. Not sent, because the Lua API gives no way to
--- read them: daily (no daily-run test exists), restock and dest (no call; item ownership alone
--- says nothing about where a run is headed). maps: Compass, Treasure Map, Blue Map and The Mind
--- each count when any player holds the item, as the game's minimap shows them from ownership;
+-- read them: daily (no daily-run test exists) and dest (no call; item ownership alone says
+-- nothing about where a run is headed). maps: Compass, Treasure Map, Blue Map, Restock and The
+-- Mind each count when any player holds the item, as the game's minimap shows them from ownership;
 -- under Curse of the Lost the minimap is hidden, so maps is left out then.
 -- (a function of its own on `fast`: the main chunk is at Lua's limit of 200 locals)
 function fast.passives(curses)
@@ -2046,7 +2046,7 @@ function fast.passives(curses)
   local off = try(function() return game:AchievementUnlocksDisallowed() end) -- REPENTOGON
   if type(off) == "boolean" then out.achievementsOff = off end
   if curses & K.CURSE_LOST == 0 then
-    local ids = { compass = 21, treasure = 54, blue = 246, mind = 333 }
+    local ids = { compass = 21, treasure = 54, blue = 246, mind = 333, restock = 376 }
     local maps, known = {}, false
     for name in pairs(ids) do maps[name] = false end
     for i = 0, game:GetNumPlayers() - 1 do
@@ -2061,8 +2061,56 @@ function fast.passives(curses)
     end
     if known then out.maps = maps end
   end
+  out.probe = fast.probe()
   if next(out) == nil then return nil end
   return out
+end
+
+-- T99, TESTING ONLY (remove once the daily/destination evidence is in): passives.probe, raw readings for the daily
+-- run and the run's destination, each through try() and left out when the game gives nothing. The app ignores it;
+-- /watch shows it. dailyCounter: persistent event counter 191 (DAILY_RUN_IS_ACTIVE); custom: Seeds:IsCustomRun();
+-- gp / dp: the current run's / today's daily challenge params {e end stage, alt, secret, mega, beast};
+-- lf: level state flags 7 to 10 as "f7".."f10"; has376: any player holds Restock.
+function fast.probe()
+  local pr = {}
+  local counter = try(function() return Isaac.GetPersistentGameData():GetEventCounter(191) end)
+  if type(counter) == "number" then pr.dailyCounter = counter end
+  local custom = try(function() return game:GetSeeds():IsCustomRun() end)
+  if type(custom) == "boolean" then pr.custom = custom end
+  local function params(getter)
+    local cp = try(getter)
+    if cp == nil then return nil end
+    local o = {}
+    local e = try(function() return cp:GetEndStage() end)
+    if type(e) == "number" then o.e = e end
+    for key, call in pairs({ alt = "IsAltPath", secret = "IsSecretPath", mega = "IsMegaSatanRun", beast = "IsBeastPath" }) do
+      local v = try(function() return cp[call](cp) end)
+      if type(v) == "boolean" then o[key] = v end
+    end
+    if next(o) == nil then return nil end
+    return o
+  end
+  pr.gp = params(function() return game:GetChallengeParams() end)
+  pr.dp = params(function() return DailyChallenge.GetChallengeParams() end)
+  local level = try(function() return game:GetLevel() end)
+  if level then
+    local lf = {}
+    for f = 7, 10 do
+      local v = try(function() return level:GetStateFlag(f) end)
+      if type(v) == "boolean" then lf["f" .. f] = v end
+    end
+    if next(lf) ~= nil then pr.lf = lf end
+  end
+  local held, known = false, false
+  for i = 0, game:GetNumPlayers() - 1 do
+    local p = Isaac.GetPlayer(i)
+    local has = p and try(function() return p:HasCollectible(376) end)
+    if has ~= nil and p then known = true end
+    if has then held = true end
+  end
+  if known then pr.has376 = held end
+  if next(pr) == nil then return nil end
+  return pr
 end
 
 local function buildState()
@@ -2357,8 +2405,9 @@ function lines(s) {
   var f = s.floor;
   var pa = s.passives;
   out.push("passives: " + (pa ? "achievementsOff " + (pa.achievementsOff != null ? pa.achievementsOff : "?") + ", maps " +
-    (pa.maps ? ["treasure","blue","compass","mind"].filter(function (k) { return pa.maps[k]; }).join("+") || "none" : "hidden/?") +
-    ", daily/restock/dest: not readable" : "none sent"));
+    (pa.maps ? ["treasure","blue","compass","restock","mind"].filter(function (k) { return pa.maps[k]; }).join("+") || "none" : "hidden/?") +
+    ", daily/dest: not readable" : "none sent"));
+  if (pa && pa.probe) out.push("  probe (testing only): " + JSON.stringify(pa.probe));
   out.push(f ? "floor: stage " + f.stage + " type " + f.stageType + ", curses " + f.curses +
     (s.map && s.map.mirrored ? ", MIRROR WORLD" : "") + (s.transition ? ", leaving by " + s.transition : "")
     : "floor: not sent (see PROBLEMS)");

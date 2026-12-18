@@ -313,7 +313,24 @@ function game:GetLevel() return level end
 function game:GetRoom() return room end
 function game:GetNumPlayers() return 1 + #(W.extra or {}) end
 function game:IsPaused() return W.paused end
-function game:GetSeeds() return { GetStartSeedString = function() return W.seed end } end
+function game:GetSeeds()
+  local seeds = { GetStartSeedString = function() return W.seed end }
+  if W.probe then function seeds.IsCustomRun() return W.probe.custom end end -- T99: REPENTOGON-only
+  return seeds
+end
+-- T99 probe: W.probe = { counter, custom, gp = {e, alt, secret, mega, beast}, dp = {...} } stands in for REPENTOGON's daily calls
+local function paramsOf(t)
+  return { GetEndStage = function() return t.e end, IsAltPath = function() return t.alt end, IsSecretPath = function() return t.secret end,
+    IsMegaSatanRun = function() return t.mega end, IsBeastPath = function() return t.beast end }
+end
+function game:GetChallengeParams()
+  if not (W.probe and W.probe.gp) then error("attempt to call a nil value (method 'GetChallengeParams')") end
+  return paramsOf(W.probe.gp)
+end
+DailyChallenge = { GetChallengeParams = function()
+  if not (W.probe and W.probe.dp) then error("attempt to call a nil value (field 'GetChallengeParams')") end
+  return paramsOf(W.probe.dp)
+end }
 function game:GetVictoryLap() return 0 end
 -- W.flags = { [GameStateFlag] = true } for the deal flags
 function game:GetStateFlag(f) return f == 3 or (W.flags or {})[f] == true end
@@ -370,6 +387,10 @@ Isaac = {
   GetPlayer = function(i) if i == 0 then return player end return (W.extra or {})[i] end,
   FirstPlayer = function() return player end,
   GetItemConfig = function() return itemConfig end,
+  GetPersistentGameData = function()
+    if not (W.probe and W.probe.counter) then error("attempt to call a nil value (method 'GetPersistentGameData')") end
+    return { GetEventCounter = function(_, id) if id == 191 then return W.probe.counter end return 0 end }
+  end,
   FindByType = function(t, v)
     local out = {}
     if t == EntityType.ENTITY_KNIFE then

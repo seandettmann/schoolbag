@@ -1225,11 +1225,19 @@ public final class Hud {
      */
     private void passiveIcons(Json.J s, Json.J player) {
         List<String> names = new ArrayList<>();
-        for (String n : PassiveIcons.names(s)) if (p.size(n) != null) names.add(n);
+        List<Integer> widths = new ArrayList<>();
+        // T99: a challenge run's destination comes from the challenge's goal; a normal run (challenge 0) has none
+        String goal = GameData.challengeGoal(p, s.get("run").get("challenge").integer());
+        for (String n : PassiveIcons.names(s, goal)) {
+            int[] sz = p.size(n);
+            if (sz != null) { names.add(n); widths.add(sz[0]); }
+        }
         if (names.isEmpty()) { ui.passiveTopReset(); return; }
+        int[] ws = new int[widths.size()];
+        for (int i = 0; i < ws.length; i++) ws[i] = widths.get(i);
         float top = ui.passiveTop(passiveTop(p, player.get("pockets").items(), twins != null), now);
-        PassiveIcons.Layout play = PassiveIcons.layout(names.size(), top, PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT);
-        PassiveIcons.Layout paused = PassiveIcons.layout(names.size(), top, gamekidTop(p), PassiveIcons.LEFT, PassiveIcons.RIGHT, PASSIVE_PAUSED_MAX_ZOOM);
+        PassiveIcons.Layout play = PassiveIcons.layout(ws, top, PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT, 4);
+        PassiveIcons.Layout paused = PassiveIcons.layout(ws, top, gamekidTop(p), PassiveIcons.LEFT, PassiveIcons.RIGHT, PASSIVE_PAUSED_MAX_ZOOM);
         float t = ui.gkAlpha(now);
         float[] box = gamekidBox(p);
         for (int i = 0; i < names.size(); i++) {

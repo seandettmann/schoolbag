@@ -166,6 +166,86 @@ public final class PassiveCheck {
         ok(PassiveIcons.names(Json.parse("{\"run\":{\"difficulty\":3},\"floor\":{\"curses\":0}}")).toString().equals("[pa_greedier]"), "an older mod (no passives): the difficulty alone");
         for (String n : PassiveIcons.names(Json.parse("{\"run\":{\"difficulty\":1},\"floor\":{\"curses\":255},\"passives\":{\"achievementsOff\":true,\"maps\":{\"treasure\":true,\"blue\":true,\"compass\":true,\"mind\":true}}}")))
             ok(p.size(n) != null && p.size(n)[0] == 16 && p.size(n)[1] == 16, n + " is a 16 x 16 region");
+        // T99: Restock between Compass and The Mind; the destination last; the goal-to-icon mapping
+        Json.J rs = Json.parse("{\"run\":{\"difficulty\":0},\"floor\":{\"curses\":4},\"passives\":{\"maps\":{\"treasure\":false,\"blue\":false,\"compass\":true,\"restock\":true,\"mind\":true}}}");
+        ok(PassiveIcons.names(rs).toString().equals("[pa_compass, pa_restock, pa_mind, pa_lost]"), "Restock between compass and mind: " + PassiveIcons.names(rs));
+        ok(PassiveIcons.names(Json.parse("{\"run\":{\"difficulty\":0},\"floor\":{},\"passives\":{\"maps\":{\"compass\":true}}}")).toString().equals("[pa_compass]"), "an older mod (no restock field): nothing for Restock");
+        ok(PassiveIcons.names(s, null).equals(PassiveIcons.names(s)) && !PassiveIcons.names(s).toString().contains("pa_mom"), "a normal run (no goal) draws no destination");
+        ok(PassiveIcons.names(s, "goal_megasatan").toString().equals("[pa_hard, pa_noach, pa_treasuremap, pa_compass, pa_darkness, pa_blind, pa_megasatan]"), "the destination is last: " + PassiveIcons.names(s, "goal_megasatan"));
+        String[] goals = {"mom", "heart", "satan", "isaac", "lamb", "bluebaby", "megasatan", "hush", "delirium", "mother", "beast"};
+        String[] icons = {"mom", "momsheart", "satan", "isaac", "lamb", "bluebaby", "megasatan", "hush", "delirium", "mother", "beast"};
+        for (int g = 0; g < goals.length; g++) {
+            String pa = PassiveIcons.destination("goal_" + goals[g]);
+            ok(("pa_" + icons[g]).equals(pa) && p.size(pa) != null && java.util.Arrays.equals(p.size(pa), p.size("goal_" + goals[g])), "goal_" + goals[g] + " draws " + pa + " (same size as the goal region)");
+        }
+        ok(PassiveIcons.destination(null) == null && PassiveIcons.destination("goal_") == null, "no goal, no destination");
+        ok(p.size("pa_restock") != null && p.size("pa_restock")[0] == 16, "pa_restock is a 16 x 16 region");
+        ok("goal_megasatan".equals(GameData.challengeGoal(p, 26)) && GameData.challengeGoal(p, 0) == null, "challenge 26 has the Mega Satan goal, a normal run none");
+        ok(p.size("pa_lamb")[0] == 24 && p.size("pa_megasatan")[0] == 24, "the Lamb and Mega Satan icons are 24 wide");
+        // T99: variable-width cells: sizes by region width, whole zoom, right to left then top to bottom
+        {
+            float top3 = Hud.passiveTop(p, java.util.Arrays.asList(card(1), card(2)), false);
+            int[] w3 = {16, 16, 24};   // e.g. hard, compass, a wide destination
+            PassiveIcons.Layout lp = PassiveIcons.layout(w3, top3, Hud.PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT, 4);
+            PassiveIcons.Layout lz = PassiveIcons.layout(w3, top3, gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, Hud.PASSIVE_PAUSED_MAX_ZOOM);
+            ok(lp.zoom == 4 && lp.shown == 3 && lp.x[0] == PassiveIcons.RIGHT - 64 && lp.x[1] == PassiveIcons.RIGHT - 128 && lp.y[1] == top3
+                    && lp.x[2] == PassiveIcons.RIGHT - 96 && lp.y[2] == top3 + 64,
+                    "wide icon at 4x: cells 64, 64 wide on row 1; the 96-wide cell does not fit beside them and starts row 2 (x " + lp.x[2] + ", y " + lp.y[2] + ")");
+            ok(lz.zoom == 2 && lz.shown == 3 && lz.x[2] == PassiveIcons.RIGHT - 32 - 32 - 48 && lz.y[2] == top3,
+                    "wide icon in the band: 3x would need 168 > 162 wide, so 2x on one row (x " + lz.x[2] + ", zoom " + lz.zoom + ")");
+            PassiveIcons.Layout b3 = PassiveIcons.layout(new int[]{24, 16}, top3, gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, Hud.PASSIVE_PAUSED_MAX_ZOOM);
+            ok(b3.zoom == 3 && b3.shown == 2 && b3.x[0] == PassiveIcons.RIGHT - 72 && b3.x[1] == PassiveIcons.RIGHT - 72 - 48 && b3.y[1] == top3,
+                    "a wide and a normal icon in the band: 3x on one row (72 + 48 = 120 wide)");
+            int[] ww = {24, 24, 24, 16};
+            PassiveIcons.Layout a4 = PassiveIcons.layout(ww, top3, Hud.PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT, 4);
+            ok(a4.zoom == 4 && a4.shown == 4 && a4.y[1] == top3 + 64 && a4.y[2] == top3 + 128 && a4.x[3] == PassiveIcons.RIGHT - 96 - 64 && a4.y[3] == top3 + 128,
+                    "three wide + one at 4x: one wide per row, the normal one beside the third (zoom " + a4.zoom + ", shown " + a4.shown + ")");
+            PassiveIcons.Layout a3 = PassiveIcons.layout(new int[]{24, 24, 24, 24}, top3, Hud.PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT, 4);
+            ok(a3.zoom == 3 && a3.shown == 4 && a3.y[2] == top3 + 48 && a3.x[1] == PassiveIcons.RIGHT - 144,
+                    "four wide icons: 4x needs 4 rows (256 > 205), so 3x with two per row (zoom " + a3.zoom + ")");
+            boolean fits = true;
+            for (int zoom = 4; zoom >= 2; zoom--) {
+                for (int[] set : new int[][]{{24}, {16, 24}, {24, 24}, {16, 16, 16, 24}, {24, 16, 16, 16, 16, 24}, {16, 16, 16, 16, 16, 16, 16, 24}}) {
+                    for (int phase = 0; phase < 2; phase++) {
+                        PassiveIcons.Layout l = PassiveIcons.layout(set, top3, phase == 0 ? Hud.PASSIVE_BOTTOM : gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, phase == 0 ? 4 : Hud.PASSIVE_PAUSED_MAX_ZOOM);
+                        for (int i = 0; i < l.shown; i++) {
+                            fits &= l.x[i] >= PassiveIcons.LEFT - 0.01f && l.x[i] + l.width(i) <= PassiveIcons.RIGHT + 0.01f
+                                    && l.y[i] + 16 * l.zoom <= (phase == 0 ? Hud.PASSIVE_BOTTOM : gkTop) + 0.01f;
+                            for (int j = 0; j < i; j++)   // no two cells overlap
+                                fits &= !(l.x[i] < l.x[j] + l.width(j) - 0.01f && l.x[j] < l.x[i] + l.width(i) - 0.01f
+                                        && l.y[i] < l.y[j] + 16 * l.zoom - 0.01f && l.y[j] < l.y[i] + 16 * l.zoom - 0.01f);
+                        }
+                        fits &= l.shown == set.length || l.zoom == 2;
+                    }
+                }
+                if (zoom == 4) break;
+            }
+            ok(fits, "wide-icon sets: every cell inside the area and the band, none overlapping, hidden ones only at 2x");
+            // zoom by width: 16, 16, 16, 16 + one wide (5 icons, 4x holds 2 per row = 3 rows of 64 high needs room); compare with uniform
+            PassiveIcons.Layout u = PassiveIcons.layout(5, top3, gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, 3);
+            PassiveIcons.Layout wd = PassiveIcons.layout(new int[]{16, 16, 16, 16, 24}, top3, gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, 3);
+            ok(wd.zoom <= u.zoom && wd.shown == 5, "a wide icon never makes the zoom bigger than all-16 (" + wd.zoom + "x vs " + u.zoom + "x)");
+            // the reflow with a wide icon: ends equal the static layouts; the overlap rule counts its full width
+            int[] wr = {16, 16, 16, 16, 24, 16, 16};
+            PassiveIcons.Layout rp = PassiveIcons.layout(wr, top3, Hud.PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT, 4);
+            PassiveIcons.Layout rz = PassiveIcons.layout(wr, top3, gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, Hud.PASSIVE_PAUSED_MAX_ZOOM);
+            boolean ends = true, capOk = true;
+            float[] gbox = Hud.gamekidBox(p);
+            for (int i = 0; i < wr.length; i++) {
+                float[] f0 = PassiveIcons.frame(rp, rz, i, 0f), f1 = PassiveIcons.frame(rp, rz, i, 1f);
+                if (i < rp.shown) ends &= f0[0] == rp.x[i] && f0[1] == rp.y[i] && f0[2] == rp.zoom && f0[3] == 1f;
+                if (i < rz.shown) ends &= f1[0] == rz.x[i] && f1[1] == rz.y[i] && f1[2] == rz.zoom && f1[3] == 1f; else ends &= f1[3] == 0f;
+                for (int k = 0; k <= 10; k++) {
+                    float t = k / 10f;
+                    float[] f = PassiveIcons.frame(rp, rz, i, t, gbox);
+                    float sw = wr[i] * f[2];
+                    boolean meets = f[0] < gbox[2] && f[0] + sw > gbox[0] && f[1] < gbox[3] && f[1] + 16 * f[2] > gbox[1];
+                    if (meets && f[3] * t > 0.1f + 1e-4f) capOk = false;
+                }
+            }
+            ok(ends, "wide icon in the re-flow: first and last frames equal the static layouts (playing " + rp.zoom + "x, paused " + rz.zoom + "x, " + rz.shown + " shown)");
+            ok(capOk, "wide icon in the re-flow: alpha x Gamekid alpha <= 0.1 over the Gamekid with the icon's full width");
+        }
         System.out.println(bad == 0 ? "PassiveCheck: all passed" : "PassiveCheck: " + bad + " FAILED");
         if (bad != 0) System.exit(1);
     }

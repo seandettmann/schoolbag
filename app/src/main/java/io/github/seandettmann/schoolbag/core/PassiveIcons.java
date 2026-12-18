@@ -20,28 +20,48 @@ public final class PassiveIcons {
 
     /**
      * The bundle's region names (pa_*) of what the state shows, in order: run status (hard, greed, greedier from run.difficulty;
-     * noach from passives.achievementsOff), mapping (treasuremap, bluemap, compass, mind from passives.maps), curses. An absent
-     * field draws nothing (an older mod); daily, restock and destinations are not sent by the mod.
+     * noach from passives.achievementsOff), mapping (treasuremap, bluemap, compass, restock, mind from passives.maps), curses, then
+     * the destination of a challenge run (T99). An absent field draws nothing (an older mod); daily and destinations are not sent
+     * by the mod.
      */
-    public static List<String> names(Json.J s) {
+    public static List<String> names(Json.J s) { return names(s, null); }
+
+    /**
+     * The same, with the challenge's goal region (GameData.challengeGoal: goal_mom, goal_heart...) or null for a normal run: its
+     * destination icon (pa_mom, pa_momsheart...) comes last.
+     */
+    public static List<String> names(Json.J s, String goal) {
         List<String> out = new ArrayList<>();
         int d = s.get("run").get("difficulty").integer();
         if (d == 1) out.add("pa_hard"); else if (d == 2) out.add("pa_greed"); else if (d == 3) out.add("pa_greedier");
         Json.J ps = s.get("passives");
         if (ps.get("achievementsOff").bool()) out.add("pa_noach");
         Json.J m = ps.get("maps");
-        String[][] maps = {{"treasure", "pa_treasuremap"}, {"blue", "pa_bluemap"}, {"compass", "pa_compass"}, {"mind", "pa_mind"}};
+        String[][] maps = {{"treasure", "pa_treasuremap"}, {"blue", "pa_bluemap"}, {"compass", "pa_compass"}, {"restock", "pa_restock"}, {"mind", "pa_mind"}};
         for (String[] k : maps) if (m.get(k[0]).bool()) out.add(k[1]);
         int curses = s.get("floor").get("curses").integer();
         for (int i = 0; i < CURSES.length; i++) if ((curses & (1 << i)) != 0) out.add("pa_" + CURSES[i]);
+        String dest = destination(goal);
+        if (dest != null) out.add(dest);
         return out;
     }
 
-    /** One arrangement: the zoom, how many of the icons show (the first `shown`), and each shown icon's top-left corner. */
+    /** A goal region's passive icon: goal_<boss> is pa_<boss>, except Mom's Heart (goal_heart, pa_momsheart); null for no goal. */
+    static String destination(String goal) {
+        if (goal == null || !goal.startsWith("goal_") || goal.length() == 5) return null;
+        String boss = goal.substring(5);
+        return "pa_" + (boss.equals("heart") ? "momsheart" : boss);
+    }
+
+    /** One arrangement: the zoom, how many of the icons show (the first `shown`), each shown icon's top-left corner and each icon's art width. */
     public static final class Layout {
         public final int zoom, shown;
         public final float[] x, y;
-        Layout(int zoom, int shown, float[] x, float[] y) { this.zoom = zoom; this.shown = shown; this.x = x; this.y = y; }
+        /** Each icon's region width in art pixels (16 for most; 24 for the Lamb and Mega Satan), for all icons asked about. */
+        public final int[] w;
+        Layout(int zoom, int shown, float[] x, float[] y, int[] w) { this.zoom = zoom; this.shown = shown; this.x = x; this.y = y; this.w = w; }
+        /** Icon i's drawn width in points at this zoom. */
+        public float width(int i) { return (i < w.length ? w[i] : 16) * zoom; }
     }
 
     /**
@@ -54,26 +74,54 @@ public final class PassiveIcons {
 
     /** The same with no zoom above maxZoom (the paused band's icons stay at 3x or less, as picked in the mock-up). */
     public static Layout layout(int count, float top, float bottom, float left, float right, int maxZoom) {
+        int[] w = new int[count];
+        java.util.Arrays.fill(w, 16);
+        return layout(w, top, bottom, left, right, maxZoom);
+    }
+
+    /**
+     * T99: the same for icons of different widths (their regions' widths in art pixels, in order): a cell is its icon's width x the
+     * zoom wide and 16 x the zoom high; a row takes cells from the right until the next would pass `left`, then the next row starts.
+     * The zoom is still a whole 4, 3 or 2, the biggest (not above maxZoom) at which every icon fits; else 2x with what fits.
+     */
+    public static Layout layout(int[] widths, float top, float bottom, float left, float right, int maxZoom) {
+        int count = widths.length;
         int z = ZOOMS[ZOOMS.length - 1], shown = 0;
         for (int zoom : ZOOMS) {
             if (zoom > maxZoom) continue;
-            int cap = capacity(zoom, top, bottom, left, right);
+            int fit = fit(widths, zoom, top, bottom, left, right);
             z = zoom;
-            if (cap >= count) { shown = count; break; }
-            if (zoom == ZOOMS[ZOOMS.length - 1]) shown = Math.max(0, Math.min(count, cap));
+            if (fit >= count) { shown = count; break; }
+            if (zoom == ZOOMS[ZOOMS.length - 1]) shown = Math.max(0, Math.min(count, fit));
         }
-        int cols = Math.max(1, (int) Math.floor((right - left) / (16f * z) + 1e-4));
         float[] x = new float[shown], y = new float[shown];
+        float used = 0;
+        int row = 0;
         for (int i = 0; i < shown; i++) {
-            x[i] = right - 16f * z * (i % cols + 1);
-            y[i] = top + 16f * z * (i / cols);
+            float cw = widths[i] * (float) z;
+            if (used > 0 && used + cw > right - left + 1e-4f) { row++; used = 0; }
+            used += cw;
+            x[i] = right - used;
+            y[i] = top + 16f * z * row;
         }
-        return new Layout(z, shown, x, y);
+        return new Layout(z, shown, x, y, widths.clone());
     }
 
-    private static int capacity(int zoom, float top, float bottom, float left, float right) {
-        int cols = (int) Math.floor((right - left) / (16f * zoom) + 1e-4), rows = (int) Math.floor((bottom - top) / (16f * zoom) + 1e-4);
-        return Math.max(0, cols) * Math.max(0, rows);
+    /** How many of the icons, in order, fit the box at this zoom. */
+    private static int fit(int[] widths, int zoom, float top, float bottom, float left, float right) {
+        int rows = (int) Math.floor((bottom - top) / (16f * zoom) + 1e-4);
+        if (rows <= 0) return 0;
+        float used = 0;
+        int row = 0, n = 0;
+        for (int w : widths) {
+            float cw = w * (float) zoom;
+            if (cw > right - left + 1e-4f) break;
+            if (used > 0 && used + cw > right - left + 1e-4f) { row++; used = 0; }
+            if (row >= rows) break;
+            used += cw;
+            n++;
+        }
+        return n;
     }
 
     /**
@@ -96,8 +144,8 @@ public final class PassiveIcons {
     public static float[] frame(Layout play, Layout paused, int i, float t, float[] box) {
         float[] f = frame0(play, paused, i, t);
         if (box != null && f[3] > 0f && t > OVER_GAMEKID) {
-            float s = 16f * f[2];
-            if (f[0] < box[2] && f[0] + s > box[0] && f[1] < box[3] && f[1] + s > box[1]) f[3] = Math.min(f[3], OVER_GAMEKID / t);
+            float s = 16f * f[2], sw = (i < play.shown ? play : paused).width(i) / (i < play.shown ? play : paused).zoom * f[2];
+            if (f[0] < box[2] && f[0] + sw > box[0] && f[1] < box[3] && f[1] + s > box[1]) f[3] = Math.min(f[3], OVER_GAMEKID / t);
         }
         return f;
     }
