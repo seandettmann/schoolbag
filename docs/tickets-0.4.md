@@ -417,7 +417,7 @@ Waits for P1, and for two picks from Sean (below). Mock-ups done in chat.
 ### P2 to P10: tickets from the P1 audit (Dec 18 2026)
 Briefs come from `docs/perf-audit-0.5.md` (findings F0 to F10, with the numbers each acceptance line refers to). Order: P2, then P3, P4, P7; P5 with or after H3; P6, P8, P9, P10 only on Thor evidence.
 
-#### P2 Measure the mod's frame work on the Thor `open`
+#### P2 Measure the mod's frame work on the Thor `built, needs the Thor numbers`
 - **Agent:** schoolbag-builder (Sonnet medium). Mod, plus a small app part. Verifier: yes (additive protocol fields).
 - **Objective:** on-device timings for every part of the mod that runs per frame or per update, and a logcat timing for the app's cold placement searches. No change to what the player sees.
 - **Decisions:**

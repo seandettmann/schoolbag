@@ -210,7 +210,57 @@ local function scanAllPlayers()
   end
 end
 
+------------------------------------------------------------------------------
+-- How long the mod spends answering the app, for /watch and the app's About page
+------------------------------------------------------------------------------
+-- Measured in 5-second windows: answers sent, their average and worst time
+-- (building and encoding the state), and the worst time the server took in
+-- any one frame. It also times the rest of the mod's per-frame work (P2): each
+-- callback, the drawing, the item scan, the leftovers scan and the save, as an
+-- average and worst time per window, plus the Lua memory in use.
+local perf = { n = 0, sum = 0, max = 0, frameMax = 0, start = nil, last = nil, transport = "http",
+  clock = (os and os.clock) or function() return Isaac.GetTime() / 1000 end }
+perf.sec = {}
+-- add one timing, in seconds, to the section's window
+function perf.note(name, seconds)
+  local e = perf.sec[name]
+  if not e then e = { n = 0, sum = 0, max = 0 } perf.sec[name] = e end
+  e.n = e.n + 1
+  e.sum = e.sum + seconds
+  if seconds > e.max then e.max = seconds end
+end
+-- the extra fields of a finished window, in milliseconds
+function perf.extras(ms)
+  local sec, out = perf.sec, {}
+  local function avg(n) local e = sec[n] return e and e.n > 0 and ms(e.sum / e.n) or 0 end
+  local function mx(n) local e = sec[n] return e and ms(e.max) or 0 end
+  out.renderAvgMs, out.renderMaxMs = avg("render"), mx("render")
+  out.drawAvgMs, out.drawMaxMs = avg("draw"), mx("draw")
+  out.updateAvgMs, out.updateMaxMs = avg("update"), mx("update")
+  out.scanMaxMs, out.leftoversMaxMs, out.saveMaxMs = mx("scan"), mx("leftovers"), mx("save")
+  out.luaKb = math.floor(collectgarbage("count") + 0.5)
+  perf.sec = {}
+  return out
+end
+function perf.answer(seconds)
+  perf.n = perf.n + 1
+  perf.sum = perf.sum + seconds
+  if seconds > perf.max then perf.max = seconds end
+end
+function perf.frame(seconds)
+  if seconds > perf.frameMax then perf.frameMax = seconds end
+  local f = Isaac.GetFrameCount()
+  perf.start = perf.start or f
+  if f - perf.start >= 5 * 60 then
+    local function ms(x) return math.floor(x * 100000 + 0.5) / 100 end
+    perf.last = { answers = perf.n, avgMs = perf.n > 0 and ms(perf.sum / perf.n) or 0, maxMs = ms(perf.max),
+      frameMaxMs = ms(perf.frameMax), seconds = math.floor((f - perf.start) / 60 + 0.5), extra = perf.extras(ms) }
+    perf.n, perf.sum, perf.max, perf.frameMax, perf.start = 0, 0, 0, 0, f
+  end
+end
+
 local function saveRun()
+  local t0 = perf.clock()
   local seed = try(function() return game:GetSeeds():GetStartSeedString() end)
   local data = { v = 1, order = {}, bags = {}, seed = seed }
   for i, book in ipairs(run.players) do data.order[i] = book.order end
@@ -681,31 +731,6 @@ do
     return table.concat({ try(function() return level:GetStage() end) or 0,
       try(function() return level:GetStageType() end) or 0, curses, current, mapEpoch, items,
       tostring(mirrored), math.floor(Isaac.GetFrameCount() / 60) }, ":")
-  end
-end
-
-------------------------------------------------------------------------------
--- How long the mod spends answering the app, for /watch and the app's About page
-------------------------------------------------------------------------------
--- Measured in 5-second windows: answers sent, their average and worst time
--- (building and encoding the state), and the worst time the server took in
--- any one frame.
-local perf = { n = 0, sum = 0, max = 0, frameMax = 0, start = nil, last = nil, transport = "http",
-  clock = (os and os.clock) or function() return Isaac.GetTime() / 1000 end }
-function perf.answer(seconds)
-  perf.n = perf.n + 1
-  perf.sum = perf.sum + seconds
-  if seconds > perf.max then perf.max = seconds end
-end
-function perf.frame(seconds)
-  if seconds > perf.frameMax then perf.frameMax = seconds end
-  local f = Isaac.GetFrameCount()
-  perf.start = perf.start or f
-  if f - perf.start >= 5 * 60 then
-    local function ms(x) return math.floor(x * 100000 + 0.5) / 100 end
-    perf.last = { answers = perf.n, avgMs = perf.n > 0 and ms(perf.sum / perf.n) or 0, maxMs = ms(perf.max),
-      frameMaxMs = ms(perf.frameMax), seconds = math.floor((f - perf.start) / 60 + 0.5) }
-    perf.n, perf.sum, perf.max, perf.frameMax, perf.start = 0, 0, 0, 0, f
   end
 end
 
@@ -1746,7 +1771,12 @@ local function buildState()
       mouse = signals.mouse and { x = signals.mouse.x, y = signals.mouse.y, down = signals.mouse.down,
         presses = signals.mouse.presses } or { available = false } }, -- the game's mouse, for /watch
     perf = perf.last and { answers = perf.last.answers, avgMs = perf.last.avgMs, maxMs = perf.last.maxMs,
-      frameMaxMs = perf.last.frameMaxMs, seconds = perf.last.seconds, transport = perf.transport } or nil,
+      frameMaxMs = perf.last.frameMaxMs, seconds = perf.last.seconds, transport = perf.transport,
+      renderAvgMs = perf.last.extra.renderAvgMs, renderMaxMs = perf.last.extra.renderMaxMs,
+      drawAvgMs = perf.last.extra.drawAvgMs, drawMaxMs = perf.last.extra.drawMaxMs,
+      updateAvgMs = perf.last.extra.updateAvgMs, updateMaxMs = perf.last.extra.updateMaxMs,
+      scanMaxMs = perf.last.extra.scanMaxMs, leftoversMaxMs = perf.last.extra.leftoversMaxMs,
+      saveMaxMs = perf.last.extra.saveMaxMs, luaKb = perf.last.extra.luaKb } or nil,
     strings = stringCount, -- 0 means the app should send POST /strings
     hudHidden = SchoolbagHudHidden == true, -- the mod is hiding the game's HUD
     options = (function() -- the player's Gamma and HUD Offset, as the game reports them (T25)
@@ -1814,6 +1844,7 @@ local function startServer(quiet)
     log("LuaSocket isn't available; add --luadebug to the launch options")
     return
   end
+  if socket.gettime then perf.clock = socket.gettime end -- finer than os.clock under Wine (P2)
   local srv, err = socket.bind(HOST, PORT)
   if not srv then
     serverProblem = "bind"
@@ -1988,6 +2019,9 @@ function lines(s) {
   out.push("speed: " + (pf ? pf.answers + " answers in " + pf.seconds + " s via " + pf.transport + ", " + pf.avgMs +
     " ms each (worst " + pf.maxMs + " ms), worst frame " + pf.frameMaxMs + " ms" : "measuring (5 s)") +
     "   pause menu: " + s.pauseMenu + "   map button at frame " + (s.input ? s.input.mapAt : "?"));
+  if (pf && pf.renderAvgMs != null) out.push("frame work (avg/worst ms): render " + pf.renderAvgMs + "/" + pf.renderMaxMs +
+    ", draw " + pf.drawAvgMs + "/" + pf.drawMaxMs + ", update " + pf.updateAvgMs + "/" + pf.updateMaxMs +
+    "; worst scan " + pf.scanMaxMs + ", leftovers " + pf.leftoversMaxMs + ", save " + pf.saveMaxMs + "; Lua " + pf.luaKb + " KB");
   out.push(mouseLine(s));
   var col = s.collection;
   if (col) out.push("collection: " + col.status + (col.status == "read" ? ", " + col.items + " items in slot " + col.slot +
@@ -3205,7 +3239,12 @@ mod:AddCallback(ModCallbacks.MC_USE_CARD, function(_, card)
 end)
 
 mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
-  if game:GetFrameCount() % SCAN_EVERY == 0 then scanAllPlayers() end
+  local tUpdate = perf.clock()
+  if game:GetFrameCount() % SCAN_EVERY == 0 then
+    local tScan = perf.clock()
+    scanAllPlayers()
+    perf.note("scan", perf.clock() - tScan)
+  end
   if remind.phase then
     for i = 0, game:GetNumPlayers() - 1 do
       local p = Isaac.GetPlayer(i)
@@ -3225,12 +3264,15 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     if not ok then logOnce("couldn't watch pockets: " .. shortErr(err)) end
     ok, err = pcall(watchBag)
     if not ok then logOnce("couldn't watch the Bag of Crafting: " .. shortErr(err)) end
+    local tLeft = perf.clock()
     ok, err = pcall(leftovers.scan)
+    perf.note("leftovers", perf.clock() - tLeft)
     if not ok then logOnce("couldn't scan the room's leftovers: " .. shortErr(err)) end
     if run.bagsDirty then saveRun() end -- the game could be closed before the next floor
     ok, err = pcall(scanBosses)
     if not ok then boss.max = 0 end
   end
+  perf.note("update", perf.clock() - tUpdate)
 end)
 
 mod:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, function(_, entity, amount, flags, source)
@@ -3260,6 +3302,7 @@ end
 -- Served from the render callback, which keeps running while the game is
 -- paused (the update callback doesn't).
 mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
+  local tRender = perf.clock()
   if try(function() return game:IsPaused() end) then
     signals.pausedFrames = signals.pausedFrames + 1
   else
@@ -3280,7 +3323,11 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
   serve()
   if run.inRun and not game:IsPaused() then pcall(watchBagCycle) end
   updateGameHud()
-  if SchoolbagHudHidden and run.inRun then drawStandIns() end
+  if SchoolbagHudHidden and run.inRun then
+    local tDraw = perf.clock()
+    drawStandIns()
+    perf.note("draw", perf.clock() - tDraw)
+  end
   if remind.phase and run.inRun then
     local ok, err = pcall(drawReminder)
     if not ok then
@@ -3288,6 +3335,7 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
       problem("couldn't draw the reminder: " .. shortErr(err))
     end
   end
+  perf.note("render", perf.clock() - tRender)
 end)
 
 -- The server starts with each run (MC_POST_GAME_STARTED, or the render

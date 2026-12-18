@@ -635,9 +635,11 @@ public final class Hud {
         String key = System.identityHashCode(p) + ":" + idPrimary + ":" + idSecond;
         float[] hit = PAIR_SPOTS.get(key);
         if (hit != null) return hit;
+        long t0 = Timing.start();
         int[] bp = activeBounds(p, idPrimary), bs = activeBounds(p, idSecond);
         float[] r = Switch.primarySpot(drawnMask(p, idPrimary, bp), SPOT_Z[1], drawnMask(p, idSecond, bs), SPOT_Z[2], SPOT_X[2], SPOT_Y[2], SPOT_X[1], SPOT_Y[1], TWO_CLEAR, SPOT_Z[1] + SPOT_Z[2]);
         PAIR_SPOTS.put(key, r);
+        Timing.done(t0, "Hud.pairSpot", idPrimary + "," + idSecond);
         return r;
     }
 

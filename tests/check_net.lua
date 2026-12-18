@@ -134,6 +134,13 @@ head, body = readReply(c)
 s = json.decode(body)
 check(type(s.perf) == "table" and s.perf.answers and s.perf.avgMs and s.perf.maxMs and s.perf.frameMaxMs
   and s.perf.transport, "the state reports answers, average and worst times, the worst frame and the transport")
+local finite = true
+for _, k in ipairs({ "renderAvgMs", "renderMaxMs", "drawAvgMs", "drawMaxMs", "updateAvgMs", "updateMaxMs",
+  "scanMaxMs", "leftoversMaxMs", "saveMaxMs", "luaKb" }) do
+  local v = s.perf and s.perf[k]
+  if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge or v < 0 then finite = false DIAG = k end
+end
+check(finite and s.perf.luaKb > 0, "the state reports the render, draw, update, scan, leftovers and save times and the Lua memory as finite numbers")
 c:close()
 
 print("the game's signals")

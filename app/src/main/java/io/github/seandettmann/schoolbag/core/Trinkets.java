@@ -68,7 +68,17 @@ final class Trinkets {
      * top and slides down until a dilated copy of it would touch. Per screen column: the primary's highest drawn point and the
      * secondary's lowest, the secondary's grown by CLEAR each way.
      */
+    private static final java.util.Set<String> TUCK_SEEN = new java.util.HashSet<>();
+
     private static float tuck(Painter p, Spot a, Spot b) {
+        // not cached: this runs every frame, so (P2) only the first time for a pair is timed and logged
+        long t0 = Timing.sink != null && TUCK_SEEN.add(a.id + "," + b.id) ? Timing.start() : 0;
+        float y = tuckSearch(p, a, b);
+        if (t0 != 0) Timing.done(t0, "Trinkets.tuck", a.id + "," + b.id);
+        return y;
+    }
+
+    private static float tuckSearch(Painter p, Spot a, Spot b) {
         int[] ab = p.pictureBounds("trinkets", a.id), bb = p.pictureBounds("trinkets", b.id);
         // the highest drawn row of each of the primary's art columns, the lowest of each of the secondary's (-1: none)
         int[] top = new int[ab[2]], low = new int[bb[2]];

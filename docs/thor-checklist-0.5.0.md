@@ -63,6 +63,11 @@ Everything here was verified off-device only (Render, the off-device checks, the
 - [ ] A tap stays put when you change tabs and clears on a new run.
 - [ ] In a challenge: "No marks in challenges". With an older mod: "Can't read your save's marks".
 
+## Timing (P2: needs a mod and an app built after 0.5.0)
+- [ ] `/watch` `perf` shows render, draw, update and scan times (`renderAvgMs`, `drawAvgMs`, `updateAvgMs`, `scanMaxMs`, `leftoversMaxMs`, `saveMaxMs`, `luaKb`) after 10 s with the HUD hidden; note them with and without the app reading, single player and Jacob & Esau.
+- [ ] The values are not all whole milliseconds (the clock now ticks finer than 1 ms).
+- [ ] `adb logcat -s Schoolbag` shows one line with the ms and thread the first time each new active pair, pocket pair or trinket pair appears, and nothing on later frames.
+
 ## Known unverified (not checked in the real game)
 - The top-screen heart offset units: the bottom-left anchor's HUD Offset step is derived from Jacob's and Esau's measured units, not measured itself.
 - The eternal heart's half cut: the white half is the game's half heart turned and cut to one half (an 8 point clip); how it lines up with the game's art is untried.

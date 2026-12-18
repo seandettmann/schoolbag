@@ -47,6 +47,8 @@ public final class MainActivity extends Activity {
         super.onCreate(saved);
         if (saved == null && moveToSmallScreen()) return;
         prefs = getSharedPreferences("settings", MODE_PRIVATE);
+        io.github.seandettmann.schoolbag.core.Timing.sink = (what, ids, ms, thread) ->
+            android.util.Log.i("Schoolbag", what + " " + ids + ": " + Math.round(ms * 10) / 10.0 + " ms on " + thread);
         view = new HudView(this);
         view.ui.appVersion = BuildConfig.VERSION_NAME;
         view.ui.hideHud = prefs.getBoolean("hideHud", true);

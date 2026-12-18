@@ -151,6 +151,7 @@ final class Switch {
         String key = a.region + a.sx + "," + a.sy + "," + a.z + "|" + b.region + b.sx + "," + b.sy + "," + b.z + "|" + right + "," + top + "," + tilt + "," + gap + "," + dx + "," + dy;
         float[] hit = TUCKS.get(key);
         if (hit != null) return hit;
+        long t0 = Timing.start();
         Tilted t = tilted(p, b, tilt);
         int z = Math.round(b.z), bw = t.w * z, bh = t.h * z;
         boolean[][] g = new boolean[bh][bw];
@@ -170,6 +171,7 @@ final class Switch {
         for (int guard = 0; guard < 2000 && touches(g, m, x2 - left, y2 - Math.round(top)); guard++) y2++;
         float[] r = {x2 + bw / 2f, y2 + bh / 2f + dy};
         TUCKS.put(key, r);
+        Timing.done(t0, "Switch.tuck", a.region + a.sx + "," + a.sy + "|" + b.region + b.sx + "," + b.sy);
         return r;
     }
 
