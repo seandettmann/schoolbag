@@ -11,6 +11,9 @@ end
 
 SchoolbagServer, SchoolbagUdp, SchoolbagHudHidden = nil, nil, nil
 dofile("tests/stub_isaac.lua")
+-- a clock that moves a little on every read, so the mod's timings are above zero
+local fakeNow = 0
+os.clock = function() fakeNow = fakeNow + 0.0001 return fakeNow end
 dofile("mod/schoolbag/main.lua")
 local json = require("json")
 W.render = 0
@@ -51,7 +54,6 @@ local function readReply(c)
   return buf, nil
 end
 
-fire(ModCallbacks.MC_POST_GAME_STARTED, false)
 frames(10)
 
 print("keep-alive")
@@ -128,6 +130,8 @@ check(W.hudVisible ~= false, "and the game's HUD comes back")
 u:close()
 
 print("measuring itself")
+fire(ModCallbacks.MC_POST_NEW_LEVEL) -- a floor change saves the run
+frames(2 * 60)
 c = assert(socket.connect("127.0.0.1", 8089))
 c:send("GET /state HTTP/1.1\r\nHost: x\r\n\r\n")
 head, body = readReply(c)
@@ -140,6 +144,7 @@ for _, k in ipairs({ "renderAvgMs", "renderMaxMs", "drawAvgMs", "drawMaxMs", "up
   local v = s.perf and s.perf[k]
   if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge or v < 0 then finite = false DIAG = k end
 end
+check(s.perf.saveMaxMs > 0 and s.perf.scanMaxMs > 0, "a save was timed: saveMaxMs and scanMaxMs are above zero")
 check(finite and s.perf.luaKb > 0, "the state reports the render, draw, update, scan, leftovers and save times and the Lua memory as finite numbers")
 c:close()
 

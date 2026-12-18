@@ -274,6 +274,7 @@ local function saveRun()
   if ok then mod:SaveData(text) end
   run.bagsDirty = false
   leftovers.dirty = false
+  perf.note("save", perf.clock() - t0)
 end
 
 local function loadRun()
