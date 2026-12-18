@@ -40,6 +40,7 @@ Needs the Schoolbag mod 0.5.2 (Workshop).
 
 #### Added
 
+- The mod now tells the app which map effects and run restrictions are active, for the new icon area.
 - The game now tells the Schoolbag app when it has been closed and started again, so drawings on the waiting page can clear.
 
 #### Changed

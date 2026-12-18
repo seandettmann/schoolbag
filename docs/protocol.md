@@ -217,6 +217,7 @@ The mod never sends what the game is hiding from the player:
   "perf": { "answers": 50, "avgMs": 0.42, "maxMs": 1.1, "frameMaxMs": 1.3, "seconds": 5, "transport": "udp" },
   "humans": 1,
   "strings": 2104,
+  "passives": { "achievementsOff": false, "maps": { "treasure": false, "blue": false, "compass": true, "mind": false } },
   "run": { ... },
   "floor": { ... },
   "map": { ... },
@@ -249,6 +250,17 @@ The mod never sends what the game is hiding from the player:
 | `input.mouse` | Whether the game sees the mouse (a tap on the Thor's top screen), for `/watch` only: `x`, `y` (`Input.GetMousePosition(true)`, in the game's coordinates), `down` (`Input.IsMouseBtnPressed(0)`, the left button now) and `presses` (left-button presses seen by the mod since the game started, counted each render frame, so a short tap counts even when the app's read misses it). `{ "available": false }` when the game has no mouse API. Added with mod 0.5.0 (additive, `protocol` stays 1); the app ignores it. |
 | `perf` | For testing: how long the mod spent answering the app over the last 5 seconds (`seconds`): `answers` sent, the average and worst time building and encoding one (`avgMs`, `maxMs`), the worst time the server took in one frame (`frameMaxMs`), and the last `transport` used (`"udp"` or `"http"`). Also, for the same window and in milliseconds (additive, P2): `renderAvgMs`/`renderMaxMs` (the whole render callback), `drawAvgMs`/`drawMaxMs` (the mod's drawing while it hides the game's HUD), `updateAvgMs`/`updateMaxMs` (the whole update callback), `scanMaxMs` (the worst item-order scan), `leftoversMaxMs` (the worst leftovers scan), `saveMaxMs` (the worst run save), and `luaKb` (the Lua memory in use at the window's end, in KB). A section that didn't run in the window reads 0. The clock is LuaSocket's `socket.gettime()` once the server has started. Missing for the first 5 seconds. Changes every 5 seconds, so leave it out when deciding whether anything changed. |
 | `transition` | Present while the player is leaving the floor: `"trapdoor"` or `"beam"`. The app keeps showing the map until the next floor's data arrives. |
+
+## `passives`
+
+Additive (T95, mod 0.5.2; `protocol` stays 1): what the app's passive icon area needs besides `run.difficulty`, `run.challenge` and `floor.curses` (not repeated here). Only in a run. Every field is left out (never `null`) when the mod cannot read it, and the whole object is left out when nothing could be read. The mod never sends what the game hides from the player.
+
+| Field | Meaning |
+|---|---|
+| `achievementsOff` | `true` when the run cannot unlock achievements (a challenge, a seeded run, etc.), from REPENTOGON's `Game():AchievementUnlocksDisallowed()`. Left out without REPENTOGON. |
+| `maps` | `treasure`, `blue`, `compass`, `mind`: `true` when any player holds Treasure Map, Blue Map, Compass or The Mind (item ownership, as the game's minimap shows them), else `false`. The whole object is left out under the Curse of the Lost, which hides the minimap. Not checked: other effects that can switch these off. |
+
+Not sent, because the game's Lua API offers no way to read them: `daily`, `restock` and `dest` (the run's destination). The app must treat their absence as "unknown", not "no".
 
 ## `run`
 

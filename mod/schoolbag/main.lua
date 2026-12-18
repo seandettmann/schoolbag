@@ -2033,6 +2033,38 @@ signals.session = (function()
   return string.format("%08x%08x", math.floor(hash(5381)), math.floor(hash(52711)))
 end)()
 
+-- The run's passive icons (T95): what the app's icon area needs besides run.difficulty,
+-- run.challenge and floor.curses. Only what the game itself shows the player; a field that
+-- can't be read is left out, never guessed. Not sent, because the Lua API gives no way to
+-- read them: daily (no daily-run test exists), restock and dest (no call; item ownership alone
+-- says nothing about where a run is headed). maps: Compass, Treasure Map, Blue Map and The Mind
+-- each count when any player holds the item, as the game's minimap shows them from ownership;
+-- under Curse of the Lost the minimap is hidden, so maps is left out then.
+-- (a function of its own on `fast`: the main chunk is at Lua's limit of 200 locals)
+function fast.passives(curses)
+  local out = {}
+  local off = try(function() return game:AchievementUnlocksDisallowed() end) -- REPENTOGON
+  if type(off) == "boolean" then out.achievementsOff = off end
+  if curses & K.CURSE_LOST == 0 then
+    local ids = { compass = 21, treasure = 54, blue = 246, mind = 333 }
+    local maps, known = {}, false
+    for name in pairs(ids) do maps[name] = false end
+    for i = 0, game:GetNumPlayers() - 1 do
+      local p = Isaac.GetPlayer(i)
+      if p then
+        for name, id in pairs(ids) do
+          local has = try(function() return p:HasCollectible(id) end)
+          if has ~= nil then known = true end
+          if has then maps[name] = true end
+        end
+      end
+    end
+    if known then out.maps = maps end
+  end
+  if next(out) == nil then return nil end
+  return out
+end
+
 local function buildState()
   local s = {
     protocol = PROTOCOL,
@@ -2070,6 +2102,7 @@ local function buildState()
   local curses = level:GetCurses()
   s.run = section("run", runInfo)
   s.floor = section("floor", floorInfo, level, curses)
+  s.passives = section("passives", fast.passives, curses)
   s.map = fast.cached("map", fast.mapSignature(level, curses), function()
     return section("map", mapInfo, level, curses, leftovers.forRoom)
   end)
@@ -2322,6 +2355,10 @@ function lines(s) {
   }
   if (!s.inRun) return out;
   var f = s.floor;
+  var pa = s.passives;
+  out.push("passives: " + (pa ? "achievementsOff " + (pa.achievementsOff != null ? pa.achievementsOff : "?") + ", maps " +
+    (pa.maps ? ["treasure","blue","compass","mind"].filter(function (k) { return pa.maps[k]; }).join("+") || "none" : "hidden/?") +
+    ", daily/restock/dest: not readable" : "none sent"));
   out.push(f ? "floor: stage " + f.stage + " type " + f.stageType + ", curses " + f.curses +
     (s.map && s.map.mirrored ? ", MIRROR WORLD" : "") + (s.transition ? ", leaving by " + s.transition : "")
     : "floor: not sent (see PROBLEMS)");

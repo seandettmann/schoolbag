@@ -1,0 +1,60 @@
+-- Checks the passive run icons' data (T95): the state's `passives` object. achievementsOff comes
+-- from the game's AchievementUnlocksDisallowed (left out when the call doesn't exist); maps holds
+-- Compass, Treasure Map, Blue Map and The Mind as held by any player, and is left out under
+-- Curse of the Lost; daily, restock and dest are never sent (nothing in the API reads them);
+-- nothing is ever null. Usage (from the repo root): lua5.3 tests/check_passives.lua   (needs LuaSocket)
+local failures = 0
+local function check(cond, msg)
+  print((cond and "  ok   " or "  FAIL ") .. msg)
+  if not cond then failures = failures + 1 end
+end
+
+SchoolbagServer, SchoolbagUdp, SchoolbagHudHidden = nil, nil, nil
+dofile("tests/stub_isaac.lua")
+dofile("mod/schoolbag/main.lua")
+W.render = 0
+local json = require("json")
+fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+for _ = 1, 4 do W.frame = W.frame + 1 fire(ModCallbacks.MC_POST_UPDATE) W.render = W.render + 1 fire(ModCallbacks.MC_POST_RENDER) end
+local function state(setup)
+  W.curses, W.items, W.extra, W.achOff, W.noAchApi = 0, {}, nil, nil, nil
+  setup()
+  return json.decode(json.encode(SchoolbagBuildState()))
+end
+
+local s = state(function() end)
+check(s.passives and s.passives.achievementsOff == false, "plain run: achievementsOff false")
+local m = s.passives.maps
+check(m and m.compass == false and m.treasure == false and m.blue == false and m.mind == false, "no map items: all four false")
+check(s.passives.daily == nil and s.passives.restock == nil and s.passives.dest == nil, "daily, restock and dest are never sent")
+
+s = state(function() W.achOff = true W.items = { [21] = 1, [246] = 1 } end)
+check(s.passives.achievementsOff == true, "achievements disallowed: true")
+m = s.passives.maps
+check(m.compass and m.blue and not m.treasure and not m.mind, "Compass and Blue Map held")
+
+s = state(function() W.items = { [54] = 1, [333] = 2 } end)
+m = s.passives.maps
+check(m.treasure and m.mind and not m.compass and not m.blue, "Treasure Map and The Mind held")
+
+s = state(function() W.items = { [21] = 1 } W.curses = 4 end)
+check(s.passives.maps == nil, "Curse of the Lost: maps left out")
+check(s.passives.achievementsOff == false, "Curse of the Lost: achievementsOff still sent")
+
+s = state(function()
+  local p2 = MakePlayer({ hash = "p2", ControllerIndex = 1 })
+  function p2:HasCollectible(id) return id == 333 end
+  W.extra = { p2 }
+end)
+check(s.passives.maps.mind == true, "a second player's item counts")
+
+s = state(function() W.noAchApi = true end)
+check(s.passives and s.passives.achievementsOff == nil, "no AchievementUnlocksDisallowed: achievementsOff left out")
+check(s.passives.maps ~= nil, "no AchievementUnlocksDisallowed: maps still sent")
+check(not json.encode(s):find("null"), "no null anywhere")
+
+local sec = state(function() end)
+check(SchoolbagFast.encode(SchoolbagBuildState()):find('"passives"') ~= nil, "passives is in the encoded answer")
+
+if failures > 0 then print(failures .. " check(s) failed") os.exit(1) end
+print("all checks passed")

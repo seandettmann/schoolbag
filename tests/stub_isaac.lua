@@ -319,6 +319,11 @@ function game:GetVictoryLap() return 0 end
 function game:GetStateFlag(f) return f == 3 or (W.flags or {})[f] == true end
 function game:GetDevilRoomDeals() return W.deals or 0 end
 function game:GetDonationModAngel() return W.donated or 0 end
+-- W.achOff: the run can't unlock achievements; W.noAchApi: the call doesn't exist (no REPENTOGON)
+function game:AchievementUnlocksDisallowed()
+  if W.noAchApi then error("attempt to call a nil value (method 'AchievementUnlocksDisallowed')") end
+  return W.achOff == true
+end
 function game:IsGreedMode() return W.greed end
 function game:GetGreedWavesNum() return 11 end
 function game:GetItemPool() return pool end
