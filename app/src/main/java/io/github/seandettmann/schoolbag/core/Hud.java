@@ -953,14 +953,10 @@ public final class Hud {
     // key icons sit 5 points below that centre, the bomb's 6 points further left (so it has a gap before its number).
     static final float PK_X = 28, PK_Y0 = 388, PK_STEP = 63, PK_GAP = 16, PK_ICON_CX = 24;   // the icon's middle, from PK_X
     static final int PK_FONT_ZOOM = 6, PK_CELL = 6;
-    static final float PK_ICON_DY = 5, PK_BOMB_DX = -6;
+    static final float PK_ICON_DY = 5;
     /** Dec 18: the 3DS icons at 3x (they were 4x and the bomb touched its digits). Cells' top-left: x from the screen's left edge, y from the row's middle,
      *  so the drawn pixels sit clear of the digits (which start at 92): the coin ends 12 and the bomb 11 points before them, the key 15, and the coin and key are centred on the digits' height. */
-    static final float PK3_ZOOM = 3f;
-    /** The PC art's golden bomb stays at 5x (its drawn size is close to the 3DS bomb at 3x); the giga bomb fills its whole cell, so it is 4x (it was 5x and crowded its number).
-     *  Nudges from Sean, Dec 18: the golden bomb 4 right and 3 up; the giga bomb 6 right and 4 up. */
-    static final float PK_PC_ZOOM = 5f, PK_GIGA_ZOOM = 4f;
-    static final float PK_GOLDBOMB_DX = 4, PK_GOLDBOMB_DY = -3, PK_GIGA_DX = 6, PK_GIGA_DY = -4;
+    static final float PK3_ZOOM = 3f, PK3_GOLDBOMB_ZOOM = 3.5f, PK3_GIGA_ZOOM = 2.75f;
     static final java.util.Map<String, float[]> PK3_AT = new java.util.HashMap<>();
     static {
         PK3_AT.put("pk3_coin", new float[]{8, -55});
@@ -972,6 +968,10 @@ public final class Hud {
         PK3_AT.put("pk3_soul", new float[]{4, -48});
         PK3_AT.put("pk3_blood", new float[]{4, -48});
         PK3_AT.put("pk3_poop", new float[]{7, -52});
+        // the golden bomb and giga bomb the same way (Sean, Dec 18), but their zooms are their own: the golden bomb's ink is only 16 art pixels wide (3.5x makes it the 3DS
+        // bomb's size), the giga bomb's 24 (2.75x keeps it clear of its number). Their middles: golden bomb 50 from the left and 7 up, giga bomb 50 and 5 up.
+        PK3_AT.put("pk3_goldbomb", new float[]{-9.5f, -63});
+        PK3_AT.put("pk3_giga", new float[]{3.25f, -52});
     }
 
     /** The game's pickup font from the bundle, read once; null if the bundle has none (an old one). */
@@ -990,8 +990,8 @@ public final class Hud {
         float none = 0;
         rows.add(new Object[]{"pk3_coin", two(pk.get("coins").integer()), none, PK_ICON_DY, PK3_ZOOM});
         if (type == 25) rows.add(new Object[]{"pk3_poop", two(pk.get("poopMana").integer()), none, none, PK3_ZOOM});   // Tainted ???
-        else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk_giga", two(pk.get("gigaBombs").integer()), PK_BOMB_DX + PK_GIGA_DX, PK_GIGA_DY, PK_GIGA_ZOOM});
-        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), pk.get("goldenBomb").bool() ? PK_BOMB_DX + PK_GOLDBOMB_DX : PK_BOMB_DX, pk.get("goldenBomb").bool() ? PK_GOLDBOMB_DY : none, pk.get("goldenBomb").bool() ? PK_PC_ZOOM : PK3_ZOOM});
+        else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk3_giga", two(pk.get("gigaBombs").integer()), none, none, PK3_GIGA_ZOOM});
+        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk3_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), none, none, pk.get("goldenBomb").bool() ? PK3_GOLDBOMB_ZOOM : PK3_ZOOM});
         rows.add(new Object[]{pk.get("goldenKey").bool() ? "pk3_goldkey" : "pk3_key", two(pk.get("keys").integer()), none, PK_ICON_DY, PK3_ZOOM});
         // the game sends both charges for everyone; only the Bethanys use them
         if (type == 18) rows.add(new Object[]{"pk3_soul", two(pk.get("soulCharge").integer()), none, none, PK3_ZOOM});

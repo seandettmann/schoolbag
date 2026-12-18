@@ -7,8 +7,8 @@ Adds to the bundle (replacing what an earlier run added):
     sheets/pickupfont.png       the pickup font's page (PFTempestaSevenCondensed_0.png, 512 x 256): white fill, black
                                 outline and grey shadow baked into every glyph
     data/pickupfont.fnt         the font's binary BMFont file, copied as it is (core/BitmapFont reads it)
-    sheets/pickups_thin.png     96 x 32: the PC art's Tainted ??? poop, Bethany soul heart and Tainted Bethany blood heart (health.png), doubled to the 3DS icons' size with
-                                the outline thinned to one pixel of that size, so their outline is as thick as the 3DS icons' (pk3_poop, pk3_soul, pk3_blood: 32 x 32 cells; see add_thin)
+    sheets/pickups_thin.png     160 x 32: the PC art's Tainted ??? poop, Bethany soul heart, Tainted Bethany blood heart (health.png), golden bomb and giga bomb (hudpickups.png), doubled to the 3DS icons' size with
+                                the outline thinned to one pixel of that size, so their outline is as thick as the 3DS icons' (pk3_poop, pk3_soul, pk3_blood, pk3_goldbomb, pk3_giga: 32 x 32 cells; see add_thin)
     regions.json                pk3_coin, pk3_key, pk3_goldkey, pk3_bomb (32 x 32 cells of the 3DS sheet, the icon in the middle, outlined; the 3DS art is twice the PC's size);
                                 pk_goldbomb and pk_giga (the PC sheet's golden bomb and giga bomb, which the 3DS sheet
                                 lacks; sheets/hudpickups.png is already in the bundle); pickupfont (the whole page)
@@ -42,15 +42,16 @@ def thin(im):
 
 
 def add_thin(bundle):
-    """pk3_poop, pk3_soul, pk3_blood from the bundle's health.png (regions p-poop, p-soul, p-blood), on one new sheet."""
+    """pk3_poop, pk3_soul, pk3_blood (health.png: p-poop, p-soul, p-blood) and pk3_goldbomb, pk3_giga (hudpickups.png: pk_goldbomb, pk_giga) on one new sheet."""
     from PIL import Image
     rpath = os.path.join(bundle, 'regions.json')
     regions = json.load(open(rpath))
-    health = Image.open(os.path.join(bundle, 'sheets', regions['p-soul'][0])).convert('RGBA')
-    sheet = Image.new('RGBA', (96, 32), (0, 0, 0, 0))
-    for i, (new, old) in enumerate((('pk3_poop', 'p-poop'), ('pk3_soul', 'p-soul'), ('pk3_blood', 'p-blood'))):
-        _, x, y, w, h = regions[old]
-        sheet.paste(thin(health.crop((x, y, x + w, y + h))), (i * 32, 0))
+    names = (('pk3_poop', 'p-poop'), ('pk3_soul', 'p-soul'), ('pk3_blood', 'p-blood'), ('pk3_goldbomb', 'pk_goldbomb'), ('pk3_giga', 'pk_giga'))
+    sheet = Image.new('RGBA', (32 * len(names), 32), (0, 0, 0, 0))
+    for i, (new, old) in enumerate(names):
+        f, x, y, w, h = regions[old]
+        src = Image.open(os.path.join(bundle, 'sheets', f)).convert('RGBA')
+        sheet.paste(thin(src.crop((x, y, x + w, y + h))), (i * 32, 0))
         regions[new] = ['pickups_thin.png', i * 32, 0, 32, 32]
     sheet.save(os.path.join(bundle, 'sheets', 'pickups_thin.png'))
     json.dump(regions, open(rpath, 'w'))
