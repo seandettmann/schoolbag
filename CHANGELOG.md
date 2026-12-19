@@ -4,11 +4,11 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
-## 0.6.1
+## 0.7.0
 
-Released (not yet released).
+Released December 19, 2026.
 
-Needs the Schoolbag mod 0.6.1 (Workshop).
+Needs the Schoolbag mod 0.7.0 (Workshop).
 
 ### App
 
@@ -20,7 +20,7 @@ Needs the Schoolbag mod 0.6.1 (Workshop).
 
 - The Angel room and Scarred Womb backgrounds are redrawn with the game's own stone slabs and scarred flesh.
 
-### Mod 0.6.1
+### Mod 0.7.0
 
 #### Added
 

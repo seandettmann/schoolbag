@@ -1,4 +1,4 @@
-# Thor test checklist: mod 0.6.1 (Enhanced Boss Bars)
+# Thor test checklist: mod 0.7.0 (Enhanced Boss Bars)
 
 Verified off-device only: `tests/check_ebb.lua` with a fake game (loading through the shims, global restoration, HUD gating, fallbacks) and the existing Lua checks. Everything below needs the game on the Thor. The private Workshop test upload is started only on Sean's say-so (T108).
 
