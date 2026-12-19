@@ -726,7 +726,7 @@ Sean's decisions: EBB (github.com/Wofsauge/Enhanced-Boss-Bars, MIT, Copyright (c
 
 Sean: holding R on the keyboard restarts the run; he wants a held controller combination to do the same. Decisions: **Select + X**, held about **1 second** (like R), **no on-screen indicator**, **always on** (no setting, no protocol change), and **documented as a feature** so players know how to do it. No visual change, so no mock-up. A Help-page line in the app is *not* part of this ticket (it is a visual change; Sean decides after this).
 
-### T110 Mod: hold Select + X to restart the run `ready` (builder, Sonnet medium; mod and docs only)
+### T110 Mod: hold Select + X to restart the run `built, mod 0.7.2 uploaded; Thor test pending` (builder, Sonnet medium; mod and docs only)
 - **Objective:** while a run is going, if the same gamepad holds the Map action and the X-button action together for 60 render frames (1 s) without a break while the pause menu is open, the mod starts a new run exactly as holding R does.
 - **Decisions and facts:**
   - Map is `ButtonAction.ACTION_MAP` (the mod already reads it in `signals.watchMap` with `enum(ButtonAction, "ACTION_MAP", 13)` and `Input.IsActionPressed`; follow that pattern, with `try`). On the Xbox layout the game maps X to **shooting left** (`ACTION_SHOOTUP`), so test that action, not a button name; use the `enum(ButtonAction, name, fallback)` helper with the real number (`ACTION_SHOOTUP` is 4).
