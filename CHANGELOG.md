@@ -26,6 +26,12 @@ Released December 19, 2026.
 
 Needs the Schoolbag mod 0.7.1 (Workshop).
 
+### App
+
+#### Changed
+
+- Tidied up the app behind the scenes. Nothing looks or behaves differently.
+
 ### Mod 0.7.1
 
 #### Changed
