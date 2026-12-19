@@ -158,7 +158,7 @@ final class HudView extends View implements Poller.Listener {
         boolean pausedNow = inRun && s.get("pauseMenu").bool();
         String tabBefore = ui.tab;
 
-        if (newRun || !wasInRun) { snapBackdrop = true; ui.floorFade.reset(); }   // a run starting is no floor change (F2 owns it)
+        if (newRun || !wasInRun) { snapBackdrop = true; ui.floorFade.reset(); ui.decals.reset(); }   // a run starting is no floor change (F2 owns it)
         if (newRun) {
             // every run starts on the Map tab, with Settings, Help or About closed
             ui.tab = "map";
@@ -292,7 +292,7 @@ final class HudView extends View implements Poller.Listener {
         shift = SHIFT[(int) ((now / SHIFT_EVERY) % SHIFT.length)];
         float x = ox + shift[0] * scale, y = oy + shift[1] * scale;
         canvas.drawColor(Backdrops.fill(Backdrops.mode(ui)));
-        if (live()) ui.floorFade.track(state, now); else ui.floorFade.reset();   // F1: before the floor, which fades with it
+        if (live()) { ui.floorFade.track(state, now); ui.decals.track(state); } else ui.floorFade.reset();   // F1: before the floor, which fades with it
         ui.runFade.track(Hud.live(state, ui) ? state : null, now);   // F2: before the floor, which stays the run's while the HUD fades out
         drawFloor(canvas, x - MARGIN * scale, y - MARGIN * scale, now);
         painter.begin(canvas);

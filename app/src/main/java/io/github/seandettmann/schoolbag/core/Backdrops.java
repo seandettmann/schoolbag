@@ -36,6 +36,11 @@ public final class Backdrops {
     public static final String[] FLOOR_LOOKS = {"basement", "cellar", "burning", "downpour", "dross", "mirror_downpour", "mirror_dross",
             "caves", "catacombs", "flooded", "mines", "ashpit", "depths", "necropolis", "dank", "mausoleum", "gehenna",
             "womb", "utero", "scarred", "corpse", "bluewomb", "darkroom", "chest", "home"};
+    /** T103: the looks whose ground may carry decals (every floor look; Pale and Dirt never do). */
+    static final java.util.Set<String> DECAL_LOOKS = new java.util.HashSet<>(java.util.Arrays.asList(FLOOR_LOOKS));
+    /** T103: stamps per full screen, and the art screen they are placed on (the parchment's area is kept clear). */
+    static final int DECAL_COUNT = 46, DECAL_W = 414, DECAL_H = 360;
+
     /** Ends a look that is a floor's look under the curse room's wash. */
     static final String CURSED = "/curse";
 
@@ -196,7 +201,14 @@ public final class Backdrops {
      * s is null when there is no live run (the welcome page): the look is then the default.
      */
     public static String key(Json.J s, Ui ui) {
-        return mode(ui) + ":" + (s == null ? DEFAULT : look(s, ui)) + "+" + WALL_DOODLE;
+        String look = s == null ? DEFAULT : look(s, ui);
+        if (s != null && ui != null && DYNAMIC.equals(mode(ui))) {
+            String base = look.endsWith(CURSED) ? look.substring(0, look.length() - CURSED.length()) : look;
+            int seed = ui.decals.seedFor(s);
+            if (seed != 0 && DECAL_LOOKS.contains(base) && base.equals(floorLook(s)))
+                look = look + "@" + Integer.toHexString(seed);
+        }
+        return mode(ui) + ":" + look + "+" + WALL_DOODLE;
     }
 
     /**
@@ -211,6 +223,12 @@ public final class Backdrops {
         String rest = c < 0 ? key : key.substring(c + 1);
         int plus = rest.indexOf('+');
         String look = plus < 0 ? rest : rest.substring(0, plus);
+        int seed = 0;
+        int at = look.indexOf('@');
+        if (at >= 0) {   // T103: the roll's seed ends the look ("caves/curse@1f3a")
+            seed = Integer.parseUnsignedInt(look.substring(at + 1), 16);
+            look = look.substring(0, at);
+        }
         boolean dark = !PALE.equals(mode) && !(DYNAMIC.equals(mode) && DEFAULT.equals(look));
         if (!dark) {
             p.rect(x, y, w, h, Style.WALL_MEAN);
@@ -226,6 +244,7 @@ public final class Backdrops {
                 p.sprite(region, x + (w - size[0] * zoom) / 2f, y + (h - size[1] * zoom) / 2f, zoom, 1f);
             } else if (size != null) {
                 p.tile(region, x, y, w, h, 3);
+                if (seed != 0) stamp(p, base, seed, x, y, w, h);
             }
             if (cursed) p.rect(x, y, w, h, Style.CURSE_WASH_DARK);
         }
@@ -236,6 +255,26 @@ public final class Backdrops {
             if (dark) p.spritePartAdd(region, 0, 0, size[0], size[1], x, y, 4, Style.WALL_DOODLE_DARK, Style.DOODLE_LIGHT_ADD);
             else p.sprite(region, x, y, 4, Style.WALL_DOODLE_PALE);
         }
+    }
+
+    /**
+     * T103: the floor's own bones, plants and rubble (art regions dc_<look>_<i>) stamped sparsely on the ground:
+     * DECAL_COUNT places at random on the 414 x 360 art screen, none under the parchment, the same places for the
+     * same seed. A bundle without the regions draws none.
+     */
+    static void stamp(Painter p, String base, int seed, float x, float y, float w, float h) {
+        int n = 0;
+        while (p.size("dc_" + base + "_" + n) != null) n++;
+        if (n == 0) return;
+        java.util.Random r = new java.util.Random(seed);
+        float ox = x + (w - DECAL_W * 3) / 2f, oy = y + (h - DECAL_H * 3) / 2f;
+        int[][] at = new int[DECAL_COUNT][];
+        for (int i = 0; i < DECAL_COUNT; ) {
+            int ax = r.nextInt(DECAL_W), ay = r.nextInt(DECAL_H);
+            if (ax > 70 && ax < DECAL_W - 100 && ay > 80 && ay < DECAL_H - 75) continue;
+            at[i++] = new int[]{ax, ay};
+        }
+        for (int[] a : at) p.sprite("dc_" + base + "_" + r.nextInt(n), ox + a[0] * 3, oy + a[1] * 3, 3, 1f);
     }
 
     /**

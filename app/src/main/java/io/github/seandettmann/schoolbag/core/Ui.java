@@ -54,6 +54,8 @@ public final class Ui {
     public boolean hideHud = true;
     /** F1: the Map tab's floor-change fade (and the curse block's crossfade). */
     public final FloorFade floorFade = new FloorFade();
+    /** T103: whether this floor's ground has decals, and their seed. */
+    public final Decals decals = new Decals(new java.util.Random());
     /** W2: the player's strokes and the draw and erase modes (memory only). */
     public final Ink ink = new Ink();
     /** F2: the run start and run end transition between the welcome pages and the HUD. */
