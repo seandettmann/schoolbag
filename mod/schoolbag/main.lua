@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.6.0"
+local VERSION = "0.6.1"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -248,6 +248,7 @@ function perf.extras(ms)
   out.drawAvgMs, out.drawMaxMs = avg("draw"), mx("draw")
   out.updateAvgMs, out.updateMaxMs = avg("update"), mx("update")
   out.scanMaxMs, out.leftoversMaxMs, out.saveMaxMs = mx("scan"), mx("leftovers"), mx("save")
+  out.bossBarsAvgMs, out.bossBarsMaxMs = avg("bossbars"), mx("bossbars")
   out.luaKb = math.floor(collectgarbage("count") + 0.5)
   perf.sec = {}
   return out
@@ -2154,10 +2155,12 @@ local function buildState()
         drawAvgMs = perf.last.extra.drawAvgMs, drawMaxMs = perf.last.extra.drawMaxMs,
         updateAvgMs = perf.last.extra.updateAvgMs, updateMaxMs = perf.last.extra.updateMaxMs,
         scanMaxMs = perf.last.extra.scanMaxMs, leftoversMaxMs = perf.last.extra.leftoversMaxMs,
-        saveMaxMs = perf.last.extra.saveMaxMs, luaKb = perf.last.extra.luaKb }
+        saveMaxMs = perf.last.extra.saveMaxMs, luaKb = perf.last.extra.luaKb,
+        bossBarsAvgMs = perf.last.extra.bossBarsAvgMs, bossBarsMaxMs = perf.last.extra.bossBarsMaxMs }
     end) or nil,
     strings = stringCount, -- 0 means the app should send POST /strings
     hudHidden = SchoolbagHudHidden == true, -- the mod is hiding the game's HUD
+    bossBars = signals.bossBarsInfo and signals.bossBarsInfo() or nil, -- T105: which boss bar draws (ebb, classic, external or failed), for /watch
     options = fast.options(),
     problems = problems, -- parts of the mod that failed (for /watch and testing)
     misses = misses,     -- game calls that didn't answer (often fine)
@@ -2409,6 +2412,9 @@ function lines(s) {
   if (pf && pf.renderAvgMs != null) out.push("frame work (avg/worst ms): render " + pf.renderAvgMs + "/" + pf.renderMaxMs +
     ", draw " + pf.drawAvgMs + "/" + pf.drawMaxMs + ", update " + pf.updateAvgMs + "/" + pf.updateMaxMs +
     "; worst scan " + pf.scanMaxMs + ", leftovers " + pf.leftoversMaxMs + ", save " + pf.saveMaxMs + "; Lua " + pf.luaKb + " KB");
+  var bb = s.bossBars;
+  if (bb) out.push("boss bars: " + bb.mode + (bb.error ? " (" + bb.error + ")" : "") +
+    (pf && pf.bossBarsAvgMs != null ? ", avg/worst " + pf.bossBarsAvgMs + "/" + pf.bossBarsMaxMs + " ms" : ""));
   out.push(mouseLine(s));
   var col = s.collection;
   if (col) out.push("collection: " + col.status + (col.status == "read" ? ", " + col.items + " items in slot " + col.slot +
@@ -3196,13 +3202,129 @@ local function drawBanner()
   drawStreak(art, "Text", k, x, y, banner.title, banner.detail, words, banner.strip)
 end
 
--- The boss bar: every boss in the room added together, as the game does.
-local BOSSBAR_FILL = 110 -- columns in the bar's fill (frames 0-110 of "Fill")
-local BOSSBAR_FROM_BOTTOM = 22
+-- The boss bar while the game's HUD is hidden. Enhanced Boss Bars by wofsauge
+-- (MIT, vendored under vendor/ebb, art under resources/gfx/ui/schoolbag_ebb) is
+-- loaded once at mod load, under shims, and drawn from drawStandIns. The old
+-- summed bar (every boss in the room added together, as the game does) stays
+-- as the fallback: SchoolbagBossBars = "classic", or EBB failing to load or draw.
+-- A real Enhanced Boss Bars install (a global HPBars that isn't ours) draws
+-- its own; then we draw nothing. See docs/tickets-0.4.md (T105).
+-- (in a function of its own: the main chunk is at Lua's limit of 200 locals)
+local bossBars = (function()
+local CLASSIC_FILL = 110 -- columns in the classic bar's fill (frames 0-110 of "Fill")
+local CLASSIC_FROM_BOTTOM = 22
 local boss = { hp = 0, max = 0 }
-local bossBar = nil
+local classicSprite = nil
 
-local function scanBosses()
+-- later tuning of EBB's settings, applied after it loads (never edit vendor/ebb/config.lua)
+local EBB_OVERRIDES = {}
+
+local ICON_DIR = "gfx/ui/schoolbag_ebb/bosshp_icons/"
+local BAR_DIR = "gfx/ui/schoolbag_ebb/bosshp_bars/"
+-- The three icons that hold game pixels aren't shipped. Each is drawn from the
+-- game's own boss bar sheet by an animation file of ours (tools/make_ebb_skull_anm2.py).
+local SKULLS = {
+  [ICON_DIR .. "boss.png"] = { anm2 = "gfx/ui/schoolbag_ebb_skull.anm2", sheet = "gfx/ui/ui_bosshealthbar.png" },
+  [ICON_DIR .. "miniboss.png"] = { anm2 = "gfx/ui/schoolbag_ebb_skull_mini.anm2", sheet = "gfx/ui/ui_bosshealthbar_mini.png" },
+  [ICON_DIR .. "altpath/great_gideon.png"] = { anm2 = "gfx/ui/schoolbag_ebb_skull_stone.anm2", sheet = "gfx/ui/ui_bosshealthbar_stone.png" },
+}
+
+local ebb = nil        -- EBB's own (fake) mod object, once loaded
+local loadError = nil  -- why it didn't load
+local drawError = nil  -- why it stopped drawing (until the next run)
+local drawn = false    -- EBB has drawn since the HUD was last showing
+
+-- Load EBB's files without letting them touch anything outside themselves:
+-- RegisterMod gives it a stand-in mod object that registers no callbacks and
+-- saves nothing, require maps its three module names to our include paths,
+-- and every global it (or we) change is put back on every path.
+local function loadEbb()
+  local saved = { RegisterMod = RegisterMod, require = require, HPBars = HPBars,
+    StageAPI = StageAPI, REPENTOGON = REPENTOGON }
+  local fake
+  local function noop() end
+  RegisterMod = function(name, apiVersion)
+    fake = { Name = name, ApiVersion = apiVersion, AddCallback = noop, AddPriorityCallback = noop,
+      RemoveCallback = noop, HasData = function() return false end, SaveData = noop, LoadData = noop }
+    return fake
+  end
+  local realRequire = saved.require
+  require = function(name)
+    if name == "config" or name == "bossbar_data" then
+      if fake then fake.iconPath, fake.barPath = ICON_DIR, BAR_DIR end -- after its own two defaults
+      return include("vendor.ebb." .. name)
+    elseif name == "mcm" then
+      return nil -- no Mod Config Menu, no saving
+    end
+    return realRequire(name) -- json and the like
+  end
+  StageAPI = nil
+  REPENTOGON = true -- so its render hook goes through the stand-in's AddCallback
+  local ok, err = pcall(include, "vendor.ebb.main")
+  RegisterMod, require, HPBars, StageAPI, REPENTOGON =
+    saved.RegisterMod, saved.require, saved.HPBars, saved.StageAPI, saved.REPENTOGON
+  if not ok then return nil, err end
+  if type(fake) ~= "table" or type(fake.onRender) ~= "function" or type(fake.currentBosses) ~= "table" then
+    return nil, "Enhanced Boss Bars loaded without its parts"
+  end
+  return fake
+end
+
+-- Show the three skull icons from the game's own sheet. Wraps EBB's setIcon (ours,
+-- not an edit of its files): an icon path that names one of the excluded files
+-- loads our animation file and points its sheet at the game's.
+local function redirectIcons(e)
+  local setIcon = e.setIcon
+  if type(setIcon) ~= "function" then return end
+  e.setIcon = function(self, entry, iconToLoad, definition)
+    local skull = SKULLS[iconToLoad]
+    if not skull then
+      if entry.skullAnm2 then -- back from a skull to an ordinary icon
+        entry.skullAnm2 = nil
+        entry.iconSprite:Load(self.iconPath .. "bosshp_icon_32px.anm2", true)
+      end
+      return setIcon(self, entry, iconToLoad, definition)
+    end
+    if entry.currentIcon == skull.sheet and entry.skullAnm2 == skull.anm2 then return end
+    local def = {}
+    for k, v in pairs(definition or {}) do def[k] = v end
+    def.iconAnm2 = skull.anm2
+    setIcon(self, entry, skull.sheet, def)
+    entry.skullAnm2 = skull.anm2
+  end
+end
+
+do
+  local e, err = loadEbb()
+  if e then
+    local ok, why = pcall(function()
+      redirectIcons(e)
+      for k, v in pairs(EBB_OVERRIDES) do e.Config[k] = v end
+    end)
+    if ok then ebb = e else loadError = shortErr(why) end
+  else
+    loadError = shortErr(err)
+  end
+  if loadError then log("Enhanced Boss Bars didn't load, using the classic boss bar: " .. loadError) end
+end
+
+local function requested() return SchoolbagBossBars == "classic" and "classic" or "ebb" end
+
+-- "ebb", "classic" (asked for), "external" (a real Enhanced Boss Bars is installed:
+-- it draws, we don't) or "failed" (EBB didn't load or draw: the classic bar)
+local function mode()
+  if type(HPBars) == "table" and HPBars ~= ebb then return "external" end
+  if requested() == "classic" then return "classic" end
+  if not ebb or drawError then return "failed" end
+  return "ebb"
+end
+
+local function classicActive()
+  local m = mode()
+  return m == "classic" or m == "failed"
+end
+
+local function scanClassic()
   local hp, max = 0, 0
   for _, e in ipairs(Isaac.GetRoomEntities()) do
     if e:IsBoss() and not e:IsDead() and e.MaxHitPoints > 0
@@ -3214,20 +3336,79 @@ local function scanBosses()
   boss.hp, boss.max = hp, max
 end
 
-local function drawBossBar()
+local function drawClassic()
   -- no hiddenByPause(): it is part of the HUD, so it stays up while the game is paused
   if boss.max <= 0 or boss.hp <= 0 then return end
-  if bossBar == nil then bossBar = loadSprite("gfx/ui/schoolbag_bossbar.anm2") or false end
-  if not bossBar then return end
-  local pos = Vector(Isaac.GetScreenWidth() / 2, Isaac.GetScreenHeight() - BOSSBAR_FROM_BOTTOM)
+  if classicSprite == nil then classicSprite = loadSprite("gfx/ui/schoolbag_bossbar.anm2") or false end
+  if not classicSprite then return end
+  local pos = Vector(Isaac.GetScreenWidth() / 2, Isaac.GetScreenHeight() - CLASSIC_FROM_BOTTOM)
   local zero = Vector(0, 0)
-  bossBar:SetFrame("Back", 0)
-  bossBar:Render(pos, zero, zero)
-  local k = math.floor(boss.hp / boss.max * BOSSBAR_FILL + 0.5)
-  k = math.max(1, math.min(BOSSBAR_FILL, k))
-  bossBar:SetFrame("Fill", k) -- no white flash on a hit (Sean, from the Thor)
-  bossBar:Render(pos, zero, zero)
+  classicSprite:SetFrame("Back", 0)
+  classicSprite:Render(pos, zero, zero)
+  local k = math.floor(boss.hp / boss.max * CLASSIC_FILL + 0.5)
+  k = math.max(1, math.min(CLASSIC_FILL, k))
+  classicSprite:SetFrame("Fill", k) -- no white flash on a hit (Sean, from the Thor)
+  classicSprite:Render(pos, zero, zero)
 end
+
+local function forget()
+  if ebb then ebb.currentBosses = {} end
+  drawn = false
+end
+
+local api = {}
+
+-- every update: the classic bar's numbers (only in the classic modes, and only
+-- while the HUD is hidden); with the HUD showing, EBB's bars are dropped
+function api.scan(hidden)
+  if not hidden then
+    boss.hp, boss.max = 0, 0
+    if drawn then forget() end
+  elseif classicActive() then
+    scanClassic()
+  else
+    boss.hp, boss.max = 0, 0
+  end
+end
+
+function api.clear() boss.hp, boss.max = 0, 0 end
+
+-- every render frame while the HUD is hidden in a run
+function api.draw()
+  local t0 = perf.clock()
+  local m = mode()
+  if m == "ebb" then
+    local prev = HPBars
+    HPBars = ebb
+    local ok, err = pcall(ebb.onRender, ebb)
+    HPBars = prev
+    drawn = true
+    if not ok then
+      drawError = shortErr(err)
+      log("Enhanced Boss Bars failed to draw, using the classic boss bar: " .. drawError)
+      forget()
+    end
+  elseif m ~= "external" then
+    drawClassic()
+  end
+  perf.note("bossbars", perf.clock() - t0)
+end
+
+-- a new run
+function api.reset()
+  drawError = nil
+  boss.hp, boss.max = 0, 0
+  forget()
+end
+
+-- for /watch
+function api.info()
+  return { mode = mode(), error = loadError or drawError }
+end
+
+return api
+end)()
+signals.bossBarsInfo = bossBars.info -- for the state, which is built earlier in the file
 
 ------------------------------------------------------------------------------
 -- Jacob & Esau's corners
@@ -3745,8 +3926,8 @@ local function drawStandIns()
     local ok, err = pcall(drawBanner)
     if not ok then banner = nil logOnce("couldn't draw a banner: " .. shortErr(err)) end
   end
-  local ok, err = pcall(drawBossBar)
-  if not ok then boss.max = 0 logOnce("couldn't draw the boss bar: " .. shortErr(err)) end
+  local ok, err = pcall(bossBars.draw)
+  if not ok then bossBars.clear() logOnce("couldn't draw the boss bar: " .. shortErr(err)) end
   ok, err = pcall(twins.draw)
   if not ok then twins.off() logOnce("couldn't draw the Jacob & Esau corners: " .. shortErr(err)) end
   ok, err = pcall(twins.hearts)
@@ -3764,6 +3945,7 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   resetRun()
   signals.hudDecision.frame = nil
   pcall(twins.reset)
+  pcall(bossBars.reset)
   if isContinued then loadRun() end
   pcall(leftovers.newRoom) -- so the room being continued in is recorded
   run.inRun = true
@@ -3865,12 +4047,8 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     perf.note("leftovers", perf.clock() - tLeft)
     if not ok then logOnce("couldn't scan the room's leftovers: " .. shortErr(err)) end
     if run.bagsDirty then saveRun() end -- the game could be closed before the next floor
-    if SchoolbagHudHidden then
-      ok, err = pcall(scanBosses)
-      if not ok then boss.max = 0 end
-    else
-      boss.hp, boss.max = 0, 0
-    end
+    ok = pcall(bossBars.scan, SchoolbagHudHidden == true)
+    if not ok then bossBars.clear() end
   end
   perf.note("update", perf.clock() - tUpdate)
 end)

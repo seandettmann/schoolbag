@@ -1,0 +1,7 @@
+<AnimatedActor>
+<Info CreatedBy="Schoolbag" CreatedOn="19.12.2026 00:00:00" Version="1" Fps="30"/>
+<Content><Spritesheets><Spritesheet Path="ui_bosshealthbar.png" Id="0"/></Spritesheets><Layers><Layer Name="icon" Id="0" SpritesheetId="0"/></Layers><Nulls/><Events/></Content>
+<Animations DefaultAnimation="idle">
+<Animation Name="idle" FrameNum="100" Loop="false"><RootAnimation><Frame XPosition="0" YPosition="0" XScale="100" YScale="100" Delay="100" Visible="true" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="255" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false"/></RootAnimation><LayerAnimations><LayerAnimation LayerId="0" Visible="true"><Frame XPosition="0" YPosition="0" XPivot="9" YPivot="10" XCrop="3" YCrop="37" Width="19" Height="20" XScale="100" YScale="100" Delay="100" Visible="true" RedTint="255" GreenTint="255" BlueTint="255" AlphaTint="255" RedOffset="0" GreenOffset="0" BlueOffset="0" Rotation="0" Interpolated="false"/></LayerAnimation></LayerAnimations><NullAnimations/><Triggers/></Animation>
+</Animations>
+</AnimatedActor>

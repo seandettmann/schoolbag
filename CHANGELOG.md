@@ -25,6 +25,7 @@ Needs the Schoolbag mod 0.6.1 (Workshop).
 #### Added
 
 - The mod can now tell the app when you are on the Ascent.
+- Boss health bars now use Enhanced Boss Bars by wofsauge.
 
 ## 0.6.0
 

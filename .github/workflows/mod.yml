@@ -51,7 +51,7 @@ jobs:
           python3 tests/check_workshop.py
           python3 tests/check_mod.py
           python3 -I tests/check_vendor.py
-          for t in reminder hud banners bag net collection deals twins leftovers backdrop options mouse hearts session passives ascent; do lua5.3 "tests/check_$t.lua"; done
+          for t in reminder hud banners bag net collection deals twins leftovers backdrop options mouse hearts session passives ascent ebb; do lua5.3 "tests/check_$t.lua"; done
 
   upload:
     needs: test
