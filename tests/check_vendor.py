@@ -43,7 +43,7 @@ for root, _, files in os.walk(U.MOD):
     for f in files:
         full = os.path.join(root, f)
         rel = os.path.relpath(full, U.GFX).replace(os.sep, "/")
-        if f.startswith(U.EXCLUDED_BASENAME_PREFIX) or rel in U.EXCLUDED_SHIPPED:
+        if f.startswith(U.EXCLUDED_BASENAME_PREFIX) or rel in U.EXCLUDED_SHIPPED or rel in U.NOT_MIT:
             bad.append(os.path.relpath(full, U.REPO))
 check(not bad, "no excluded filename is present" + ("" if not bad else f" ({bad})"))
 

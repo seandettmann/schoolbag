@@ -40,6 +40,12 @@ EXCLUDE = {
     "resources/gfx/ui/bosshp_icons/boss.png": "contains game pixels (pixel match against the game's UI sheets)",
     "resources/gfx/ui/bosshp_icons/miniboss.png": "contains game pixels (pixel match against the game's UI sheets)",
     "resources/gfx/ui/bosshp_icons/altpath/great_gideon.png": "contains game pixels (pixel match against the game's UI sheets)",
+    "resources/gfx/ui/bosshp_bars/bossbar_design1(serious max).png": "other artist's work, not covered by the MIT licence; wofsauge asked us to keep it out (issue #34, Dec 19 2026)",
+    "resources/gfx/ui/bosshp_bars/bossbar_design2(Spyro).png": "other artist's work, not covered by the MIT licence; wofsauge asked us to keep it out (issue #34, Dec 19 2026)",
+    "resources/gfx/ui/bosshp_bars/bossbar_design3(Hesitant Hatterene).png": "other artist's work, not covered by the MIT licence; wofsauge asked us to keep it out (issue #34, Dec 19 2026)",
+    "resources/gfx/ui/bosshp_bars/bossbar_design4(TheSavageHybrid).png": "other artist's work, not covered by the MIT licence; wofsauge asked us to keep it out (issue #34, Dec 19 2026)",
+    "resources/gfx/ui/bosshp_icons/agnry_faic.png": "other artist's work, not covered by the MIT licence; wofsauge asked us to keep it out (issue #34, Dec 19 2026)",
+    "resources/gfx/ui/bosshp_icons/agnry_faic_miniboss.png": "other artist's work, not covered by the MIT licence; wofsauge asked us to keep it out (issue #34, Dec 19 2026)",
 }
 # Not shipped (never copied, so not "excluded" files): metadata.xml, *.ipynb, .gitignore
 
@@ -56,7 +62,10 @@ ALLOW_DANGLING = {
     ("vendor/ebb/..anm2:default_overlay", "..\\custom_bosshp_default.png"),
 }
 # gfx references whose target is excluded; T105 redirects them in our adapter.
-ALLOW_EXCLUDED_TARGETS = set(EXCLUDED_SHIPPED)
+# Other artists' designs and icons wofsauge asked us to leave out; the vendored Lua still names them
+# (style list entries nobody can select in our build, see the adapter), so they may dangle.
+NOT_MIT = ["bosshp_bars/bossbar_design1(serious max).png", "bosshp_bars/bossbar_design2(Spyro).png", "bosshp_bars/bossbar_design3(Hesitant Hatterene).png", "bosshp_bars/bossbar_design4(TheSavageHybrid).png", "bosshp_icons/agnry_faic.png", "bosshp_icons/agnry_faic_miniboss.png"]
+ALLOW_EXCLUDED_TARGETS = set(EXCLUDED_SHIPPED) | set(NOT_MIT)
 # Reference to a sheet owned by the game itself (never shipped); only in upstream's badload test, which T105 never calls.
 ALLOW_GAME_SHEETS = {"gfx/ui/ui_bosshealthbar.png"}
 
