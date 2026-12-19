@@ -80,6 +80,8 @@ makes its icon pop and buzzes the Thor):
   save's marks). Tap an icon to read its name.
 - **Switching tabs:** tap a tab or swipe sideways. Select jumps to the Map;
   otherwise the tabs stay where you put them.
+- **Restart the run:** hold Select and X together on a controller for a second, like holding R on a
+  keyboard (gamepad only; needs mod 0.7.2).
 
 **Backgrounds:** one setting, **Settings > Backgrounds**, with three values (tap it to cycle):
 

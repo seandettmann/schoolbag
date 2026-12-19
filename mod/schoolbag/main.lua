@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.1"
+local VERSION = "0.7.2"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -625,6 +625,42 @@ do
     local held = mapDown(-1) or (ci ~= nil and mapDown(ci))
     if held and not signals.mapHeld then signals.mapAt = Isaac.GetFrameCount() end
     signals.mapHeld = held
+  end
+  -- T110: hold Select (Map) + X (shoot left on the Xbox layout) on one gamepad for 60 render frames
+  -- to restart the run, like holding R. Gamepads only (keyboard is -2). The render callback counts
+  -- and queues; the next update runs the command.
+  local ACTION_X = enum(ButtonAction, "ACTION_SHOOTLEFT", 4)
+  signals.restartHold, signals.restartQueued, signals.restartArmed = 0, false, true
+  function signals.watchRestart(active)
+    local held = false
+    if active then
+      for i = 0, game:GetNumPlayers() - 1 do
+        local p = Isaac.GetPlayer(i)
+        local ci = p and try(function() return p.ControllerIndex end)
+        if type(ci) == "number" and ci >= 0 and mapDown(ci)
+            and try(function() return Input.IsActionPressed(ACTION_X, ci) end) == true then
+          held = true
+          break
+        end
+      end
+    end
+    if not held then
+      signals.restartHold, signals.restartArmed = 0, true
+    elseif signals.restartArmed then
+      signals.restartHold = signals.restartHold + 1
+      if signals.restartHold >= 60 then
+        signals.restartQueued, signals.restartArmed, signals.restartHold = true, false, 0
+      end
+    end
+  end
+  function signals.runRestart()
+    if not signals.restartQueued then return end
+    signals.restartQueued = false
+    local ok = pcall(function() Isaac.ExecuteCommand("restart") end)
+    if not ok and not signals.restartLogged then
+      signals.restartLogged = true
+      log("hold-to-restart: the restart command failed")
+    end
   end
   function signals.pauseMenu()
     return signals.pausedFrames >= signals.PAUSE_MENU
@@ -4017,6 +4053,7 @@ end)
 
 mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
   local tUpdate = perf.clock()
+  pcall(signals.runRestart)
   signals.leaving = try(transitionInfo, Isaac.GetPlayer(0)) ~= nil -- T89: a trapdoor or beam exit
   do -- one tenth of the pickup-order scan per update
     local tScan = perf.clock()
@@ -4093,6 +4130,7 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
     end
   end
   if run.inRun then pcall(signals.watchMap) end
+  pcall(signals.watchRestart, run.inRun and not game:IsPaused())
   pcall(signals.watchMouse)
   serve()
   if run.inRun and not game:IsPaused() then pcall(watchBagCycle) end

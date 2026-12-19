@@ -4,6 +4,18 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.7.2
+
+Released December 19, 2026.
+
+Needs the Schoolbag mod 0.7.2 (Workshop).
+
+### Mod 0.7.2
+
+#### Added
+
+- Hold Select and X for a second on a controller to restart the run, like holding R on a keyboard.
+
 ## 0.7.1
 
 Released December 19, 2026.
