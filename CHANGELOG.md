@@ -10,6 +10,12 @@ Released (not yet released).
 
 Needs the Schoolbag mod 0.6.1 (Workshop).
 
+### App
+
+#### Changed
+
+- The Angel room and Scarred Womb backgrounds are redrawn with the game's own stone slabs and scarred flesh.
+
 ### Mod 0.6.1
 
 #### Added
