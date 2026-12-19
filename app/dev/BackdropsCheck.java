@@ -522,6 +522,27 @@ public final class BackdropsCheck {
                 check(mm >= floor[k][5], key + ": " + metric[5] + " is " + mm + ", floor " + floor[k][5]);
             }
         }
+        // T103: every look that can carry decals, plain and under the curse's wash, seeds 1 to 8: the same floors, and the mean luminance stays at most 45
+        double lumMax = 0;
+        String lumAt = "";
+        Style.Ground gd = Style.onGround(true, false);
+        for (String look : Backdrops.DECAL_LOOKS)
+            for (String cur : new String[]{"", "/curse"})
+                for (int seed = 1; seed <= 8; seed++) {
+                    String key = "dynamic:" + look + cur + "@" + Integer.toHexString(seed) + "+" + Backdrops.WALL_DOODLE;
+                    Backdrops.draw(p, key, 0, 0, 1240, 1080);
+                    n++;
+                    int mean = meanOf(img);
+                    double[] c = {StyleCheck.contrast(gd.main, mean), StyleCheck.contrast(gd.line, mean), StyleCheck.contrast(gd.minus, mean), worstTenth(img, gd.main)};
+                    for (int i = 0; i < 4; i++) {
+                        if (c[i] < worst[1][i]) { worst[1][i] = c[i]; at[1][i] = key; }
+                        check(c[i] >= floor[1][i], key + ": " + metric[i] + " is " + c[i] + ", floor " + floor[1][i]);
+                    }
+                    double lum = (mean >> 16 & 255) * 0.299 + (mean >> 8 & 255) * 0.587 + (mean & 255) * 0.114;
+                    if (lum > lumMax) { lumMax = lum; lumAt = key; }
+                    check(lum <= 45, key + ": mean luminance " + lum + " is over 45");
+                }
+        System.out.printf("decals: highest mean luminance %.1f (limit 45) at %s%n", lumMax, lumAt);
         System.out.println("contrast over " + n + " grounds, the least of each (floor):");
         for (int k = 0; k < 2; k++)
             for (int i = 0; i < 6; i++)

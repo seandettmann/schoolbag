@@ -12,6 +12,10 @@ Needs the Schoolbag mod 0.6.1 (Workshop).
 
 ### App
 
+#### Added
+
+- Each floor's background now has a few of that floor's own bones, plants and rubble scattered on the ground.
+
 #### Changed
 
 - The Angel room and Scarred Womb backgrounds are redrawn with the game's own stone slabs and scarred flesh.
