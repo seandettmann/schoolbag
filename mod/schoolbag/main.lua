@@ -934,6 +934,26 @@ local function runInfo()
   }
 end
 
+-- Testing only (T101): raw readings for the Ascent, each through try() and left out when the game
+-- gives nothing; nil when nothing could be read. To be removed once the evidence is in.
+function fast.ascentProbe(level)
+  local pr = {}
+  local asc = try(function() return level:IsAscent() end)
+  if type(asc) == "boolean" then pr.isAscent = asc end
+  local stage = try(function() return level:GetStage() end)
+  if type(stage) == "number" then pr.stage = stage end
+  local stageType = try(function() return level:GetStageType() end)
+  if type(stageType) == "number" then pr.stageType = stageType end
+  local backdrop = try(function() return game:GetRoom():GetBackdropType() end)
+  if type(backdrop) == "number" then pr.backdrop = backdrop end
+  local name = try(function() return level:GetName() end)
+  if type(name) == "string" then pr.name = name end
+  local rooms = try(function() return level:GetRoomCount() end)
+  if type(rooms) == "number" then pr.rooms = rooms end
+  if next(pr) == nil then return nil end
+  return pr
+end
+
 local function floorInfo(level, curses)
   local stageType = level:GetStageType()
   local f = {
@@ -943,6 +963,7 @@ local function floorInfo(level, curses)
     name = try(function() return level:GetName() end),
     curses = curses,
   }
+  f.ascentProbe = fast.ascentProbe(level)
   local rooms = level:GetRooms()
   local bosses, cleared = 0, 0
   for i = 0, rooms.Size - 1 do
@@ -2408,6 +2429,7 @@ function lines(s) {
     (pa.maps ? ["treasure","blue","compass","restock","mind"].filter(function (k) { return pa.maps[k]; }).join("+") || "none" : "hidden/?") +
     ", daily/dest: not readable" : "none sent"));
   if (pa && pa.probe) out.push("  probe (testing only): " + JSON.stringify(pa.probe));
+  if (f && f.ascentProbe) out.push("  ascent probe (testing only): " + JSON.stringify(f.ascentProbe));
   out.push(f ? "floor: stage " + f.stage + " type " + f.stageType + ", curses " + f.curses +
     (s.map && s.map.mirrored ? ", MIRROR WORLD" : "") + (s.transition ? ", leaving by " + s.transition : "")
     : "floor: not sent (see PROBLEMS)");

@@ -287,6 +287,7 @@ Not sent, because the game's Lua API offers no way to read them: `daily` and `de
 | `curses` | Curse bit flags: 1 Darkness, 2 Labyrinth, 4 Lost, 8 Unknown, 16 Cursed, 32 Maze, 64 Blind, 128 Giant. |
 | `bossCleared` | Every boss room on this floor has been cleared. |
 | `greedWave`, `greedWaves` | Greed modes only: current wave and total waves. |
+| `ascentProbe` | Testing only (T101, mod 0.6.1), to be removed once the evidence is in; the app ignores it, `/watch` shows it on its floor line. Raw readings for the Ascent, each through `try()` and left out when the game gives nothing: `isAscent` (`Level:IsAscent()`), `stage`, `stageType` (as above), `backdrop` (`Room:GetBackdropType()`), `name` (`Level:GetName()`), `rooms` (`Level:GetRoomCount()`). The whole object is left out when nothing could be read. |
 
 **Boss Rush / Hush countdowns** are worked out by the app from `timeFrames`,
 `stage`, `altPath`, `bossCleared`, `bossRushDone` and `blueWombDone`.

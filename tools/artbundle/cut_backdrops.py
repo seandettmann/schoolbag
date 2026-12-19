@@ -86,13 +86,26 @@ FLOOR_LOOKS = [
     ('gehenna',     (),      '06x_gehenna.png',           'blend', FLOOR, 1.0),
     ('womb',        (),      '07_the womb.png',           'blend', FLOOR, 1.0),
     ('utero',       (),      '08_utero.png',              'blend', FLOOR, 1.0),
-    ('scarred',     (),      '16_the scarred womb.png',   'blend', FLOOR, 0.31),
+    ('scarred',     (),      '16_the scarred womb.png',   'scars', (64, 64, 144, 72), 1.0),
     ('corpse',      (),      '07x_corpse.png',            'blend', FLOOR, 0.60),
     ('bluewomb',    (),      '18_blue womb.png',          'blend', FLOOR, 0.58),
     ('darkroom',    (),      '12_darkroom.png',           'blend', DARKROOM, 1.0),
     ('chest',       (),      '11_chest.png',              'blend', FLOOR, 0.70),
     ('home',        (),      '0fx_hallway.png',           'blend', FLOOR, 0.62),
 ]
+
+# The dark looks that replace a LOOKS patch on the dark sheet only (T100, Dec 18 2026): the pale bd_angel is
+# still cut from LOOKS' own entry. Same fields as LOOKS. 'slabs': the cathedral's big diagonal slabs.
+DARK_REPLACE = [
+    ('angel',       (15,),   '10_cathedral.png',          'slabs', (70, 72, 92, 48), 1.0),
+]
+SLAB_MEAN, SLAB_GAIN, SLAB_BLEND = 42, 1.2, 12                                  # mean luminance and contrast gain of 'slabs'
+BLOOD_LO, BLOOD_HI, BLOOD_GAMMA, BLOOD_GAIN = (30, 7, 9), (110, 28, 26), 1.2, 3.0     # 'scars' ground
+SCAR_LO, SCAR_HI = (30, 7, 9), (150, 36, 34)                     # 'scars' stamps' palette
+SCAR_FILE = '16_the scarred womb_nfloor.png'                     # the narrow room's floor: the scars
+SCAR_STAMPS = [(34, 106, 44, 48), (88, 30, 24, 20), (160, 24, 56, 22), (210, 76, 22, 22), (36, 34, 22, 18)]
+SCAR_COUNT, SCAR_SEED = 9, 5
+SCAR_SIZE = (288, 144)                                           # 2 x 2 of the floor crop; the app tiles by region size
 
 
 # The quiet look (Dec 4 2026, Sean's pick #3): every ordinary room and floor shows the pale wall of the
@@ -203,12 +216,65 @@ def mirror(p):
     return Image.fromarray(np.clip(np.floor(a + 0.5), 0, 255).astype('uint8'))
 
 
+def tomean(a, mean, gain):
+    """a with its contrast scaled by gain about its mean colour, then scaled to mean luminance `mean`."""
+    m = a.mean(axis=(0, 1))
+    a = (a - m) * gain + m
+    return np.clip(a * (mean / luma(a)), 0, 255)
+
+
+def gmap(a, lo, hi, gamma, gain):
+    """a's grey (contrast gain about its mean, gamma) mapped from colour lo to colour hi."""
+    g = a.mean(axis=2)
+    g = (g - g.mean()) * gain + g.mean()
+    g = np.clip(g / 255.0, 0, 1) ** gamma
+    lo, hi = np.array(lo, float), np.array(hi, float)
+    return lo + (hi - lo) * g[..., None]
+
+
+def scars(backdrop, src, crop):
+    """Scarred Womb: the floor crop in the blood palette, tiled 2 x 2, with SCAR_COUNT scar stamps
+    (from the narrow room's floor, alpha from how far a pixel is from the stamp's mean, falling off over
+    4 px at the edges) laid at seeded random places, wrapping round the edges so the patch still tiles."""
+    x, y, w, h = crop
+    f = seamless(np.array(Image.open(find(backdrop, src)).convert('RGB').crop((x, y, x + w + BLEND, y + h + BLEND))).astype(float), w, h, BLEND)
+    base = gmap(f, BLOOD_LO, BLOOD_HI, BLOOD_GAMMA, BLOOD_GAIN)
+    W, H = SCAR_SIZE
+    big = np.zeros((H, W, 3))
+    for i in range(H // h):
+        for j in range(W // w):
+            big[i * h:(i + 1) * h, j * w:(j + 1) * w] = base
+    sheet = np.array(Image.open(find(backdrop, SCAR_FILE)).convert('RGB')).astype(float)
+    stamps = []
+    for sx, sy, sw, sh in SCAR_STAMPS:
+        s = sheet[sy:sy + sh, sx:sx + sw]
+        d = np.abs(s - s.mean(axis=(0, 1))).mean(axis=2)
+        yy, xx = np.mgrid[0:sh, 0:sw]
+        fall = np.clip(np.minimum(np.minimum(xx, sw - 1 - xx), np.minimum(yy, sh - 1 - yy)) / 4.0, 0, 1)
+        stamps.append((s, (np.clip((d - 6) / 16.0, 0, 1) * fall)[..., None]))
+    rnd = random.Random(SCAR_SEED)
+    for _ in range(SCAR_COUNT):
+        s, al = stamps[rnd.randrange(len(stamps))]
+        sh, sw = s.shape[:2]
+        px, py = rnd.randrange(W), rnd.randrange(H)
+        sg = gmap(s, SCAR_LO, SCAR_HI, 1.0, 3.0)
+        for yy in range(sh):
+            for xx in range(sw):
+                Y, X, a = (py + yy) % H, (px + xx) % W, al[yy, xx, 0]
+                big[Y, X] = big[Y, X] * (1 - a) + sg[yy, xx] * a
+    return big
+
+
 def make(backdrop, look, made=None):
     name, rooms, src, mode, crop, k = look
     if mode == 'mirror':
         return mirror(made[src])
     x, y, w, h = crop
-    if mode == 'blocks':
+    if mode == 'scars':
+        a = scars(backdrop, src, crop)
+    elif mode == 'slabs':
+        a = tomean(seamless(np.array(Image.open(find(backdrop, src)).convert('RGB').crop((x, y, x + w + SLAB_BLEND, y + h + SLAB_BLEND))).astype(float), w, h, SLAB_BLEND), SLAB_MEAN, SLAB_GAIN)
+    elif mode == 'blocks':
         a = blocks(find(backdrop, src), w, h)
     else:
         raw = Image.open(find(backdrop, src))
@@ -255,7 +321,17 @@ def add(backdrop, bundle, report=None):
         if l[3] != 'once':
             hs, vs, st = seams(p)
             assert max(hs, vs) <= MAX_SEAM and st <= MAX_STEP, '%s shows a seam when tiled: %.2f %.2f, step %.1f' % (l[0], hs, vs, st)
-    dark = patches                    # the 12 room looks as cut, and the 24 floor looks
+    dark = []
+    for l, p in patches:
+        r = [d for d in DARK_REPLACE if d[0] == l[0]]
+        if r:
+            p = make(backdrop, r[0])
+            lum = luma(p)
+            hs, vs, st = seams(p)
+            assert lum <= MAX_LUMA and max(hs, vs) <= MAX_SEAM and st <= MAX_STEP, '%s (dark) is too bright or shows a seam: %.1f %.2f %.2f, step %.1f' % (l[0], lum, hs, vs, st)
+            l = r[0]
+        dark.append((l, p))
+    # dark: the 12 room looks as cut, and the 24 floor looks
     patches = [(l, tint(p, l[0])) for l, p in patches[:len(LOOKS)]]
     for l, p in patches:
         lum = luma(p)

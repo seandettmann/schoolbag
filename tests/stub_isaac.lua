@@ -192,7 +192,8 @@ local level = {
   GetCurses = function() return W.curses end,
   GetStage = function() if W.breakFloor then error("renamed in a game update") end return W.stage end,
   GetStageType = function() return W.stageType end,
-  GetName = function() error("needs arguments in this version") end,
+  GetName = function() if W.levelName then return W.levelName end error("needs arguments in this version") end,
+  GetRoomCount = function() if W.roomCount then return W.roomCount end error("not in this version") end,
   GetRooms = function() return newRooms() end,
   GetCurrentRoomDesc = function() return { SafeGridIndex = W.descIndex or 45 } end,
   -- a different descriptor per dimension; dimension -1 is the current one

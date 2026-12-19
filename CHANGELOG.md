@@ -4,6 +4,18 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.6.1
+
+Released (not yet released).
+
+Needs the Schoolbag mod 0.6.1 (Workshop).
+
+### Mod 0.6.1
+
+#### Added
+
+- The mod can now tell the app when you are on the Ascent.
+
 ## 0.6.0
 
 Released December 18, 2026.
