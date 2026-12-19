@@ -10,7 +10,7 @@ app/src/main/assets/art.
         and stringtable.sta> \
         --sheets <folder with the mock-up sheets: atlas.png/json,
         health_sheet, map_sheet, pills_sheet, and the extra pieces> \
-        --pickups <gfx/items/pick ups> [--characters <gfx/characters>] [--backdrop <gfx/backdrop>]
+        --pickups <gfx/items/pick ups> [--characters <gfx/characters>] [--backdrop <gfx/backdrop>] [--grid <gfx/grid>]
 
 The mock-up sheets (papers in the game's tan palette, tab scraps, heart and
 map sheets...) are made from the same extraction by the mock-up scripts, the
@@ -19,7 +19,7 @@ folding those scripts in here, so the whole bundle comes from one extraction,
 is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
 data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, and the two twins' heads from
-cut_twins.py (given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), and the loading-screen drawings (docs/loading-drawings.md) from
+cut_twins.py (given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), the floor decals from cut_decals.py (given --backdrop and --grid, after the backdrops), and the loading-screen drawings (docs/loading-drawings.md) from
 cut_drawings.py, and the wall doodles from cut_walldoodles.py, and data/unlocks.json from cut_unlocks.py (given --marks), all run at the end (each can also add to a
 bundle on its own).
 
@@ -86,6 +86,7 @@ def main():
     ap.add_argument('--clockfont', help="the art repo's tools/mockups/3dsplus/data/font folder (needs --pcx2png): adds the Time line's Team Meat 12 font (cut_clockfont.py)")
     ap.add_argument('--pcx2png', help="the art repo's tools/pcx32_to_png.py (with --clockfont)")
     ap.add_argument('--marks', help="the art repo's tables/marks.csv: adds data/unlocks.json (cut_unlocks.py)")
+    ap.add_argument('--grid', help="the game's gfx/grid folder: with --backdrop, adds the floor decals (cut_decals.py)")
     ap.add_argument('--backdrop', help="the game's gfx/backdrop folder: adds the special rooms' floors (cut_backdrops.py)")
     a = ap.parse_args()
     out = a.out
@@ -236,6 +237,9 @@ def main():
     if a.backdrop:
         import cut_backdrops
         cut_backdrops.add(a.backdrop, out)
+        if a.grid:
+            import cut_decals
+            cut_decals.add(a.grid, a.backdrop, out)
     # the wall doodles Settings > Backgrounds can draw (docs/backgrounds-settings.md)
     import cut_walldoodles
     cut_walldoodles.add(a.ui, out)
