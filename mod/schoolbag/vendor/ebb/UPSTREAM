@@ -1,0 +1,16 @@
+# Written by tools/update_ebb.py. Do not edit; rerun the script.
+url: https://github.com/Wofsauge/Enhanced-Boss-Bars
+sha: e04d51992c03cc436b32e6827a5326595cf4614c
+commit_date: 2026-12-19T13:41:14+01:00
+fetch_date: 2026-12-19
+license_sha256: e09f690f8e0629dd268028a97214245fb7b90045fbca8e4671acb27f070b9ba4
+patches: none (vendored files are never edited)
+not_shipped: metadata.xml, iconOffsetGenerator.ipynb, .gitignore
+excluded:
+  - resources/gfx/ui/ui_bosshealthbar.png: blank override of the game's boss bar sheet; would hide the vanilla bar even with the HUD showing
+  - resources/gfx/ui/ui_bosshealthbar_mini.png: blank override of the game's boss bar sheet; would hide the vanilla bar even with the HUD showing
+  - resources/gfx/ui/ui_bosshealthbar_static.png: blank override of the game's boss bar sheet; would hide the vanilla bar even with the HUD showing
+  - resources/gfx/ui/ui_bosshealthbar_stone.png: blank override of the game's boss bar sheet; would hide the vanilla bar even with the HUD showing
+  - resources/gfx/ui/bosshp_icons/boss.png: contains game pixels (pixel match against the game's UI sheets)
+  - resources/gfx/ui/bosshp_icons/miniboss.png: contains game pixels (pixel match against the game's UI sheets)
+  - resources/gfx/ui/bosshp_icons/altpath/great_gideon.png: contains game pixels (pixel match against the game's UI sheets)
