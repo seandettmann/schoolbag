@@ -602,6 +602,7 @@ final class Pages {
         y += 44 + 10;
         String[] lines = {"An unofficial, fan-made dual-screen companion. Game art and words © Edmund McMillen and Nicalis.",
                 "Inspired by isaac-hud and the Eden Duo emulator’s companion for The Binding of Isaac.",
+                "Boss bars: Enhanced Boss Bars by wofsauge (MIT), sprites by Blind and Ferry.",
                 "Made with AI, using Claude by Anthropic."};
         for (String l : lines) {
             for (String part : h.wrap(Face.SMALL, 32, l, width)) {

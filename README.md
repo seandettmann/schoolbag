@@ -477,6 +477,11 @@ Inspired by [isaac-hud](https://github.com/SufficientOO/isaac-hud) and the
 Eden Duo emulator's dual-screen
 [companion for The Binding of Isaac](https://github.com/igawa6/eden-duo-companions#the-binding-of-isaac-afterbirth-and-repentance-dlc).
 
+Boss health bars in the mod use
+[Enhanced Boss Bars](https://github.com/Wofsauge/Enhanced-Boss-Bars) by
+wofsauge, with sprites by Blind and Ferry. Further credits are in
+[`mod/schoolbag/vendor/ebb/credits.txt`](mod/schoolbag/vendor/ebb/credits.txt).
+
 ## Made with AI
 
 Most of Schoolbag's code, docs and design were written with Claude, Anthropic's
@@ -487,3 +492,7 @@ the Workshop image and the app icon are doodles drawn in code.
 
 GPL-3.0 (see [`LICENSE`](LICENSE)). It covers Schoolbag's own code and docs. The game's art isn't in this repository and
 isn't covered by it: it belongs to Edmund McMillen and Nicalis.
+
+The files under `mod/schoolbag/vendor/ebb` and
+`mod/schoolbag/resources/gfx/ui/schoolbag_ebb` are MIT-licensed, not GPL-3.0
+(see the LICENSE there).
