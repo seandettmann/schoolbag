@@ -3,7 +3,7 @@
 - [ ] On the pause screen, hold Select + X for 1 second: the run restarts (new seed). Release before 1 second: nothing happens.
 - [ ] The restart command runs from the render callback while paused; confirm it really restarts (if not, the hold needs another hook).
 - [ ] Select and X do nothing else in the pause menu while held (no menu change, no sound, no item picked).
-- [ ] The Thor's X button is the game's shoot-left action under GameNative. If it is another action, note which and change the one constant (`ACTION_X` in `signals`, fallback 4).
+- [ ] The Thor's X button is the game's shoot-up action (Nintendo layout: the Thor X is the game's Y) under GameNative. If it is another action, note which and change the one constant (`ACTION_X` in `signals`, fallback 4).
 - [ ] Pressing Select while paused leaves the app on its current tab (a Settings tab stays open; the map doesn't toggle follow/whole floor). After resuming with Select still held, the app still doesn't jump.
 - [ ] Holding Select + X during play never restarts; neither does holding it in a boss intro or a floor change. Select in play still jumps the app to the Map tab.
 - [ ] Holding X alone never restarts.

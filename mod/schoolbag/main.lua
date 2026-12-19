@@ -629,10 +629,10 @@ do
     signals.mapHeld = held
   end
   -- T110: with the pause menu open (signals.pauseScreen, not a boss intro or floor change), hold
-  -- Select (Map) + X (shoot left on the Xbox layout) on one gamepad for 60 render frames to restart
+  -- Select (Map) + X (shoot up: the Thor is Nintendo-laid-out, so its X is the game's Y) on one gamepad for 60 render frames to restart
   -- the run, like holding R. Gamepads only (keyboard is -2). The render callback counts, queues and
   -- runs the command (the update callback doesn't run while paused).
-  local ACTION_X = enum(ButtonAction, "ACTION_SHOOTLEFT", 4)
+  local ACTION_X = enum(ButtonAction, "ACTION_SHOOTUP", 6)
   signals.restartHold, signals.restartQueued, signals.restartArmed = 0, false, true
   function signals.watchRestart(active)
     local held = false

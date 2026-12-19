@@ -40,7 +40,7 @@ end
 -- held[ci] = { map = bool, x = bool }
 local held = {}
 local X = 4
-ButtonAction.ACTION_SHOOTLEFT = X
+ButtonAction.ACTION_SHOOTUP = X
 Input.IsActionPressed = function(action, ci)
   local h = held[ci]
   if not h then return false end
