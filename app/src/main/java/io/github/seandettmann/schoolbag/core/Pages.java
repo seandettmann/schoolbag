@@ -21,9 +21,6 @@ final class Pages {
     private Pages() {}
 
     static final int Z = 4;
-    // Isaac's line is drawn at 3x, a size down from the rest (Sean, Nov 28 2026), so
-    // more of the lines fit on one line: 58 of the 101, against 23 at 4x
-    static final int LINE_Z = 3;
     static final float SLOPE = 0.03f;
     static final float TILT = (float) Math.toDegrees(Math.atan(SLOPE));
     /** The page's centre across, in sheet pixels (620 points: the 3DS paper's). */
@@ -42,11 +39,9 @@ final class Pages {
     static final int[] PF_Y = {480, 640, 800};
     static final int PF_BACK_Y = 840;
     // the picture's right edge and bottom (sheet pixels) and the lowest its bottom goes
-    // the welcome title's top and Isaac's line's first row (sheet pixels)
-    static final int TITLE_TOP = 56, LINE_TOP = 91;
+    // Isaac's line's first row (sheet pixels)
+    static final int LINE_TOP = 91;
     static final int PICTURE_RIGHT = 230, PICTURE_BOTTOM = 233, PICTURE_FLOOR = 237;
-    // the rule under Isaac's line, in points: its left, width and thickness, and the top of one under a line of one row
-    static final int RULE_X = 454, RULE_W = 332, RULE_H = 3, RULE_Y = 442, RULE_ROW = 44;
     // the text pages' left edge and width (points) and the pages' title tops (sheet pixels: the paper's top edge slopes)
     // each page's text top (sheet pixels)
     static final int SETTINGS_TOP = 89, HELP_TOP = 84, ABOUT_TOP = 88, LANGUAGE_TOP = 88;
@@ -199,13 +194,6 @@ final class Pages {
             ui.welcomeFresh = false;
         }
         return ui.welcomeLine;
-    }
-
-    /** The title's place: centred across the paper, {x, y, w, h} in sheet pixels. */
-    static int[] titleBox(Painter p, Hand.Kit k) {
-        int[] ts = p.size("wel_title");
-        int tw = ts == null ? 0 : ts[0], th = ts == null ? 0 : ts[1];
-        return new int[]{CX - tw / 2, TITLE_TOP, tw, th};
     }
 
     /** Where Isaac's line starts (sheet pixels down) and how wide it can be (sheet pixels). */

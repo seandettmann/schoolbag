@@ -9,3 +9,6 @@ extracted_resources/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Stray output from luac -p and the Lua tests
+luac.out

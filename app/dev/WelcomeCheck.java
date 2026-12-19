@@ -180,7 +180,7 @@ public final class WelcomeCheck {
         expect("icons: Help is open", ui.settings, "help");
         Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 1000);
         pics.clear();
-        Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 1700);   // the Pop (540 ms) is over
+        Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 1700);   // the Pop (200 ms) is over
         expect("icons: Help lit, the other two dim (62%)", brightness(pics), "[0.62, 1.0, 0.62]");
         expect("icons: the page still has its five icons as the only taps besides Back", ui.hits.size(), 6);
         // a tap on another icon moves to its page
