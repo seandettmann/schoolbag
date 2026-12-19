@@ -14,7 +14,11 @@ Needs the Schoolbag mod 0.7.2 (Workshop).
 
 #### Added
 
-- Hold Select and X for a second on a controller to restart the run, like holding R on a keyboard.
+- Hold Select and X for a second on the pause screen to restart the run, like holding R on a keyboard.
+
+#### Changed
+
+- Pressing Select on the pause screen no longer switches the app to its Map tab.
 
 ## 0.7.1
 

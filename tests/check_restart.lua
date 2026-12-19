@@ -1,5 +1,6 @@
--- Checks T110, hold Select + X on one gamepad for 60 render frames to restart the run: a restart
--- is queued by the render callback and the command runs on the next update, once.
+-- Checks T110, hold Select + X on one gamepad for 60 render frames with the pause menu open to restart
+-- the run (and Select while paused leaves the app's Map press alone): the command runs
+-- from the render callback (the update callback doesn't run while paused), once.
 -- Usage (from the repo root): lua5.3 tests/check_restart.lua   (needs LuaSocket)
 local failures = 0
 local function check(cond, msg)
@@ -63,18 +64,25 @@ local function frames(n)
     fire(ModCallbacks.MC_POST_RENDER)
   end
 end
-local function reset() held = {}; frames(2); cmds = {} end
+-- the pause menu counts as open once the game has been paused 45 render frames (no REPENTOGON here)
+local function pause() W.paused = true; frames(46) end
+local function unpause() W.paused = false; frames(2) end
+local function reset() held = {}; W.paused = false; frames(2); cmds = {} end
 
 frames(5)
--- 59 frames: nothing; the 60th queues, the next update runs it
+-- during play: nothing, however long
+held = { [0] = { map = true, x = true } }
+frames(200)
+check(#cmds == 0, "during play: never fires")
+reset()
+-- 59 frames of an open pause menu: nothing; the 60th queues, the next update runs it
+pause()
 held = { [0] = { map = true, x = true } }
 frames(59)
 check(#cmds == 0, "59 frames held: no restart")
-W.render = W.render + 1; W.frame = W.frame + 1
+W.render = W.render + 1
 fire(ModCallbacks.MC_POST_RENDER)
-check(#cmds == 0, "frame 60 only queues; the command waits for an update")
-fire(ModCallbacks.MC_POST_UPDATE)
-check(#cmds == 1 and cmds[1] == "restart", "next update runs ExecuteCommand(\"restart\") once")
+check(#cmds == 1 and cmds[1] == "restart", "frame 60 runs ExecuteCommand(\"restart\") once (paused: no update runs)")
 frames(200)
 check(#cmds == 1, "still held after firing: no second restart")
 held = { [0] = { map = true, x = false } }
@@ -85,48 +93,97 @@ check(#cmds == 1, "re-held after a release: counts from zero again")
 frames(2)
 check(#cmds == 2, "released then held 60 frames: restarts again")
 
-reset()
-held = { [0] = { map = true, x = true } }
-frames(30)
-held = { [0] = { map = false, x = true } }
-frames(1)
-held = { [0] = { map = true, x = true } }
-frames(40)
-check(#cmds == 0, "releasing Select at frame 30 resets the count")
-reset()
-held = { [0] = { map = true, x = true } }
-frames(30)
-held = { [0] = { map = true, x = false } }
-frames(1)
-held = { [0] = { map = true, x = true } }
-frames(40)
-check(#cmds == 0, "releasing X at frame 30 resets the count")
+local function holdSplit(first, second, msg)
+  reset(); pause()
+  held = { [0] = first }
+  frames(30)
+  held = { [0] = second }
+  frames(1)
+  held = { [0] = { map = true, x = true } }
+  frames(40)
+  check(#cmds == 0, msg)
+end
+holdSplit({ map = true, x = true }, { map = false, x = true }, "releasing Select at frame 30 resets the count")
+holdSplit({ map = true, x = true }, { map = true, x = false }, "releasing X at frame 30 resets the count")
 
-reset()
+reset(); pause()
 held = { [0] = { map = true, x = false }, [1] = { map = false, x = true } }
 frames(200)
 check(#cmds == 0, "Select on one pad and X on another never fires")
-reset()
+reset(); pause()
 held = { [-2] = { map = true, x = true } }
 frames(200)
 check(#cmds == 0, "keyboard index -2 never fires")
-reset()
+reset(); pause()
 held = { [-1] = { map = true, x = true } }
 frames(200)
 check(#cmds == 0, "index -1 never fires")
 
+-- a boss intro / floor change pause is not the pause menu
 reset()
-held = { [0] = { map = true, x = true } }
+fire(ModCallbacks.MC_POST_NEW_LEVEL)
 W.paused = true
-frames(200)
-check(#cmds == 0, "paused: never fires")
+held = { [0] = { map = true, x = true } }
+frames(40)
+check(#cmds == 0, "a floor change's pause: never fires")
+frames(30)
+-- the byGame pause stays "not the menu" until it ends
+check(#cmds == 0, "a floor change's pause stays quiet however long")
+
+-- the count starts over after the pause menu closes
+reset(); pause()
+held = { [0] = { map = true, x = true } }
+frames(50)
+W.paused = false; frames(5)
+W.paused = true; frames(46)
+check(#cmds == 0, "closing the pause menu resets the count")
+
+-- Select while paused isn't a Map press for the app (input.mapAt stays); one held through the
+-- resume isn't fresh; a new press after the resume is
+local socket = require("socket")
+local json = require("json")
+local function get(path)
+  local c = assert(socket.connect("127.0.0.1", 8089))
+  c:send("GET " .. path .. " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+  c:settimeout(0)
+  local buf = ""
+  for _ = 1, 200 do
+    frames(1)
+    local data, _, partial = c:receive(65536)
+    buf = buf .. (data or partial or "")
+    local he = buf:find("\r\n\r\n", 1, true)
+    if he then
+      local len = tonumber(buf:sub(1, he):lower():match("content%-length:%s*(%d+)"))
+      if len and #buf >= he + 3 + len then c:close(); return buf:sub(he + 4, he + 3 + len) end
+    end
+  end
+  c:close()
+end
+local function mapAt() return json.decode(get("/state?hud=keep")).input.mapAt end
+reset()
+local base = mapAt()
+frames(3)
+held = { [0] = { map = true, x = false } }
+frames(1)
+local pressed = mapAt()
+check(pressed > base, "Select in play moves mapAt")
+reset()
+local before = mapAt()
+pause()
+held = { [0] = { map = true, x = false } }
+frames(10)
+check(mapAt() == before, "Select pressed while paused leaves mapAt alone")
 W.paused = false
-frames(59)
-check(#cmds == 0, "the count starts over after the pause")
+frames(10)
+check(mapAt() == before, "Select still held at resume isn't a fresh press")
+held = {}
 frames(2)
-check(#cmds == 1, "and fires after 60 frames un-paused")
+held = { [0] = { map = true, x = false } }
+frames(2)
+check(mapAt() > before, "a fresh press after the resume moves mapAt")
 
 reset()
+pause()
 fire(ModCallbacks.MC_PRE_GAME_EXIT, false)
 held = { [0] = { map = true, x = true } }
 frames(200)

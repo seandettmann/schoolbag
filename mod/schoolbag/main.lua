@@ -623,12 +623,15 @@ do
     local p = Isaac.GetPlayer(0)
     local ci = p and try(function() return p.ControllerIndex end)
     local held = mapDown(-1) or (ci ~= nil and mapDown(ci))
-    if held and not signals.mapHeld then signals.mapAt = Isaac.GetFrameCount() end
+    -- T110: Select pressed while the game is paused (the pause menu) isn't a Map press for the app;
+    -- mapHeld still follows the button, so one held through the resume isn't a fresh press.
+    if held and not signals.mapHeld and signals.pausedFrames == 0 then signals.mapAt = Isaac.GetFrameCount() end
     signals.mapHeld = held
   end
-  -- T110: hold Select (Map) + X (shoot left on the Xbox layout) on one gamepad for 60 render frames
-  -- to restart the run, like holding R. Gamepads only (keyboard is -2). The render callback counts
-  -- and queues; the next update runs the command.
+  -- T110: with the pause menu open (signals.pauseScreen, not a boss intro or floor change), hold
+  -- Select (Map) + X (shoot left on the Xbox layout) on one gamepad for 60 render frames to restart
+  -- the run, like holding R. Gamepads only (keyboard is -2). The render callback counts, queues and
+  -- runs the command (the update callback doesn't run while paused).
   local ACTION_X = enum(ButtonAction, "ACTION_SHOOTLEFT", 4)
   signals.restartHold, signals.restartQueued, signals.restartArmed = 0, false, true
   function signals.watchRestart(active)
@@ -4053,7 +4056,6 @@ end)
 
 mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
   local tUpdate = perf.clock()
-  pcall(signals.runRestart)
   signals.leaving = try(transitionInfo, Isaac.GetPlayer(0)) ~= nil -- T89: a trapdoor or beam exit
   do -- one tenth of the pickup-order scan per update
     local tScan = perf.clock()
@@ -4130,7 +4132,8 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
     end
   end
   if run.inRun then pcall(signals.watchMap) end
-  pcall(signals.watchRestart, run.inRun and not game:IsPaused())
+  pcall(function() signals.watchRestart(run.inRun and signals.pauseScreen()) end)
+  pcall(signals.runRestart) -- from render: the update callback doesn't run while the pause menu is open
   pcall(signals.watchMouse)
   serve()
   if run.inRun and not game:IsPaused() then pcall(watchBagCycle) end
