@@ -40,6 +40,9 @@ final class Pictures {
         return p.size(name) != null ? name : null;
     }
 
+    /** T120: the region of the tan silhouette under a drawing's big cut (drp<N>); it may be missing from an older bundle. */
+    static String patch(String pic) { return "drp" + pic.substring(2); }
+
     /** The region of a picture's frame ("_a" or "_b"). */
     static String region(String pic, String frame) {
         return (drawing(pic) ? pic : GHOST.equals(pic) ? GHOST : "wel_" + pic) + frame;

@@ -20,6 +20,7 @@ Needs the Schoolbag mod 0.7.5 (Workshop).
 #### Fixed
 
 - Boss challenge rooms show the orange sword with blood on the map, as in the game.
+- The faint doodles on the paper no longer show through the waiting screen's drawings.
 
 ### Mod 0.7.5
 

@@ -213,7 +213,14 @@ final class Pages {
         float z = BIG_ZOOM;
         if (region == null && Pictures.drawing(pic)) { region = Pictures.region(pic, frame); z = BIG_ZOOM * 2; } // an old bundle: the 2-pixel cut
         int[] ps = region == null ? null : p.size(region);
-        if (ps != null) p.sprite(region, Math.round(PAGE_CX - ps[0] * z / 2f), Math.round(PAGE_CY - DRAWING_UP - ps[1] * z / 2f), z, 1f);
+        if (ps != null) {
+            int x = Math.round(PAGE_CX - ps[0] * z / 2f), y = Math.round(PAGE_CY - DRAWING_UP - ps[1] * z / 2f);
+            // T120: parchment tan under the drawing's silhouette (both frames, closed, grown 3 source px), so the paper's
+            // baked-in doodles never show through or beside it; the patch is in the same box, a few source px bigger all round
+            int[] pp = Pictures.big(p, pic, frame) == null ? null : p.size(Pictures.patch(pic));
+            if (pp != null) p.sprite(Pictures.patch(pic), x - Math.round((pp[0] - ps[0]) * z / 2f), y - Math.round((pp[1] - ps[1]) * z / 2f), z, 1f);
+            p.sprite(region, x, y, z, 1f);
+        }
         ui.wake((h.now() / PICTURE_MS + 1) * PICTURE_MS);
     }
 

@@ -21,6 +21,9 @@ source-pixel grid (PIXEL 1, STROKE 2.6), so it keeps a 2.6 px line when drawn at
 (the 2-pixel cuts above at 8x would give a 21 px line):
     sheets/drawings_big.png   one sheet with every such frame
     regions.json              drb<N>_a and drb<N>_b, cut to one box like dr<N>_a and dr<N>_b
+    sheets/drawings_patch.png the parchment-tan silhouette under each drawing (T120)
+    regions.json              drp<N>: the silhouette of both frames' ink (gaps up to 4 source px closed, holes filled), grown by
+                              PATCH_MARGIN source px, in a box PATCH_PAD source px bigger than drb<N>'s on every side
 Without the flag, none of that is touched and the outputs above are as before.
 
 Game art: the output goes in the private art repo, never here.
@@ -31,6 +34,8 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 INK = (55, 43, 45)            # the main menu words' ink, as the welcome page's pictures
+PATCH_TAN = (199, 178, 154)    # the parchment's flat colour (the waiting page's patch hides the baked-in doodles under a drawing)
+PATCH_PAD, PATCH_MARGIN = 8, 3   # source px: the patch region's padding around the drb box; the silhouette's growth
 FAINT = 32                    # the drawings' faintest halo (alpha 15, 31 of 255) is dropped: invisible, and it only widens the box
 
 
@@ -172,6 +177,21 @@ def pack(pieces, width=1024):
     return sheet, pos
 
 
+def patch(a, b):
+    """T120 (S2, 3 px margin): the silhouette of both frames' ink together as a tan image PATCH_PAD bigger on every side:
+    gaps up to 4 source px closed (3x3, 4 iterations), holes filled, the ink added back, grown outward by PATCH_MARGIN."""
+    from scipy import ndimage as ndi
+    ink = np.pad((np.asarray(a)[..., 3] > 0) | (np.asarray(b)[..., 3] > 0), PATCH_PAD)
+    sq = np.ones((3, 3), bool)
+    sil = ndi.binary_fill_holes(ndi.binary_closing(ink, structure=sq, iterations=4)) | ink
+    sil = ndi.binary_dilation(sil, structure=sq, iterations=PATCH_MARGIN)
+    if sil[0].any() or sil[-1].any() or sil[:, 0].any() or sil[:, -1].any():
+        raise SystemExit('patch reaches its region edge')
+    out = np.zeros(sil.shape + (4,), np.uint8)
+    out[sil] = PATCH_TAN + (255,)
+    return Image.fromarray(out, 'RGBA')
+
+
 def add_big(ui, bundle, rows):
     """W1: the welcome and both drawings on the source-pixel grid, drb<N>_a/_b on sheets/drawings_big.png."""
     old = PIXEL, STROKE, BINARY
@@ -190,6 +210,14 @@ def add_big(ui, bundle, rows):
         regions[n] = ['drawings_big.png'] + p
     json.dump(regions, open(rpath, 'w'))
     print('drawings_big sheet', img.size, len(pieces) // 2, 'drawings')
+    patches = {'drp' + k[3:-2]: patch(pieces[k], pieces[k[:-1] + 'b']) for k in pieces if k.endswith('_a')}
+    pimg, ppos = pack(patches, 2048)
+    pimg.save(os.path.join(bundle, 'sheets', 'drawings_patch.png'), optimize=True)
+    regions = {k: v for k, v in regions.items() if not re.match(r'drp\d+$', k)}
+    for n, q in ppos.items():
+        regions[n] = ['drawings_patch.png'] + q
+    json.dump(regions, open(rpath, 'w'))
+    print('drawings_patch sheet', pimg.size, len(patches), 'patches')
 
 
 def add(ui, bundle, listfile=None, big=False):
