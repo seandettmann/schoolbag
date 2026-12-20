@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.3"
+local VERSION = "0.7.4"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -976,6 +976,17 @@ end
 
 -- Testing only (T101): raw readings for the Ascent, each through try() and left out when the game
 -- gives nothing; nil when nothing could be read. To be removed once the evidence is in.
+-- Is the player in the white-fire Lost form (any character)? true or false, or
+-- nil when the game doesn't tell (T112: the enum name is unconfirmed, so look it up
+-- defensively; /watch shows what came back).
+function fast.lostForm(p)
+  local id = type(NullItemID) == "table" and rawget(NullItemID, "ID_LOST_CURSE") or nil
+  if id == nil then return nil end
+  local ok, v = pcall(function() return p:GetEffects():HasNullEffect(id) end)
+  if ok and type(v) == "boolean" then return v end
+  return nil
+end
+
 function fast.ascentProbe(level)
   local pr = {}
   local asc = try(function() return level:IsAscent() end)
@@ -1949,6 +1960,10 @@ local function playerInfo(i, p, curses)
   -- Keeper (a player with a parent)
   if try(function() return p:IsCoopGhost() end) == true then t.ghost = true end
   if try(function() return p.Variant end) == 1 then t.baby = true end
+  do -- for /watch only (T112)
+    local lf = fast.lostForm(p)
+    t.ghostWatch = { lostCurseEffect = lf, levelCurseLost = curses & K.CURSE_LOST ~= 0, type = t.type }
+  end
   if try(function() return p.Parent end) ~= nil then t.child = true end
   t.poops = try(poopsInfo, p)
   if healthHidden then
@@ -2533,6 +2548,9 @@ function lines(s) {
       (p.twin ? (p.twin.main ? ", twin: player " : ", second twin of player ") + p.twin.index : "") +
       (p.ghost ? ", GHOST" : "") + (p.baby ? ", baby" : "") + (p.child ? ", helper (has a parent)" : ""));
     out.push("  hearts: " + hearts(p.health));
+    var gw = p.ghostWatch;
+    if (gw) out.push("  ghost signals: lostCurseEffect=" + (gw.lostCurseEffect == null ? "n/a" : gw.lostCurseEffect) +
+      ", levelCurseLost=" + gw.levelCurseLost + ", type=" + gw.type);
     if (p.shields && p.shields.length) out.push("  shields: " + p.shields.join(", "));
     out.push("  coins " + k.coins + ", bombs " + k.bombs + ", keys " + k.keys +
       (k.poopMana != null ? ", poops " + k.poopMana : "") +
@@ -3823,8 +3841,8 @@ end
 -- pixels from the left and bottom edges. Never more than two rows: what is past
 -- twelve carries on along the second row. Jacob & Esau keep their corners above.
 -- Under Curse of the Unknown the game's own `?` heart (CurseHeart) stands where
--- the row would. In the white-fire ghost form (the level's Curse of the Lost on
--- a player who isn't The Lost) the shield comes first and the player's hearts
+-- the row would. In the white-fire ghost form (the player's Lost form, not the
+-- level's Curse of the Lost, on a player who isn't The Lost) the shield comes first and the player's hearts
 -- follow, faded to GHOST_SEE_THROUGH see-through over GHOST_FADE_MS.
 -- The placement is this one table, so a toggle only has to switch `anchor`
 -- ("bl" bottom-left, "tl" top-left). `offsetAt` is the HUD Offset menu step at
@@ -3859,7 +3877,7 @@ local function buildTop(frame, prev)
     -- the game hides the health, so one `?` heart, no lives
     return { frame = frame, drawn = true, unknown = true, lives = 0, row = { { name = "CurseHeart", heart = true } } }
   end
-  local ghost = curses & K.CURSE_LOST ~= 0 and t ~= PLAYER_THELOST
+  local ghost = fast.lostForm(p) == true and t ~= PLAYER_THELOST
   local keeper = t == PLAYER_KEEPER or t == PLAYER_KEEPER_B
   local h, kinds, lives = healthInfo(p), shieldsInfo(p, ghost), p:GetExtraLives()
   if prev and prev.drawn and prev.h and prev.ghost == ghost and prev.keeper == keeper and prev.lives == lives

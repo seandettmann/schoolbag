@@ -319,7 +319,7 @@ end
 W.playerType, W.effectsMantle = 0, 1
 clock = 1000
 ghostFrame() -- a normal frame first, so the fade has a start
-W.curses = 1 | 4
+W.nullEffect = true -- the white fire: the player is in the Lost form
 h = ghostFrame()
 check(names(h) == "HolyMantle RedHeartFull RedHeartFull RedHeartFull RedHeartFull RedHeartHalf EmptyHeart BlueHeartFull BlueHeartFull BlackHeartFull",
   "mantle first, then the player's own hearts: " .. names(h))
@@ -344,7 +344,7 @@ h = ghostFrame({ GetMaxHearts = ret(4), GetHearts = ret(4), GetSoulHearts = ret(
 local half = has(h, "WhiteHeartHalf")
 check(half and near(half.color.a, 0.55), "the eternal heart's white half dims with its heart")
 local timeline = {}
-W.curses = 1 -- leaving the form: the layout snaps back and the hearts fade back to full
+W.nullEffect = false -- leaving the form: the layout snaps back and the hearts fade back to full
 for i = 1, 40 do
   clock = clock + 1000 / 60
   h = ghostFrame()
@@ -352,23 +352,55 @@ for i = 1, 40 do
 end
 check(names(h):sub(1, 12) == "RedHeartFull" and names(h):sub(-18) == "HolyMantleHolyCard", "back to hearts first and the shield after (a Holy Card's, as for anyone not in the form): " .. names(h))
 check(timeline[1] > 0.55 and near(timeline[#timeline], 1), "the hearts fade back to full over about half a second (" .. timeline[1] .. " to " .. timeline[#timeline] .. ")")
--- the real Lost: curse flag set, no hearts, today's look
-W.curses = 1 | 4
+-- the real Lost: the form is on, no hearts, today's look
+W.nullEffect = true
 W.playerType = 10
 h = lost(10, 1)
 check(#h == 1 and h[1].anim == "HolyMantle" and h[1].color.a == 1, "The Lost himself: unchanged, the mantle alone and undimmed")
-W.curses = 1
+W.nullEffect = false
 -- paused: the fade is on the clock, not on game updates
-W.curses = 1 | 4
+W.nullEffect = true
 W.playerType = 0
 clock = clock + 5000
 ghostFrame()
 W.paused = true
 local before = ghostFrame()[2].color.a
 check(near(before, 0.55), "in the form while paused: settled")
-W.curses = 1
+W.nullEffect = false
 W.paused = false
 W.items[313], W.effectsMantle, W.playerType = nil, 0, 0
+Isaac.GetTime = function() return 0 end
+
+print("the ghost signal is the player's, not the level's (T112)")
+local function topRow(over) return names(with(over or REP, function() return hearts(frame()) end)) end
+W.playerType, W.effectsMantle, W.items[313] = 0, 1, 1
+W.curses, W.nullEffect = 1 | 4, false
+check(topRow():sub(1, 12) == "RedHeartFull", "(c) the level's Curse of the Lost alone: hearts first, not ghost")
+W.curses, W.nullEffect = 1, true
+check(topRow():sub(1, 10) == "HolyMantle", "(a) Lost form on Isaac: the mantle first")
+W.playerType = 10
+check(topRow():sub(1, 12) == "RedHeartFull", "(b) Lost form on The Lost: normal order, not the ghost layout")
+W.playerType, W.nullEffect = 0, true
+local function watchLine()
+  local p = stateNow().players[1]
+  return p.ghostWatch
+end
+local gw = watchLine()
+check(gw and gw.lostCurseEffect == true and gw.levelCurseLost == false and gw.type == 0, "/watch gets ghostWatch with the effect true")
+W.nullEffect, W.curses = false, 1 | 4
+gw = watchLine()
+check(gw.lostCurseEffect == false and gw.levelCurseLost == true, "and false with the level curse alone")
+W.nullEffectErr = true
+check(topRow():sub(1, 12) == "RedHeartFull", "(d) the call erroring: no error, not ghost")
+check(watchLine().lostCurseEffect == nil, "(d) the call erroring: /watch says n/a (nil sent)")
+W.nullEffectErr = false
+local saved = NullItemID
+NullItemID = nil
+check(topRow():sub(1, 12) == "RedHeartFull" and watchLine().lostCurseEffect == nil, "(d) the enum missing: not ghost, n/a")
+NullItemID = {}
+check(topRow():sub(1, 12) == "RedHeartFull" and watchLine().lostCurseEffect == nil, "(d) the name missing from the enum: not ghost, n/a")
+NullItemID = saved
+W.curses, W.nullEffect, W.items[313], W.effectsMantle = 1, false, nil, 0
 Isaac.GetTime = function() return 0 end
 
 print("the game's HUD showing, and pausing")

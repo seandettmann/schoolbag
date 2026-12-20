@@ -4,6 +4,18 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.7.4
+
+Released December 19, 2026.
+
+Needs the Schoolbag mod 0.7.4 (Workshop).
+
+### Mod 0.7.4
+
+#### Fixed
+
+- The hearts now switch to the faded ghost layout when you touch a white fire, whichever character you play.
+
 ## 0.7.3
 
 Released December 19, 2026.

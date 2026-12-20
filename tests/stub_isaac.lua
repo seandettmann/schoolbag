@@ -110,6 +110,7 @@ ButtonAction = { ACTION_DROP = 11, ACTION_PAUSE = 12, ACTION_MAP = 13 }
 -- KnifeVariant, Card and PillColor.PILL_GOLD left out: the mod has fallbacks
 TrinketType = { TRINKET_BROKEN_ANKH = 28, TRINKET_WOODEN_CROSS = 121, TRINKET_GOLDEN_FLAG = 32768 }
 PillColor = { PILL_GIANT_FLAG = 2048 }
+NullItemID = { ID_LOST_CURSE = 99 }
 LevelCurse = { CURSE_OF_THE_LOST = 4, CURSE_OF_THE_UNKNOWN = 8, CURSE_OF_BLIND = 64 }
 EntityType = { ENTITY_PLAYER = 1, ENTITY_TEAR = 2, ENTITY_PICKUP = 5, ENTITY_LASER = 7,
   ENTITY_KNIFE = 8, ENTITY_PROJECTILE = 9, ENTITY_EFFECT = 1000 }
@@ -271,7 +272,13 @@ function player:GetBrokenHearts() return 0 end
 function player:GetHeartLimit() return 24 end
 function player:IsBoneHeart() return false end
 function player:GetEffects()
-  return { GetCollectibleEffectNum = function(_, id) return id == 313 and W.effectsMantle or 0 end }
+  return {
+    GetCollectibleEffectNum = function(_, id) return id == 313 and W.effectsMantle or 0 end,
+    HasNullEffect = function(_, id)
+      if W.nullEffectErr then error("HasNullEffect failed") end
+      return id == NullItemID.ID_LOST_CURSE and W.nullEffect == true
+    end,
+  }
 end
 function player:GetActiveItem(slot) return W.actives[slot] or 0 end
 function player:GetActiveCharge(slot) return slot == 0 and 4 or 2 end
