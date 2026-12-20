@@ -513,6 +513,11 @@ public final class MapMarksCheck {
     }
 
     public static void main(String[] a) throws Exception {
+        // ---- T117: a boss challenge room (type 11, subtype 1) has the bloody sword
+        expect("type 11 with subtype 1 is the boss challenge icon", TabMap.icon(11, 1), "bossambushroom");
+        expect("type 11 alone is the plain challenge icon", TabMap.icon(11, 0), "ambushroom");
+        expect("type 17 is unchanged", TabMap.icon(17, 0), "bossambushroom");
+        expect("a subtype on another type changes nothing", TabMap.icon(5, 1), "boss");
         // ---- slots: where a room's marks can go (between the outlines: x 1 to 7, y 1 to 6 of a 1x1 room, shade band included, so the box's centre is the middle between the outlines)
         expect("1x1 room, ms 14: four slots inside the interior", str(MapMarks.slots(100, 200, 14, 1, false)),
                 str(new float[][]{{114, 214, 49, 42}, {163, 214, 49, 42}, {114, 256, 49, 42}, {163, 256, 49, 42}}));

@@ -485,6 +485,15 @@ check(room(32).visited == false, "no override in dimension 1: GetRooms's values"
 W.dimension = 0
 W.curses = 1
 
+print("challenge rooms (T117): subtype only when non-zero")
+W.roomData = { [44] = { Type = 11, Subtype = 1 }, [45] = { Type = 11, Subtype = 0 } }
+fresh()
+check(room(44) and room(44).subtype == 1, "a boss challenge room (type 11, subtype 1) sends subtype 1")
+check(room(45) and room(45).subtype == nil, "an ordinary challenge room (subtype 0) sends no subtype")
+check(room(32) and room(32).subtype == nil, "other rooms send no subtype")
+W.roomData = nil
+fresh()
+
 print("no problems")
 s = state()
 check(#s.problems == 0, "none: " .. table.concat(s.problems, "; "))

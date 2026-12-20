@@ -21,6 +21,11 @@ final class TabMap {
         return shape == 9 ? idx - 1 : idx;
     }
 
+    // a room's icon with its subtype: a challenge room (11) of subtype 1 is the boss challenge (T117)
+    static String icon(int type, int subtype) {
+        return type == 11 && subtype == 1 ? "bossambushroom" : icon(type);
+    }
+
     // RoomType -> the game's minimap icon
     static String icon(int type) {
         switch (type) {
@@ -228,7 +233,7 @@ final class TabMap {
             float rx = ox + x * 8 * ms, ry = oy + y * 7 * ms;
             int fill = isCurrent ? Style.MAP_CURRENT : r.get("visited").bool() ? Style.MAP_VISITED : Style.MAP_UNSEEN;
             p.spriteTinted("m-" + look + drawShape, rx, ry, ms, 1f, Style.MAP_OUTLINE, fill, Style.scale(fill, Style.MAP_SHADE));
-            String icon = icon(r.get("type").integer());
+            String icon = icon(r.get("type").integer(), r.get("subtype").exists() ? r.get("subtype").integer() : 0);
             boolean showIcon = icon != null && (r.get("display").integer() & 4) != 0;
             // what's still lying in the room (the mod's `left`): marks on a 2x2 grid, or, when the room
             // shows a type icon, the icon as ever plus one small badge

@@ -140,6 +140,8 @@ def validate(s):
     for r in s["map"].get("rooms") or []:
         for k in ("index", "shape", "type", "display"):
             need(r, k, int, "map.rooms[]")
+        if "subtype" in r:
+            need(r, "subtype", int, "map.rooms[]")
         if "left" in r:
             errs.extend(_check_left(r["left"]))
     if "backdrop" in s["room"]:

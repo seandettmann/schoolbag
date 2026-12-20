@@ -185,6 +185,8 @@ local function newRooms()
   }
   for _, d in ipairs(list) do
     if W.display and W.display[d.SafeGridIndex] then d.DisplayFlags = W.display[d.SafeGridIndex] end
+    local o = W.roomData and W.roomData[d.SafeGridIndex] -- a test's own Type and Subtype for a room
+    if o then d.Data = { Shape = 1, Type = o.Type, Subtype = o.Subtype } end
   end
   return { Size = #list, Get = function(_, i) return list[i + 1] end }
 end

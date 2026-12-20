@@ -16,11 +16,16 @@ Needs the Schoolbag mod 0.7.5 (Workshop).
 
 - The Settings icon is redrawn to match the tab icons in size and line weight.
 
+#### Fixed
+
+- Boss challenge rooms show the orange sword with blood on the map, as in the game.
+
 ### Mod 0.7.5
 
 #### Changed
 
 - The hearts are a little more see-through in the white-fire ghost form.
+- The mod now tells the app which challenge rooms are boss challenges.
 
 ## 0.7.4
 

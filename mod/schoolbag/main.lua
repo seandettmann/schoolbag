@@ -1053,7 +1053,8 @@ function fast.mapWatch(level, dimOf)
     if d and d.GridIndex >= 0 then
       local cd = fast.mapDesc(level, d)
       local r = { index = d.SafeGridIndex, visited = d.VisitedCount or 0, display = d.DisplayFlags or 0,
-        dimVisited = cd.VisitedCount or 0, dimDisplay = cd.DisplayFlags or 0 }
+        dimVisited = cd.VisitedCount or 0, dimDisplay = cd.DisplayFlags or 0,
+        type = d.Data and d.Data.Type or nil, subtype = d.Data and d.Data.Subtype or nil }
       r.same = r.visited == r.dimVisited and r.display == r.dimDisplay
       w.rooms[#w.rooms + 1] = r
     end
@@ -1082,8 +1083,10 @@ local function mapInfo(level, curses, leftFor)
       local isCurrent = d0.SafeGridIndex == currentIndex
       -- only what the game itself shows on the minimap (no spoilers)
       if display ~= 0 or isCurrent then
+        local subtype = try(function() return d0.Data and d0.Data.Subtype or 0 end) or 0
         m.rooms[#m.rooms + 1] = {
           index = d0.SafeGridIndex,
+          subtype = subtype ~= 0 and subtype or nil, -- challenge room: 1 = boss challenge (T117)
           shape = d0.Data and d0.Data.Shape or 1,
           type = d0.Data and d0.Data.Type or 1,
           visited = (d.VisitedCount or 0) > 0,
