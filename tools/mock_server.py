@@ -341,6 +341,16 @@ def scenario(name):
         s["problems"] = ["chances failed: main.lua:957: attempt to index a nil value (local 'level')"]
         s["misses"] = ["main.lua:558: attempt to call a nil value (method 'GetName')",
                        "main.lua:960: attempt to call a nil value (method 'GetPlanetariumChance')"]
+    elif name in ("ascent", "daily", "tests_idle"):
+        # T122: the testing page's list (mod 0.7.6): an Ascent floor, a daily run, or both probes with nothing to capture
+        now_a, now_d = name == "ascent", name == "daily"
+        if now_a:
+            s["floor"].update({"stage": 3, "name": "Depths II"})
+        s["tests"] = [
+            {"id": "ascent", "title": "Ascent floor", "hint": "On each Ascent floor, tap Copy state.",
+             "value": f"isAscent {str(now_a).lower()} · stage {s['floor']['stage']} · type 0 · bd 7", "now": now_a},
+            {"id": "daily", "title": "Daily or seeded", "hint": "Seeded, challenge or daily run: tap Copy state.",
+             "value": f"daily {str(now_d).lower()} · custom false · dest {'dp' if now_d else 'none'} · has376 no", "now": now_d}]
     elif name == "coop":
         # local co-op: a second person on controller 1, now a ghost; the mod leaves the HUD on
         s["humans"] = 2
@@ -358,7 +368,7 @@ SCENARIOS = ["normal", "notinrun", "offline", "paused", "lost", "unknown", "blin
              "dead", "active0", "active1", "greed", "challenge", "shields", "shieldsall",
              "bossrush", "hush", "devil", "emptyroom", "newitem", "pills", "tcain",
              "tbluebaby", "forgotten", "mirror", "jacobesau", "coop", "gamma150", "problems",
-             "leftovers", "leftovers_big", "leftovers_mirror", "leftovers_twins",
+             "ascent", "daily", "tests_idle", "leftovers", "leftovers_big", "leftovers_mirror", "leftovers_twins",
              "active_key", "active_d100", "active_normal", "active_bag", "charge0", "charge_part", "charge_full",
              "charge_double", "charge_double_part", "pockets2cards", "pockets2same", "pockets0"]
 

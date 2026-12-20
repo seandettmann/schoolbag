@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.5"
+local VERSION = "0.7.6"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -2288,6 +2288,37 @@ function fast.probe()
   return pr
 end
 
+-- T122, TESTING ONLY (goes with the probes it reports on): the top-level `tests` list the app's testing page shows.
+-- One entry per probe still in the build: id, title, hint, value (the raw readings /watch already shows) and now
+-- (the situation applies this very moment). Left out (nil) when no probe is in the build. Cached by its inputs, so
+-- the state does not change every frame.
+function fast.tests(floor, passives)
+  local entries, sig = {}, {}
+  local ap = type(floor) == "table" and floor.ascentProbe
+  if type(ap) == "table" then
+    local asc = ap.isAscent
+    local value = "isAscent " .. (asc == nil and "n/a" or tostring(asc)) .. " · stage " .. tostring(ap.stage == nil and "n/a" or ap.stage)
+      .. " · type " .. tostring(ap.stageType == nil and "n/a" or ap.stageType)
+      .. " · bd " .. tostring(ap.backdrop == nil and "n/a" or ap.backdrop)
+    entries[#entries + 1] = { id = "ascent", title = "Ascent floor", hint = "On each Ascent floor, tap Copy state.",
+      value = value, now = asc == true }
+    sig[#sig + 1] = value
+  end
+  local dp = type(passives) == "table" and passives.probe
+  if type(dp) == "table" then
+    local counter = dp.dailyCounter
+    local dest = (dp.gp and dp.dp) and "gp+dp" or dp.gp and "gp" or dp.dp and "dp" or "none"
+    local daily = counter ~= nil and counter ~= 0
+    local value = "daily " .. (counter == nil and "n/a" or tostring(daily)) .. " · custom " .. tostring(dp.custom == nil and "n/a" or dp.custom)
+      .. " · dest " .. dest .. " · has376 " .. (dp.has376 == nil and "n/a" or dp.has376 and "yes" or "no")
+    entries[#entries + 1] = { id = "daily", title = "Daily or seeded", hint = "Seeded, challenge or daily run: tap Copy state.",
+      value = value, now = daily or dp.custom == true or dest ~= "none" }
+    sig[#sig + 1] = value
+  end
+  if #entries == 0 then return nil end
+  return fast.cachedBy("tests", table.concat(sig, "|"), 0, function() return entries end)
+end
+
 local function buildState()
   local s = {
     protocol = PROTOCOL,
@@ -2328,6 +2359,7 @@ local function buildState()
   s.run = section("run", runInfo)
   s.floor = section("floor", floorInfo, level, curses)
   s.passives = section("passives", fast.passives, curses)
+  s.tests = fast.tests(s.floor, s.passives) -- T122, testing only
   s.map = fast.cached("map", fast.mapSignature(level, curses), function()
     return section("map", mapInfo, level, curses, leftovers.forRoom)
   end)

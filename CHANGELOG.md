@@ -8,13 +8,14 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 20, 2026.
 
-Needs the Schoolbag mod 0.7.5 (Workshop).
+Needs the Schoolbag mod 0.7.6 (Workshop).
 
 ### App
 
 #### Added
 
 - A Measure performance page, opened from About, shows how much the mod and the app are using.
+- Hold the time line to open a testing page showing what the mod reports and which tests to run.
 
 #### Changed
 
@@ -30,6 +31,12 @@ Needs the Schoolbag mod 0.7.5 (Workshop).
 
 - Boss challenge rooms show the orange sword with blood on the map, as in the game.
 - The faint doodles on the paper no longer show through the waiting screen's drawings.
+
+### Mod 0.7.6
+
+#### Added
+
+- The mod now lists the tests that apply right now for the app's testing page.
 
 ### Mod 0.7.5
 

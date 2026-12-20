@@ -122,6 +122,17 @@ def validate(s):
         if not isinstance(perf, dict) or any(not isinstance(perf.get(k), (int, float))
                                              for k in ("answers", "avgMs", "maxMs", "frameMaxMs", "seconds")):
             errs.append("state.perf needs answers, avgMs, maxMs, frameMaxMs and seconds as numbers")
+    if "tests" in s:  # optional (T122, testing only): the app's testing page list; left out when empty
+        tl = s["tests"]
+        if not isinstance(tl, list) or not tl:
+            errs.append("state.tests must be a non-empty list (left out when there is nothing to say)")
+        else:
+            for e in tl:
+                if (not isinstance(e, dict) or any(not isinstance(e.get(k), str) or not e.get(k) for k in ("id", "title", "hint", "value"))
+                        or not isinstance(e.get("now"), bool)):
+                    errs.append(f"state.tests entry needs string id, title, hint, value and a bool now: {e}")
+                elif len(e["title"].split()) > 3:
+                    errs.append(f"state.tests title is longer than 3 words: {e['title']}")
     if not s.get("inRun"):
         return errs
     for key in ("run", "floor", "map", "room", "death"):
