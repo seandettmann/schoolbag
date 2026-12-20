@@ -781,3 +781,9 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 - **Thor-only (Sean, after an upload he approves):** before the fire `/watch` shows `lostCurseEffect=false`; right after it, `true` (or, if it still says false, copy the line: the signal is wrong and the ticket goes to evidence). Hearts fade and the mantle takes the first slot at the touch, in the mirror world and after leaving it.
 - **Risks:** `ID_LOST_CURSE` may not be the right name or may not be set by the white fire. Stop and report the `/watch` evidence after two failed attempts.
 - **Paths:** `mod/schoolbag/main.lua`, `mod/schoolbag/metadata.xml`, the H3 tests under `tests/`, `CHANGELOG.md`.
+
+### T113 Mod: ghost hearts a bit more see-through `ready` (mechanical, Sonnet low; mod only; no verifier)
+- **Objective:** the white-fire ghost form's hearts are 55% see-through (alpha 0.45), Sean's pick B from the Dec 20 mock-ups (was 45%, alpha 0.55). The shield stays solid.
+- **Changes (exact):** `mod/schoolbag/main.lua`: `GHOST_SEE_THROUGH = 0.45` becomes `0.55` and its comment reads "Sean's pick B (Dec 20): the ghost form's hearts are 55% see-through"; `VERSION` 0.7.5. `mod/schoolbag/metadata.xml` version 0.7.5. `tests/check_ebb.lua` line pinning "0.7.4" becomes 0.7.5. `tests/check_hearts.lua` line 337: expected alpha 0.55 becomes 0.45 and its message "55% see-through: alpha". `CHANGELOG.md`: new `## 0.7.5` section above 0.7.4 (`Released December 20, 2026.`, "Needs the Schoolbag mod 0.7.5 (Workshop)."), `### Mod 0.7.5` / `#### Changed`: "The hearts are a little more see-through in the white-fire ghost form." Do not edit CLAUDE.md's version line. Commit locally only: no push, no upload.
+- **Acceptance:** `luac5.3 -p mod/schoolbag/main.lua`; `lua5.3 tests/check_hearts.lua` and `check_ebb.lua` pass; `python3 tests/check_mod.py` and `tests/check_workshop.py` pass; the CHANGELOG awk check for `## 0.7.5` prints the whole section.
+- **Paths:** the five files above.
