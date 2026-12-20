@@ -485,6 +485,33 @@ check(room(32).visited == false, "no override in dimension 1: GetRooms's values"
 W.dimension = 0
 W.curses = 1
 
+print("mirror probe (T115): rows for displayed rooms, extras for the current room")
+W.dimDesc = { [0] = { [44] = { Data = { Shape = 1, Type = 1, Subtype = 7, Variant = 9, StageID = 3, Name = "twin" } } } }
+W.grid = { { 2, 0 }, { 1, 5 }, { 1, 5 }, { 7, 0 } } -- a rock, two decorations, a pit
+W.doors = { [1] = 4 }
+W.descIndex = 45
+W.roomType = 1
+local savedDisplay = W.display
+W.display = { [58] = 0 }
+fresh()
+mw = state().mapWatch
+seen = {}
+for _, r in ipairs(mw and mw.rooms or {}) do seen[r.index] = r end
+check(seen[45] and seen[45].probe and seen[45].probe.roomType == W.roomType, "the current room's probe has Room:GetType")
+check(seen[45] and seen[45].probe.mirrorWorld == false and seen[45].probe.mirrorBroken == nil, "mirrorWorld read; STATE_MIRROR_BROKEN absent is nil")
+check(seen[45].probe.grid and seen[45].probe.grid[1] == "1:5 x2" and seen[45].probe.grid[2] == "7:0 x1" and #seen[45].probe.grid == 2,
+  "grid lists non-rock entries with counts")
+check(seen[45].probe.doors[1] == "1->4" and seen[45].probe.unusual == true, "doors with target type; unusual entries marked")
+check(seen[44] and seen[44].probe and seen[44].probe.twin and seen[44].probe.twin.subtype == 7 and seen[44].probe.unusual,
+  "a differing dimension twin is carried and marked")
+check(seen[44].probe.grid == nil, "other rooms get no current-room extras")
+local hidden = 0
+for _, r in pairs(seen) do if r.dimDisplay == 0 and r.index ~= 45 then hidden = hidden + 1; check(r.probe == nil, "a room the map does not show gets no probe row: " .. r.index) end end
+check(hidden > 0, "(a hidden room was there to check)")
+check(page:find("mirror probe: ", 1, true) ~= nil, "/watch has the mirror probe lines")
+W.grid, W.doors, W.dimDesc, W.display = nil, nil, nil, savedDisplay
+fresh()
+
 print("challenge rooms (T117): subtype only when non-zero")
 W.roomData = { [44] = { Type = 11, Subtype = 1 }, [45] = { Type = 11, Subtype = 0 } }
 fresh()

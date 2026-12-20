@@ -1041,6 +1041,61 @@ function fast.mapDesc(level, d)
   return d
 end
 
+-- T115 (testing only): what might mark the mirror room. A room's descriptor fields, and its
+-- current-dimension twin's where they differ; for the current room also the Room's own answers,
+-- the grid's non-rock entries and the doors. Every read in `try`; nil where the game says nothing.
+function fast.mirrorProbe(level, d, cd, isCurrent)
+  local function fields(x)
+    if not x then return nil end
+    local f = {}
+    f.type = try(function() return x.Data.Type end)
+    f.subtype = try(function() return x.Data.Subtype end)
+    f.variant = try(function() return x.Data.Variant end)
+    f.stageId = try(function() return x.Data.StageID end)
+    f.name = try(function() return x.Data.Name end)
+    f.flags = try(function() return x.Flags end)
+    return f
+  end
+  local p = fields(d) or {}
+  p.unusual = (p.subtype or 0) ~= 0
+  if cd and cd ~= d then
+    local t, diff = fields(cd), false
+    for k, v in pairs(t) do if v ~= p[k] then diff = true end end
+    if diff then p.twin = t; p.unusual = true end
+  end
+  if not isCurrent then return p end
+  local room = try(function() return game:GetRoom() end)
+  if not room then return p end
+  p.roomType = try(function() return room:GetType() end)
+  p.mirrorWorld = try(function() return room:IsMirrorWorld() end)
+  local flag = LevelStateFlag and LevelStateFlag.STATE_MIRROR_BROKEN
+  if flag ~= nil then p.mirrorBroken = try(function() return level:GetStateFlag(flag) end) end
+  local skip = { [0] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true, [15] = true,
+    [16] = true, [22] = true, [25] = true, [26] = true, [27] = true } -- null, rocks, wall, door
+  local counts, order = {}, {}
+  local size = try(function() return room:GetGridSize() end) or 0
+  for i = 0, size - 1 do
+    local g = try(function() return room:GetGridEntity(i) end)
+    local gt = g and try(function() return g:GetType() end)
+    if gt and not skip[gt] then
+      local key = gt .. ":" .. tostring(try(function() return g:GetVariant() end) or 0)
+      if not counts[key] then counts[key] = 0; order[#order + 1] = key end
+      counts[key] = counts[key] + 1
+    end
+  end
+  p.grid = {}
+  for i = 1, math.min(#order, 20) do p.grid[i] = order[i] .. " x" .. counts[order[i]] end
+  if #order > 0 then p.unusual = true end
+  p.doors = {}
+  for slot = 0, 7 do
+    local door = try(function() return room:GetDoor(slot) end)
+    if door then
+      p.doors[#p.doors + 1] = slot .. "->" .. tostring(try(function() return door.TargetRoomType end))
+    end
+  end
+  return p
+end
+
 -- For /watch (T92): the dimension, and per room VisitedCount and DisplayFlags from GetRooms() next
 -- to the current dimension's descriptor, so a mismatch shows.
 function fast.mapWatch(level, dimOf)
@@ -1056,6 +1111,9 @@ function fast.mapWatch(level, dimOf)
         dimVisited = cd.VisitedCount or 0, dimDisplay = cd.DisplayFlags or 0,
         type = d.Data and d.Data.Type or nil, subtype = d.Data and d.Data.Subtype or nil }
       r.same = r.visited == r.dimVisited and r.display == r.dimDisplay
+      if r.dimDisplay ~= 0 or d.SafeGridIndex == idx then -- only rooms the map shows (no spoilers)
+        r.probe = try(fast.mirrorProbe, level, d, cd, d.SafeGridIndex == idx)
+      end
       w.rooms[#w.rooms + 1] = r
     end
   end
@@ -2540,6 +2598,17 @@ function lines(s) {
     out.push("  " + (mw.rooms.map(function (x) {
       return x.index + ": " + x.visited + "/" + x.display + (x.same ? " same" : " vs " + x.dimVisited + "/" + x.dimDisplay + " DIFFERENT");
     }).join("; ") || "none"));
+    mw.rooms.forEach(function (x) {
+      var q = x.probe;
+      if (!q) return;
+      var t = q.twin ? " | dimension's: type " + q.twin.type + " sub " + q.twin.subtype + " var " + q.twin.variant +
+        " stage " + q.twin.stageId + " " + (q.twin.name || "") + " flags " + q.twin.flags : "";
+      var cur = q.roomType == null && q.grid == null ? "" : " | CURRENT: Room:GetType " + q.roomType +
+        ", mirrorWorld " + q.mirrorWorld + ", mirrorBroken " + (q.mirrorBroken == null ? "n/a" : q.mirrorBroken) +
+        ", grid [" + (q.grid || []).join(", ") + "], doors [" + (q.doors || []).join(", ") + "]";
+      out.push("mirror probe: " + x.index + ": type " + q.type + " sub " + q.subtype + " var " + q.variant +
+        " stage " + q.stageId + " " + (q.name || "") + " flags " + q.flags + t + cur + (q.unusual ? " <<" : ""));
+    });
   }
   var c = s.chances || {};
   out.push("chances: devil " + pct(c.devil) + ", angel " + pct(c.angel) + ", planetarium " + pct(c.planetarium));

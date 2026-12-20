@@ -236,6 +236,17 @@ local room = {
   end,
   GetDevilRoomChance = function() return W.dealChance or 0.3333333 end,
   IsMirrorWorld = function() return W.mirror == true end,
+  -- T115: W.grid = list of { type, variant } entries by grid index; W.doors = { [slot] = target RoomType }
+  GetGridSize = function() return W.grid and #W.grid or 0 end,
+  GetGridEntity = function(_, i)
+    local g = W.grid and W.grid[i + 1]
+    if not g then return nil end
+    return { GetType = function() return g[1] end, GetVariant = function() return g[2] end }
+  end,
+  GetDoor = function(_, slot)
+    local t = W.doors and W.doors[slot]
+    return t and { TargetRoomType = t } or nil
+  end,
 }
 
 local pool = {
