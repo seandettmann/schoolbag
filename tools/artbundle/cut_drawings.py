@@ -184,7 +184,7 @@ def patch(a, b):
     ink = np.pad((np.asarray(a)[..., 3] > 0) | (np.asarray(b)[..., 3] > 0), PATCH_PAD)
     sq = np.ones((3, 3), bool)
     sil = ndi.binary_fill_holes(ndi.binary_closing(ink, structure=sq, iterations=4)) | ink
-    sil = ndi.binary_dilation(sil, structure=sq, iterations=PATCH_MARGIN)
+    sil = ndi.binary_dilation(sil, structure=ndi.generate_binary_structure(2, 1), iterations=PATCH_MARGIN)   # a diamond: 3 steps up, down, left or right (Sean, Dec 20)
     if sil[0].any() or sil[-1].any() or sil[:, 0].any() or sil[:, -1].any():
         raise SystemExit('patch reaches its region edge')
     out = np.zeros(sil.shape + (4,), np.uint8)

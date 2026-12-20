@@ -78,6 +78,7 @@ public final class DoodleCheck {
                 if (ink[y][x] && !mask[y][x]) inkIn = false;
                 if (!mask[y][x]) notBox = true;
                 if (ink[y][x]) for (int dy = -3; dy <= 3; dy++) for (int dx = -3; dx <= 3; dx++) {
+                    if (Math.abs(dx) + Math.abs(dy) > 3) continue;   // the margin is a diamond
                     int yy = y + dy, xx = x + dx;
                     if (yy < 0 || xx < 0 || yy >= pp[1] || xx >= pp[0] || !mask[yy][xx]) margin = false;
                 }
