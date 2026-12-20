@@ -76,6 +76,46 @@ disk[DOCS .. "log.txt"] = nil
 C.load()
 check(C.known == nil and C.status:find("log", 1, true), "no log: everything described")
 
+print("finding the save without loginusers.vdf (GameNative)")
+local STEAM = "C:\\Program Files (x86)\\Steam\\"
+disk[STEAM .. "config\\loginusers.vdf"] = nil
+disk[STEAM .. "userdata\\10\\250900\\remote\\rep+persistentgamedata1.dat"] = nil
+disk[DOCS .. "log.txt"] = "Loading PersistentGameData from Steam Cloud: rep+persistentgamedata1.dat.\n"
+C.list = function(dir) if dir == "C:\\Program Files (x86)\\Steam\\userdata" then return { "12345", "notes.txt", "67890x" } end end
+disk[STEAM .. "userdata\\12345\\250900\\remote\\rep+persistentgamedata1.dat"] = SAVE
+C.load()
+check(C.status == "read" and C.path == STEAM .. "userdata\\12345\\250900\\remote\\rep+persistentgamedata1.dat", "the account found by listing userdata")
+disk[STEAM .. "userdata\\12345\\250900\\remote\\rep+persistentgamedata1.dat"] = nil
+C.load()
+local tried = table.concat(C.tried, "\n")
+check(C.status == "save not found" and not tried:find("notes.txt", 1, true) and not tried:find("67890x", 1, true), "non-numeric names are ignored")
+check(C.tried[#C.tried] == "userdata listing: 12345", "the listing line says what it saw: " .. tostring(C.tried[#C.tried]))
+check(tried:find("userdata\\0\\250900", 1, true), "id 0 is a last guess")
+C.list = function() return nil end
+C.load()
+check(C.status == "save not found" and C.tried[#C.tried] == "userdata listing: none (no popen)", "no listing: the none line, no error")
+C.list = function() return {} end
+C.load()
+check(C.tried[#C.tried] == "userdata listing: none", "an empty userdata folder")
+C.list = function() return nil end
+disk[DOCS .. "log.txt"] = "Loading PersistentGameData from file: rep+persistentgamedata2.dat.\n"
+disk[DOCS .. "rep+persistentgamedata2.dat"] = SAVE
+C.load()
+check(C.status == "read" and C.path == DOCS .. "rep+persistentgamedata2.dat", "the Documents copy with the rep+ name")
+disk[DOCS .. "rep+persistentgamedata2.dat"] = nil
+disk[DOCS .. "persistentgamedata2.dat"] = SAVE
+C.load()
+check(C.status == "read" and C.path == DOCS .. "persistentgamedata2.dat", "the old Documents name still works")
+disk[DOCS .. "persistentgamedata2.dat"] = nil
+disk[STEAM .. "config\\loginusers.vdf"] = '"users"\n{\n\t"76561197960265738"\n\t{\n\t}\n}\n'
+C.list = function() return { "10" } end
+disk[DOCS .. "log.txt"] = "Loading PersistentGameData from Steam Cloud: rep+persistentgamedata1.dat.\n"
+C.load()
+local n10c = 0
+for _, t in ipairs(C.tried) do if t:find("userdata\\10\\250900\\remote\\rep+persistentgamedata1.dat", 1, true) and t:find("C:\\Program Files (x86)", 1, true) == 1 then n10c = n10c + 1 end end
+check(n10c == 1, "an account from both loginusers.vdf and the listing is tried once")
+C.list = function() return nil end
+
 print("the Room tab's items")
 disk[DOCS .. "log.txt"] = "Loading PersistentGameData from Steam Cloud: rep+persistentgamedata1.dat.\n"
 disk["C:\\Program Files (x86)\\Steam\\userdata\\10\\250900\\remote\\rep+persistentgamedata1.dat"] = SAVE

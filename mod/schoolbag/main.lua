@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.2"
+local VERSION = "0.7.3"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -1186,6 +1186,20 @@ local function readAll(path)
 end
 collection.read = readAll -- tests swap in their own files
 
+-- The names in a folder (a table), or nil when it can't be listed (io.popen
+-- needs --luadebug). Tests swap in their own.
+function collection.list(dir)
+  local ok, names = pcall(function()
+    local p = io.popen('dir /b "' .. dir .. '" 2>nul')
+    if not p then return nil end
+    local out = {}
+    for line in p:lines() do out[#out + 1] = (line:gsub("%s+$", "")) end
+    p:close()
+    return out
+  end)
+  return ok and names or nil
+end
+
 -- The slot and source of the last save the game loaded, from its log.txt.
 function collection.fromLog(text)
   local slot, cloud
@@ -1199,7 +1213,8 @@ end
 -- Where a save might be, most likely first.
 function collection.places(env, slot, cloud)
   local list = {}
-  local function add(p) if p then list[#list + 1] = p end end
+  local have = {}
+  local function add(p) if p and not have[p] then have[p] = true; list[#list + 1] = p end end
   local profile = env("USERPROFILE")
   local docs = profile and (profile .. "\\Documents\\My Games\\Binding of Isaac Repentance+\\") or nil
   local steam = { env("ProgramFiles(x86)"), env("ProgramFiles"), "C:\\Program Files (x86)", "C:\\Program Files" }
@@ -1207,6 +1222,7 @@ function collection.places(env, slot, cloud)
   local function cloudPlaces()
     -- Steam's own folder, for each account in its loginusers.vdf (a SteamID64
     -- there is 76561197960265728 more than the folder's account number)
+    collection.listing = nil
     for _, root in ipairs(steam) do
       if root then
         local seen = {}
@@ -1220,6 +1236,27 @@ function collection.places(env, slot, cloud)
         end
       end
     end
+    -- accounts found by listing userdata, for when loginusers.vdf is missing
+    -- (GameNative); id 0 is a last guess
+    local listed = {}
+    for _, root in ipairs(steam) do
+      if root then
+        local dir = root .. "\\Steam\\userdata"
+        local names = collection.list(dir)
+        local mine = {}
+        for _, nm in ipairs(names or {}) do
+          if tostring(nm):match("^%d+$") then
+            mine[#mine + 1] = nm
+            add(dir .. "\\" .. nm .. "\\250900\\remote\\" .. name)
+          end
+        end
+        if names then listed[#listed + 1] = #mine > 0 and table.concat(mine, ", ") or "none" end
+      end
+    end
+    for _, root in ipairs(steam) do
+      if root then add(root .. "\\Steam\\userdata\\0\\250900\\remote\\" .. name) end
+    end
+    collection.listing = "userdata listing: " .. (#listed > 0 and table.concat(listed, "; ") or "none (no popen)")
     -- Steam stand-ins some launchers use
     local appdata = env("APPDATA")
     if appdata then
@@ -1228,7 +1265,7 @@ function collection.places(env, slot, cloud)
     end
   end
   if cloud then cloudPlaces() end
-  if docs then add(docs .. "persistentgamedata" .. slot .. ".dat") end
+  if docs then add(docs .. name); add(docs .. "persistentgamedata" .. slot .. ".dat") end
   if not cloud then cloudPlaces() end
   return list, docs
 end
@@ -1259,6 +1296,7 @@ function collection.load()
       collection.status = path .. ": " .. tostring(n)
     end
   end
+  if collection.listing then collection.tried[#collection.tried + 1] = collection.listing end
   if collection.status == "not read" then collection.status = "save not found" end
 end
 
