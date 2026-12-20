@@ -12,3 +12,6 @@ __pycache__/
 
 # Stray output from luac -p and the Lua tests
 luac.out
+
+# the save finder's `dir 2>nul` makes this file when the mod tests run on Linux
+nul
