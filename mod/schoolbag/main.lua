@@ -978,8 +978,8 @@ end
 -- nil when the game doesn't tell (T112: the enum name is unconfirmed, so look it up
 -- defensively; /watch shows what came back).
 function fast.lostForm(p)
-  local id = type(NullItemID) == "table" and rawget(NullItemID, "ID_LOST_CURSE") or nil
-  if id == nil then return nil end
+  local okId, id = pcall(function() return type(NullItemID) == "table" and NullItemID.ID_LOST_CURSE or nil end)
+  if not okId or id == nil then return nil end
   local ok, v = pcall(function() return p:GetEffects():HasNullEffect(id) end)
   if ok and type(v) == "boolean" then return v end
   return nil
