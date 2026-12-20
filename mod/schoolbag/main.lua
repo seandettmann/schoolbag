@@ -974,8 +974,6 @@ local function runInfo()
   }
 end
 
--- Testing only (T101): raw readings for the Ascent, each through try() and left out when the game
--- gives nothing; nil when nothing could be read. To be removed once the evidence is in.
 -- Is the player in the white-fire Lost form (any character)? true or false, or
 -- nil when the game doesn't tell (T112: the enum name is unconfirmed, so look it up
 -- defensively; /watch shows what came back).
@@ -987,6 +985,8 @@ function fast.lostForm(p)
   return nil
 end
 
+-- Testing only (T101): raw readings for the Ascent, each through try() and left out when the game
+-- gives nothing; nil when nothing could be read. To be removed once the evidence is in.
 function fast.ascentProbe(level)
   local pr = {}
   local asc = try(function() return level:IsAscent() end)
