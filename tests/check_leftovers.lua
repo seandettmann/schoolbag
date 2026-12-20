@@ -521,6 +521,20 @@ check(room(32) and room(32).subtype == nil, "other rooms send no subtype")
 W.roomData = nil
 fresh()
 
+-- GetRooms() listing every room twice: the state still has each room once (the /watch left: line follows it)
+W.dupRooms = true
+do
+  local seen, dup = {}, false
+  for _, r in ipairs(state().map.rooms) do
+    if seen[r.index] then dup = true end
+    seen[r.index] = true
+  end
+  check(not dup, "a GetRooms() list with every room twice sends each room once")
+  check(room(45) ~= nil and room(44) ~= nil, "the rooms are still there")
+end
+W.dupRooms = nil
+fresh()
+
 print("no problems")
 s = state()
 check(#s.problems == 0, "none: " .. table.concat(s.problems, "; "))

@@ -140,6 +140,14 @@ jobs:
           javac -d /tmp/datacheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/DataCheck.java
           java -cp /tmp/datacheck io.github.seandettmann.schoolbag.core.DataCheck app/src/main/assets/art /tmp/datacheck/state.json
 
+      - name: Backdrops check
+        # the backgrounds, the Settings page's rows and the Backdrops contrast rules; it went stale unnoticed when T121 removed Back, so CI runs it now
+        run: |
+          mkdir -p /tmp/backdrops
+          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('normal'), open('/tmp/backdrops/state.json', 'w'))"
+          javac -d /tmp/backdrops $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/DesktopPainter.java app/dev/StyleCheck.java app/dev/Render.java app/dev/BackdropsCheck.java
+          java -cp /tmp/backdrops io.github.seandettmann.schoolbag.core.BackdropsCheck app/src/main/assets/art /tmp/backdrops/state.json
+
       - name: Map clip check
         # T83: the Map tab is cut at the parchment's inside and nowhere else, on every Backgrounds mode and in both views; rooms touch the outline (1 point)
         run: |

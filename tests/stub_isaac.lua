@@ -183,6 +183,7 @@ local function newRooms()
     { GridIndex = 58, SafeGridIndex = 58, DisplayFlags = 0, VisitedCount = 0, Clear = false, Data = { Shape = 1, Type = 7 } },
     { GridIndex = -1, SafeGridIndex = -1, DisplayFlags = 0, VisitedCount = 0, Clear = false, Data = { Shape = 1, Type = 14 } },
   }
+  if W.dupRooms then for i = 1, #list do list[#list + 1] = list[i] end end -- GetRooms() listing every room twice
   for _, d in ipairs(list) do
     if W.display and W.display[d.SafeGridIndex] then d.DisplayFlags = W.display[d.SafeGridIndex] end
     local o = W.roomData and W.roomData[d.SafeGridIndex] -- a test's own Type and Subtype for a room

@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.6"
+local VERSION = "0.7.7"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -1133,9 +1133,11 @@ local function mapInfo(level, curses, leftFor)
   end
   m.hidden = false
   local rooms = level:GetRooms()
+  local seen = {} -- GetRooms() can list a room twice; each room goes out once
   for i = 0, rooms.Size - 1 do
     local d0 = rooms:Get(i)
-    if d0 and d0.GridIndex >= 0 then
+    if d0 and d0.GridIndex >= 0 and not seen[d0.SafeGridIndex] then
+      seen[d0.SafeGridIndex] = true
       local d = fast.mapDesc(level, d0) -- visited, display and clear of the current dimension
       local display = d.DisplayFlags or 0
       local isCurrent = d0.SafeGridIndex == currentIndex
