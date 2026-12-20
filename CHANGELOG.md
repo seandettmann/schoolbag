@@ -12,10 +12,19 @@ Needs the Schoolbag mod 0.7.5 (Workshop).
 
 ### App
 
+#### Added
+
+- A Measure performance page, opened from About, shows how much the mod and the app are using.
+
 #### Changed
 
+- Settings, Help and About are larger and easier to read, in the same style as the Settings tab.
 - The passive icons no longer move when you pick up or use your first card or pill.
 - The Settings icon is redrawn to match the tab icons in size and line weight.
+
+#### Removed
+
+- The Back buttons are gone from Settings, Help and About; tap the lit icon to go back.
 
 #### Fixed
 

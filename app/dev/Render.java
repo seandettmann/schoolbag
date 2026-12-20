@@ -149,9 +149,18 @@ public final class Render {
         if (pos.size() > 3 && pos.get(3).equals("open")) { ui.detail = true; } // the item card opened
         if (pos.size() > 2 && pos.get(2).equals("speed")) { // the About page with the longest speed lines likely
             ui.viewW = 1240; ui.viewH = 1080; ui.viewScale = 1; ui.framesLastMinute = 3600; ui.frameMs = 12.4f;
-            ui.transport = "UDP (sent on changes)"; ui.modVersion = "0.3.0";
-            ui.modPerf = "0.85 ms a state, worst 12.5, worst frame 14.2";
-            ui.controller = "Handed back in 0.4 s (first try, focusTopTask)";
+            ui.transport = "Wi-Fi"; ui.readMs = 11f; ui.modVersion = "0.7.2";
+            ui.controller = "Handed back on try 1";
+            ui.batteryPct = 78; ui.batteryTenthsC = 310; ui.batteryCharging = 0;   // T121: the Performance page's battery row
+        }
+        // T121: perf=calm|noticeable|busy|slow: the mod's `perf` object for the Performance page (none leaves it out: "Measuring...")
+        if (opt.containsKey("perf")) {
+            String k = opt.get("perf");
+            double render = k.equals("busy") ? 7.6 : k.equals("noticeable") ? 2.0 : 0.4, update = k.equals("busy") ? 1.4 : k.equals("noticeable") ? 1.4 : 0.2;
+            ui.perf = Json.parse("{\"answers\":50,\"avgMs\":0.4,\"maxMs\":1.1,\"frameMaxMs\":" + (k.equals("busy") ? 9.1 : 1.3) + ",\"seconds\":5,\"transport\":\"udp\""
+                    + ",\"renderAvgMs\":" + render + ",\"renderMaxMs\":2.5,\"drawAvgMs\":" + (k.equals("busy") ? 0.9 : 0.3) + ",\"drawMaxMs\":" + (k.equals("busy") ? 4.2 : 1.2)
+                    + ",\"updateAvgMs\":" + update + ",\"updateMaxMs\":" + (k.equals("busy") ? 7.5 : 0.9) + ",\"scanMaxMs\":" + (k.equals("busy") ? 6.8 : 0.2)
+                    + ",\"leftoversMaxMs\":0.1,\"saveMaxMs\":0.4,\"bossBarsAvgMs\":0.1,\"bossBarsMaxMs\":0.3,\"luaKb\":6349}");
         }
         String welcome = opt.get("welcome");
         if (welcome != null) {

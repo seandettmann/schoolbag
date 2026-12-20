@@ -10,8 +10,10 @@ import java.util.Random;
  * behind, and on it the same parchment the tabs use (Hud.sheet). On the paper, the waiting page (W1, Dec 18 2026): one
  * big drawing from the loading screens, always moving, and nothing else; Settings, Help and About are the Gamekid,
  * Magic 8 Ball and Polaroid icons in the tab column, with the draw and erase icons under them. Settings, Help,
- * About and Language open on the same paper, each with its hand-lettered title and a Back in the HUD font. (A bundle
- * without the font keeps the hand lettering.) What Isaac's line, the entries and the title were is kept below, unused.
+ * About and Language open on the same paper in the in-run Settings tab's grammar (T121: a centred heading, larger text,
+ * no Back: the lit icon steps up a level, or back to the waiting page). About's "Measure performance" opens the
+ * Performance page, which lights About's slot and swaps its icon for the Stop Watch. What Isaac's line, the entries and
+ * the hand-lettered titles were is kept below, unused.
  *
  * Positions are in sheet pixels, a quarter of a screen point, from the screen's top-left (the 3DS mock-ups'
  * 1240 x 1080 points), and drawn at 4x like the rest of the game's art. Lines drop a pixel every 33 across,
@@ -31,13 +33,12 @@ final class Pages {
     static final int PAPER_LEFT = 45, PAPER_RIGHT = 256;
     // the entries' ink centres (points), left edge (sheet pixels), and the back entry's centre (points)
     static final int[] ENTRY_Y = {538, 699, 860};
-    static final int ENTRY_X = 80, BACK_X = 74, BACK_Y = 912;
+    static final int ENTRY_X = 80;
     // the entries and Back in the pickup font (T73b), at 10x: the pen's left (points) and each line's top (points); the
     // white fill's left lands on x 320 (160 in from the parchment's edge) for the entries, x 300 for Back
     static final int PF_ZOOM = 10;
-    static final int PF_X = 320, PF_BACK_X = 300;
+    static final int PF_X = 320;
     static final int[] PF_Y = {480, 640, 800};
-    static final int PF_BACK_Y = 840;
     // the picture's right edge and bottom (sheet pixels) and the lowest its bottom goes
     // Isaac's line's first row (sheet pixels)
     static final int LINE_TOP = 91;
@@ -82,7 +83,7 @@ final class Pages {
     static int rightAt(int y0, int y1) { return PAPER_RIGHT; }
 
     // the entries' and pages' titles, lettered once and the same every time
-    static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "BACK", "LANGUAGE"};
+    static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "LANGUAGE"};
     private static Map<String, Hand.Line> words;
     private static Hand.Kit wordsKit;
 
@@ -134,10 +135,11 @@ final class Pages {
     private static void contents(Hud h, Hand.Kit k) {
         Ui ui = h.ui();
         switch (ui.settings) {
-            case "main": settings(h, k); break;
-            case "language": language(h, k); break;
-            case "help": help(h, k); break;
-            case "about": about(h, k); break;
+            case "main": settings(h); break;
+            case "language": tabLanguage(h, true); break;
+            case "help": help(h); break;
+            case "about": about(h); break;
+            case "perf": perf(h); break;
             default: home(h, k);
         }
         icons(h);   // after the page, so its own taps come first
@@ -233,6 +235,7 @@ final class Pages {
     /** Which icon a page lights (Settings' Language page too), or -1 for the waiting page. */
     static int iconOf(String page) {
         if ("language".equals(page)) page = "main";
+        if ("perf".equals(page)) page = "about";
         for (int i = 0; i < ICON_PAGES.length; i++) if (ICON_PAGES[i].equals(page)) return i;
         return -1;
     }
@@ -262,18 +265,42 @@ final class Pages {
             p.brightness(light >= 1f ? Hud.STATIC : light);
             if (ICON_ITEMS[i] < 0) Hud.drawGamekid(p, Hud.COL_CX, cy, z, 1f);
             else {
-                int[] b = p.pictureBounds("items", ICON_ITEMS[i]);
+                int item = iconItem(i, ui.settings);
+                int[] b = p.pictureBounds("items", item);
                 if (b == null) b = new int[]{0, 0, 32, 32};
-                p.picture("items", ICON_ITEMS[i], Hud.COL_CX - b[2] * z / 2f, cy - b[3] * z / 2f, z, 1f, true);
+                p.picture("items", item, Hud.COL_CX - b[2] * z / 2f, cy - b[3] * z / 2f, z, 1f, true);
             }
             p.restore();
             final String page = ICON_PAGES[i];
             final boolean isOpen = i == open;
             ui.hit(Hud.COL_CX - 75, cy - Hud.TAB_STEP / 2f, 150, Hud.TAB_STEP, () -> {
-                if (isOpen) { ui.settings = "none"; ui.welcomeFresh = true; } else open(ui, page);
+                if (isOpen) up(ui); else open(ui, page);
             });
         }
         Hud.drawEraseIcons(p, ui, true);
+    }
+
+    /** T121: the item drawn in icon slot i while page is open: the Stop Watch in About's slot on the Performance page, else the slot's own. */
+    static int iconItem(int i, String page) {
+        return i == 2 && "perf".equals(page) ? STOP_WATCH : ICON_ITEMS[i];
+    }
+
+    /** The Stop Watch (item 232), About's icon while the Performance page is open. */
+    static final int STOP_WATCH = 232;
+
+    /** T121: where the lit icon's tap goes from a page: up one level from a sub-page, to the waiting page from a top-level one. */
+    static String parentOf(String page) {
+        if ("perf".equals(page)) return "about";
+        if ("language".equals(page)) return "main";
+        return "none";
+    }
+
+    /** The lit icon's tap (no Back anywhere): a sub-page steps up, a top-level page returns to the waiting page. */
+    private static void up(Ui ui) {
+        String to = parentOf(ui.settings);
+        ui.settings = to;
+        ui.lastOpened = "none".equals(to) ? ui.lastOpened : to;
+        if ("none".equals(to)) ui.welcomeFresh = true;
     }
 
     private static void open(Ui ui, String page) {
@@ -285,13 +312,6 @@ final class Pages {
 
     // ---- Settings, Help and About: on the same sheet ----
 
-    /** A page's title in the big hand lettering, centred across the paper, its ink top at TITLE_Y[page]; its bottom (sheet pixels). */
-    private static int title(Hud h, Hand.Kit k, String text, int page) {
-        Hand.Line w = word(k, text);
-        int tx = CX - w.width / 2, ty = TITLE_Y[page];
-        Hand.draw(h.p(), w, sx(k, tx), sy(k, ty - w.top), Z);
-        return ty + w.height();
-    }
 
     /**
      * A line of pickup-font text's ink (the white fill, the glyph cells' padding left out: 3 font pixels on the left and
@@ -316,30 +336,7 @@ final class Pages {
                 : new int[]{l + 3 * PF_ZOOM, t + 3 * PF_ZOOM, r - 5 * PF_ZOOM, b - 5 * PF_ZOOM};
     }
 
-    /** Back, in the HUD font at the bottom left (hand-lettered without the font): to the welcome page, or to Settings. */
-    private static void back(Hud h, Hand.Kit k, String to) {
-        Ui ui = h.ui();
-        Runnable go = () -> {
-            ui.settings = to;
-            if ("none".equals(to)) ui.welcomeFresh = true;
-        };
-        BitmapFont pf = h.pickupFont();
-        if (pf != null) {
-            int[] box = pfBox(pf, "Back", PF_BACK_X, PF_BACK_Y);
-            pf.draw(h.p(), "Back", PF_BACK_X, PF_BACK_Y, PF_ZOOM, 0, 1f);
-            ui.hit(box[0] - 24, box[1] - 24, box[2] - box[0] + 48, box[3] - box[1] + 48, go);
-            return;
-        }
-        Hand.Line w = word(k, "BACK");
-        int by = Math.round(BACK_Y / (float) Z - (w.top + w.bottom) / 2f);
-        Hand.draw(h.p(), w, sx(k, BACK_X), sy(k, by), Z);
-        ui.hit(sx(k, BACK_X - 12), sy(k, by - 26), (w.width + 36) * Z, 34 * Z, go);
-    }
 
-    /** The text area on a page: {left, top, width} in points, its top a sheet pixel row. */
-    private static float[] body(int top) {
-        return new float[]{BODY_X, top * Z, BODY_W};
-    }
 
     /**
      * Text in the game's font in a line box at x, top, stepping down a sheet pixel (Z points) every 1/SLOPE
@@ -395,17 +392,6 @@ final class Pages {
         return MODE_NAMES[modes.length - 1];
     }
 
-    private static void settings(Hud h, Hand.Kit k) {
-        Ui ui = h.ui();
-        title(h, k, "SETTINGS", 0);
-        float[] b = body(SETTINGS_TOP);
-        Object[][] rows = {
-                {"Hide the game’s HUD", ui.hideHud ? "On" : "Off", (Runnable) () -> ui.hideHud = !ui.hideHud},
-                {"Backgrounds", modeName(Backdrops.mode(ui)), (Runnable) () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui)), Boolean.TRUE},
-                {"Banner language", langName(ui.language), (Runnable) () -> ui.settings = "language"}};
-        rows(h, rows, b[0], b[1] + 8, b[2], 84, 50);
-        back(h, k, "none");
-    }
 
     // T88: the in-run Settings tab (Notes' grammar, text centred on the content, x 230 to 960)
     static final float TAB_CX = 595, TAB_LEFT = 230, TAB_W = 730;
@@ -427,7 +413,7 @@ final class Pages {
     static void tabSettings(Hud h) {
         Painter p = h.p();
         Ui ui = h.ui();
-        if (ui.runLang) { tabLanguage(h); return; }
+        if (ui.runLang) { tabLanguage(h, false); return; }
         String head = "Settings";
         TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, TabNotes.HEAD_SIZE, head,
                 centredX(p, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, head, TAB_CX), TabNotes.HEAD_TOP);
@@ -456,14 +442,14 @@ final class Pages {
     }
 
     /** The language list inside the Settings tab: two columns, the chosen one underlined; the Gamekid or another tab leaves it. */
-    private static void tabLanguage(Hud h) {
+    private static void tabLanguage(Hud h, boolean page) {
         Painter p = h.p();
         Ui ui = h.ui();
         String head = "Language", sub = "For the banners the mod draws up top";
         TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, TabNotes.HEAD_SIZE, head,
                 centredX(p, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, head, TAB_CX), TabNotes.HEAD_TOP);
         TabItems.spaced(h, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, TabNotes.SMALL_SIZE, sub,
-                centredX(p, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, sub, TAB_CX), TabNotes.HEAD_TOP + TabNotes.HEAD_SIZE + 8, Style.INK_3);
+                centredX(p, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, sub, TAB_CX), TabNotes.HEAD_TOP + TabNotes.HEAD_SIZE + 8, page ? Style.INK_2 : Style.INK_3);
         for (int i = 0; i < LANGS.length; i++) {
             float cx = TAB_CX + (i % 2 == 0 ? -TAB_LANG_DX : TAB_LANG_DX), top = TAB_LANG_TOP + (i / 2) * TAB_LANG_STEP;
             Face f = valueFace(LANG_NAMES[i]);
@@ -471,7 +457,7 @@ final class Pages {
             TabItems.spaced(h, f, TAB_LANG_SIZE, TabNotes.NAME_TRACK, TAB_LANG_SIZE, LANG_NAMES[i], x, top);
             if (LANGS[i].equals(ui.language)) Hud.pencil(p, x + 4, top + TAB_LANG_SIZE * f.ascent + 8, w - 8, 0, Style.INK_1);
             final String code = LANGS[i];
-            ui.hit(Hud.MX + cx - TAB_LANG_DX + 20, Hud.MY + top - 12, 2 * TAB_LANG_DX - 40, TAB_LANG_STEP, () -> { ui.language = code; ui.languageChanged = true; });
+            ui.hit(Hud.MX + cx - TAB_LANG_DX + 20, Hud.MY + top - 12, 2 * TAB_LANG_DX - 40, TAB_LANG_STEP, () -> { ui.language = code; ui.languageChanged = true; if (page) ui.settings = "main"; });   // T121: on the page, choosing returns to Settings
         }
     }
 
@@ -480,41 +466,6 @@ final class Pages {
     /** The arrows' zoom: 2x, 14 x 40 points once turned. */
     static final int ARROW_ZOOM = 2;
 
-    /**
-     * Settings' rows on the sheet: {label, value, tap[, arrows]}, the value words at the right (a list's value,
-     * when arrows is TRUE, between the pause screen's arrow turned to left and right), each rowH tall from y,
-     * the text ts big, on the sheet's slope.
-     */
-    private static void rows(Hud h, Object[][] rows, float x, float y, float width, float rowH, float ts) {
-        Painter p = h.p();
-        Ui ui = h.ui();
-        for (Object[] r : rows) {
-            float top = y + (rowH - ts) / 2f;
-            stepped(h, Face.TITLE, ts, ts, (String) r[0], x, top, Style.INK_1);
-            String v = (String) r[1];
-            Face f = Face.TITLE;
-            for (char c : v.toCharArray()) if (c > 0x2FF) f = Face.SYSTEM;
-            int[] bounds = r.length > 3 ? p.regionBounds("arrow_up") : null;
-            float right = x + width;
-            if (bounds != null) {
-                // The word sits ARROW_GAP clear of each arrow; the right arrow's far edge is the row's right edge.
-                float aw = bounds[3] * ARROW_ZOOM, ah = bounds[2] * ARROW_ZOOM;
-                float vx = right - aw - ARROW_GAP - p.width(f, ts, v);
-                float lineMid = top + ts / 2f;
-                stepped(h, f, ts, ts, v, vx, top + drop(vx - x), Style.INK_1);
-                // both arrows level, at the left one's drop (the mock-up's: the right one no lower for the slope)
-                float arrowY = lineMid + drop(vx - ARROW_GAP - aw - x);
-                arrow(p, bounds, -90, vx - ARROW_GAP - aw / 2f, arrowY, ah);
-                arrow(p, bounds, 90, right - aw / 2f, arrowY, ah);
-            } else {
-                if (r.length > 3) v = "< " + v + " >"; // no arrow in the art: the text arrows
-                float vx = right - p.width(f, ts, v);
-                stepped(h, f, ts, ts, v, vx, top + drop(vx - x), Style.INK_1);
-            }
-            ui.hit(x - 12, y, width + 24, rowH, (Runnable) r[2]);
-            y += rowH;
-        }
-    }
 
     /** The pause screen's up arrow turned by degrees about its drawn part, which ends up centred on cx, cy (ah tall). */
     private static void arrow(Painter p, int[] b, float degrees, float cx, float cy, float ah) {
@@ -532,93 +483,217 @@ final class Pages {
         return list[0];
     }
 
-    private static void language(Hud h, Hand.Kit k) {
+
+
+
+
+
+    // ---- T121: Settings, Help, About and Performance in the in-run Settings tab's grammar (centred on TAB_CX, no Back) ----
+
+    /** The content's left edge and width on these pages, in points. */
+    static final float PAGE_LEFT = 250, PAGE_W = 690;
+
+    private static void heading(Hud h, String text) {
         Painter p = h.p();
-        Ui ui = h.ui();
-        title(h, k, "LANGUAGE", 3);
-        float[] b = body(LANGUAGE_TOP);
-        float x = b[0], y = b[1], width = b[2];
-        tilted(h, Face.SMALL, 32, 36, "For the banners the mod draws up top", x, y);
-        y += 44 + 18;
-        float colW = width / 2f, rowH = 76, ts = 52;
-        for (int i = 0; i < LANGS.length; i++) {
-            float cx = x + (i % 2) * colW, top = y + (i / 2) * rowH;
-            float rowX = x, rowTop = top + (rowH - ts) / 2f;
-            Face f = i >= 5 ? Face.SYSTEM : Face.TITLE;
-            float down = drop(cx - rowX);
-            stepped(h, f, ts, ts, LANG_NAMES[i], cx, rowTop + down, Style.INK_1);
-            if (LANGS[i].equals(ui.language)) {
-                float lw = p.width(f, ts, LANG_NAMES[i]);
-                Hud.pencil(p, cx + 4, rowTop + down + ts * f.ascent + 6, lw - 8, SLOPE, Style.INK_1);
-            }
-            final String code = LANGS[i];
-            ui.hit(cx - 12, top, colW, rowH, () -> { ui.language = code; ui.languageChanged = true; });
+        TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, TabNotes.HEAD_SIZE, text,
+                centredX(p, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, text, TAB_CX), TabNotes.HEAD_TOP);
+    }
+
+    /** A line centred on TAB_CX at top y; returns its bottom. */
+    private static float centred(Hud h, Face f, float size, float track, String text, float y, int ink) {
+        TabItems.spaced(h, f, size, track, size, text, centredX(h.p(), f, size, track, text, TAB_CX), y, ink);
+        return y + size;
+    }
+
+    /** A wrapped paragraph centred on TAB_CX; returns the next free y. */
+    private static float paragraph(Hud h, Face f, float size, float track, String text, float y, float width, float lead, int ink) {
+        for (String line : TabItems.wrapSpaced(h.p(), f, size, track, text, width)) {
+            centred(h, f, size, track, line, y, ink);
+            y += lead;
         }
-        back(h, k, "main");
+        return y;
     }
 
-    // the three things Schoolbag needs, as in the README
-    static final String[] STEPS = {
-            "Subscribe to the Schoolbag mod on the Steam Workshop. GameNative syncs it.",
-            "In GameNative, add --luadebug to Isaac’s Exec Arguments.",
-            "In Cocoon, make Schoolbag Isaac’s companion app, so it opens down here with the game."};
-
-    private static void help(Hud h, Hand.Kit k) {
-        title(h, k, "HELP", 1);
-        float[] b = body(HELP_TOP);
-        float x = b[0], y = b[1] + 4, width = b[2], ts = 44, lead = 50, indent = 44;
-        for (int i = 0; i < STEPS.length; i++) {
-            tilted(h, Face.TITLE, ts, lead, (i + 1) + ".", x, y);
-            for (String part : h.wrap(Face.SMALL, ts, STEPS[i], width - indent)) {
-                tilted(h, Face.SMALL, ts, lead, part, x + indent, y);
-                y += lead;
-            }
-            y += 16;
-        }
-        back(h, k, "none");
-    }
-
-    /** What the About page says about speed. */
-    static String[] speedLines(Ui ui) {
-        String win = ui.viewW + " x " + ui.viewH + " at " + String.format(Locale.ROOT, "%.2f", ui.viewScale) + "x"
-                + (ui.viewW == 1240 && ui.viewH == 1080 ? " (pixel for pixel)" : "");
-        String draw = ui.framesLastMinute + " frames in the last minute, " + String.format(Locale.ROOT, "%.1f", ui.frameMs) + " ms each";
-        String read = ui.transport.isEmpty() ? "Not reading the mod yet"
-                : "Reading the mod over " + ui.transport + (ui.readMs >= 0 ? String.format(Locale.ROOT, ", %.1f ms a read", ui.readMs) : "");
-        String mod = ui.modPerf.isEmpty() ? "Mod: measuring" : "Mod: " + ui.modPerf;
-        if (ui.controller.isEmpty()) return new String[]{"Screen: " + win, "Drawing: " + draw, read, mod};
-        return new String[]{"Screen: " + win, "Drawing: " + draw, read, mod, "Controller: " + ui.controller};
-    }
-
-    private static void about(Hud h, Hand.Kit k) {
+    private static void settings(Hud h) {
         Ui ui = h.ui();
-        title(h, k, "ABOUT", 2);
-        float[] b = body(ABOUT_TOP);
-        float x = b[0], y = b[1], width = b[2];
-        tilted(h, Face.SMALL, 32, 36, "Schoolbag app " + ui.appVersion + " · mod "
-                + (ui.modVersion.isEmpty() ? "?" : ui.modVersion) + " · GPL-3.0", x, y);
-        y += 44 + 10;
-        String[] lines = {"An unofficial, fan-made dual-screen companion. Game art and words © Edmund McMillen and Nicalis.",
-                "Inspired by isaac-hud and the Eden Duo emulator’s companion for The Binding of Isaac.",
+        heading(h, "Settings");
+        String[][] rows = {
+                {"Hide the game’s HUD", ui.hideHud ? "On" : "Off", "Schoolbag draws these instead"},
+                {"Backgrounds", modeName(Backdrops.mode(ui)), "Follows your floor and room"},
+                {"Banner language", langName(ui.language), "For the names shown up top"}};
+        Runnable[] taps = {() -> ui.hideHud = !ui.hideHud, () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui)), () -> ui.settings = "language"};
+        for (int r = 0; r < rows.length; r++) {
+            float y = 290 + r * 218;
+            centred(h, Face.SMALL, TAB_LABEL, TAB_LABEL_TRACK, rows[r][0], y, Style.INK_1);
+            String v = rows[r][1];
+            centred(h, valueFace(v), TAB_VALUE, TAB_VALUE_TRACK, v, y + 84, Style.INK_1);
+            centred(h, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, rows[r][2], y + 154, Style.INK_2);
+            ui.hit(Hud.MX + TAB_LEFT, Hud.MY + y - 20, TAB_W, 208, taps[r]);
+        }
+    }
+
+    /** Help's three steps; the first two are done once the app has read the mod, the third is the player's own. */
+    static boolean[] stepsDone(Ui ui) {
+        boolean read = !ui.transport.isEmpty();
+        return new boolean[]{read, read, true};
+    }
+
+    private static void help(Hud h) {
+        Painter p = h.p();
+        heading(h, "Help");
+        String[] steps = {
+                "Subscribe to the Schoolbag mod on the Steam Workshop.",
+                "In GameNative, add --luadebug to Isaac’s Exec Arguments.",
+                "In Cocoon, make Schoolbag Isaac’s companion app."};
+        boolean[] done = stepsDone(h.ui());
+        float y = 320, nx = PAGE_LEFT + 20, tx = 360, tw = 590;
+        for (int i = 0; i < steps.length; i++) {
+            float y0 = y;
+            String n = String.valueOf(i + 1);
+            TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, 2, TabNotes.HEAD_SIZE, n, nx, y0 - 8, Style.INK_1);
+            String st = done[i] ? "Done" : "Not yet";
+            float sx = nx + TabItems.spacedWidth(p, Face.TITLE, TabNotes.HEAD_SIZE, 2, n) / 2f - TabItems.spacedWidth(p, Face.SMALL, 32, 0, st) / 2f;
+            TabItems.spaced(h, Face.SMALL, 32, 0, 32, st, sx, y0 + 68, done[i] ? Style.PLUS : Style.MINUS);
+            for (String line : TabItems.wrapSpaced(p, Face.SMALL, 48, 1, steps[i], tw)) {
+                TabItems.spaced(h, Face.SMALL, 48, 1, 48, line, tx, y, Style.INK_1);
+                y += 56;
+            }
+            y = Math.max(y, y0 + 110) + 52;
+        }
+    }
+
+    /** The "Measure performance" row on About: its text top, and the Stop Watch's size, gap and box (points). */
+    static final float LINK_TOP = 892, LINK_ZOOM = 3, LINK_ICON_W = 96, LINK_GAP = 18;
+    static final String LINK_TEXT = "Measure performance";
+
+    private static void about(Hud h) {
+        Ui ui = h.ui();
+        Painter p = h.p();
+        heading(h, "About");
+        float y = 300;
+        centred(h, Face.SMALL, 64, 1.2f, "Schoolbag " + ui.appVersion, y, Style.INK_1);
+        y += 70;
+        centred(h, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, "Mod " + (ui.modVersion.isEmpty() ? "?" : ui.modVersion) + " · GPL-3.0", y, Style.INK_2);
+        y += 64;
+        boolean connected = !ui.transport.isEmpty();
+        centred(h, Face.SMALL, 48, 1, connected ? "Connected to the mod" : "Not connected to the mod", y, connected ? Style.PLUS : Style.MINUS);
+        y += 54;
+        centred(h, Face.SMALL, 32, 0, connected ? (ui.frameMs >= 16 ? "Mod answering · drawing slowly" : "Mod answering · drawing smoothly") : "See Help", y, Style.INK_2);
+        y += 74;
+        String[] credits = {
+                "An unofficial, fan-made dual-screen companion. Game art and words © Edmund McMillen and Nicalis.",
+                "Inspired by isaac-hud and the Eden Duo emulator’s Isaac companion.",
                 "Boss bars: Enhanced Boss Bars by wofsauge (MIT), sprites by Blind and Ferry.",
                 "Made with AI, using Claude by Anthropic."};
-        for (String l : lines) {
-            for (String part : h.wrap(Face.SMALL, 32, l, width)) {
-                tilted(h, Face.SMALL, 32, 36, part, x, y);
-                y += 38;
-            }
-            y += 6;
+        for (String c : credits) y = paragraph(h, Face.SMALL, 32, 0, c, y, PAGE_W, 36, Style.INK_1) + 6;
+        // the link row: the Stop Watch at 3x, then the words, the pair centred on TAB_CX
+        float tw = TabItems.spacedWidth(p, Face.SMALL, 48, 1, LINK_TEXT);
+        float x0 = TAB_CX - (LINK_ICON_W + LINK_GAP + tw) / 2f;
+        int[] b = p.pictureBounds("items", STOP_WATCH);
+        if (b == null) b = new int[]{0, 0, 32, 32};
+        p.picture("items", STOP_WATCH, x0 + LINK_ICON_W / 2f - b[2] * LINK_ZOOM / 2f, LINK_TOP + 24 - b[3] * LINK_ZOOM / 2f, LINK_ZOOM, 1f, true);
+        TabItems.spaced(h, Face.SMALL, 48, 1, 48, LINK_TEXT, x0 + LINK_ICON_W + LINK_GAP, LINK_TOP, Style.INK_1);
+        float rw = Math.max(150, LINK_ICON_W + LINK_GAP + tw + 40);
+        ui.hit(TAB_CX - rw / 2f, LINK_TOP + 24 - 50, rw, 100, () -> open(ui, "perf"));
+    }
+
+    // ---- the Performance page ----
+
+    /** The mod's cost per frame in ms (render plus update; a mod without those fields: its answering time), or -1 before its first perf. */
+    static double modCostMs(Json.J perf) {
+        if (perf == null || !perf.exists()) return -1;
+        if (perf.has("renderAvgMs")) return perf.get("renderAvgMs").num() + perf.get("updateAvgMs").num();
+        return perf.get("avgMs").num();
+    }
+
+    /** 0 Light on the game (under 2 ms), 1 Noticeable (2 to 5), 2 Busy right now (over 5). */
+    static int verdictLevel(double ms) { return ms < 2 ? 0 : ms <= 5 ? 1 : 2; }
+
+    static final String[] VERDICTS = {"Light on the game", "Noticeable", "Busy right now"};
+
+    /** The slowest of the mod's occasional jobs: {name, ms} when the worst is over 2 ms, else null. */
+    static Object[] slowestPart(Json.J perf) {
+        String[] names = {"Item scan", "Room scan", "Run save", "Boss bars"};
+        String[] keys = {"scanMaxMs", "leftoversMaxMs", "saveMaxMs", "bossBarsMaxMs"};
+        int best = -1;
+        double ms = 2;
+        for (int i = 0; i < keys.length; i++) {
+            double v = perf.get(keys[i]).num();
+            if (v > ms) { ms = v; best = i; }
         }
-        // speed, for testing on the device: the window, drawing, reading, the mod,
-        // the controller (kept up to date once a second while the page is open)
-        ui.wake(h.now() + 1000);
-        y += 4;
-        for (String l : speedLines(ui)) {
-            for (String part : h.wrap(Face.SMALL, 32, l, width)) {
-                tilted(h, Face.SMALL, 32, 36, part, x, y);
-                y += 32;
-            }
+        return best < 0 ? null : new Object[]{names[best], ms};
+    }
+
+    private static String ms1(double v) { return String.format(Locale.ROOT, "%.1f ms", v); }
+
+    private static String pair(Json.J perf, String avg, String max) {
+        return String.format(Locale.ROOT, "%.1f ms · worst %.1f", perf.get(avg).num(), perf.get(max).num());
+    }
+
+    private static void row(Hud h, float y, String label, String value, int ink) {
+        TabItems.spaced(h, Face.SMALL, 32, 0, 32, label, PAGE_LEFT, y, Style.INK_2);
+        float w = TabItems.spacedWidth(h.p(), valueFace(value), 32, 0, value);
+        TabItems.spaced(h, valueFace(value), 32, 0, 32, value, PAGE_LEFT + PAGE_W - w, y, ink);
+    }
+
+    private static float group(Hud h, float y, String text) {
+        TabItems.spaced(h, Face.TITLE, 40, 2, 40, text, PAGE_LEFT, y, Style.INK_1);
+        return y + 52;
+    }
+
+    /** The app's rows as {label, value}: the Controller row is left out when empty. */
+    static java.util.List<String[]> appRows(Ui ui) {
+        java.util.List<String[]> r = new java.util.ArrayList<>();
+        r.add(new String[]{"Drawing", ui.framesLastMinute + " a minute · " + String.format(Locale.ROOT, "%.1f ms each", ui.frameMs)});
+        r.add(new String[]{"Reading the mod", ui.transport.isEmpty() ? "Not reading the mod yet"
+                : ui.transport + (ui.readMs >= 0 ? " · " + ms1(ui.readMs) : "")});
+        r.add(new String[]{"Screen", ui.viewW + " x " + ui.viewH + (ui.viewW == 1240 && ui.viewH == 1080 ? " · pixel for pixel"
+                : " at " + String.format(Locale.ROOT, "%.2fx", ui.viewScale))});
+        r.add(new String[]{"Battery", batteryText(ui)});
+        if (!ui.controller.isEmpty()) r.add(new String[]{"Controller", ui.controller});
+        return r;
+    }
+
+    static String batteryText(Ui ui) {
+        if (ui.batteryPct < 0) return "Not available";
+        String s = ui.batteryPct + "%";
+        if (ui.batteryTenthsC >= 0) s += " · " + String.format(Locale.ROOT, "%.0f", ui.batteryTenthsC / 10f) + " °C";
+        if (ui.batteryCharging >= 0) s += " · " + (ui.batteryCharging == 1 ? "charging" : "not charging");
+        return s;
+    }
+
+    private static void perf(Hud h) {
+        Ui ui = h.ui();
+        Json.J perf = ui.perf;
+        ui.wake(h.now() + 1000);   // the numbers move about once a second
+        heading(h, "Performance");
+        float y = 286;
+        double cost = modCostMs(perf);
+        if (cost < 0) {
+            centred(h, Face.SMALL, 48, 1, "Measuring...", y, Style.INK_2);
+            y += 112;   // the rows start where they do under a verdict and its sentence
+        } else {
+            int lv = verdictLevel(cost);
+            centred(h, Face.SMALL, 48, 1, VERDICTS[lv], y, lv == 0 ? Style.PLUS : lv == 1 ? Style.INK_1 : Style.MINUS);
+            y += 48;
+            centred(h, Face.SMALL, 32, 0, "The mod uses about " + Math.max(1, Math.round(cost)) + " ms of Isaac’s 16.7 ms frame", y, Style.INK_2);
+            y += 64;
         }
-        back(h, k, "none");
+        y = group(h, y, "The mod, in the game");
+        String m = "Measuring...";
+        if (cost < 0) {
+            for (String l : new String[]{"Drawing the HUD", "Game updates", "Answering the app", "Worst single frame", "Lua memory"}) { row(h, y, l, m, Style.INK_1); y += 40; }
+        } else {
+            if (perf.has("drawAvgMs")) { row(h, y, "Drawing the HUD", pair(perf, "drawAvgMs", "drawMaxMs"), Style.INK_1); y += 40; }
+            if (perf.has("updateAvgMs")) { row(h, y, "Game updates", pair(perf, "updateAvgMs", "updateMaxMs"), Style.INK_1); y += 40; }
+            if (perf.has("avgMs")) { row(h, y, "Answering the app", pair(perf, "avgMs", "maxMs"), Style.INK_1); y += 40; }
+            if (perf.has("frameMaxMs")) { row(h, y, "Worst single frame", ms1(perf.get("frameMaxMs").num()), Style.INK_1); y += 40; }
+            if (perf.has("luaKb")) { row(h, y, "Lua memory", String.format(Locale.ROOT, "%.1f MB", perf.get("luaKb").num() / 1024), Style.INK_1); y += 40; }
+            Object[] slow = slowestPart(perf);
+            if (slow != null) { row(h, y, "Slowest part: " + slow[0], ms1((Double) slow[1]), Style.MINUS); y += 40; }
+        }
+        y += 20;
+        y = group(h, y, "The app, down here");
+        for (String[] r : appRows(ui)) { row(h, y, r[0], r[1], Style.INK_1); y += 40; }
     }
 }

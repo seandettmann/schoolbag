@@ -135,11 +135,7 @@ final class HudView extends View implements Poller.Listener {
         ui.modVersion = s.get("mod").get("version").str();
         ui.transport = transport;
         ui.readMs = readMs;
-        Json.J perf = s.get("perf");
-        if (perf.exists()) {
-            ui.modPerf = String.format(java.util.Locale.ROOT, "%.2f ms a state, worst %.1f, worst frame %.1f",
-                    perf.get("avgMs").num(), perf.get("maxMs").num(), perf.get("frameMaxMs").num());
-        }
+        if (s.get("perf").exists()) ui.perf = s.get("perf");   // kept until the next one: it is missing for the first 5 seconds
         if (!sig.equals(signature)) { signature = sig; redraw = true; }
         // an older mod sends no options: no curve, as before
         if (gamma.set(s.get("options").get("gamma").num(1))) { redraw = true; applyCurve(); }
@@ -295,6 +291,7 @@ final class HudView extends View implements Poller.Listener {
         if (live()) { ui.floorFade.track(state, now); ui.decals.track(state); } else ui.floorFade.reset();   // F1: before the floor, which fades with it
         ui.runFade.track(Hud.live(state, ui) ? state : null, now);   // F2: before the floor, which stays the run's while the HUD fades out
         drawFloor(canvas, x - MARGIN * scale, y - MARGIN * scale, now);
+        readBattery(now);
         painter.begin(canvas);
         canvas.save();
         canvas.translate(x, y);
@@ -352,6 +349,25 @@ final class HudView extends View implements Poller.Listener {
             floors.put(look, b);
         }
         return b;
+    }
+
+    private long batteryAt = -1;
+
+    /**
+     * T121: the Performance page's battery row. The sticky ACTION_BATTERY_CHANGED broadcast (no permission needed) is read
+     * when the page opens and about every 10 s while it stays open; nothing is read while it is closed.
+     */
+    private void readBattery(long now) {
+        if (!"perf".equals(ui.settings)) { batteryAt = -1; return; }
+        if (batteryAt >= 0 && now - batteryAt < 10_000) return;
+        batteryAt = now;
+        android.content.Intent i = getContext().registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        if (i == null) return;
+        int level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+        ui.batteryPct = level >= 0 && scale > 0 ? Math.round(level * 100f / scale) : -1;
+        ui.batteryTenthsC = i.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
+        int status = i.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+        ui.batteryCharging = status < 0 ? -1 : status == android.os.BatteryManager.BATTERY_STATUS_CHARGING || status == android.os.BatteryManager.BATTERY_STATUS_FULL ? 1 : 0;
     }
 
     /** The next time anything on screen needs drawing again, asked for once. */

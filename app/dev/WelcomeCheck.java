@@ -47,7 +47,7 @@ public final class WelcomeCheck {
         ui.tap(0, 0); // nothing there
         ui.settings = "help"; ui.lastOpened = "help"; ui.firstDone = true;
         frame(p, ui);
-        ui.settings = "none"; ui.welcomeFresh = true; // BACK
+        ui.settings = "none"; ui.welcomeFresh = true; // the lit icon's tap
         frame(p, ui);
         expect("back from Help: starting up", ui.welcomeState, Lines.STARTING);
         now += 4 * 60_000;
@@ -146,6 +146,7 @@ public final class WelcomeCheck {
         expect("a damaged saved deck starts afresh", Lines.Decks.load("between=20:x:y;junk", new java.util.Random()).deal(Lines.BETWEEN, null) != null, true);
 
         icons(p);
+        pages();
 
         System.out.println(failures == 0 ? "all ok" : failures + " failed");
         if (failures > 0) System.exit(1);
@@ -185,7 +186,7 @@ public final class WelcomeCheck {
         pics.clear();
         Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 1700);   // the Pop (200 ms) is over
         expect("icons: Help lit, the other two dim (62%)", brightness(pics), "[0.62, 1.0, 0.62]");
-        expect("icons: the page still has its five icons as the only taps besides Back", ui.hits.size(), 6);
+        expect("icons: the page has its five icons and no Back (T121)", ui.hits.size(), 5);
         // a tap on another icon moves to its page
         expect("icons: a tap on the third icon opens About", ui.tap(x, Hud.TAB_Y0 + 2 * Hud.TAB_STEP), true);
         expect("icons: About is open", ui.settings, "about");
@@ -203,6 +204,86 @@ public final class WelcomeCheck {
         pics.clear();
         Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 6700);
         expect("icons: Language keeps Settings' icon lit", brightness(pics), "[1.0, 0.62, 0.62]");
+    }
+
+    /** T121: no Back on any page, the lit icon's step-up table, the Stop Watch in About's slot on Performance, Language returning to Settings, Performance's verdicts. */
+    static void pages() throws Exception {
+        final java.util.List<Object[]> pics = new java.util.ArrayList<>();
+        Painter p = new LineCheck.Sizes(new File(artDir)) {
+            @Override public boolean picture(String kind, int id, float x, float y, float zoom, float alpha, boolean trim) { pics.add(new Object[]{id, 0f, zoom}); return true; }
+        };
+        Words w = new Words(new HashMap<>(), Json.J.NONE);
+        long t = 9_000_000;
+        float x = Hud.COL_CX, y0 = Hud.TAB_Y0, y1 = y0 + Hud.TAB_STEP, y2 = y0 + 2 * Hud.TAB_STEP;
+        // taps on every page: the icons (3), Draw and Erase (2), and only the page's own: no Back
+        String[] pages = {"main", "help", "about", "perf", "language"};
+        int[] own = {3, 0, 1, 0, 9};   // Settings' three rows; Help none; About's link; Performance none; Language's nine names
+        for (int i = 0; i < pages.length; i++) {
+            Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pages[i];
+            Hud.draw(p, null, ui, w, t += 2000);
+            expect("pages: " + pages[i] + " has its icons and its own taps only (no Back)", ui.hits.size(), 5 + own[i]);
+        }
+        // the slot-2 icon: the Stop Watch on Performance, the Polaroid elsewhere
+        for (String pg : new String[]{"none", "main", "help", "about", "perf", "language"}) {
+            Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pg;
+            pics.clear();
+            Hud.draw(p, null, ui, w, t += 2000);
+            int slot2 = -9;
+            for (Object[] o : pics) if ((Integer) o[0] == 327 || (Integer) o[0] == 232) slot2 = (Integer) o[0];
+            expect("pages: " + pg + ": the third icon is " + ("perf".equals(pg) ? "the Stop Watch" : "the Polaroid"), slot2, "perf".equals(pg) ? 232 : 327);
+        }
+        // the lit icon's tap: a sub-page steps up one level, a top-level page returns to the waiting page
+        String[][] up = {{"perf", "about"}, {"language", "main"}, {"about", "none"}, {"main", "none"}, {"help", "none"}};
+        float[] ys = {y2, y0, y2, y0, y1};
+        for (int i = 0; i < up.length; i++) {
+            Ui ui = new Ui(); ui.everAnswered = true; ui.settings = up[i][0];
+            Hud.draw(p, null, ui, w, t += 2000);
+            expect("pages: the lit icon on " + up[i][0] + " is acted on", ui.tap(x, ys[i]), true);
+            expect("pages: ...and goes to " + up[i][1], ui.settings, up[i][1]);
+        }
+        // a tap on another icon opens its page, also from Performance
+        { Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "perf";
+          Hud.draw(p, null, ui, w, t += 2000); ui.tap(x, y1); expect("pages: from Performance, the Help icon opens Help", ui.settings, "help"); }
+        // About's link opens Performance; Settings' language row opens Language; choosing a language returns to Settings
+        { Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "about";
+          Hud.draw(p, null, ui, w, t += 2000);
+          ui.tap(Pages.TAB_CX, Pages.LINK_TOP + 24); expect("pages: Measure performance opens Performance", ui.settings, "perf");
+          ui.settings = "main"; Hud.draw(p, null, ui, w, t += 2000);
+          ui.tap(Pages.TAB_CX, 290 + 2 * 218 + 60); expect("pages: the Banner language row opens Language", ui.settings, "language");
+          Hud.draw(p, null, ui, w, t += 2000);
+          ui.tap(Pages.TAB_CX + Pages.TAB_LANG_DX, Pages.TAB_LANG_TOP + 20);
+          expect("pages: choosing a language sets it", ui.language, "en");
+          expect("pages: ...and returns to Settings", ui.settings, "main"); }
+        // Help's steps: the first two are done once the app has read the mod
+        Ui h = new Ui();
+        expect("pages: Help before the mod is read: Not yet, Not yet, Done", java.util.Arrays.toString(Pages.stepsDone(h)), "[false, false, true]");
+        h.transport = "Wi-Fi";
+        expect("pages: Help once the mod is read: Done x3", java.util.Arrays.toString(Pages.stepsDone(h)), "[true, true, true]");
+        // Performance: the verdict's thresholds, the Measuring state, the Slowest part row
+        expect("perf: before the first perf: measuring", Pages.modCostMs(Json.J.NONE) < 0, true);
+        expect("perf: 1.9 ms is Light", Pages.VERDICTS[Pages.verdictLevel(Pages.modCostMs(perfJson(1.0, 0.9, "")))], "Light on the game");
+        expect("perf: 2.0 ms is Noticeable", Pages.VERDICTS[Pages.verdictLevel(Pages.modCostMs(perfJson(2.0, 0.0, "")))], "Noticeable");
+        expect("perf: 5.0 ms is Noticeable", Pages.VERDICTS[Pages.verdictLevel(Pages.modCostMs(perfJson(4.0, 1.0, "")))], "Noticeable");
+        expect("perf: 5.1 ms is Busy", Pages.VERDICTS[Pages.verdictLevel(Pages.modCostMs(perfJson(4.0, 1.1, "")))], "Busy right now");
+        expect("perf: cost is render plus update", Pages.modCostMs(perfJson(1.5, 0.25, "")), 1.75);
+        expect("perf: no Slowest part at 2.0 ms", Pages.slowestPart(perfJson(0.1, 0.1, "\"scanMaxMs\":2.0,\"saveMaxMs\":1.0")) == null, true);
+        Object[] slow = Pages.slowestPart(perfJson(0.1, 0.1, "\"scanMaxMs\":2.5,\"saveMaxMs\":6.1,\"bossBarsMaxMs\":3"));
+        expect("perf: Slowest part over 2 ms is the worst one", slow == null ? "none" : slow[0] + " " + slow[1], "Run save 6.1");
+        // the page draws in every state (Measuring too) and wakes the screen about once a second
+        for (Json.J perf : new Json.J[]{Json.J.NONE, perfJson(0.4, 0.2, ""), perfJson(7.6, 1.4, "\"scanMaxMs\":6.8")}) {
+            Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "perf"; ui.perf = perf; ui.wakeAt = Long.MAX_VALUE;
+            long now = t += 2000;
+            Hud.draw(p, null, ui, w, now);
+            expect("perf: redraws about once a second", ui.wakeAt <= now + 1000, true);
+        }
+        Ui b = new Ui();
+        expect("perf: an unknown battery says Not available", Pages.batteryText(b), "Not available");
+        b.batteryPct = 78; b.batteryTenthsC = 310; b.batteryCharging = 0;
+        expect("perf: the battery row", Pages.batteryText(b), "78% · 31 °C · not charging");
+    }
+
+    static Json.J perfJson(double render, double update, String more) {
+        return Json.parse("{\"avgMs\":0.4,\"maxMs\":1.1,\"frameMaxMs\":1.3,\"renderAvgMs\":" + render + ",\"updateAvgMs\":" + update + (more.isEmpty() ? "" : "," + more) + "}");
     }
 
     static String artDir;
