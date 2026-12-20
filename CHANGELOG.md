@@ -4,6 +4,18 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.7.5
+
+Released December 20, 2026.
+
+Needs the Schoolbag mod 0.7.5 (Workshop).
+
+### Mod 0.7.5
+
+#### Changed
+
+- The hearts are a little more see-through in the white-fire ghost form.
+
 ## 0.7.4
 
 Released December 19, 2026.

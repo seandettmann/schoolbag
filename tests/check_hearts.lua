@@ -332,17 +332,17 @@ for i = 1, 30 do
   h = ghostFrame()
   seen[#seen + 1] = h[2].color.a
 end
-check(math.abs(seen[1] - (1 - 0.45 / 30)) < 1e-6 and math.abs(seen[2] - (1 - 0.45 * 2 / 30)) < 1e-6,
+check(math.abs(seen[1] - (1 - 0.55 / 30)) < 1e-6 and math.abs(seen[2] - (1 - 0.55 * 2 / 30)) < 1e-6,
   "each render frame (1/60 s) moves it 1/30 of the way: " .. tostring(seen[1]) .. ", " .. tostring(seen[2]))
-check(near(seen[#seen], 0.55), "after about half a second the hearts are 45% see-through: alpha " .. tostring(seen[#seen]))
+check(near(seen[#seen], 0.45), "after about half a second the hearts are 55% see-through: alpha " .. tostring(seen[#seen]))
 local steady = true
 for i = 2, #seen do if seen[i] > seen[i - 1] + 1e-9 then steady = false end end
 check(steady and seen[1] < 1, "the alpha only goes down while entering the form")
 for i = 1, 5 do clock = clock + 1000 h = ghostFrame() end
-check(near(h[2].color.a, 0.55) and h[1].color.a == 1, "and stays there, the mantle undimmed")
+check(near(h[2].color.a, 0.45) and h[1].color.a == 1, "and stays there, the mantle undimmed")
 h = ghostFrame({ GetMaxHearts = ret(4), GetHearts = ret(4), GetSoulHearts = ret(0), GetBlackHearts = ret(0), GetExtraLives = ret(0), GetEternalHearts = ret(1) })
 local half = has(h, "WhiteHeartHalf")
-check(half and near(half.color.a, 0.55), "the eternal heart's white half dims with its heart")
+check(half and near(half.color.a, 0.45), "the eternal heart's white half dims with its heart")
 local timeline = {}
 W.nullEffect = false -- leaving the form: the layout snaps back and the hearts fade back to full
 for i = 1, 40 do
@@ -351,7 +351,7 @@ for i = 1, 40 do
   timeline[#timeline + 1] = h[1].color.a
 end
 check(names(h):sub(1, 12) == "RedHeartFull" and names(h):sub(-18) == "HolyMantleHolyCard", "back to hearts first and the shield after (a Holy Card's, as for anyone not in the form): " .. names(h))
-check(timeline[1] > 0.55 and near(timeline[#timeline], 1), "the hearts fade back to full over about half a second (" .. timeline[1] .. " to " .. timeline[#timeline] .. ")")
+check(timeline[1] > 0.45 and near(timeline[#timeline], 1), "the hearts fade back to full over about half a second (" .. timeline[1] .. " to " .. timeline[#timeline] .. ")")
 -- the real Lost: the form is on, no hearts, today's look
 W.nullEffect = true
 W.playerType = 10
@@ -365,7 +365,7 @@ clock = clock + 5000
 ghostFrame()
 W.paused = true
 local before = ghostFrame()[2].color.a
-check(near(before, 0.55), "in the form while paused: settled")
+check(near(before, 0.45), "in the form while paused: settled")
 W.nullEffect = false
 W.paused = false
 W.items[313], W.effectsMantle, W.playerType = nil, 0, 0

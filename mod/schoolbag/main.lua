@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.4"
+local VERSION = "0.7.5"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -3851,7 +3851,7 @@ end
 -- the top: Jacob's 1.2). The bottom-left y and x are derived, not measured.
 local HEARTS_TOP = { anchor = "bl", margin = { 24, 24 }, px = 5, offsetAt = 0, screen = { 1920, 1080 } }
 local HEARTS_PER_ROW, HEARTS_MAX_ROWS = TW_PER_ROW, 2
-local GHOST_SEE_THROUGH = 0.45 -- Sean's pick A (Dec 18): the ghost form's hearts are 45% see-through
+local GHOST_SEE_THROUGH = 0.55 -- Sean's pick B (Dec 20): the ghost form's hearts are 55% see-through
 local GHOST_FADE_MS = 500      -- entering and leaving the ghost form takes about half a second
 local PLAYER_KEEPER = enum(PlayerType, "PLAYER_KEEPER", 14)
 local PLAYER_KEEPER_B = enum(PlayerType, "PLAYER_KEEPERB", 33)
