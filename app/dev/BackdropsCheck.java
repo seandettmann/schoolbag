@@ -359,15 +359,15 @@ public final class BackdropsCheck {
         ui.firstDone = true;
         ui.settings = "main";
         Hud.draw(painter(img), null, ui, words(), 1000);
-        check(ui.hits.size() == 9, "Settings has three rows, BACK, the three icons, Draw and Erase (" + ui.hits.size() + ")");   // W1: the icons' taps come after the page's
-        if (ui.hits.size() != 9) return;
-        List<Ui.Hit> hits = new ArrayList<>(ui.hits.subList(0, 4));
-        for (int i = 0; i < 3; i++) {
+        check(ui.hits.size() == 8, "Settings has three rows, the three icons, Draw and Erase (" + ui.hits.size() + ")");   // W1: the icons' taps come after the page's; T121: no Back
+        if (ui.hits.size() != 8) return;
+        List<Ui.Hit> hits = new ArrayList<>(ui.hits.subList(0, 3));
+        for (int i = 0; i < 2; i++) {
             Ui.Hit r = hits.get(i), next = hits.get(i + 1);
             check(r.y + r.h <= next.y + 0.001f, "row " + i + " ends above the next (" + (r.y + r.h) + " vs " + next.y + ")");
             check(r.h >= 44, "row " + i + " is tall enough to tap (" + r.h + ")");
         }
-        check(hits.get(2).y + hits.get(2).h <= hits.get(3).y && hits.get(3).y + hits.get(3).h <= 1080, "the last row ends above BACK, which is on the screen");
+        check(hits.get(2).y + hits.get(2).h <= 1080, "the last row is on the screen");
         // the second row is the selector: Dynamic is the default; taps go Pale, Dirt, Dynamic and wrap; no page opens
         check("dynamic".equals(ui.bgMode), "Backgrounds starts at Dynamic");
         tap(ui, hits.get(1));
