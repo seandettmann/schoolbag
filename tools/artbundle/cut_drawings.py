@@ -65,8 +65,8 @@ def stroke_width(alpha):
 
 
 def fit(a):
-    """(embolden, thresh) that cut this frame closest to STROKE. A drawing's two frames share the
-    frame-1 fit, so they swap without the line changing weight."""
+    """(embolden, thresh) that cut this frame closest to STROKE. The 2-pixel cut shares frame 1's fit
+    between a drawing's frames; the big cut fits each frame on its own (drawings(per_frame=True))."""
     if not STROKE:
         return EMBOLDEN, THRESH
     best = None
@@ -108,13 +108,18 @@ def steps(a, embolden=None, thresh=None):
     return a
 
 
-def drawings(loadimages, rows):
-    """{dr<N>_a / _b: image}, both frames of a drawing cut to the one box that holds both."""
+def drawings(loadimages, rows, per_frame=False):
+    """{dr<N>_a / _b: image}, both frames of a drawing cut to the one box that holds both.
+    The frames share frame 1's fit, or with per_frame each is fitted on its own (the big cut: a shared
+    fit left 17 of 53 drawings with a frame more than 0.3 off the line weight)."""
     out = {}
     for n, f1, f2, use in rows:
         src = [np.array(Image.open(os.path.join(loadimages, f)).convert('RGBA')) for f in (f1, f2)]
-        fitted = fit(src[0])
-        a, b = (steps(x, *fitted) for x in src)
+        if per_frame:
+            a, b = (steps(x, *fit(x)) for x in src)
+        else:
+            fitted = fit(src[0])
+            a, b = (steps(x, *fitted) for x in src)
         if a.shape != b.shape:
             raise SystemExit('drawing %d: frames differ in size %s %s' % (n, a.shape, b.shape))
         boxes = [Image.fromarray(x, 'RGBA').getbbox() for x in (a, b)]
@@ -172,7 +177,7 @@ def add_big(ui, bundle, rows):
     old = PIXEL, STROKE, BINARY
     globals()['PIXEL'], globals()['STROKE'], globals()['BINARY'] = 1, 2.6, True
     try:
-        pieces = drawings(os.path.join(ui, 'loadimages'), [r for r in rows if r[3] in ('welcome', 'both')])
+        pieces = drawings(os.path.join(ui, 'loadimages'), [r for r in rows if r[3] in ('welcome', 'both')], per_frame=True)
     finally:
         globals()['PIXEL'], globals()['STROKE'], globals()['BINARY'] = old
     pieces = {'drb' + k[2:]: v for k, v in pieces.items()}
