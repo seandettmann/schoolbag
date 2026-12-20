@@ -48,8 +48,8 @@ public final class PassiveCheck {
         BufferedImage img = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
         Painter p = (Painter) Class.forName("DesktopPainter").getConstructor(File.class, java.awt.Graphics2D.class).newInstance(new File(a[0]), img.createGraphics());
         float gkTop = Hud.gamekidTop(p);
-        int[] gb = p.pictureBounds("items", Hud.GK_PICTURE), mb = p.regionBounds("map_treasure3ds");
-        float gkL = Hud.COL_CX - gb[2] * Hud.GK_ZOOM / 2f, gkR = gkL + gb[2] * Hud.GK_ZOOM, gkB = Hud.GK_CY + gb[3] * Hud.GK_ZOOM / 2f;
+        int[] gb = Hud.gamekidSize(p), mb = p.regionBounds("map_treasure3ds");
+        float gkL = Hud.COL_CX - gb[0] * Hud.GK_ZOOM / 2f, gkR = gkL + gb[0] * Hud.GK_ZOOM, gkB = Hud.GK_CY + gb[1] * Hud.GK_ZOOM / 2f;
         float mapTop = Hud.TAB_Y0 - mb[3] * Hud.TAB_ZOOM / 2f, mapL = Hud.COL_CX - mb[2] * Hud.TAB_ZOOM / 2f, mapR = mapL + mb[2] * Hud.TAB_ZOOM;
         System.out.println("Gamekid top " + gkTop + ", bottom " + gkB + ", x " + gkL + " to " + gkR + "; Map tab top " + mapTop + ", x " + mapL + " to " + mapR);
         ok(PassiveIcons.RIGHT == 1228 && PassiveIcons.LEFT == 1066, "area x 1066 to 1228");

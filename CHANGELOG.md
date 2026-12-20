@@ -10,6 +10,12 @@ Released December 20, 2026.
 
 Needs the Schoolbag mod 0.7.5 (Workshop).
 
+### App
+
+#### Changed
+
+- The Settings icon is redrawn to match the tab icons in size and line weight.
+
 ### Mod 0.7.5
 
 #### Changed

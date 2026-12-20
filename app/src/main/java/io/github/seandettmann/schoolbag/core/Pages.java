@@ -220,7 +220,7 @@ final class Pages {
     // ---- W1: the three icons (Settings, Help, About) in the tab stack's column, and the draw and erase icons under them ----
 
     /** The items whose sprites are the icons, top to bottom, and the page each opens. */
-    static final int[] ICON_ITEMS = {93, 194, 327};           // The Gamekid, Magic 8 Ball, The Polaroid
+    static final int[] ICON_ITEMS = {-1, 194, 327};          // The Gamekid (T114: the gamekid region, not an item), Magic 8 Ball, The Polaroid
     static final String[] ICON_PAGES = {"main", "help", "about"};
 
     /** Which icon a page lights (Settings' Language page too), or -1 for the waiting page. */
@@ -253,9 +253,12 @@ final class Pages {
             float light = from + (to - from) * Pop.progress(since);
             p.save();
             p.brightness(light >= 1f ? Hud.STATIC : light);
-            int[] b = p.pictureBounds("items", ICON_ITEMS[i]);
-            if (b == null) b = new int[]{0, 0, 32, 32};
-            p.picture("items", ICON_ITEMS[i], Hud.COL_CX - b[2] * z / 2f, cy - b[3] * z / 2f, z, 1f, true);
+            if (ICON_ITEMS[i] < 0) Hud.drawGamekid(p, Hud.COL_CX, cy, z, 1f);
+            else {
+                int[] b = p.pictureBounds("items", ICON_ITEMS[i]);
+                if (b == null) b = new int[]{0, 0, 32, 32};
+                p.picture("items", ICON_ITEMS[i], Hud.COL_CX - b[2] * z / 2f, cy - b[3] * z / 2f, z, 1f, true);
+            }
             p.restore();
             final String page = ICON_PAGES[i];
             final boolean isOpen = i == open;

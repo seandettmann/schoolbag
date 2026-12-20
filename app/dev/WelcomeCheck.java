@@ -163,6 +163,9 @@ public final class WelcomeCheck {
                 pics.add(new Object[]{id, cur[0], zoom});
                 return true;
             }
+            @Override public void sprite(String region, float x, float y, float zoom, float alpha) {   // T114: the Gamekid is a region, recorded as id -1
+                if (region.equals(Hud.GK_REGION)) pics.add(new Object[]{-1, cur[0], zoom});
+            }
         };
         Ui ui = new Ui();
         ui.everAnswered = true;
@@ -170,7 +173,7 @@ public final class WelcomeCheck {
         // the waiting page: all three lit, 5x, three taps and no others
         Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t);
         expect("icons: five tap targets on the waiting page (the three icons, Draw and Erase)", ui.hits.size(), 5);   // W2: Draw and Erase have taps
-        expect("icons: the Gamekid, Magic 8 Ball and Polaroid, top to bottom", ids(pics), "[93, 194, 327]");
+        expect("icons: the Gamekid (region, -1), Magic 8 Ball and Polaroid, top to bottom", ids(pics), "[-1, 194, 327]");
         expect("icons: all lit on the waiting page", lit(pics, 1f), 3);
         float[] zs = {(Float) pics.get(0)[2], (Float) pics.get(1)[2], (Float) pics.get(2)[2]};
         expect("icons: at 5x at rest", zs[0] + "," + zs[1] + "," + zs[2], "5.0,5.0,5.0");

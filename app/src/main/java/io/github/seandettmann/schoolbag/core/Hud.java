@@ -1208,14 +1208,13 @@ public final class Hud {
 
     /** T96: the Gamekid's drawn top (from GK_CY and the picture's bounds). */
     static float gamekidTop(Painter p) {
-        int[] b = p.pictureBounds("items", GK_PICTURE);
-        return GK_CY - (b == null ? 32 : b[3]) * GK_ZOOM / 2f;
+        return GK_CY - gamekidSize(p)[1] * GK_ZOOM / 2f;
     }
 
     /** T97: the Gamekid's drawn box {left, top, right, bottom}. */
     static float[] gamekidBox(Painter p) {
-        int[] b = p.pictureBounds("items", GK_PICTURE);
-        float w = (b == null ? 32 : b[2]) * GK_ZOOM, h = (b == null ? 32 : b[3]) * GK_ZOOM;
+        int[] b = gamekidSize(p);
+        float w = b[0] * GK_ZOOM, h = b[1] * GK_ZOOM;
         return new float[]{COL_CX - w / 2f, GK_CY - h / 2f, COL_CX + w / 2f, GK_CY + h / 2f};
     }
 
@@ -1282,9 +1281,10 @@ public final class Hud {
         drawEraseIcons(p, ui, false);
     }
 
-    // T88: the Gamekid (Items picture 93, the waiting page's Settings icon) at 7x in the column above Map, faded in while the game's pause menu is up
-    static final int GK_PICTURE = 93, GK_ZOOM = 7;
-    static final float GK_CY = 448.5f;
+    // T88, T114: the Gamekid (the art bundle's gamekid region, the waiting page's Settings icon) at 5x like the tab icons, in the column above Map, faded in while the game's pause menu is up
+    static final String GK_REGION = "gamekid";
+    static final int GK_ZOOM = 5;
+    static final float GK_CY = 450.5f;   // T114: the 130-high box (was 126 at 448.5) keeps its top at 385.5, so the passive band above it holds what it did
 
     /** T89: the pause menu as the mod tells it (pauseScreen); an older mod has none, so pauseMenu unless a trapdoor or beam is playing. */
     static boolean pauseScreen(Json.J s) {
@@ -1304,16 +1304,26 @@ public final class Hud {
         if (now - ui.gkAt < Ui.GK_MS) ui.wake(now + 16);
     }
 
+    /** T114: the Gamekid region's size in its own pixels (it has no see-through margin); 20 x 26 if a bundle lacks it. */
+    static int[] gamekidSize(Painter p) {
+        int[] s = p.size(GK_REGION);
+        return s == null ? new int[]{20, 26} : s;
+    }
+
+    /** T114: the Gamekid centred on cx, cy at a zoom. */
+    static void drawGamekid(Painter p, float cx, float cy, float zoom, float alpha) {
+        int[] s = gamekidSize(p);
+        p.sprite(GK_REGION, cx - s[0] * zoom / 2f, cy - s[1] * zoom / 2f, zoom, alpha);
+    }
+
     private void settingsIcon(long since) {
         float alpha = ui.gkAlpha(now);
         if (alpha <= 0f) return;
         boolean selected = "settings".equals(ui.tab), leaving = "settings".equals(ui.tabPrev) && !selected;
         float light = selected ? Pop.lighting(TAB_DIM, since) : leaving ? Pop.dimming(TAB_DIM, since) : TAB_DIM;
-        int[] b = p.pictureBounds("items", GK_PICTURE);
-        if (b == null) b = new int[]{0, 0, 32, 32};
         p.save();
         p.brightness(light >= 1f ? STATIC : light);
-        p.picture("items", GK_PICTURE, COL_CX - b[2] * GK_ZOOM / 2f, GK_CY - b[3] * GK_ZOOM / 2f, GK_ZOOM, alpha, true);
+        drawGamekid(p, COL_CX, GK_CY, GK_ZOOM, alpha);
         p.restore();
         ui.hit(COL_CX - 75, GK_CY - TAB_STEP / 2f, 150, TAB_STEP, () -> {
             if (selected && ui.runLang) { ui.runLang = false; return; }   // the Gamekid again leaves the language list

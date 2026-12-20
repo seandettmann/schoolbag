@@ -108,7 +108,7 @@ public final class TabsCheck {
         if (mid < 0.45f || mid > 0.55f) bad += fail("the icon is not half shown 100 ms in: " + mid);
         draw(art, state, ui, items, 2200);
         if (ui.gkAlpha(2200) != 1f || ui.gkAlpha(5000) != 1f) bad += fail("the icon is not fully shown 200 ms after pauseMenu: " + ui.gkAlpha(2200));
-        // the icon sits in its own slot: x 1111 to 1208, y 385 to 511 once drawn; a tap beside it is not the icon's
+        // the icon sits in its own slot: x 1110 to 1210, y 385.5 to 515.5 once drawn (100 x 130, 5x); a tap beside it is not the icon's
         if (ui.tap(GX, 540) && ui.tab.equals("settings")) bad += fail("a tap under the icon opened Settings");
         ui = new Ui();
         for (String from : new String[]{"map", "items", "notes"}) {
