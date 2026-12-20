@@ -14,6 +14,7 @@ Needs the Schoolbag mod 0.7.5 (Workshop).
 
 #### Changed
 
+- The passive icons no longer move when you pick up or use your first card or pill.
 - The Settings icon is redrawn to match the tab icons in size and line weight.
 
 #### Fixed

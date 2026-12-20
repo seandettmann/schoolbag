@@ -102,6 +102,17 @@ public final class PassiveCheck {
                 ok(same, caseNames[c] + ", " + n + " icons: the re-flow's first and last frames equal the static layouts");
             }
         }
+        // T118: no pocket item keeps the one-card top; two cards and the twins keep 320
+        {
+            float none = Hud.passiveTop(p, java.util.Collections.<Json.J>emptyList(), false), one = Hud.passiveTop(p, java.util.Arrays.asList(card(1)), false),
+                    two = Hud.passiveTop(p, java.util.Arrays.asList(card(1), card(2)), false), tw = Hud.passiveTop(p, java.util.Collections.<Json.J>emptyList(), true);
+            float pillOnly = Hud.passiveTop(p, java.util.Arrays.asList(pill(3)), false);
+            System.out.println("T118 passive top: none " + none + ", one card " + one + ", pill only " + pillOnly + ", two cards " + two + ", twins " + tw);
+            ok(none == one, "no pocket item: the top (" + none + ") equals one card's (" + one + ")");
+            ok(pillOnly == one, "a pill as the only item: the same top (" + pillOnly + ")");
+            ok(Math.abs(two - 320) <= 3 && two > none, "two cards: still " + two + ", below the one-card top");
+            ok(tw == 320f, "the twins: 320");
+        }
         // T97: the overlap rule, 10 sampled frames of the 4-to-11 icon re-flow, both directions and a reversed fade
         float[] box = Hud.gamekidBox(p);
         float top2 = Hud.passiveTop(p, java.util.Arrays.asList(card(1), card(2)), false);

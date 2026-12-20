@@ -1185,15 +1185,22 @@ public final class Hud {
 
     // T96: the passive run icons (PassiveIcons): from the pocket items' drawn bottom plus a gap to y 525 playing, to the Gamekid's top paused
     // the gap: two cards end (ink) at y 286, and the Dec 18 mock-up (P3) starts the icons at y 320, so 34 (not a free pick: it keeps the paused band 3x for 2 or 3 icons, 2x for 4)
-    static final float PASSIVE_GAP = 34, PASSIVE_BOTTOM = 525, PASSIVE_TOP_NONE = 320;
-    static final int PASSIVE_PAUSED_MAX_ZOOM = 3;   // the paused band's icons are 3x at most (the picked mock-up: 3x for 1 to 3 icons, 2x for 4 to 10)   // PASSIVE_TOP_NONE: no pocket items shown (or the twins' header)
+    static final float PASSIVE_GAP = 34, PASSIVE_GAP_MIN = 20, PASSIVE_BOTTOM = 525, PASSIVE_TOP_NONE = 320;
+    static final int PASSIVE_PAUSED_MAX_ZOOM = 3;   // the paused band's icons are 3x at most (the picked mock-up: 3x for 1 to 3 icons, 2x for 4 to 10)
+    // PASSIVE_TOP_NONE: the twins' header, and the fallback when a card's art is missing. T118: with no pocket item the area top is the one-card top
+    // (the reserved slot; one item keeps it unless its ink is within PASSIVE_GAP_MIN of it), so the icons never move when the first item arrives or is used; only a second item moves them (the one place they ease).
+    static final Json.J POCKET_REF = Json.parse("{\"slot\":0,\"kind\":\"card\",\"id\":13}");   // any ordinary card: the reserved slot's size
 
-    /** T96: the drawn bottom of the pocket items (the secondary's tilted ink, as drawn) plus the gap: where the passive icon area starts. */
+    /** T96: the drawn bottom of the pocket items (the secondary's tilted ink, as drawn) plus the gap: where the passive icon area starts.
+     *  T118: with none (or one small item) the reserved one-card bottom is used, so one item or none sit at the same top. */
     static float passiveTop(Painter p, List<Json.J> pk, boolean twins) {
-        if (twins || pk.isEmpty()) return PASSIVE_TOP_NONE;
+        if (twins) return PASSIVE_TOP_NONE;
+        Switch.Art ref = Switch.art(p, POCKET_REF, POCKET_ZOOM);
+        if (pk.isEmpty()) return ref == null ? PASSIVE_TOP_NONE : POCKET_TOP + ref.h + PASSIVE_GAP;
         Switch.Art pa = Switch.art(p, pk.get(0), POCKET_ZOOM);
         if (pa == null) return PASSIVE_TOP_NONE;
         float bottom = POCKET_TOP + pa.h;
+        if (pk.size() == 1 && ref != null) return Math.max(POCKET_TOP + ref.h + PASSIVE_GAP, bottom + PASSIVE_GAP_MIN);   // a pill is 9 taller than a card: still the reserved top
         if (pk.size() > 1) {
             Switch.Art sa = Switch.art(p, pk.get(1), POCKET2_ZOOM);
             if (sa == null) return PASSIVE_TOP_NONE;
