@@ -63,6 +63,7 @@ public final class Hud {
     public static void draw(Painter p, Json.J state, Ui ui, Words words, long nowMs, boolean background) {
         ui.hits.clear();
         ui.gridRows = 0;
+        ui.timeArea = null;   // T122: set again by a frame that draws the time line
         ui.wakeAt = Long.MAX_VALUE;
         Hud h = new Hud(p, ui, words, nowMs);
         h.background = background;
@@ -111,6 +112,7 @@ public final class Hud {
         if (!rf.settled()) { transition(show, live); return; }
         if (!live) {
             ui.closeInfo();
+            ui.dataOpen = false;   // T122: the testing page does not outlive the run
             if ("settings".equals(ui.tab)) { ui.tab = "map"; ui.runLang = false; }   // T88: the run's Settings tab does not outlive it
             // no run: the welcome page, or Settings, Help or About on its sheet
             Pages.draw(this);
@@ -131,6 +133,7 @@ public final class Hud {
         RunFade rf = ui.runFade;
         if (!live) {
             ui.closeInfo();
+            ui.dataOpen = false;   // T122
         }
         float black = rf.blackAlpha();
         if (black > 0f) p.rect(-12, -12, W + 24, H + 24, Style.fade(Style.BLACK, Math.round(255 * black)));   // as far out as the wall: the pixel shift never bares the floor
@@ -149,6 +152,7 @@ public final class Hud {
             sheetDone = false;
         }
         ui.hits.clear();
+        ui.timeArea = null;
         ui.wake(rf.wakeAt(now));
     }
 
@@ -158,6 +162,7 @@ public final class Hud {
         twins = twins(s);
         trackSettingsTab(pauseScreen(s));
         int challenge = s.get("run").get("challenge").integer();
+        if (ui.dataOpen) ui.closeInfo();   // T122: the testing page has the strip to itself
         infoUp = ChallengeInfo.update(this, s, challenge);
         TabMap.trackPocket(this, player);
         trackActives(player);
@@ -165,7 +170,8 @@ public final class Hud {
         // the parchment first: the header, pickups and tabs overlap its edge and draw over it (T60)
         p.save();
         p.translate(MX, MY);
-        switch (ui.tab) {
+        if (ui.dataOpen) { sheet(p); ui.gridRows = 0; TabData.draw(this, s); }   // T122: over the current tab
+        else switch (ui.tab) {
             case "map": TabMap.draw(this, s, player); break;
             case "notes": TabNotes.draw(this, s, player); break;
             case "settings": sheet(p); ui.gridRows = 0; Pages.tabSettings(this); break;
@@ -178,13 +184,14 @@ public final class Hud {
         trinketsAndChances(s, player);
         passiveIcons(s, player);
         for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); // T79: the actives' bars, fading when the actives move
-        ui.ink.paint(p, ui.tab);   // W2: this page's strokes, over everything but the icon column
+        if (!ui.dataOpen) ui.ink.paint(p, ui.tab);   // W2: this page's strokes, over everything but the icon column
         rightColumn(player);
         p.save();
         p.translate(MX, MY);
         clockOnSheet(s);
         if (infoUp) ChallengeInfo.draw(this, s, challenge); // in the page's coordinates, over the strip
         p.restore();
+        if (ui.dataOpen) { ui.hits.clear(); TabData.hits(this, s); }   // T122: only Close and Copy state take taps
     }
 
     /** "Tap the top screen to play", over the page, when a tap here took the controller. */
@@ -840,17 +847,21 @@ public final class Hud {
 
     /** The run's time, centred across the sheet at its bottom (T60). Greed Mode shows its wave in the header instead. */
     private void clockOnSheet(Json.J s) {
+        // T122: the time line's long-press area (the whole width of the sheet), also where the clock is not drawn; with the testing page open TabData sets its own
+        if (!ui.dataOpen) ui.timeArea = TIME_AREA;
         if (s.get("run").get("difficulty").integer() >= 2 || infoUp && "map".equals(ui.tab)) return;   // the info line takes the clock's place on the Map
         String t = "Time: " + clock(s.get("run").get("timeFrames").lng());
         // T76: "Time: HH:MM:SS" in the game's Team Meat 12 bitmap font at 4x, white glyphs tinted to the clock's ink, centred on the sheet by its advances (as the mock-up)
         BitmapFont cf = clockFont();
         if (cf != null && cf.has(t)) {
-            cf.draw(p, t, (SHEET_LEFT + SHEET_RIGHT) / 2f - cf.width(t, CLOCK_ZOOM, 0) / 2f, CLOCK_BM_TOP, CLOCK_ZOOM, 0, 1f, Style.CLOCK_INK & 0xFFFFFF);
+            int z = ui.dataOpen ? 3 : CLOCK_ZOOM;   // T122: smaller, at the left of the testing page's bar
+            float cx = ui.dataOpen ? TabData.X0 : (SHEET_LEFT + SHEET_RIGHT) / 2f - cf.width(t, z, 0) / 2f;
+            cf.draw(p, t, cx, ui.dataOpen ? TabData.BAR_TOP + 14 : CLOCK_BM_TOP, z, 0, 1f, Style.CLOCK_INK & 0xFFFFFF);
             return;
         }
         // a bundle without clockfont (an old one): the Team Meat 16 face, which comes within 3 points of the bitmap font's ink box (T71)
         float tw = p.width(Face.SMALL, CLOCK_SIZE, t);
-        text(Face.SMALL, CLOCK_SIZE, CLOCK_SIZE, t, (SHEET_LEFT + SHEET_RIGHT) / 2f - tw / 2f, CLOCK_TOP, Style.CLOCK_INK);
+        text(Face.SMALL, CLOCK_SIZE, CLOCK_SIZE, t, ui.dataOpen ? TabData.X0 : (SHEET_LEFT + SHEET_RIGHT) / 2f - tw / 2f, ui.dataOpen ? TabData.BAR_TOP : CLOCK_TOP, Style.CLOCK_INK);
     }
 
     // the clock's top: on the sheet's bare paper under the map area (which ends at 910)
@@ -858,6 +869,7 @@ public final class Hud {
     // the bitmap clock: its line's top (the mock-up's parchment bottom less 112) and zoom
     static final float CLOCK_BM_TOP = 942;
     static final int CLOCK_ZOOM = 4;
+    static final float[] TIME_AREA = {SHEET_LEFT, CLOCK_BM_TOP - 16, SHEET_RIGHT - SHEET_LEFT, 80};   // T122: the long-press area, x y w h
 
     /** The game's Team Meat 12 font from the bundle, read once; null if the bundle has none (an old one). */
     BitmapFont clockFont() {

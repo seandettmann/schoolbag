@@ -21,6 +21,7 @@ import io.github.seandettmann.schoolbag.core.FloorFade;
 import io.github.seandettmann.schoolbag.core.Gamma;
 import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
+import io.github.seandettmann.schoolbag.core.LongPress;
 import io.github.seandettmann.schoolbag.core.RunFade;
 import io.github.seandettmann.schoolbag.core.Ui;
 import io.github.seandettmann.schoolbag.core.Words;
@@ -93,10 +94,17 @@ final class HudView extends View implements Poller.Listener {
     private float downX, downY;
     private long downAt;
     private boolean stroking;   // W2: it is a stroke (draw mode), not a tap or swipe
+    // T122: the long-press on the time line that opens and closes the testing page (LongPress is the rule)
+    private final LongPress press = new LongPress();
+    private final Runnable longTick = this::onLongTick;
 
     HudView(Context c) {
         super(c);
         painter = new CanvasPainter(c.getAssets());
+        ui.clipboard = text -> {   // T122: Copy state
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Schoolbag state", text));
+        };
         // the art decoded while the welcome page shows, not on a run's first frame
         Thread t = new Thread(painter::preload, "schoolbag-art");
         t.setPriority(Thread.MIN_PRIORITY);
@@ -108,7 +116,7 @@ final class HudView extends View implements Poller.Listener {
 
     @Override public void onState(Json.J s, String raw, String transport, float readMs) {
         String sig = NOISE.matcher(raw).replaceAll("");
-        post(() -> apply(s, sig, transport, readMs));
+        post(() -> apply(s, sig, raw, transport, readMs));
     }
 
     @Override public void onSilence() {
@@ -126,8 +134,10 @@ final class HudView extends View implements Poller.Listener {
 
     // ---- on the main thread ----
 
-    private void apply(Json.J s, String sig, String transport, float readMs) {
+    private void apply(Json.J s, String sig, String raw, String transport, float readMs) {
         long now = System.currentTimeMillis();
+        ui.rawState = raw;   // T122: the last state as it came, for the testing page's Copy state
+        ui.rawAt = now;
         int protocol = s.get("protocol").integer(0);
         String outdated = protocol > Poller.PROTOCOL ? "app" : protocol < Poller.PROTOCOL ? "mod" : null;
         boolean redraw = !ui.everAnswered || !Objects.equals(outdated, ui.outdated);
@@ -164,12 +174,13 @@ final class HudView extends View implements Poller.Listener {
             ui.itemsPage = -1;
             ui.detailScroll = 0;
             ui.settings = "none";
+            ui.dataOpen = false;   // T122
             ui.restNotes();   // the Notes page's taps (N2b)
         } else if (inRun && wasInRun && lastMapAt >= 0 && mapAt != lastMapAt) {
             // the game's Map button (Select): the Map tab. Otherwise the tabs stay
             // where you put them (Sean, Nov 27 2026: no following the game). With the Map already
             // showing, it toggles between following the player and the whole floor
-            ui.mapButton(s);
+            if (!ui.dataOpen) ui.mapButton(s);   // T122: the game keeps the controller; the testing page ignores Select
         }
         if (!ui.tab.equals(tabBefore)) redraw = true;
 
@@ -420,10 +431,18 @@ final class HudView extends View implements Poller.Listener {
                 downY = e.getY();
                 downAt = e.getEventTime();
                 // W2: in draw mode a touch off the icon column draws or erases (Ink decides); the icons keep their taps
-                stroking = ui.ink.begin((downX - ox) / scale - shift[0], (downY - oy) / scale - shift[1]);
-                if (stroking) invalidate();
+                stroking = !ui.dataOpen && ui.ink.begin((downX - ox) / scale - shift[0], (downY - oy) / scale - shift[1]);
+                if (stroking) { press.cancel(); invalidate(); }
+                else {
+                    boolean eligible = live() && "none".equals(ui.settings) && ui.outdated == null
+                            && ui.onTimeLine((downX - ox) / scale - shift[0], (downY - oy) / scale - shift[1]);
+                    press.down(downX, downY, e.getEventTime(), eligible);
+                    removeCallbacks(longTick);
+                    if (eligible) postDelayed(longTick, LongPress.HOLD_MS);
+                }
                 return true;
             case MotionEvent.ACTION_MOVE:
+                press.move(e.getX(), e.getY());
                 if (stroking) {
                     for (int i = 0; i < e.getHistorySize(); i++) ui.ink.move((e.getHistoricalX(i) - ox) / scale - shift[0], (e.getHistoricalY(i) - oy) / scale - shift[1]);
                     ui.ink.move((e.getX() - ox) / scale - shift[0], (e.getY() - oy) / scale - shift[1]);
@@ -431,6 +450,8 @@ final class HudView extends View implements Poller.Listener {
                 }
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                press.cancel();
+                removeCallbacks(longTick);
                 if (stroking) { stroking = false; ui.ink.end(); invalidate(); }
                 return true;
             case MotionEvent.ACTION_UP:
@@ -445,12 +466,14 @@ final class HudView extends View implements Poller.Listener {
             default:
                 return true;
         }
+        removeCallbacks(longTick);
+        if (press.up()) { invalidate(); return true; }   // T122: the long-press already did its work: the lift is not a tap
         float dx = e.getX() - downX, dy = e.getY() - downY;
         long held = e.getEventTime() - downAt;
         String before = settingsKey();
         String tabBefore = ui.tab;
         boolean acted = false;
-        boolean run = live() && "none".equals(ui.settings) && ui.outdated == null;
+        boolean run = live() && "none".equals(ui.settings) && ui.outdated == null && !ui.dataOpen;   // T122: no swipes on the testing page
         if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy) && held < SWIPE_TIME && run) {
             ui.stepTab(dx < 0 ? 1 : -1); // a swipe left: the next tab
             acted = !ui.tab.equals(tabBefore);
@@ -467,6 +490,14 @@ final class HudView extends View implements Poller.Listener {
         if (!before.equals(settingsKey()) && onChange != null) onChange.onSettingsChanged();
         invalidate();
         return true;
+    }
+
+    /** T122: the finger has stayed on the time line for 600 ms: the testing page opens, or closes. */
+    private void onLongTick() {
+        if (!press.due(android.os.SystemClock.uptimeMillis())) return;
+        ui.toggleData();
+        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        invalidate();
     }
 
     @Override public boolean performClick() { return super.performClick(); }

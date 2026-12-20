@@ -136,6 +136,43 @@ public final class Json {
         return b.append('"').toString();
     }
 
+    /** A parsed value written back as JSON text (T122: Copy state's report). */
+    public static String write(J j) {
+        StringBuilder b = new StringBuilder();
+        write(b, j.raw());
+        return b.toString();
+    }
+
+    private static void write(StringBuilder b, Object o) {
+        if (o instanceof Map) {
+            b.append('{');
+            boolean first = true;
+            for (Map.Entry<?, ?> e : ((Map<?, ?>) o).entrySet()) {
+                if (!first) b.append(',');
+                first = false;
+                b.append(quote(String.valueOf(e.getKey()))).append(':');
+                write(b, e.getValue());
+            }
+            b.append('}');
+        } else if (o instanceof List) {
+            b.append('[');
+            boolean first = true;
+            for (Object x : (List<?>) o) {
+                if (!first) b.append(',');
+                first = false;
+                write(b, x);
+            }
+            b.append(']');
+        } else if (o instanceof String) {
+            b.append(quote((String) o));
+        } else if (o instanceof Double) {
+            double d = (Double) o;
+            b.append(d == Math.rint(d) && Math.abs(d) < 1e15 ? String.valueOf((long) d) : String.valueOf(d));
+        } else {
+            b.append(o == null ? "null" : String.valueOf(o));
+        }
+    }
+
     /** A forgiving view over a parsed value. */
     public static final class J {
         public static final J NONE = new J(null);

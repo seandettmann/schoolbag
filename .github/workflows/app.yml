@@ -132,6 +132,14 @@ jobs:
           javac -d /tmp/nextgoal $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/NextGoalCheck.java
           java -cp /tmp/nextgoal io.github.seandettmann.schoolbag.core.NextGoalCheck app/src/main/assets/art /tmp/nextgoal/state.json
 
+      - name: Testing data page check
+        # T122: the long-press rule, the page's entries and rows, the older-mod fallback, Copy state's text, and the drawn page's taps
+        run: |
+          mkdir -p /tmp/datacheck
+          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('ascent'), open('/tmp/datacheck/state.json', 'w'))"
+          javac -d /tmp/datacheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/DataCheck.java
+          java -cp /tmp/datacheck io.github.seandettmann.schoolbag.core.DataCheck app/src/main/assets/art /tmp/datacheck/state.json
+
       - name: Map clip check
         # T83: the Map tab is cut at the parchment's inside and nowhere else, on every Backgrounds mode and in both views; rooms touch the outline (1 point)
         run: |

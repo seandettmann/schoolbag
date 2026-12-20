@@ -58,6 +58,7 @@ import java.util.Map;
  *   pause=1           T88: the game's pause menu up (state.pauseMenu), the Settings icon shown above Map (tab "settings" is the Settings tab)
  *   runlang=1         T88: the Settings tab's language list
  *   decals=<hex>|off  T103: the floor's ground decals on, with that seed (the roll Ui.decals would make), or off (the default)
+ *   data=1            T122: the testing data page open over the tab (data=copied: with Copy state's "Copied" showing)
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
 public final class Render {
@@ -143,6 +144,7 @@ public final class Render {
             ((Map<String, Object>) state.raw()).put("progress", Json.parse(new String(Files.readAllBytes(new File(opt.get("progress")).toPath()), "UTF-8")).raw());
         if (opt.containsKey("goaltap")) ui.goalTap = Integer.parseInt(opt.get("goaltap"));
         if (opt.containsKey("notesrow")) ui.notesRow = Integer.parseInt(opt.get("notesrow"));
+        if (opt.containsKey("data")) { ui.dataOpen = true; if ("copied".equals(opt.get("data"))) ui.copiedUntil = now + 1500; }
         if (opt.containsKey("sel")) ui.sel = Integer.parseInt(opt.get("sel"));
         if (opt.containsKey("page")) ui.itemsPage = Integer.parseInt(opt.get("page"));
         if (opt.containsKey("detailscroll")) ui.detailScroll = Integer.parseInt(opt.get("detailscroll"));

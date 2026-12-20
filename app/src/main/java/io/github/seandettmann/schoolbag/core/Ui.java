@@ -51,6 +51,35 @@ public final class Ui {
     /** The welcome page's entry opened last ("main", "help" or "about"): the pencil line goes under it. */
     public String lastOpened = null;
 
+    // ---- T122: the testing data page, opened by a long-press on the time line ----
+
+    /** The testing page is open over the current tab (read-only; only Close and Copy state take taps). */
+    public boolean dataOpen = false;
+    /** The mod's last state as it came (text) and when it came (System time, ms): for Copy state. */
+    public String rawState = null;
+    public long rawAt = 0;
+    /** Until when (System time, ms) Copy state's button says "Copied". */
+    public long copiedUntil = 0;
+    /** Puts text on the clipboard; set by the Android layer (null off the device). */
+    public java.util.function.Consumer<String> clipboard = null;
+    /** The time line's long-press area from the last frame drawn (x, y, w, h in HUD points), or null when none is on screen. */
+    public float[] timeArea = null;
+
+    /** Whether a touch at x, y (HUD points) is on the time line's long-press area. */
+    public boolean onTimeLine(float x, float y) {
+        float[] a = timeArea;
+        return a != null && x >= a[0] && x < a[0] + a[2] && y >= a[1] && y < a[1] + a[3];
+    }
+
+    /** The long-press: opens the page, or closes it. */
+    public void toggleData() { dataOpen = !dataOpen; copiedUntil = 0; }
+
+    /** Copy state: the plain-text report to the clipboard, and "Copied" for 1.5 s. */
+    public void copyState(Json.J state, long now) {
+        if (clipboard != null) clipboard.accept(TabData.report(state, this, now));
+        copiedUntil = now + 1500;
+    }
+
     public boolean hideHud = true;
     /** F1: the Map tab's floor-change fade (and the curse block's crossfade). */
     public final FloorFade floorFade = new FloorFade();
