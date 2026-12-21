@@ -30,7 +30,11 @@ Before testing: mod 0.7.8 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T119, T120: waiting drawings have even line weight and no doodle showing through.
 
 ## Numbers to capture
+- [ ] T101 (unblocks T102): on a Dad's Note run (or console `giveitem`, then the Strange Door), capture `/watch` or the testing data page on every Ascent floor: floor name, stage, stage type, backdrop id, `isAscent`.
 - [ ] P2, P6: `/watch` `perf` and state `avgMs`; logcat first-search ms.
+
+## Looks to review
+- [ ] T103b: random floor decals on the floors that weren't mocked up (Dynamic backgrounds), and whether Angel's decals are the right darkness (T103a's open question).
 
 ## Older checklists not yet confirmed
 - [ ] `thor-checklist-0.7.0-ebb.md` (boss bars).
