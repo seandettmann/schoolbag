@@ -54,9 +54,7 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 
 - T11 Death screen: ghost and text off-centre `done` (full text: docs/tickets-0.4-archive.md)
 
-### T12 Challenge icon: tap for more information `open`
-- **Agent:** schoolbag-builder (medium). Header icon (`Hud.headerRight`); `data/challenges.json` has the goal.
-- **Needs decision:** what "more information" shows (name, goal, rules?). Propose in a mock-up first.
+- T12 Challenge icon: tap for more information `done` (full text: docs/tickets-0.4-archive.md)
 
 ### T13 Map misalignment and missing treasure room `needs evidence`
 - **Agent:** schoolbag-builder (medium) to diagnose; schoolbag-architect if two attempts fail.
@@ -74,31 +72,21 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 
 ## 0.4.1: fidelity pass
 
-### T14 Palette and parchment shadows `open`
-- **Agent:** schoolbag-builder (high). Measure from the game's `pausescreen.png` (art repo `extraction/`) rather than eyeballing; match the scraps' colours and the pause screen's shadows.
-- **Acceptance:** side-by-side Render of Schoolbag next to the pause screen, with sampled values listed.
+- T14 Palette and parchment shadows `superseded` (full text: docs/tickets-0.4-archive.md)
 
-### T15 Item descriptions and floor curse under banners `open` (D1)
-- **Agent:** schoolbag-builder (high), mod. Description under the ink banner for items, trinkets and pocket items, in the game's size and font; an active floor curse's name on a paper strip below the floor banner. The app already sends the `_DESCRIPTION` strings.
-- **Acceptance:** matches the game's own banner in screenshots; `SchoolbagBannerLines` behaviour documented.
+- T15 Item descriptions and floor curse under banners `done` (full text: docs/tickets-0.4-archive.md)
 
-### T16 Watermark doodles: fewer and larger `open`
-- **Agent:** schoolbag-builder (medium). Mock two densities first and let Sean choose.
+- T16 Watermark doodles: fewer and larger `superseded` (full text: docs/tickets-0.4-archive.md)
 
-### T17 Item pool icon in the Items strip `open`
-- **Agent:** schoolbag-builder (medium). Pool data from `itempools.xml`; pool icon art must come from the game's files (find the source in `extraction/gfx/ui` first, art repo).
-- **Acceptance:** a selected item's strip shows its pool icon, cut by script into the art bundle.
+- T17 Item pool icon in the Items strip `done` (full text: docs/tickets-0.4-archive.md)
 
 ## Later (open tickets filed for after 0.4.x)
 
-### T18 Repentogon research `open`
-- **Agent:** general-purpose, Sonnet. Is it out for Repentance+ now? What would it unlock? Candidates: exact Bag of Crafting and its result; reading the collection without parsing the save; anything else that improves the map or the Room tab. Short written findings, with sources.
+- T18 Repentogon research `done` (full text: docs/tickets-0.4-archive.md)
 
-### T19 Dynamic backgrounds for special rooms `open`
-- **Agent:** schoolbag-architect for the design, then builders. Curse room, shop, sacrifice, devil, angel, library, dice, planetarium, error room, Void compatibility, and a non-jarring transition. Raw art is in `extraction/gfx/backdrop` and `backdrops.xml`.
+- T19 Dynamic backgrounds for special rooms `done` (full text: docs/tickets-0.4-archive.md)
 
-### T20 New app icon `open`
-- **Agent:** schoolbag-builder (medium) after a mock-up round; match the game-coloured look.
+- T20 New app icon `done` (full text: docs/tickets-0.4-archive.md)
 
 ### T21 Reference captures `needs evidence`
 - Claude can't watch video. For timing and behaviour checks, Sean supplies stills or short clips of the game and Schoolbag side by side; they go to schoolbag-verifier.
@@ -127,20 +115,11 @@ Findings (Dec 5 research, not yet tested on the Thor):
 - **D5** Plan: read the game's gamma, then a by-eye "Match top screen" page; no built-in Thor profile from spec sheets. Assumed yes (Sean, Dec 5: "this sounds pretty slick").
 - **D6** Resolved Dec 5: the Brightness setting no longer exists in the app (since Nov 27), so there is nothing to fold into the new page.
 
-### T30 Test card: mod `open` (do before T24)
-- **Agent:** schoolbag-builder (medium). A debug global (like `SchoolbagBannerPaper`), `SchoolbagTestCard = true` in the game's console, makes the mod draw a test card on the main screen while a run is going: swatches of the game's own colours (the menu wall `CCBEBB`, paper tan `C7B29A`, paper shadow/mid/light, ink `372B2D`, grey `726C69`, black, white) and a grey ramp of 16 steps from black to white. New code goes inside a function of its own (200-locals limit). Setting it back to false (or ending the run) removes it.
-- **Acceptance:** a Lua test with the stub shows the swatches draw only while the flag is true; the swatch values are the same table the app uses (T31); `/watch` is unaffected.
+- T30 Test card: mod `superseded` (full text: docs/tickets-0.4-archive.md)
 
-### T31 Test card: app `open` (do before T24)
-- **Agent:** schoolbag-builder (medium). A hidden page reached from About (tap the version line three times) showing the same swatches as T30, in the same order, with hex labels, and the same 16-step grey ramp. Colours come from `Style` where a token exists; no new colour literals outside `Style` (`StyleCheck`). The page ignores Brightness and the 85% scrap dimming so it shows the raw values; it still pixel-shifts.
-- **Acceptance:** Render of the page; `StyleCheck` passes; the swatch hex values match T30's.
+- T31 Test card: app `superseded` (full text: docs/tickets-0.4-archive.md)
 
-### T32 Test card: switch it from the app `open` (after T30, T31)
-- **Why:** turning the mod's test card on needs the game's debug console, which the Thor has no keyboard for. The app's hidden test page gets a switch instead.
-- **Agent:** schoolbag-builder (high; mod and app). Mod first, then the app.
-- **Mod:** a new endpoint `GET /testcard?on=1` and `GET /testcard?on=0` (any other value, or none, just reports) sets the same flag the console global sets (`SchoolbagTestCard`), answers `on` or `off` as plain text, and leaves the game's HUD hiding alone (like `/health`, it isn't a `/state` read). `/state` gets an additive `testCard` boolean (true while the card is showing). Documented in `docs/protocol.md` and `docs/test-card.md`; no protocol bump. It works only while a run is going (the mod only listens then). New code goes inside functions of their own (200-locals limit). Lua test in `tests/`; `/watch` shows `testCard`.
-- **App:** the hidden test page gets a switch ("Top screen card: on / off") that calls the endpoint over HTTP and shows the state from `/state`. While there's no run, the switch is greyed with "Start a run first". The switch doesn't change what the page draws. `tools/mock_server.py` serves the endpoint.
-- **Acceptance:** Lua test passes (flag on, off, junk value, the state field); `/watch` shows it; Render of the page in both states; `StyleCheck` passes; an older app ignores `testCard`.
+- T32 Test card: switch it from the app `superseded` (full text: docs/tickets-0.4-archive.md)
 
 ### T33 Test card: the mod draws the swatches too bright and too blue `parked` (Dec 5: not needed now; the pause screen is the top-screen reference, see T27)
 - **Agent:** schoolbag-builder (medium; escalate to architect after two failed attempts), only if the card is wanted again.
@@ -176,31 +155,19 @@ Source: Sean's Thor screenshots (Dark Depths II, Utero II, Burning Basement). Ap
 - **D8 decided Dec 6 (Sean): follow zoom, driven by the Select button.** Select (the game's Map button) keeps switching to the Map tab from another tab; pressing it while on the Map tab cycles between the full map (fit the floor, today's view) and a follow zoom (fixed bigger zoom centred on the current room). (Options considered follow.) Map zoom and mark legibility (T38). Options: (a) keep fit-the-floor, but below a zoom threshold show at most one mark per room (the most valuable) plus the "+"; (b) add a follow-the-player zoom (fixed zoom about the current room, the rest off-sheet) with a tap to switch between Fit and Follow; (c) (a) plus a tap on a room that opens a card listing its leftovers large; (d) pinch or double-tap to zoom and drag to pan. Needs Sean's pick.
 - **D9 decided Dec 6 (Sean): the tabs' labels (Map, Items, Room) should look more like the game's pause-menu text: larger if possible, heavier lines. Remove the pencil line under the open tab (the open tab is already bright).** Other text is not part of this (T40).
 
-### T34 Welcome page: remove the pencil underline `open`
-- **Agent:** schoolbag-mechanical. `core/Pages.java`: remove the `underline(...)` call under the entry last opened (line ~219) and the `underline` method; drop `ui.lastOpened` and its assignment only if nothing else reads it (grep first).
-- **Acceptance:** `WelcomeCheck` and a Render of the welcome page after returning from Settings, Help and About show no pencil line; `StyleCheck` passes; CHANGELOG `### App` `#### Removed` bullet.
+- T34 Welcome page: remove the pencil underline `done` (full text: docs/tickets-0.4-archive.md)
 
-### T35 "Back" loses the right edge of its K `open`
-- **Agent:** schoolbag-builder (medium; escalate to architect after two failed attempts).
-- **Evidence:** Sean's Thor screenshot: the K in BACK is cut off on its right side in the menus. Suspect `Hand.Line.width` (ink width) is narrower than the K's real right arm, or the draw clips to it. Find which, in `core/Hand.java` and `Pages.back`.
-- **Fix:** fix it for every hand-lettered word, not only BACK; the hit box (`w.width + 36`) follows.
-- **Acceptance:** Render of Settings, Help, About, Language and Backgrounds shows a whole K; a check in `WelcomeCheck` (or a new one wired into the App workflow) fails if any letter's ink falls outside its word's width, for every entry and title.
+- T35 "Back" loses the right edge of its K `superseded` (full text: docs/tickets-0.4-archive.md)
 
 - T36 Map: special rooms keep their full-size type icon `done` (full text: docs/tickets-0.4-archive.md)
 
 - T37 Map: soft room edges like the game's own minimap `done` (full text: docs/tickets-0.4-archive.md)
 
-### T38 Map: follow zoom on Select `open` (D8; spec in docs/map-zoom.md; Sean's answers Dec 6: zoom 14, ignore Select on small floors, Select only (no tap); T38a, T38b, then T38c verifier)
-- **Agent:** schoolbag-architect (Opus high, read-only) writes the spec; builder implements.
-- **Evidence:** Sean: with most of a floor revealed the zoom drops to about 4 to 6 (`ms`; the floor is fitted to the sheet, `TabMap.rooms`), and several marks in one room can't be told apart. The marks' own size follows `ms` (`MapMarks.fitZoom`). Output: a spec in `docs/map-zoom.md` covering the options in D8, the thresholds (below which `ms` marks reduce to the top one plus "+"), and how it interacts with T36/T37.
+- T38 Map: follow zoom on Select `done` (full text: docs/tickets-0.4-archive.md)
 
-### T39 Trinket and pocket pictures and text bigger `open`
-- **Agent:** schoolbag-builder (high; Render needed).
-- **Scope:** the strip under the Map (`TabMap.strip`): trinkets at 3x and pocket items at 3x, names at 48 or 32; the Jacob & Esau header row (`Hud` rows at 3x). Raise pictures to 4x and names one font-grid step wherever the strip's height and half-width allow; keep the 4 x 2 trinket grid working. If it can't fit without taking height from the map sheet, stop and report the numbers instead of resizing the sheet.
-- **Acceptance:** Render of: no trinkets; one; four; eight; a long item name; a long pocket name; two pockets sliding; Jacob & Esau. Nothing overlaps or clips; `StyleCheck` passes (sizes on the font grid).
+- T39 Trinket and pocket pictures and text bigger `superseded` (full text: docs/tickets-0.4-archive.md)
 
-### T40 Tab labels like the pause menu `open` (D9; Sean chose mock-up A, hand lettering at the big tier, Dec 6)
-- **Agent:** schoolbag-builder (medium; Render needed). `core/Hud.tabs()` draws the labels in `Face.SMALL` at `TAB_TEXT` 64, `Style.INK_1`, with a pencil line under the open tab. Goal: heavier, larger, closer to the game's pause-menu lettering. Try first: the app's hand-lettering kit (core/Hand, as used for the welcome entries; this reverses style decision 1 for the tab labels only; Sean asked for it), upper or mixed case as the kit allows, at the largest tier that fits each scrap without touching its torn edges. If the kit can't do it (missing letters, too wide), fall back to the bitmap font emboldened one pixel, or one grid step bigger. Remove the pencil line under the open tab and the label lift (`TAB_LIFT`) that made room for it. Keep the tap areas. `StyleCheck` and the word-ink check must pass. Acceptance: Render of the three tabs with each open (and the Jacob & Esau layout), a before and after side by side; labels inside their scraps in every language the labels exist in (check `Words`).
+- T40 Tab labels like the pause menu `superseded` (full text: docs/tickets-0.4-archive.md)
 
 - T35b Re-cut the big K in the art bundle `done` (full text: docs/tickets-0.4-archive.md)
 
@@ -477,8 +444,7 @@ Sean's decisions: EBB (github.com/Wofsauge/Enhanced-Boss-Bars, MIT, Copyright (c
 
 - T107 Credits `done`, released in 0.7.0 (full text: docs/tickets-0.4-archive.md)
 
-### T108 Thor checklist and private test upload `needs Sean's yes` (do not start)
-- The checklist file is written in T105. The private Workshop test upload is started only on Sean's say-so, via the documented dispatch call.
+- T108 Thor checklist and private test upload `superseded` (full text: docs/tickets-0.4-archive.md)
 
 ### T109 EBB provenance `needs evidence` (do not start)
 - Block-match the remaining EBB icons and bars against the full game `gfx` (bosses, monsters) on a machine with a full extraction; read wofsauge's reply on issue #34 about the community designs and Agnry Faic icons.

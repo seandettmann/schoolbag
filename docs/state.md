@@ -15,7 +15,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Open problems
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 - Pocket card name overlaps its art on the game's main menu (noted, no ticket).
-- Ticket statuses that look stale and need checking before anyone builds them: T19, T20, T35, T38, T39 (seem shipped). T100, T101, T103a, T103b, T104, T105 and T107 are archived as done. Others marked open from 0.4.x may be too.
+- Tickets were checked against code and CHANGELOG (Dec 21); shipped and superseded ones are archived.
 
 ## Next
 - Thor testing from `thor-queue.md`.

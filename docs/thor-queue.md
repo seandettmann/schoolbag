@@ -7,6 +7,7 @@ Before testing: mod 0.7.8 loaded (untick and re-tick it in GameNative's Manage W
 ## Start and continue a run
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
 - [ ] T111: Notes shows your marks; `/watch` `collection:` says `read` with a path.
+- [ ] T85 (with T111): does Notes' "Next goal" still say it can't read your save's marks? If so, copy `/watch`.
 
 ## In a run
 - [ ] T124: turn stats on and off (in and outside a run), the choice survives a restart; a stat item shows its change; nine stats with two trinkets stay legible.
@@ -16,6 +17,8 @@ Before testing: mod 0.7.8 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T89: the Settings icon shows only on a real pause, not boss intros or floor changes.
 - [ ] T110: hold Select + X on the pause screen to restart (`thor-checklist-0.7.2-restart.md`).
 - [ ] T93: die; the tabs keep their content; restart or quit returns to the between-runs page.
+
+- [ ] T84: hold the Bible, pick up the Rosary; if Notes' Transformations stays empty, copy `/watch`.
 
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.
