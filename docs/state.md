@@ -18,6 +18,5 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Ticket statuses that look stale and need checking before anyone builds them: T19, T20, T35, T38, T39 (seem shipped), T100 to T103b and T104 to T107 (marked ready; CHANGELOG suggests shipped). Others marked open from 0.4.x may be too.
 
 ## Next
-- Owed: a `schoolbag-verifier` check of the `app.yml` change (it wasn't loaded in the session that made it), before the next `/prerelease` or `/release`.
 - Thor testing from `thor-queue.md`.
 - Later: have the architect plan splitting `mod/schoolbag/main.lua` (at Lua's 200-local limit).

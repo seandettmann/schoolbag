@@ -2,8 +2,9 @@
 # the game's ModUploader.exe used to do on the Windows PC. GameNative then
 # updates it on the Thor like any subscribed mod.
 #
-# - A push to main that changes the mod (mod/schoolbag/ or mod/preview.png)
-#   only runs the mod's tests. It never uploads.
+# - A push to main that changes the mod (mod/schoolbag/ or mod/preview.png),
+#   its tests (tests/, tools/check.sh) or this workflow only runs the mod's
+#   tests. It never uploads.
 # - The upload is started by hand: Actions tab, Mod, Run workflow (leave
 #   "upload" ticked), or from a session with the REST call
 #   gh api repos/seandettmann/schoolbag/actions/workflows/mod.yml/dispatches \
