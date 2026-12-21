@@ -41,8 +41,8 @@ libraries.
   all before any repeat. With a finished run's state, `pic=ghost` or `pic=dr<N>`
   chooses the death page's picture.
 
-  Newer checks, all run the same way (`<art folder>` first, then a state file where one is needed; CI's App
-  workflow shows each command): `StyleCheck` (colours, inks, text sizes; needs no art), `SpotCheck` (the two
+  `../tools/check.sh app` compiles and runs every check at once. Newer checks, all run the same way (`<art folder>` first, then a state file where one is needed; `tools/check.sh`
+  shows each command): `StyleCheck` (colours, inks, text sizes; needs no art), `SpotCheck` (the two
   actives' 6 point tuck for four item pairs), `FloorFadeCheck` and `RunFadeCheck` (the floor-change and
   run start and end fades' timing), `NextGoalCheck`, `LookForCheck`, `NotesCheck`, `ItemsCheck`,
   `MapZoomCheck`, `GammaCheck`, `WordInkCheck`, `SwapCheck` and `InkCheck` (draw and erase: the layers, the
@@ -56,9 +56,10 @@ libraries.
 `schoolbag-art` repo. `../tools/artbundle/build_bundle.py` makes that folder from an
 extraction of the game.
 
-**Builds:** every push to `main` that touches `app/` builds the app on GitHub
-and publishes it as a release (`.github/workflows/app.yml`), which Obtainium
-picks up.
+**Builds:** every push to `main` that touches `app/` runs the checks and builds
+the app on GitHub (`.github/workflows/app.yml`). Nothing is published until the
+workflow is run by hand: `prerelease` for a test build, `release` for a public
+one, which Obtainium picks up.
 
 `icon/` holds the app icon (our own art, drawn by `../tools/draw_icon.py`): the
 two adaptive-icon layers at 432 x 432 and a 192 x 192 square for older

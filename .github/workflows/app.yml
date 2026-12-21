@@ -2,9 +2,11 @@
 # it up. The game's art comes from the private schoolbag-art repo (read with
 # the ART_TOKEN secret), so it never lands in this public repo.
 #
-# - A push to main makes a test build: a pre-release "vX.Y.Z-test.N" that
-#   replaces the one before it, so only the newest is ever there. Obtainium
-#   skips pre-releases unless "Include prereleases" is on.
+# - A push to main runs the checks and builds the APK, and publishes nothing.
+# - Run by hand with the task "prerelease", it makes a test build from main: a
+#   pre-release "vX.Y.Z-test.N" that replaces the one before it, so only the
+#   newest is ever there. Obtainium skips pre-releases unless "Include
+#   prereleases" is on.
 # - Run by hand with the task "release", it makes the release "Schoolbag X.Y"
 #   (tag vX.Y.Z, from versionName in app/build.gradle) from main, with that
 #   version's section of CHANGELOG.md as its notes, and removes the test
@@ -14,13 +16,13 @@ name: App
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'tools/check.sh', 'tools/mock_server.py', 'tools/map_clip_states.py', '.github/workflows/app.yml']
   workflow_dispatch:
     inputs:
       task:
         description: What to run
         type: choice
-        options: [build, release, tidy-releases]
+        options: [build, prerelease, release, tidy-releases]
         default: build
 
 permissions:
@@ -58,45 +60,13 @@ jobs:
             awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / && on { exit } on' CHANGELOG.md | sed '/./,$!d' > notes.md
             if [ ! -s notes.md ]; then echo "::error::CHANGELOG.md has no section \"## $VERSION\"."; exit 1; fi
             echo "kind=release" >> "$GITHUB_OUTPUT"
-          else
+          elif [ "$TASK" = prerelease ]; then
+            if [ "$GITHUB_REF_NAME" != main ]; then echo "::error::Test builds are made from main."; exit 1; fi
             echo "VERSION_SUFFIX=-test.${{ github.run_number }}" >> "$GITHUB_ENV"
             echo "kind=test" >> "$GITHUB_OUTPUT"
+          else
+            echo "kind=check" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Style check
-        # colours stay in Style, inks keep their contrast, text sizes stay on the fonts' grids (docs/style.md); needs no art
-        run: |
-          mkdir -p /tmp/stylecheck
-          javac -d /tmp/stylecheck app/src/main/java/io/github/seandettmann/schoolbag/core/Style.java app/dev/StyleCheck.java
-          java -cp /tmp/stylecheck io.github.seandettmann.schoolbag.core.StyleCheck app/src/main/java
-
-      - name: Gamma check
-        # the game's gamma curve over flat swatches and a grey ramp: 1.0 changes nothing, 1.5 and 0.5 match the formula; needs no art
-        run: |
-          mkdir -p /tmp/gammacheck
-          javac -d /tmp/gammacheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/GammaCheck.java
-          java -cp /tmp/gammacheck io.github.seandettmann.schoolbag.core.GammaCheck
-
-      - name: Map zoom check
-        # the Map tab's follow view: layout numbers, the current room, Select's effect; needs no art
-        run: |
-          mkdir -p /tmp/mapzoomcheck
-          javac -d /tmp/mapzoomcheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/MapZoomCheck.java
-          java -cp /tmp/mapzoomcheck io.github.seandettmann.schoolbag.core.MapZoomCheck
-
-      - name: Items check
-        # the Items tab's pages and selection logic (T69); the drawn-page part needs the art and a mock state, so CI runs the logic only
-        run: |
-          mkdir -p /tmp/itemscheck
-          javac -d /tmp/itemscheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/ItemsCheck.java
-          java -cp /tmp/itemscheck io.github.seandettmann.schoolbag.core.ItemsCheck
-
-      - name: Notes check
-        # the Notes tab (T74): which forms get a row and in what order, names, held items; the drawn-page part needs the art and a mock state, so CI runs the logic only
-        run: |
-          mkdir -p /tmp/notescheck
-          javac -d /tmp/notescheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/NotesCheck.java
-          java -cp /tmp/notescheck io.github.seandettmann.schoolbag.core.NotesCheck
 
       - name: Art (private repo)
         uses: actions/checkout@v4
@@ -110,83 +80,9 @@ jobs:
           mkdir -p app/src/main/assets
           cp -r artrepo/art app/src/main/assets/art
 
-      - name: Word ink check
-        # every hand-lettered entry and title: each letter's ink inside the word's width, no cut-off letter
-        run: |
-          mkdir -p /tmp/wordink
-          javac -d /tmp/wordink $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/WordInkCheck.java
-          java -cp /tmp/wordink io.github.seandettmann.schoolbag.core.WordInkCheck app/src/main/assets/art
-
-      - name: Look for check
-        # the Notes tab's Look for lists (candidates, ranking, first 3 and the "+") on the bundle's unlocks.json and pools.json
-        run: |
-          mkdir -p /tmp/lookfor
-          javac -d /tmp/lookfor $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LookForCheck.java
-          java -cp /tmp/lookfor io.github.seandettmann.schoolbag.core.LookForCheck app/src/main/assets/art
-
-      - name: Next goal check
-        # the Notes tab's Next goal (ticket N2): the goal for a save, ranking, special cases, names fitting, the drawn block and its taps, on the bundle's unlocks.json and strings
-        run: |
-          mkdir -p /tmp/nextgoal
-          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('normal'), open('/tmp/nextgoal/state.json', 'w'))"
-          javac -d /tmp/nextgoal $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/NextGoalCheck.java
-          java -cp /tmp/nextgoal io.github.seandettmann.schoolbag.core.NextGoalCheck app/src/main/assets/art /tmp/nextgoal/state.json
-
-      - name: Testing data page check
-        # T122: the long-press rule, the page's entries and rows, the older-mod fallback, Copy state's text, and the drawn page's taps
-        run: |
-          mkdir -p /tmp/datacheck
-          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('ascent'), open('/tmp/datacheck/state.json', 'w'))"
-          javac -d /tmp/datacheck $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/DataCheck.java
-          java -cp /tmp/datacheck io.github.seandettmann.schoolbag.core.DataCheck app/src/main/assets/art /tmp/datacheck/state.json
-
-      - name: Backdrops check
-        # the backgrounds, the Settings page's rows and the Backdrops contrast rules; it went stale unnoticed when T121 removed Back, so CI runs it now
-        run: |
-          mkdir -p /tmp/backdrops
-          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('normal'), open('/tmp/backdrops/state.json', 'w'))"
-          javac -d /tmp/backdrops $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/DesktopPainter.java app/dev/StyleCheck.java app/dev/Render.java app/dev/BackdropsCheck.java
-          java -cp /tmp/backdrops io.github.seandettmann.schoolbag.core.BackdropsCheck app/src/main/assets/art /tmp/backdrops/state.json
-
-      - name: Stats check
-        # T124: nine stats stay in their room with any trinkets, the saved list, the change amounts, and both Stats pages
-        run: |
-          mkdir -p /tmp/stats
-          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('normal'), open('/tmp/stats/state.json', 'w'))"
-          javac -d /tmp/stats $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/DesktopPainter.java app/dev/StatsCheck.java
-          java -cp /tmp/stats io.github.seandettmann.schoolbag.core.StatsCheck app/src/main/assets/art /tmp/stats/state.json
-
-      - name: Map clip check
-        # T83: the Map tab is cut at the parchment's inside and nowhere else, on every Backgrounds mode and in both views; rooms touch the outline (1 point)
-        run: |
-          mkdir -p /tmp/mapclip/states
-          python3 -I tools/map_clip_states.py /tmp/mapclip/states
-          javac -d /tmp/mapclip $(find app/src/main/java -path '*core*' -name '*.java') app/dev/DesktopPainter.java app/dev/MapClipCheck.java
-          java -cp /tmp/mapclip MapClipCheck app/src/main/assets/art /tmp/mapclip/states
-
-      - name: Floor fade check
-        # the Map tab's floor-change fade (F1): timing at 0, 125, 250, 425 and 600 ms, what is and is not a floor change, the curse block's crossfade
-        run: |
-          mkdir -p /tmp/floorfade
-          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('normal'), open('/tmp/floorfade/state.json', 'w'))"
-          javac -d /tmp/floorfade $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/SwapCheck.java app/dev/FloorFadeCheck.java
-          java -cp /tmp/floorfade io.github.seandettmann.schoolbag.core.FloorFadeCheck app/src/main/assets/art /tmp/floorfade/state.json
-
-      - name: Run fade check
-        # the run start and run end fades (F2, W3 black hold): every layer's timing through the out leg, the hold (at least 3.0 s) and the way back, turning round, and the 10 s grace
-        run: |
-          mkdir -p /tmp/runfade
-          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('normal'), open('/tmp/runfade/state.json', 'w'))"
-          javac -d /tmp/runfade $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/SwapCheck.java app/dev/RunFadeCheck.java
-          java -cp /tmp/runfade io.github.seandettmann.schoolbag.core.RunFadeCheck app/src/main/assets/art /tmp/runfade/state.json
-
-      - name: Ink check
-        # W2 (draw and erase): which page's strokes show, pause and resume, a run's end and the 10 s grace, the waiting page's strokes and the session id, the eraser's sizes, ring and pips, whole-pixel strokes
-        run: |
-          mkdir -p /tmp/ink
-          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; s = m.scenario('normal'); s['mod']['heartsOnTop'] = True; json.dump(s, open('/tmp/ink/state.json', 'w'))"
-          javac -d /tmp/ink $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/InkCheck.java
-          java -cp /tmp/ink io.github.seandettmann.schoolbag.core.InkCheck app/src/main/assets/art /tmp/ink/state.json
+      - name: Checks
+        # everything that runs off the device (tools/check.sh), the same script a session runs
+        run: tools/check.sh app app/src/main/assets/art
 
       - uses: actions/setup-java@v5
         with:
@@ -243,6 +139,7 @@ jobs:
         run: gradle -p app --no-daemon assembleRelease
 
       - name: Publish
+        if: steps.version.outputs.kind != 'check'
         env:
           GH_TOKEN: ${{ github.token }}
           KEY: ${{ steps.sign.outputs.kind }}

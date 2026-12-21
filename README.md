@@ -443,9 +443,11 @@ and the mod share the middle number. The first change after a release raises
 the version, and a push that leaves a released version unchanged fails the App
 workflow ("already out").
 
-- **App:** every push to `main` that touches `app/` makes a test build, a
-  pre-release that replaces the one before ("Schoolbag 0.4.0 test 16");
-  Obtainium skips pre-releases unless told to include them. To release:
+- **App:** a push to `main` that touches `app/` runs the checks and builds
+  the APK without publishing it. The App workflow's `prerelease` task makes a
+  test build, a pre-release that replaces the one before ("Schoolbag 0.4.0
+  test 16"); Obtainium skips pre-releases unless told to include them.
+  `tools/check.sh` runs the same checks off GitHub. To release:
   write the version's section in `CHANGELOG.md`, then run the App workflow
   (Actions tab) with the task `release`; it publishes "Schoolbag X.Y" (tag
   `vX.Y.Z`) from `main` with that section as its notes and removes the test

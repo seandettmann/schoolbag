@@ -1,6 +1,6 @@
 # Schoolbag: working rules for Claude Code sessions
 
-Schoolbag is a dual-screen companion for The Binding of Isaac on the AYN Thor: a Lua mod (`mod/schoolbag/`) and a native Android app (`app/`). Protocol: `docs/protocol.md`. Backlog: `docs/tickets-0.4.md`.
+Schoolbag is a dual-screen companion for The Binding of Isaac on the AYN Thor: a Lua mod (`mod/schoolbag/`) and a native Android app (`app/`). Protocol: `docs/protocol.md`. Backlog: `docs/tickets-0.4.md`. Where things stand: `docs/state.md`. Thor tests waiting: `docs/thor-queue.md`.
 
 ## Model routing
 
@@ -23,6 +23,9 @@ The goal is verified work per unit of subscription usage, not the most capable m
 ## Repo rules
 
 - Fetch `main` before changing anything; several chats work on this repo.
+- Read `docs/state.md` at the start of a session. At the end, overwrite it (under 40 lines) instead of writing a new handoff, and add anything that needs the device to `docs/thor-queue.md`.
+- **Check with `tools/check.sh`** (`app`, `mod` or `all`; prints only failures; CI runs the same script). A new check goes in `app/dev/` or `tests/`, and a new Java one is also listed in the script. For anything visual, also look at a `Render` still (`app/README.md`).
+- Commands Sean types (`/push`, `/prerelease`, `/release`, `/modupload`, `/check`, `/handoff`, `/todo`) are in `.claude/skills/`. Run one only when he types it.
 - Never put game art in this repo or in the Workshop upload. New art goes in the private `schoolbag-art` repo, pushed **before** any app change that uses it.
 - App versions: the latest public release is 0.7.1 (Dec 19 2026). Main's app `versionName` is 0.7.5, unreleased (test builds only). Mod 0.7.8 is uploaded to the Workshop (Dec 21 2026; the item stays private until Sean switches it to public on its Workshop page). The next app change after a public release raises `versionName` in `app/build.gradle` and adds a new CHANGELOG section, or the App workflow fails ("already out").
 - **Every time a public release is made** (the App workflow's `release` task, or a mod release to the Workshop), update the version line above in the same session: the version on main, and whether it is released. Check it against `gh api repos/seandettmann/schoolbag/releases` first.
@@ -30,7 +33,7 @@ The goal is verified work per unit of subscription usage, not the most capable m
 - **Renders and mock-ups leave the hearts out (Sean, Dec 12):** the hearts live on the top screen now (the mod's `mod.heartsOnTop`), so every still, mock-up and GIF is rendered from a state with `mod.heartsOnTop` set to true. Leave it off only for the old-mod compatibility check (hearts drawn as before) and say so.
 - `mod/schoolbag/main.lua` is at Lua's limit of 200 locals in its main chunk. New mod code goes inside a function of its own (see the Jacob & Esau `twins` block).
 - Protocol changes are additive. Bump `protocol` only for breaking changes. The mod never sends what the game hides from the player.
-- Push straight to `main`; no feature branches (Sean, Dec 5). Fetch first and fast-forward. A push that touches `mod/schoolbag/` only runs the mod's tests; the Workshop upload is started on Sean's say-so with `gh api repos/seandettmann/schoolbag/actions/workflows/mod.yml/dispatches -f ref=main -f 'inputs[note]=<note>'` (REST, not `gh workflow run`: GraphQL gets a 403 from a session). A mod upload is a release step: if it is a public release, update the version line above the same session. Pushes that touch `app/` still build the APK, so check the work first.
+- Push straight to `main`; no feature branches (Sean, Dec 5). Fetch first and fast-forward. A push that touches `mod/schoolbag/` only runs the mod's tests; the Workshop upload is started on Sean's say-so with `gh api repos/seandettmann/schoolbag/actions/workflows/mod.yml/dispatches -f ref=main -f 'inputs[note]=<note>'` (REST, not `gh workflow run`: GraphQL gets a 403 from a session). A mod upload is a release step: if it is a public release, update the version line above the same session. A push that touches `app/` runs the checks and builds the APK but publishes nothing; a test build is the App workflow's `prerelease` task and a public release its `release` task, each only when Sean asks.
 
 ## Release notes
 

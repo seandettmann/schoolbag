@@ -1,0 +1,37 @@
+# Waiting on the Thor
+
+Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
+
+Before testing: mod 0.7.8 loaded (untick and re-tick it in GameNative's Manage Workshop) and a test app build of current `main`.
+
+## Start and continue a run
+- [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
+- [ ] T111: Notes shows your marks; `/watch` `collection:` says `read` with a path.
+
+## In a run
+- [ ] T124: turn stats on and off (in and outside a run), the choice survives a restart; a stat item shows its change; nine stats with two trinkets stay legible.
+- [ ] T122: hold the time line on each tab for the testing data page; Copy state.
+- [ ] T118: the passive icons don't move when you pick up or use a card.
+- [ ] T96, T99: passive icons with a map item and a curse, playing and paused; Restock; challenge destination.
+- [ ] T89: the Settings icon shows only on a real pause, not boss intros or floor changes.
+- [ ] T110: hold Select + X on the pause screen to restart (`thor-checklist-0.7.2-restart.md`).
+- [ ] T93: die; the tabs keep their content; restart or quit returns to the between-runs page.
+
+## Specific places
+- [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.
+- [ ] T115: copy `/watch` in the mirror room, both worlds, with a photo of the game's minimap (unblocks T116).
+- [ ] T117: a boss challenge room shows the bloody sword; an ordinary one doesn't.
+- [ ] H3, T113: hearts under Curse of the Unknown, and the white-fire ghost form.
+- [ ] `/watch` `left:` lists each room once (mod 0.7.7).
+
+## Menus and waiting page
+- [ ] T121: no Back on Settings, Help, About, Language; Performance page from About.
+- [ ] T114: the redrawn Gamekid icon.
+- [ ] T119, T120: waiting drawings have even line weight and no doodle showing through.
+
+## Numbers to capture
+- [ ] P2, P6: `/watch` `perf` and state `avgMs`; logcat first-search ms.
+
+## Older checklists not yet confirmed
+- [ ] `thor-checklist-0.7.0-ebb.md` (boss bars).
+- [ ] T4 (leftovers on the map).
