@@ -148,6 +148,14 @@ jobs:
           javac -d /tmp/backdrops $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/DesktopPainter.java app/dev/StyleCheck.java app/dev/Render.java app/dev/BackdropsCheck.java
           java -cp /tmp/backdrops io.github.seandettmann.schoolbag.core.BackdropsCheck app/src/main/assets/art /tmp/backdrops/state.json
 
+      - name: Stats check
+        # T124: nine stats stay in their room with any trinkets, the saved list, the change amounts, and both Stats pages
+        run: |
+          mkdir -p /tmp/stats
+          python3 -c "import json, sys; sys.path.insert(0, 'tools'); import mock_server as m; json.dump(m.scenario('normal'), open('/tmp/stats/state.json', 'w'))"
+          javac -d /tmp/stats $(find app/src/main/java -path '*core*' -name '*.java') app/dev/LineCheck.java app/dev/DesktopPainter.java app/dev/StatsCheck.java
+          java -cp /tmp/stats io.github.seandettmann.schoolbag.core.StatsCheck app/src/main/assets/art /tmp/stats/state.json
+
       - name: Map clip check
         # T83: the Map tab is cut at the parchment's inside and nowhere else, on every Backgrounds mode and in both views; rooms touch the outline (1 point)
         run: |

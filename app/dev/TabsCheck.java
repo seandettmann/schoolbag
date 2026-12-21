@@ -121,11 +121,11 @@ public final class TabsCheck {
                 draw(art, state, ui, items, 2300);
                 if (ui.tap(GX, GY)) bad += fail("a tap on the open Settings icon was acted on");
                 if (lang) {
-                    if (!ui.tap(595, 330 + 2 * 185 + 60) || !ui.runLang) { bad += fail("a tap on the Banner language row did not open the list"); continue; }
+                    if (!ui.tap(595, 300 + 2 * 158 + 60) || !ui.runLang) { bad += fail("a tap on the Banner language row did not open the list"); continue; }
                     draw(art, state, ui, items, 2400);
                     if (!ui.tap(GX, GY) || ui.runLang || !ui.tab.equals("settings")) bad += fail("the Gamekid did not leave the language list (tab " + ui.tab + ")");
                     draw(art, state, ui, items, 2500);
-                    ui.tap(595, 330 + 2 * 185 + 60);
+                    ui.tap(595, 300 + 2 * 158 + 60);
                     draw(art, state, ui, items, 2600);
                     if (!ui.tap(1160, 740) || !ui.tab.equals("items") || ui.runLang) bad += fail("another tab did not leave the language list (tab " + ui.tab + ")");
                     draw(art, state, ui, items, 2700);
@@ -144,7 +144,7 @@ public final class TabsCheck {
                 if (ui.tap(GX, GY)) bad += fail("the icon was tappable after resume");
             }
         }
-        // the rows: three taps, no back button (nothing left of the column but the three rows' boxes), the toggles work
+        // the rows: four taps, no back button (nothing left of the column but the four rows' boxes), the toggles work
         ui = new Ui();
         pause(state, true);
         draw(art, state, ui, items, 1000); draw(art, state, ui, items, 1300);
@@ -152,13 +152,13 @@ public final class TabsCheck {
         draw(art, state, ui, items, 1400);
         int left = 0;
         for (Ui.Hit h : ui.hits) if (h.x < 1060) { left++; if (h.x < 230 || h.x + h.w > 960 + 1 || h.y < 280) bad += fail("a tap target outside the rows: " + h.x + "," + h.y + " " + h.w + "x" + h.h); }
-        if (left != 3) bad += fail("Settings has " + left + " tap targets on the page, want its 3 rows (no Back)");
+        if (left != 4) bad += fail("Settings has " + left + " tap targets on the page, want its 4 rows (no Back)");
         boolean hide = ui.hideHud;
-        ui.tap(595, 330 + 40);
+        ui.tap(595, 300 + 40);
         if (ui.hideHud == hide) bad += fail("the Hide the game's HUD row did not toggle");
         draw(art, state, ui, items, 1500);
         String bg = ui.bgMode;
-        ui.tap(595, 330 + 185 + 40);
+        ui.tap(595, 300 + 158 + 40);
         if (ui.bgMode.equals(bg)) bad += fail("the Backgrounds row did not change its value");
         // a swipe does not step off Settings, and Select returns to the Map
         draw(art, state, ui, items, 1600);

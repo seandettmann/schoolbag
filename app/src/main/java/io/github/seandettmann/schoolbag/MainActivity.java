@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
         view.ui.hideHud = prefs.getBoolean("hideHud", true);
         loadBackgrounds(view.ui);
         view.ui.language = prefs.getString("language", "auto");
+        view.ui.loadStats(prefs.getString("stats", null));
         // the welcome page: whether it's still the first time, and where each state's lines are dealt to
         view.ui.firstDone = prefs.getBoolean("firstDone", false);
         view.ui.loadDecks(prefs.getString("lineDecks", ""));
@@ -124,6 +125,7 @@ public final class MainActivity extends Activity {
                 .remove("bgBase").remove("bgFloorLooks").remove("bgRoomLooks").remove("bgWallDoodles")
                 .remove("bgMapDoodles").remove("bgItemsDoodles").remove("bgRoomDoodles").remove("roomBackdrops")
                 .putString("language", view.ui.language)
+                .putString("stats", view.ui.saveStats())
                 .apply();
         if (poller != null) poller.keepHud = !view.ui.hideHud;
         if (view.ui.languageChanged) {

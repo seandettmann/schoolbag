@@ -137,6 +137,7 @@ final class Pages {
         switch (ui.settings) {
             case "main": settings(h); break;
             case "language": tabLanguage(h, true); break;
+            case "stats": stats(h); break;
             case "help": help(h); break;
             case "about": about(h); break;
             case "perf": perf(h); break;
@@ -234,7 +235,7 @@ final class Pages {
 
     /** Which icon a page lights (Settings' Language page too), or -1 for the waiting page. */
     static int iconOf(String page) {
-        if ("language".equals(page)) page = "main";
+        if ("language".equals(page) || "stats".equals(page)) page = "main";
         if ("perf".equals(page)) page = "about";
         for (int i = 0; i < ICON_PAGES.length; i++) if (ICON_PAGES[i].equals(page)) return i;
         return -1;
@@ -291,7 +292,7 @@ final class Pages {
     /** T121: where the lit icon's tap goes from a page: up one level from a sub-page, to the waiting page from a top-level one. */
     static String parentOf(String page) {
         if ("perf".equals(page)) return "about";
-        if ("language".equals(page)) return "main";
+        if ("language".equals(page) || "stats".equals(page)) return "main";
         return "none";
     }
 
@@ -396,7 +397,7 @@ final class Pages {
     // T88: the in-run Settings tab (Notes' grammar, text centred on the content, x 230 to 960)
     static final float TAB_CX = 595, TAB_LEFT = 230, TAB_W = 730;
     static final float TAB_LABEL = 72, TAB_LABEL_TRACK = 1.6f, TAB_VALUE = 64, TAB_VALUE_TRACK = 1.3f;
-    static final float TAB_TOP = 330, TAB_STEP = 185, TAB_VALUE_DY = 84;   // the three rows' tops, the pitch, and the value under its label
+    static final float TAB_TOP = 300, TAB_STEP = 158, TAB_VALUE_DY = 72;   // the four rows' tops, the pitch, and the value under its label
     static final float TAB_LANG_TOP = 350, TAB_LANG_STEP = 84, TAB_LANG_DX = 190, TAB_LANG_SIZE = 54;
 
     /** The x a line of letter-spaced text starts at to be centred on cx. */
@@ -409,18 +410,20 @@ final class Pages {
         return Face.SMALL;
     }
 
-    /** T88: Settings as a tab of the run: a heading and the three settings as rows, centred; its language list inside (no Back). */
+    /** T88: Settings as a tab of the run: a heading and the four settings as rows, centred; its language and Stats lists inside (no Back). */
     static void tabSettings(Hud h) {
         Painter p = h.p();
         Ui ui = h.ui();
         if (ui.runLang) { tabLanguage(h, false); return; }
+        if (ui.runStats) { stats(h); return; }
         String head = "Settings";
         TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, TabNotes.HEAD_SIZE, head,
                 centredX(p, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, head, TAB_CX), TabNotes.HEAD_TOP);
         Object[][] rows = {
                 {"Hide the game’s HUD", ui.hideHud ? "On" : "Off", (Runnable) () -> ui.hideHud = !ui.hideHud},
                 {"Backgrounds", modeName(Backdrops.mode(ui)), (Runnable) () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui)), Boolean.TRUE},
-                {"Banner language", langName(ui.language), (Runnable) () -> ui.runLang = true}};
+                {"Banner language", langName(ui.language), (Runnable) () -> ui.runLang = true},
+                {"Stats", statsShown(ui), (Runnable) () -> ui.runStats = true}};
         for (int r = 0; r < rows.length; r++) {
             float y = TAB_TOP + r * TAB_STEP;
             String label = (String) rows[r][0], v = (String) rows[r][1];
@@ -438,6 +441,28 @@ final class Pages {
                 TabItems.spaced(h, vf, TAB_VALUE, TAB_VALUE_TRACK, TAB_VALUE, v, TAB_CX - tw / 2f, vy, Style.INK_3);
             }
             ui.hit(Hud.MX + TAB_LEFT, Hud.MY + y - 20, TAB_W, TAB_STEP, (Runnable) rows[r][2]);
+        }
+    }
+
+    private static String statsShown(Ui ui) { return ui.stats.size() + " of " + Chances.STATS.length + " shown"; }
+
+    // T124: the Stats list: a row for each stat, its icon, name and On or Off; a tap anywhere on a row flips it
+    static final float STATS_TOP = 290, STATS_STEP = 70, STATS_SIZE = 60, STATS_ICON_X = 285, STATS_NAME_X = 365, STATS_RIGHT = 915;
+
+    private static void stats(Hud h) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        heading(h, "Stats");
+        for (int i = 0; i < Chances.STATS.length; i++) {
+            String[] r = Chances.STATS[i];
+            boolean on = ui.stats.contains(r[1]);
+            String v = on ? "On" : "Off";
+            int ink = on ? Style.INK_1 : Style.INK_3;
+            float y = STATS_TOP + i * STATS_STEP;
+            Chances.icon(p, r[0], STATS_ICON_X, y + 32, 3);
+            TabItems.spaced(h, Face.SMALL, STATS_SIZE, TAB_VALUE_TRACK, STATS_SIZE, r[2], STATS_NAME_X, y, ink);
+            TabItems.spaced(h, Face.SMALL, STATS_SIZE, TAB_VALUE_TRACK, STATS_SIZE, v, STATS_RIGHT - TabItems.spacedWidth(p, Face.SMALL, STATS_SIZE, TAB_VALUE_TRACK, v), y, ink);
+            ui.hit(Hud.MX + TAB_LEFT, Hud.MY + y - 4, TAB_W, STATS_STEP, () -> ui.toggleStat(r[1]));
         }
     }
 
@@ -520,15 +545,16 @@ final class Pages {
         String[][] rows = {
                 {"Hide the game’s HUD", ui.hideHud ? "On" : "Off", "Schoolbag draws these instead"},
                 {"Backgrounds", modeName(Backdrops.mode(ui)), "Follows your floor and room"},
-                {"Banner language", langName(ui.language), "For the names shown up top"}};
-        Runnable[] taps = {() -> ui.hideHud = !ui.hideHud, () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui)), () -> ui.settings = "language"};
+                {"Banner language", langName(ui.language), "For the names shown up top"},
+                {"Stats", statsShown(ui), "Pick what the left side lists"}};
+        Runnable[] taps = {() -> ui.hideHud = !ui.hideHud, () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui)), () -> ui.settings = "language", () -> ui.settings = "stats"};
         for (int r = 0; r < rows.length; r++) {
-            float y = 290 + r * 218;
+            float y = 280 + r * 180;
             centred(h, Face.SMALL, TAB_LABEL, TAB_LABEL_TRACK, rows[r][0], y, Style.INK_1);
             String v = rows[r][1];
-            centred(h, valueFace(v), TAB_VALUE, TAB_VALUE_TRACK, v, y + 84, Style.INK_1);
-            centred(h, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, rows[r][2], y + 154, Style.INK_2);
-            ui.hit(Hud.MX + TAB_LEFT, Hud.MY + y - 20, TAB_W, 208, taps[r]);
+            centred(h, valueFace(v), TAB_VALUE, TAB_VALUE_TRACK, v, y + 70, Style.INK_1);
+            centred(h, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, rows[r][2], y + 130, Style.INK_2);
+            ui.hit(Hud.MX + TAB_LEFT, Hud.MY + y - 20, TAB_W, 180, taps[r]);
         }
     }
 

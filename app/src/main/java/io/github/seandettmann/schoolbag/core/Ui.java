@@ -187,6 +187,30 @@ public final class Ui {
     /** The decks kept by savePictures(). */
     public void loadPictures(String s) { pictureDecks = Pictures.Decks.load(s, new Random()); }
 
+    /** Settings > Stats: the keys (Chances.STATS) that are on. */
+    final java.util.Set<String> stats = new java.util.HashSet<>(java.util.Arrays.asList(Chances.DEFAULT));
+
+    /** The stats that are on, as saved: their keys in the list's order, comma-separated ("" for none). */
+    public String saveStats() {
+        StringBuilder b = new StringBuilder();
+        for (String[] r : Chances.STATS) if (stats.contains(r[1])) b.append(b.length() == 0 ? "" : ",").append(r[1]);
+        return b.toString();
+    }
+
+    /** From what saveStats() wrote; null (never saved) is the default three. Unknown keys are left out. */
+    public void loadStats(String saved) {
+        stats.clear();
+        if (saved == null) { stats.addAll(java.util.Arrays.asList(Chances.DEFAULT)); return; }
+        for (String key : saved.split(",")) for (String[] r : Chances.STATS) if (r[1].equals(key)) stats.add(key);
+    }
+
+    /** Turns a stat on or off. One turned on starts afresh: no change shows for what happened while it was off. */
+    void toggleStat(String key) {
+        if (stats.remove(key)) return;
+        stats.add(key);
+        for (String id : new String[]{key, key + Chances.TWIN}) { lastStats.remove(id); changes.remove(id); }
+    }
+
     // the last stats seen, and when each changed (for the differences)
     final Map<String, Double> lastStats = new HashMap<>();
     final Map<String, double[]> changes = new HashMap<>(); // key -> {difference, at ms}
@@ -195,6 +219,8 @@ public final class Ui {
     BitmapFont pickupFont;
     /** The chances stack's slide when the held trinkets change (T63). */
     final Chances.Slide chanceSlide = new Chances.Slide();
+    /** T124: the stats stack's row pitch, eased the same way. */
+    final Chances.Slide pitchSlide = new Chances.Slide();
     boolean pickupFontTried;
     /** The Time line's font, Team Meat 12 (T76; read once from the bundle; null if there is none). */
     BitmapFont clockFont;
@@ -336,16 +362,18 @@ public final class Ui {
     public boolean selectTab(String key) {
         if (key.equals(tab)) return false;
         if ("settings".equals(key)) settingsFrom = tab;
-        if ("settings".equals(tab)) runLang = false;
+        if ("settings".equals(tab)) runLang = runStats = false;
         tabPrev = tab;
         tab = key;
         popPending = true;
         return true;
     }
 
-    /** T88: the Settings tab (a run's, shown while the game is paused): the tab it was opened from, and whether its language list is up. */
+    /** T88: the Settings tab (a run's, shown while the game is paused): the tab it was opened from, and whether its language or Stats list is up. */
     public String settingsFrom = "map";
     public boolean runLang = false;
+    /** T124: the Settings tab's Stats list is up. */
+    public boolean runStats = false;
 
     /** T88: the Gamekid icon's fade: where it was heading (shown), the opacity it left from, and when it turned. */
     boolean gkShown = false;

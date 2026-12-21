@@ -29,7 +29,10 @@ libraries.
   the top screen (what mod 0.5.0 and later send as `mod.heartsOnTop`), and with an
   older mod the bottom screen simply shows none. Stills and mock-ups are still
   rendered from a state with `mod.heartsOnTop` true, as the mod's own state has it.
-  `...core.StackCheck <art folder> <state.json>` checks the trinkets' places and the chances stack's slide.
+  `...core.StackCheck <art folder> <state.json>` checks the trinkets' places and the stats stack's slide.
+  `...core.StatsCheck <art folder> <state.json>` (compile with `DesktopPainter`) checks the nine stats, their
+  change amounts and both Settings > Stats pages; `Render` takes `stats=<keys>|all`, `runstats=1` and
+  `change=<key>:<n>`.
   `...core.MapMarksCheck` (no art folder needed) checks the layout of the
   marks on the Map's rooms: their slots for every room shape, mirrored or
   not, and that nothing is drawn outside its slot. `...core.DrawingsCheck

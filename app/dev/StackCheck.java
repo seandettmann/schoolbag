@@ -10,6 +10,7 @@ import java.util.Map;
  * the primary is centred between the screen's edge and the parchment's edge measured over its rows, the two trinkets
  * have 3 points between them, the stack's target moves up as trinkets are held and back down when they are dropped,
  * and the slide reaches it in 0.3 s and then stops asking for frames. The same through Hud.draw with a mock state.
+ * The stats themselves (T124) are StatsCheck's.
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.StackCheck <art bundle> <state.json>
  */
@@ -109,7 +110,7 @@ public final class StackCheck {
         ok(two.secondary.x + two.secondary.w / 2f < two.primary.x + two.primary.w / 2f, "the secondary sits a little left of the primary");
         // the slide
         Chances.Slide s = new Chances.Slide();
-        float t0 = Chances.target(none.top), t1 = Chances.target(one.top), t2 = Chances.target(two.top);
+        float t0 = Chances.target(none.top, false), t1 = Chances.target(one.top, true), t2 = Chances.target(two.top, true);
         ok(s.at(t0, 1000) == t0 && !s.moving(1000), "first frame: at its target, no slide");
         ok(t1 < t0 && t2 < t1, "the target moves up with each trinket held");
         float f = s.at(t1, 2000);

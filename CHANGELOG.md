@@ -14,11 +14,14 @@ Needs the Schoolbag mod 0.7.8 (Workshop).
 
 #### Added
 
+- Settings has a new Stats page to choose what the left side lists: speed, tears, damage, range, shot speed, luck and the chances.
 - A Measure performance page, opened from About, shows how much the mod and the app are using.
 - Hold the time line to open a testing page showing what the mod reports and which tests to run.
 
 #### Changed
 
+- The numbers on the left are bigger, and shrink only when stats and trinkets need the room.
+- Every stat briefly shows how much it went up or down, beside its number.
 - Settings, Help and About are larger and easier to read, in the same style as the Settings tab.
 - The passive icons no longer move when you pick up or use your first card or pill.
 - The Settings icon is redrawn to match the tab icons in size and line weight.

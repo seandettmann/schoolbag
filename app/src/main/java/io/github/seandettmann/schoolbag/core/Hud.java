@@ -108,12 +108,13 @@ public final class Hud {
         Json.J show = live ? s : rf.held();   // the run on screen: the live one, or the one fading out
         g = Style.onGround(Backdrops.dark(show, ui), Backdrops.DIRT.equals(Backdrops.mode(ui))); // what Backdrops.key draws behind it
         if (background) Backdrops.draw(p, Backdrops.key(show, ui), 0, 0, W, H);
+        if (!live) ui.statsOf = null;   // T124: the next run's first read flashes no change
         if (live) ui.floorFade.track(s, now); else ui.floorFade.reset();   // F1 (the app has done this before the floor; the checks come through here)
         if (!rf.settled()) { transition(show, live); return; }
         if (!live) {
             ui.closeInfo();
             ui.dataOpen = false;   // T122: the testing page does not outlive the run
-            if ("settings".equals(ui.tab)) { ui.tab = "map"; ui.runLang = false; }   // T88: the run's Settings tab does not outlive it
+            if ("settings".equals(ui.tab)) { ui.tab = "map"; ui.runLang = ui.runStats = false; }   // T88: the run's Settings tab does not outlive it
             // no run: the welcome page, or Settings, Help or About on its sheet
             Pages.draw(this);
             return;
@@ -180,8 +181,8 @@ public final class Hud {
         p.restore();
         activeBars.clear();
         if (twins != null) headerTwins(s); else header(s, player);
-        pickups(player);
-        trinketsAndChances(s, player);
+        float statsTop = pickups(player);
+        trinketsAndChances(s, player, statsTop);
         passiveIcons(s, player);
         for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); // T79: the actives' bars, fading when the actives move
         if (!ui.dataOpen) ui.ink.paint(p, ui.tab);   // W2: this page's strokes, over everything but the icon column
@@ -948,15 +949,25 @@ public final class Hud {
 
     // ---- trinkets and the chances stack (T63) ----
 
-    /** The trinkets (the twins' are in their header rows) and, above the highest, the chances stack, sliding when the held count changes. */
-    private void trinketsAndChances(Json.J s, Json.J player) {
+    /**
+     * The trinkets (the twins' are in their header rows) and, above the highest, the stats stack (T63, T124). The stack rests on
+     * the room's bottom and its rows close up to fit under top (the pickups' end); it slides when either changes.
+     */
+    private void trinketsAndChances(Json.J s, Json.J player, float top) {
         java.util.List<Integer> ids = new ArrayList<>();
         if (twins == null) for (Json.J t : player.get("trinkets").items()) ids.add(t.get("id").integer());
         Trinkets.Layout l = Trinkets.layout(p, ids);
         Trinkets.draw(p, l);
-        float y = ui.chanceSlide.at(Chances.target(l.top), now);
+        float target = Chances.target(l.top, l.primary != null);
+        float bottom = ui.chanceSlide.at(target, now);
         if (ui.chanceSlide.moving(now)) ui.wake(now + 16);
-        Chances.draw(this, s, y);
+        Chances.track(this, s);
+        int n = ui.stats.size();
+        if (n == 0) return;
+        float want = Chances.pitch(top, target, n);
+        float pitch = ui.pitchSlide.at(want, now);
+        if (ui.pitchSlide.moving(now)) ui.wake(now + 16);
+        Chances.draw(this, s, bottom, pitch, want);
     }
 
     // ---- pickups (T62) ----
@@ -996,7 +1007,8 @@ public final class Hud {
         return ui.pickupFont;
     }
 
-    private void pickups(Json.J player) {
+    /** Draws the counters and returns where the room under them begins (the stats stack's highest point). */
+    private float pickups(Json.J player) {
         Json.J pk = player.get("pickups");
         int type = player.get("type").integer();
         List<Object[]> rows = new ArrayList<>(); // {sprite, text, dx, dy, zoom}
@@ -1038,7 +1050,9 @@ public final class Hud {
                 int k = q.at(i).integer();
                 if (k > 0 && k < names.length) p.sprite("pb-" + names[k], qx + 48 + (i - 1) * 32, qy + 8, 2, i + 1 > have ? 0.4f : 1f);
             }
+            return last + Chances.UNDER_QUEUE;
         }
+        return last + Chances.UNDER_PICKUPS;
     }
 
     // ---- the right column (T64): pocket items, tab icons, draw and erase icons ----
@@ -1317,7 +1331,7 @@ public final class Hud {
         if (pauseMenu != ui.gkShown) { ui.gkFrom = ui.gkAlpha(now); ui.gkShown = pauseMenu; ui.gkAt = now; }
         if (!pauseMenu && "settings".equals(ui.tab)) {
             String back = "settings".equals(ui.settingsFrom) ? "map" : ui.settingsFrom;
-            ui.runLang = false;
+            ui.runLang = ui.runStats = false;
             ui.selectTab(back);
         }
         if (now - ui.gkAt < Ui.GK_MS) ui.wake(now + 16);
@@ -1345,7 +1359,7 @@ public final class Hud {
         drawGamekid(p, COL_CX, GK_CY, GK_ZOOM, alpha);
         p.restore();
         ui.hit(COL_CX - 75, GK_CY - TAB_STEP / 2f, 150, TAB_STEP, () -> {
-            if (selected && ui.runLang) { ui.runLang = false; return; }   // the Gamekid again leaves the language list
+            if (selected && (ui.runLang || ui.runStats)) { ui.runLang = ui.runStats = false; return; }   // the Gamekid again leaves a sub-list
             if (!ui.selectTab("settings")) ui.quiet = true;
         });
     }

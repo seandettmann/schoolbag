@@ -57,6 +57,11 @@ import java.util.Map;
  *   easefrom=<n>,<ms> T97: the pocket items were only the first n of them until <ms> ago (the passive icon area's top is mid-ease)
  *   pause=1           T88: the game's pause menu up (state.pauseMenu), the Settings icon shown above Map (tab "settings" is the Settings tab)
  *   runlang=1         T88: the Settings tab's language list
+ *   runstats=1        T124: the Settings tab's Stats list (outside a run: the 5th argument "stats" is that page)
+ *   stats=<keys>|all  T124: the stats that are on, comma-separated (speed tears damage range shotSpeed luck devil angel planetarium;
+ *                     empty for none; the default is devil, angel, planetarium)
+ *   change=<key>:<n>,...  T124: those stats just went up by n (down if negative), so their change shows: speed:0.1, planetarium:0.03
+ *                     (Esau's own: tears/1:0.5)
  *   decals=<hex>|off  T103: the floor's ground decals on, with that seed (the roll Ui.decals would make), or off (the default)
  *   data=1            T122: the testing data page open over the tab (data=copied: with Copy state's "Copied" showing)
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
@@ -130,6 +135,8 @@ public final class Render {
         // Settings > Backgrounds: bg=pale|dirt|dynamic (the default); backdrop=0 is the old name for pale
         if (opt.containsKey("hidehud")) ui.hideHud = !"0".equals(opt.get("hidehud"));
         ui.bgMode = "0".equals(opt.get("backdrop")) ? "pale" : opt.getOrDefault("bg", "dynamic");
+        if (opt.containsKey("stats")) ui.loadStats("all".equals(opt.get("stats")) ? "speed,tears,damage,range,shotSpeed,luck,devil,angel,planetarium" : opt.get("stats"));
+        if (opt.containsKey("runstats")) ui.runStats = !"0".equals(opt.get("runstats"));
         if (opt.containsKey("decals") && !"off".equals(opt.get("decals"))) ui.decals.force(true, (int) Long.parseLong(opt.get("decals"), 16));
         ui.mapFollow = !"full".equals(opt.get("mapzoom"));
         if (opt.containsKey("followroom")) ui.followRoom = Integer.parseInt(opt.get("followroom"));
@@ -235,6 +242,17 @@ public final class Render {
             Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - Long.parseLong(k[1]) - 16);
             pk.clear(); pk.addAll(all);
             Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - Long.parseLong(k[1]));
+        }
+        if (state != null && opt.containsKey("change")) {   // T124: a frame with the old values first
+            Json.J before = Json.parse(new String(Files.readAllBytes(new File(a[1]).toPath()), "UTF-8"));
+            for (String c : opt.get("change").split(",")) {
+                String[] k = c.split(":");
+                String key = k[0].replace("/1", "");
+                Map<String, Object> m = (Map<String, Object>) (before.get("chances").has(key) ? before.get("chances")
+                        : before.get("players").at(k[0].endsWith("/1") ? 1 : 0).get("stats")).raw();
+                m.put(key, ((Number) m.get(key)).doubleValue() - Double.parseDouble(k[1]));
+            }
+            Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), before, ui, new Words(w, items), now - 400);
         }
         if (state != null && "1".equals(opt.get("pause"))) {   // T88: the game's pause menu up, the Gamekid icon already faded in (a frame 300 ms before)
             ((Map<String, Object>) state.raw()).put("pauseMenu", Boolean.TRUE);
