@@ -529,7 +529,7 @@ public final class BackdropsCheck {
         for (String look : Backdrops.DECAL_LOOKS)
             for (String cur : new String[]{"", "/curse"})
                 for (int seed = 1; seed <= 8; seed++) {
-                    String key = "dynamic:" + look + cur + "@" + Integer.toHexString(seed) + "+" + Backdrops.WALL_DOODLE;
+                    String key = "dynamic:" + look + cur + "@" + Integer.toHexString(seed) + (seed % 2 == 0 ? "~" : "") + "+" + Backdrops.WALL_DOODLE;
                     Backdrops.draw(p, key, 0, 0, 1240, 1080);
                     n++;
                     int mean = meanOf(img);

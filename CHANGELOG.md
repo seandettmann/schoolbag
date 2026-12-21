@@ -20,6 +20,7 @@ Needs the Schoolbag mod 0.7.8 (Workshop).
 
 #### Changed
 
+- Some floors now scatter only about half as many bones, plants and rubble on the ground.
 - The numbers on the left are bigger, and shrink only when stats and trinkets need the room.
 - Every stat briefly shows how much it went up or down, beside its number.
 - Settings, Help and About are larger and easier to read, in the same style as the Settings tab.

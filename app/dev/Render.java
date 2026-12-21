@@ -62,7 +62,7 @@ import java.util.Map;
  *                     empty for none; the default is devil, angel, planetarium)
  *   change=<key>:<n>,...  T124: those stats just went up by n (down if negative), so their change shows: speed:0.1, planetarium:0.03
  *                     (Esau's own: tears/1:0.5)
- *   decals=<hex>|off  T103: the floor's ground decals on, with that seed (the roll Ui.decals would make), or off (the default)
+ *   decals=<hex>[~]|off  T103: the floor's ground decals on, with that seed (the roll Ui.decals would make), or off (the default)
  *   data=1            T122: the testing data page open over the tab (data=copied: with Copy state's "Copied" showing)
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
@@ -137,7 +137,11 @@ public final class Render {
         ui.bgMode = "0".equals(opt.get("backdrop")) ? "pale" : opt.getOrDefault("bg", "dynamic");
         if (opt.containsKey("stats")) ui.loadStats("all".equals(opt.get("stats")) ? "speed,tears,damage,range,shotSpeed,luck,devil,angel,planetarium" : opt.get("stats"));
         if (opt.containsKey("runstats")) ui.runStats = !"0".equals(opt.get("runstats"));
-        if (opt.containsKey("decals") && !"off".equals(opt.get("decals"))) ui.decals.force(true, (int) Long.parseLong(opt.get("decals"), 16));
+        if (opt.containsKey("decals") && !"off".equals(opt.get("decals"))) {
+            String d = opt.get("decals");   // hex seed; a trailing "~" is very sparse
+            boolean very = d.endsWith("~");
+            ui.decals.force(true, (int) Long.parseLong(very ? d.substring(0, d.length() - 1) : d, 16), very ? io.github.seandettmann.schoolbag.core.Decals.VERY_SPARSE : io.github.seandettmann.schoolbag.core.Decals.SPARSE);
+        }
         ui.mapFollow = !"full".equals(opt.get("mapzoom"));
         if (opt.containsKey("followroom")) ui.followRoom = Integer.parseInt(opt.get("followroom"));
         if (pos.size() > 0) ui.tab = pos.get(0);

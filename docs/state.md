@@ -7,6 +7,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.8 uploaded to the Workshop (item still private).
 
 ## Just changed
+- Floor decals roll in thirds: plain, very sparse (22), sparse (46). Committed; check app passed; not seen on the Thor.
 - `tools/check.sh` runs every check; CI uses it (TuckCheck, a timing check, only off CI).
 - A push publishes nothing. Test APKs come from the App workflow's `prerelease` task.
 - Commands in `.claude/skills/`: push, prerelease, release, modupload, check, handoff, todo.

@@ -62,14 +62,15 @@ public final class DecalsCheck {
         check(seed != 0, "chance 1 rolls a seed");
         check(u.decals.seedFor(caves2) == seed && u.decals.seedFor(caveBd) == seed, "another room type or backdrop on the floor: the same seed");
         String key = Backdrops.key(caves, u);
-        check(key.equals("dynamic:caves@" + Integer.toHexString(seed) + "+scatter"), "the key carries the seed: " + key);
+        String very = u.decals.count() == Decals.VERY_SPARSE ? "~" : "";
+        check(key.equals("dynamic:caves@" + Integer.toHexString(seed) + very + "+scatter"), "the key carries the seed: " + key);
         String before = key;
         u.decals.track(shop);
         check(!Backdrops.key(shop, u).contains("@"), "a shop room on a floor has no decals");
         u.decals.track(caves);
         check(Backdrops.key(caves, u).equals(before), "leaving and returning from a shop: the same key");
         u.decals.track(curse);
-        check(Backdrops.key(curse, u).equals("dynamic:caves/curse@" + Integer.toHexString(seed) + "+scatter"), "a curse room: /curse@hex, " + Backdrops.key(curse, u));
+        check(Backdrops.key(curse, u).equals("dynamic:caves/curse@" + Integer.toHexString(seed) + very + "+scatter"), "a curse room: /curse@hex, " + Backdrops.key(curse, u));
         check(u.decals.seedFor(depths) == 0, "another floor's held state: no seed");
         check(Backdrops.key(depths, u).equals("dynamic:depths+scatter"), "another floor's key is plain");
         u.decals.track(depths);
@@ -84,10 +85,11 @@ public final class DecalsCheck {
         Ui m = rolled(1f, "dynamic", down);
         String downKey = Backdrops.key(down, m);
         int dseed = m.decals.seedFor(down);
-        check(downKey.equals("dynamic:downpour@" + Integer.toHexString(dseed) + "+scatter"), "Downpour carries its seed: " + downKey);
+        String dvery = m.decals.count() == Decals.VERY_SPARSE ? "~" : "";
+        check(downKey.equals("dynamic:downpour@" + Integer.toHexString(dseed) + dvery + "+scatter"), "Downpour carries its seed: " + downKey);
         m.decals.track(mirror);
         check(m.decals.seedFor(mirror) == dseed, "entering the mirror world keeps the seed");
-        check(Backdrops.key(mirror, m).equals("dynamic:mirror_downpour@" + Integer.toHexString(dseed) + "+scatter"), "the mirror look has the same seed: " + Backdrops.key(mirror, m));
+        check(Backdrops.key(mirror, m).equals("dynamic:mirror_downpour@" + Integer.toHexString(dseed) + dvery + "+scatter"), "the mirror look has the same seed: " + Backdrops.key(mirror, m));
         m.decals.track(down);
         check(m.decals.seedFor(down) == dseed && Backdrops.key(down, m).equals(downKey), "returning from the mirror world: the same seed and key as before the trip");
         check(!FloorFade.identity(down).equals(FloorFade.identity(mirror)), "FloorFade.identity still tells the mirror floor apart");
@@ -104,6 +106,16 @@ public final class DecalsCheck {
                 check(!Backdrops.key(s, rolled(1f, mode, s)).contains("@"), mode + " never has decals");
         check(Backdrops.key(null, rolled(1f, "dynamic", caves)).equals("dynamic:default+scatter"), "no run: no decals");
 
+        // the default odds: plain, very sparse and sparse in thirds
+        Decals odds = new Decals(new Random(7));
+        int[] got = new int[3];
+        for (int i = 0; i < 3000; i++) {
+            odds.reset();
+            odds.track(caves);
+            got[odds.seedFor(caves) == 0 ? 0 : odds.count() == Decals.VERY_SPARSE ? 1 : 2]++;
+        }
+        for (int g : got) check(g > 900 && g < 1100, "thirds: " + Arrays.toString(got));
+
         // pixels
         String k1 = "dynamic:caves@1f3b+scatter", k2 = "dynamic:caves@2c07+scatter", plain = "dynamic:caves+scatter";
         BufferedImage i1 = draw(art, k1);
@@ -111,6 +123,8 @@ public final class DecalsCheck {
         check(!same(i1, draw(art, k2)), "two seeds draw different pixels");
         check(!same(i1, draw(art, plain)), "decals change the plain ground");
         check(!same(draw(art, "dynamic:caves/curse@1f3b+scatter"), draw(art, "dynamic:caves/curse+scatter")), "decals show under the curse's wash");
+        check(!same(i1, draw(art, "dynamic:caves@1f3b~+scatter")), "very sparse differs from sparse");
+        check(!same(draw(art, plain), draw(art, "dynamic:caves@1f3b~+scatter")), "very sparse still shows decals");
         Path tmp = Files.createTempDirectory("decalscheck");
         File bare = BackdropsCheck.stripped(art, tmp, "bare", "dc_");
         check(same(draw(bare, k1), draw(bare, plain)), "a bundle without dc_ regions draws as the plain key");

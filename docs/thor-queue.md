@@ -38,6 +38,7 @@ Before testing: mod 0.7.8 loaded (untick and re-tick it in GameNative's Manage W
 
 ## Looks to review
 - [ ] T103b: random floor decals on the floors that weren't mocked up (Dynamic backgrounds), and whether Angel's decals are the right darkness (T103a's open question).
+- [ ] Very sparse floor decals (one floor in three): over a few floor changes, do plain, very sparse and sparse all turn up and read well?
 
 ## Older checklists not yet confirmed
 - [ ] `thor-checklist-0.7.0-ebb.md` (boss bars).
