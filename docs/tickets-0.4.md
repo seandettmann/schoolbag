@@ -904,7 +904,7 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 
 ## Stats column and Settings > Stats (Sean, Dec 21 2026)
 
-### T124 Every stat optional in the left column, bigger numbers, a Stats page `built, not pushed; Thor test open` (builder, Sonnet medium; app only; no verifier)
+### T124 Every stat optional in the left column, bigger numbers, a Stats page `built and pushed (0c2612d), test build 129; Thor test open` (builder, Sonnet medium; app only; no verifier)
 - **Objective:** the left column's stack (`Chances`, devil/angel/planetarium today) can show any of nine stats, chosen on a new Settings > Stats page, with bigger numbers.
 - **Sean's picks (Dec 21):** B, the stats shrink when space runs out and the trinkets always keep their size and place; C, the Stats page is a list; the same three on by default; every stat briefly shows its change, as planetarium does now.
 - **Prototype (matches the picks, use it):** art repo `tools/mockups/3dsplus/stats-column-2026-12-21/`: `scripts/stats_mock_final.diff` (against 768c4a8; reads `-D` properties, which must not reach the app), states in `scripts/*.json`, target pictures in `out/final/`. Clean code, not a paste: no system properties, no `mockStats`, `println` or `fit` leftovers.
