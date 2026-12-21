@@ -54,26 +54,29 @@ C.env = function(k)
 end
 local DOCS = "C:\\users\\xuser\\Documents\\My Games\\Binding of Isaac Repentance+\\"
 
+local realLoad = C.load
+local function fresh() W.saved, C.listed, C.paths = nil, {}, nil; realLoad() end
+
 print("finding the save")
 disk[DOCS .. "log.txt"] = "Loading PersistentGameData from Steam Cloud: rep+persistentgamedata1.dat.\n"
 disk["C:\\Program Files (x86)\\Steam\\config\\loginusers.vdf"] = '"users"\n{\n\t"76561197960265738"\n\t{\n\t}\n}\n'
 disk["C:\\Program Files (x86)\\Steam\\userdata\\10\\250900\\remote\\rep+persistentgamedata1.dat"] = SAVE
-C.load()
+fresh()
 check(C.status == "read" and C.count == 3 and C.path:find("userdata\\10\\", 1, true), "the cloud copy, under the account from loginusers.vdf")
 disk["C:\\Program Files (x86)\\Steam\\userdata\\10\\250900\\remote\\rep+persistentgamedata1.dat"] = nil
 disk["C:\\users\\xuser\\AppData\\Roaming\\GSE Saves\\250900\\remote\\rep+persistentgamedata1.dat"] = SAVE
-C.load()
+fresh()
 check(C.status == "read" and C.path:find("GSE Saves", 1, true), "or a Steam stand-in's folder")
 disk["C:\\users\\xuser\\AppData\\Roaming\\GSE Saves\\250900\\remote\\rep+persistentgamedata1.dat"] = nil
 disk[DOCS .. "log.txt"] = "Loading PersistentGameData from file: persistentgamedata1.dat.\n"
 disk[DOCS .. "persistentgamedata1.dat"] = SAVE
-C.load()
+fresh()
 check(C.status == "read" and C.path == DOCS .. "persistentgamedata1.dat", "the Documents copy when Steam Cloud is off")
 disk[DOCS .. "persistentgamedata1.dat"] = nil
-C.load()
+fresh()
 check(C.status == "save not found" and C.known == nil and #C.tried >= 2, "not found: everything described, and where it looked")
 disk[DOCS .. "log.txt"] = nil
-C.load()
+fresh()
 check(C.known == nil and C.status:find("log", 1, true), "no log: everything described")
 
 print("finding the save without loginusers.vdf (GameNative)")
@@ -83,34 +86,34 @@ disk[STEAM .. "userdata\\10\\250900\\remote\\rep+persistentgamedata1.dat"] = nil
 disk[DOCS .. "log.txt"] = "Loading PersistentGameData from Steam Cloud: rep+persistentgamedata1.dat.\n"
 C.list = function(dir) if dir == "C:\\Program Files (x86)\\Steam\\userdata" then return { "12345", "notes.txt", "67890x" } end end
 disk[STEAM .. "userdata\\12345\\250900\\remote\\rep+persistentgamedata1.dat"] = SAVE
-C.load()
+fresh()
 check(C.status == "read" and C.path == STEAM .. "userdata\\12345\\250900\\remote\\rep+persistentgamedata1.dat", "the account found by listing userdata")
 disk[STEAM .. "userdata\\12345\\250900\\remote\\rep+persistentgamedata1.dat"] = nil
-C.load()
+fresh()
 local tried = table.concat(C.tried, "\n")
 check(C.status == "save not found" and not tried:find("notes.txt", 1, true) and not tried:find("67890x", 1, true), "non-numeric names are ignored")
 check(C.tried[#C.tried] == "userdata listing: 12345", "the listing line says what it saw: " .. tostring(C.tried[#C.tried]))
 check(tried:find("userdata\\0\\250900", 1, true), "id 0 is a last guess")
 C.list = function() return nil end
-C.load()
+fresh()
 check(C.status == "save not found" and C.tried[#C.tried] == "userdata listing: none (no popen)", "no listing: the none line, no error")
 C.list = function() return {} end
-C.load()
-check(C.tried[#C.tried] == "userdata listing: none", "an empty userdata folder")
+fresh()
+check(C.tried[#C.tried] == "userdata listing: none; none", "empty userdata folders, one per distinct folder")
 C.list = function() return nil end
 disk[DOCS .. "log.txt"] = "Loading PersistentGameData from file: rep+persistentgamedata2.dat.\n"
 disk[DOCS .. "rep+persistentgamedata2.dat"] = SAVE
-C.load()
+fresh()
 check(C.status == "read" and C.path == DOCS .. "rep+persistentgamedata2.dat", "the Documents copy with the rep+ name")
 disk[DOCS .. "rep+persistentgamedata2.dat"] = nil
 disk[DOCS .. "persistentgamedata2.dat"] = SAVE
-C.load()
+fresh()
 check(C.status == "read" and C.path == DOCS .. "persistentgamedata2.dat", "the old Documents name still works")
 disk[DOCS .. "persistentgamedata2.dat"] = nil
 disk[STEAM .. "config\\loginusers.vdf"] = '"users"\n{\n\t"76561197960265738"\n\t{\n\t}\n}\n'
 C.list = function() return { "10" } end
 disk[DOCS .. "log.txt"] = "Loading PersistentGameData from Steam Cloud: rep+persistentgamedata1.dat.\n"
-C.load()
+fresh()
 local n10c = 0
 for _, t in ipairs(C.tried) do if t:find("userdata\\10\\250900\\remote\\rep+persistentgamedata1.dat", 1, true) and t:find("C:\\Program Files (x86)", 1, true) == 1 then n10c = n10c + 1 end end
 check(n10c == 1, "an account from both loginusers.vdf and the listing is tried once")
@@ -206,6 +209,106 @@ fire(ModCallbacks.MC_POST_GAME_STARTED, false)
 frames(2)
 check(state().progress == nil, "a save with short chunk 2: /state leaves progress out")
 W.playerType = nil
+
+print("listing the folders as rarely as possible (T123)")
+do
+  local X86 = "C:\\Program Files (x86)\\Steam\\"
+  local tail = "\\250900\\remote\\rep+persistentgamedata1.dat"
+  local realEnv = C.env
+  C.env = function(k)
+    if k == "ProgramFiles" then return "C:\\PROGRAM FILES" end -- the same folder, another case
+    return realEnv(k)
+  end
+  local calls, accounts = {}, {}
+  C.list = function(dir) calls[#calls + 1] = dir; return accounts[dir] end
+  local function reset(cloud)
+    for k in pairs(disk) do disk[k] = nil end
+    disk[DOCS .. "log.txt"] = "Loading PersistentGameData from " .. (cloud and "Steam Cloud" or "file") .. ": rep+persistentgamedata1.dat.\n"
+    W.saved, C.listed, C.paths, calls, accounts = nil, {}, nil, {}, {}
+  end
+  local function load() calls = {}; C.load() end
+  local function distinct()
+    local seen = {}
+    for _, d in ipairs(calls) do
+      if seen[d:lower()] then return false end
+      seen[d:lower()] = true
+    end
+    return #calls == 2
+  end
+  local function lastLine() return C.tried[#C.tried] end
+  local function reloadMod()
+    if SchoolbagServer then SchoolbagServer:close(); SchoolbagServer = nil end
+    local read, env, list = C.read, C.env, C.list
+    dofile("mod/schoolbag/main.lua")
+    C = SchoolbagCollection
+    C.read, C.env, C.list = read, env, list
+  end
+
+  reset(false)
+  disk[DOCS .. "persistentgamedata1.dat"] = SAVE
+  load()
+  check(C.status == "read" and #calls == 0 and lastLine() == "userdata listing: not needed", "(a) a Documents save, no cloud: no listing")
+
+  reset(true)
+  disk[X86 .. "config\\loginusers.vdf"] = '"76561197960265738"'
+  disk[X86 .. "userdata\\10" .. tail] = SAVE
+  load()
+  check(C.status == "read" and #calls == 0 and lastLine() == "userdata listing: not needed", "(b) cloud with a loginusers.vdf account: no listing")
+
+  reset(true)
+  accounts[X86 .. "userdata"] = { "12345" }
+  disk[X86 .. "userdata\\12345" .. tail] = SAVE
+  load()
+  check(C.status == "read" and #calls == 1 and lastLine() == "userdata listing: 12345", "(c) listing needed, and it ran")
+  load()
+  check(C.status == "read" and #calls == 0 and lastLine() == "userdata listing: not needed", "(c) none on a second load")
+  reloadMod()
+  load()
+  check(C.status == "read" and #calls == 0, "(c) none after a mod reload that keeps the saved data")
+  disk[X86 .. "userdata\\12345" .. tail] = nil
+  disk[X86 .. "userdata\\777" .. tail] = SAVE
+  accounts[X86 .. "userdata"] = { "777" }
+  C.listed = {} -- the next game launch
+  load()
+  check(C.path == X86 .. "userdata\\777" .. tail and #calls > 0, "(d) the remembered path stopped reading: search again")
+  load()
+  check(C.path == X86 .. "userdata\\777" .. tail and #calls == 0, "(d) and the new one is remembered")
+
+  reset(true)
+  load()
+  check(C.status == "save not found" and distinct(), "(e) never found: each distinct folder once")
+  load()
+  check(C.status == "save not found" and #calls == 0 and lastLine() == "userdata listing: none (no popen)", "(e) not again on a second load")
+
+  reset(true)
+  W.saved = json.encode({ v = 1, order = { { 5, 6 } }, bags = { false }, seed = "ABCD 1234" })
+  disk[X86 .. "userdata\\0" .. tail] = SAVE
+  load()
+  local d = json.decode(W.saved)
+  check(d.order[1][2] == 6 and d.bags[1] == false and d.seed == "ABCD 1234" and d.found["1c"] == C.path, "(f) saving the path keeps the rest of the save data")
+  reloadMod()
+  fire(ModCallbacks.MC_PRE_GAME_EXIT, true) -- the run is saved before the save is read again
+  d = json.decode(W.saved)
+  check(d.v == 1 and d.found and d.found["1c"] == X86 .. "userdata\\0" .. tail, "(f) saving the run keeps the path")
+
+  reset(true)
+  disk[DOCS .. "persistentgamedata1.dat"] = SAVE
+  disk[X86 .. "userdata\\12345" .. tail] = SAVE
+  accounts[X86 .. "userdata"] = { "12345" }
+  load()
+  check(C.path == X86 .. "userdata\\12345" .. tail, "(g) cloud with a stale Documents file: userdata wins")
+
+  reset(true)
+  disk[DOCS .. "persistentgamedata1.dat"] = SAVE
+  load()
+  check(C.path == DOCS .. "persistentgamedata1.dat", "only a Documents file: it is read")
+  disk[X86 .. "userdata\\12345" .. tail] = SAVE
+  accounts[X86 .. "userdata"] = { "12345" }
+  C.listed = {}
+  load()
+  check(C.path == X86 .. "userdata\\12345" .. tail, "a remembered Documents file doesn't beat a userdata account")
+  C.env = realEnv
+end
 
 if SchoolbagServer then SchoolbagServer:close() end
 print(failures == 0 and "ALL PASSED" or (failures .. " FAILED"))

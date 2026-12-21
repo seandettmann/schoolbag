@@ -8,7 +8,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 20, 2026.
 
-Needs the Schoolbag mod 0.7.7 (Workshop).
+Needs the Schoolbag mod 0.7.8 (Workshop).
 
 ### App
 
@@ -31,6 +31,12 @@ Needs the Schoolbag mod 0.7.7 (Workshop).
 
 - Boss challenge rooms show the orange sword with blood on the map, as in the game.
 - The faint doodles on the paper no longer show through the waiting screen's drawings.
+
+### Mod 0.7.8
+
+#### Fixed
+
+- The game no longer pauses itself several times when a run starts.
 
 ### Mod 0.7.7
 

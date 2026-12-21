@@ -885,7 +885,7 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 - **Sean's test (Thor):** mid-run on each tab, hold the time line: the page opens and the game keeps the controller; "To test now" lists Ascent and daily; on an Ascent floor its row reads "Capture now" with live values; tap Copy state and paste into the chat; hold the time line or tap Close to leave. With an older mod installed the section says "No test list from this mod".
 - **Paths:** `mod/schoolbag/main.lua`, `docs/protocol.md`, `tests/schema.py`, `tests/check_ascent.lua` (and `check_passives.lua`), `tools/mock_server.py`, `app/src/main/java/io/github/seandettmann/schoolbag/core/Ui.java`, `Hud.java`, `Pages.java`, `HudView.java` and `Poller.java` (touch, clipboard, raw state), `app/dev/` checks, `CHANGELOG.md`.
 
-### T123 Mod: the save finder stops pausing the game at run start `ready` (builder, Sonnet medium; mod only; verifier: persistence)
+### T123 Mod: the save finder stops pausing the game at run start `built, Thor test next` (builder, Sonnet medium; mod only; verifier: persistence)
 - **Problem (Sean, Dec 21, Thor video):** at the start of a run the pause menu opens and closes several times by itself. **Suspected cause, not proven on the Thor:** `collection.load` (run on every game start) calls `collection.list` -> `io.popen('dir ...')` once per Steam root (up to four, with repeats); under Wine each likely takes focus from Isaac, which then pauses. Added by T111 (aef15c4, mod 0.7.3).
 - **Objective:** `io.popen` runs as rarely as possible: never when the save can be read another way, at most once per distinct folder per game launch otherwise.
 - **Decisions:**

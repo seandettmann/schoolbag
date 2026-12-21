@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.7"
+local VERSION = "0.7.8"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -281,6 +281,9 @@ local function saveRun()
   end
   local okLeft, left = pcall(leftovers.saveData)
   if okLeft then data.left = left end
+  -- where the save was found (T123): this overwrites all the mod's data
+  local found = SchoolbagCollection and SchoolbagCollection.remembered()
+  if found and next(found) then data.found = found end
   local ok, text = pcall(json.encode, data)
   if ok then mod:SaveData(text) end
   run.bagsDirty = false
@@ -1175,8 +1178,13 @@ end
 -- file is looked for in the usual places; read once each run, since the game
 -- saves between runs. If it can't be read, every item is described, as before,
 -- and `collection` in /state says where the mod looked.
+--
+-- Listing a folder (io.popen) takes the focus from the game under Wine, which
+-- pauses it (T123), so folders are listed only when nothing else finds the
+-- save, once each per game launch, and the path that worked is remembered in
+-- the mod's save data.
 ------------------------------------------------------------------------------
-local collection = { known = nil, status = "not read", tried = {} }
+local collection = { known = nil, status = "not read", tried = {}, listed = {} }
 
 -- The collected item IDs in a save file's text (a set), and how many; then the
 -- achievements (a string of 0 and 1, index 0 unused) and the counters (a table
@@ -1284,70 +1292,111 @@ function collection.fromLog(text)
   return slot, cloud
 end
 
--- Where a save might be, most likely first.
-function collection.places(env, slot, cloud)
-  local list = {}
+-- The paths that read before, by slot and source ("1c" = slot 1, Steam
+-- Cloud; "1f" = its own file), as the mod's save data has them.
+function collection.remembered()
+  if collection.paths then return collection.paths end
+  collection.paths = {}
+  local ok, data = pcall(function() return mod:HasData() and json.decode(mod:LoadData()) end)
+  if ok and type(data) == "table" and type(data.found) == "table" then
+    for k, v in pairs(data.found) do
+      if type(v) == "string" then collection.paths[k] = v end
+    end
+  end
+  return collection.paths
+end
+
+-- Add a path to the save data, keeping everything else in it.
+function collection.remember(key, path)
+  collection.remembered()[key] = path
+  pcall(function()
+    local data = {}
+    if mod:HasData() then data = json.decode(mod:LoadData()) end
+    if type(data.found) == "table" and data.found[key] == path then return end
+    data.found = collection.paths
+    mod:SaveData(json.encode(data))
+  end)
+end
+
+-- A folder's names, listed once per game launch, a failure included.
+function collection.listOnce(dir)
+  local key = dir:lower()
+  if collection.listed[key] == nil then collection.listed[key] = collection.list(dir) or false end
+  return collection.listed[key] or nil
+end
+
+-- Try where a save might be, most likely first, until `try` accepts a path.
+function collection.search(env, slot, cloud, docs, remembered, try)
   local have = {}
-  local function add(p) if p and not have[p] then have[p] = true; list[#list + 1] = p end end
-  local profile = env("USERPROFILE")
-  local docs = profile and (profile .. "\\Documents\\My Games\\Binding of Isaac Repentance+\\") or nil
-  local steam = { env("ProgramFiles(x86)"), env("ProgramFiles"), "C:\\Program Files (x86)", "C:\\Program Files" }
-  local name = "rep+persistentgamedata" .. slot .. ".dat"
+  local function at(p)
+    if not p or have[p] then return false end
+    have[p] = true
+    return try(p)
+  end
+  -- the Steam folders, each once (any of the variables may be unset)
+  local roots, seenRoot = {}, {}
+  local function addRoot(r)
+    if r and not seenRoot[r:lower()] then seenRoot[r:lower()] = true; roots[#roots + 1] = r end
+  end
+  addRoot(env("ProgramFiles(x86)"))
+  addRoot(env("ProgramFiles"))
+  addRoot("C:\\Program Files (x86)")
+  addRoot("C:\\Program Files")
+  local tail = "\\250900\\remote\\rep+persistentgamedata" .. slot .. ".dat"
+  local function documents()
+    return docs and (at(docs .. "rep+persistentgamedata" .. slot .. ".dat") or at(docs .. "persistentgamedata" .. slot .. ".dat"))
+  end
   local function cloudPlaces()
     -- Steam's own folder, for each account in its loginusers.vdf (a SteamID64
     -- there is 76561197960265728 more than the folder's account number)
-    collection.listing = nil
-    for _, root in ipairs(steam) do
-      if root then
-        local seen = {}
-        for id in tostring(collection.read(root .. "\\Steam\\config\\loginusers.vdf") or ""):gmatch('"(7656119%d+)"') do
-          local n = math.tointeger(tonumber(id))
-          local account = n and tostring(n - 76561197960265728)
-          if account and not seen[account] then
-            seen[account] = true
-            add(root .. "\\Steam\\userdata\\" .. account .. "\\250900\\remote\\" .. name)
-          end
+    for _, root in ipairs(roots) do
+      local seen = {}
+      for id in tostring(collection.read(root .. "\\Steam\\config\\loginusers.vdf") or ""):gmatch('"(7656119%d+)"') do
+        local n = math.tointeger(tonumber(id))
+        local account = n and tostring(n - 76561197960265728)
+        if account and not seen[account] then
+          seen[account] = true
+          if at(root .. "\\Steam\\userdata\\" .. account .. tail) then return true end
         end
       end
     end
+    -- the path that worked last time; a cloud save's Documents file may be
+    -- stale, so that one waits its turn
+    if remembered and not (cloud and docs and remembered:sub(1, #docs) == docs) and at(remembered) then return true end
     -- accounts found by listing userdata, for when loginusers.vdf is missing
-    -- (GameNative); id 0 is a last guess
-    local listed = {}
-    for _, root in ipairs(steam) do
-      if root then
-        local dir = root .. "\\Steam\\userdata"
-        local names = collection.list(dir)
-        local mine = {}
-        for _, nm in ipairs(names or {}) do
-          if tostring(nm):match("^%d+$") then
-            mine[#mine + 1] = nm
-            add(dir .. "\\" .. nm .. "\\250900\\remote\\" .. name)
-          end
+    -- (GameNative)
+    local listed, found = {}, false
+    for _, root in ipairs(roots) do
+      local dir = root .. "\\Steam\\userdata"
+      local names = collection.listOnce(dir)
+      local mine = {}
+      for _, nm in ipairs(names or {}) do
+        if tostring(nm):match("^%d+$") then
+          mine[#mine + 1] = nm
+          found = found or at(dir .. "\\" .. nm .. tail)
         end
-        if names then listed[#listed + 1] = #mine > 0 and table.concat(mine, ", ") or "none" end
       end
-    end
-    for _, root in ipairs(steam) do
-      if root then add(root .. "\\Steam\\userdata\\0\\250900\\remote\\" .. name) end
+      if names then listed[#listed + 1] = #mine > 0 and table.concat(mine, ", ") or "none" end
+      if found then break end
     end
     collection.listing = "userdata listing: " .. (#listed > 0 and table.concat(listed, "; ") or "none (no popen)")
+    if found then return true end
+    -- id 0 is a last guess
+    for _, root in ipairs(roots) do
+      if at(root .. "\\Steam\\userdata\\0" .. tail) then return true end
+    end
     -- Steam stand-ins some launchers use
     local appdata = env("APPDATA")
-    if appdata then
-      add(appdata .. "\\GSE Saves\\250900\\remote\\" .. name)
-      add(appdata .. "\\Goldberg SteamEmu Saves\\250900\\remote\\" .. name)
-    end
+    return appdata and (at(appdata .. "\\GSE Saves" .. tail) or at(appdata .. "\\Goldberg SteamEmu Saves" .. tail))
   end
-  if cloud then cloudPlaces() end
-  if docs then add(docs .. name); add(docs .. "persistentgamedata" .. slot .. ".dat") end
-  if not cloud then cloudPlaces() end
-  return list, docs
+  if cloud then return cloudPlaces() or documents() end
+  return documents() or cloudPlaces()
 end
 
 function collection.load()
   collection.known, collection.tried, collection.path, collection.count = nil, {}, nil, 0
   collection.slot, collection.cloud, collection.status = nil, nil, "not read"
-  collection.progress = nil
+  collection.progress, collection.listing, collection.paths = nil, nil, nil
   local env = collection.env or (os and os.getenv)
   if not (env and (collection.read ~= readAll or (io and io.open))) then collection.status = "no file access (--luadebug?)"; return end
   local profile = env("USERPROFILE")
@@ -1355,22 +1404,23 @@ function collection.load()
   local slot, cloud = collection.fromLog(docs and collection.read(docs .. "log.txt"))
   if not slot then collection.status = "the game's log doesn't say which save"; collection.tried = { docs and (docs .. "log.txt") or "USERPROFILE not set" }; return end
   collection.slot, collection.cloud = slot, cloud
-  local places = collection.places(env, slot, cloud)
-  for _, path in ipairs(places) do
+  local key = slot .. (cloud and "c" or "f")
+  collection.search(env, slot, cloud, docs, collection.remembered()[key], function(path)
     collection.tried[#collection.tried + 1] = path
     local data = collection.read(path)
-    if data then
-      local known, n, ach, counters = collection.parse(data)
-      if known then
-        collection.known, collection.count, collection.path, collection.status = known, n, path, "read"
-        local ok, ptype = pcall(function() return Isaac.GetPlayer(0):GetPlayerType() end)
-        collection.progress = ok and collection.makeProgress(ptype, ach, counters) or nil
-        return
-      end
+    if not data then return false end
+    local known, n, ach, counters = collection.parse(data)
+    if not known then
       collection.status = path .. ": " .. tostring(n)
+      return false
     end
-  end
-  if collection.listing then collection.tried[#collection.tried + 1] = collection.listing end
+    collection.known, collection.count, collection.path, collection.status = known, n, path, "read"
+    local ok, ptype = pcall(function() return Isaac.GetPlayer(0):GetPlayerType() end)
+    collection.progress = ok and collection.makeProgress(ptype, ach, counters) or nil
+    collection.remember(key, path)
+    return true
+  end)
+  collection.tried[#collection.tried + 1] = collection.listing or "userdata listing: not needed"
   if collection.status == "not read" then collection.status = "save not found" end
 end
 
