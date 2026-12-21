@@ -15,7 +15,7 @@ final class Chances {
     /** The stack's distance above the highest trinket, and above the bottom margin's line with none. */
     static final float GAP = 14, EMPTY_GAP = 10;
     /** The room begins this far under the last pickup row's centre; further under Tainted ???'s poop queue. */
-    static final float UNDER_PICKUPS = 32, UNDER_QUEUE = 84;
+    static final float UNDER_PICKUPS = 32, UNDER_QUEUE = 112;
     static final int FILL = Style.CHANCE_TEXT;
     static final long SLIDE_MS = 360;
     /** {icon, state key, name}, in the order shown. */
