@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Notes tab, which is the Next goal only (T134: the transformations moved to the Items tab; NextGoalCheck covers the
- * block). The logic they share runs without the art: which forms show and in what order, the names, the items held toward a
+ * The Notes tab (T134: the transformations moved to the Items tab; NextGoalCheck covers the Next goal and StatsCheck the
+ * stats over it). The logic they share runs without the art: which forms show and in what order, the names, the items held toward a
  * form, and Look for's four. Given the art bundle and a mock state.json it also draws the page with forms started, alone and
  * with Jacob and Esau, and checks that nothing of the transformations is drawn or tappable and the Next goal has not moved.
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.NotesCheck [<art bundle> <state.json>]
@@ -106,7 +106,7 @@ public final class NotesCheck {
             ok(gone && icons, who + ": no transformations heading, rows, icons or Look for");
             Object[] label = null;
             for (Object[] t : p.texts) if (label == null && t[0].equals("N") && (Float) t[1] == TabNotes.G_LABEL_X) label = t;
-            ok(label != null && (Float) label[2] > TabNotes.G_LABEL_Y && (Float) label[2] < TabNotes.G_NAME_Y && text.contains("Next goal"), who + ": the Next goal stays where it was");
+            ok(label != null && (Float) label[2] > TabNotes.G_LABEL_Y && (Float) label[2] < TabNotes.G_NAME_Y && text.contains("Next goal"), who + ": the Next goal is in its place");
             boolean taps = false;
             for (Ui.Hit h : ui.hits) taps |= h.x >= 200 && h.x < 960 && h.y >= 250 && h.y < 880;
             ok(!taps && !ui.scroll(1) && !ui.scroll(-1), who + ": nothing to tap or scroll on the page");

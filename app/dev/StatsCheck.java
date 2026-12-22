@@ -1,22 +1,19 @@
 package io.github.seandettmann.schoolbag.core;
 
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * T124: the left column's nine stats and Settings > Stats. Every trinket pair and single with all nine keeps the stack in
- * its room with rows no tighter than the numbers' ink (the real art's trinkets, through Render's painter); what is drawn
- * stays in the room and in order; the saved list (never saved, none, unknown keys) and toggling; the change amounts (first
- * read, up, down, fade, a new character or run, a stat switched on, the twins); and the taps and ways out of both Stats pages.
+ * T135: the nine stats on the Notes tab. The mark levels at each boundary; where the chances, lines, icons, marks and
+ * change numbers go for one player and for Jacob and Esau; the changes and their fade (tracked on every tab, a new run
+ * or character starting afresh); missing values; a bundle without the marks sheet; nothing in the left column on any
+ * tab; and no Stats row in either Settings.
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.StatsCheck <art bundle> <state.json>
- * (compiled with DesktopPainter)
  */
 public final class StatsCheck {
     private static int bad;
@@ -26,56 +23,74 @@ public final class StatsCheck {
         System.out.println((c ? "  ok   " : "  FAIL ") + what);
     }
 
-    private static final String ALL = "speed,tears,damage,range,shotSpeed,luck,devil,angel,planetarium";
-
     private static final class Text {
         final String s; final float size, x, baseline; final int color;
         Text(String s, float size, float x, float baseline, int color) { this.s = s; this.size = size; this.x = x; this.baseline = baseline; this.color = color; }
     }
 
-    /** The bundle's sizes, the real art's trinkets and parchment edge, and a memory of the numbers and stat icons drawn. */
-    private static final class Rec extends LineCheck.Sizes {
-        final Painter real;
-        final List<Text> texts = new ArrayList<>();
-        final List<Object[]> icons = new ArrayList<>();   // region, x, y, zoom
-
-        Rec(File art) throws Exception {
-            super(art);
-            real = (Painter) Class.forName("DesktopPainter").getConstructor(File.class, java.awt.Graphics2D.class)
-                    .newInstance(art, new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB).createGraphics());
+    private static final class Frame {
+        final int n, row; final float x, y, zoom, alpha;
+        Frame(int sx, int sy, float x, float y, float zoom, float alpha) {
+            row = sy / Chances.MARK_VARIANT;
+            int found = -1;
+            for (int i = 0; i < Chances.FRAMES.length; i++) if (Chances.FRAMES[i][0] == sx && Chances.FRAMES[i][1] == sy % Chances.MARK_VARIANT) found = i;
+            n = found;
+            this.x = x; this.y = y; this.zoom = zoom; this.alpha = alpha;
         }
-        @Override public int[] pictureBounds(String kind, int id) { return real.pictureBounds(kind, id); }
-        @Override public boolean pictureOpaque(String kind, int id, int x, int y) { return real.pictureOpaque(kind, id, x, y); }
-        @Override public boolean regionOpaque(String region, int x, int y) { return real.regionOpaque(region, x, y); }
+    }
+
+    /** The bundle's sizes and a memory of the numbers, stat icons, heads, marks and pencil lines drawn. */
+    private static final class Rec extends LineCheck.Sizes {
+        final List<Text> texts = new ArrayList<>();
+        final List<Object[]> sprites = new ArrayList<>();   // region, x, y, zoom
+        final List<Frame> frames = new ArrayList<>();
+        final List<float[]> pencil = new ArrayList<>();     // x, y, w, h
+        boolean noSheet;
+
+        Rec(File art) throws Exception { super(art); }
+        @Override public int[] size(String region) { return noSheet && region.equals(Chances.SHEET) ? null : super.size(region); }
         @Override public void text(Face face, float size, String s, float x, float baseline, int argb) {
             if (face == Face.NUMBER) texts.add(new Text(s, size, x, baseline, argb));
         }
         @Override public void sprite(String region, float x, float y, float zoom, float alpha) {
-            if (region.startsWith("stat")) icons.add(new Object[]{region, x, y, zoom});
+            if (region.startsWith("stat") || region.startsWith("head_")) sprites.add(new Object[]{region, x, y, zoom});
         }
-        void clear() { texts.clear(); icons.clear(); }
+        @Override public void spritePart(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha) {
+            if (region.equals(Chances.SHEET)) frames.add(new Frame(sx, sy, x, y, zoom, alpha));
+        }
+        @Override public void rect(float x, float y, float w, float h, int argb) {
+            if (argb == Chances.PENCIL) pencil.add(new float[]{x, y, w, h});
+        }
+        void clear() { texts.clear(); sprites.clear(); frames.clear(); pencil.clear(); }
 
-        /** The column's values, top to bottom as drawn. */
-        List<Text> values() {
-            List<Text> v = new ArrayList<>();
-            for (Text t : texts) if (t.x == Chances.TEXT_X && (t.color & 0xFFFFFF) == (Chances.FILL & 0xFFFFFF)) v.add(t);
-            return v;
-        }
-        String valueText() { StringBuilder b = new StringBuilder(); for (Text t : values()) b.append(t.s).append(' '); return b.toString().trim(); }
-        /** The change amounts: "text@size" in drawing order. */
+        /** The change numbers: the ones in a rise's or a fall's colour. */
         List<Text> changes() {
             List<Text> v = new ArrayList<>();
-            for (Text t : texts) {
-                int rgb = t.color & 0xFFFFFF;
-                for (Style.Ground g : new Style.Ground[]{Style.ON_PALE, Style.ON_DARK, Style.ON_DIRT})
-                    if (rgb == (g.plus & 0xFFFFFF) || rgb == (g.minus & 0xFFFFFF)) { v.add(t); break; }
-            }
+            for (Text t : texts) { int rgb = t.color & 0xFFFFFF; if (rgb == (Style.PLUS & 0xFFFFFF) || rgb == (Style.MINUS & 0xFFFFFF)) v.add(t); }
             return v;
         }
         String changeText() { StringBuilder b = new StringBuilder(); for (Text t : changes()) b.append(t.s).append(' '); return b.toString().trim(); }
+        /** The chances' percents. */
+        String chanceText() { StringBuilder b = new StringBuilder(); for (Text t : texts) if (t.size == Chances.CHANCE_SIZE) b.append(t.s).append(' '); return b.toString().trim(); }
+        /** The marks lit at each place that has a faint set, in drawing order. */
+        String markText() {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < frames.size(); i++) {
+                Frame f = frames.get(i);
+                if (f.alpha >= 1) continue;
+                Frame over = i + 1 < frames.size() && frames.get(i + 1).alpha >= 1 ? frames.get(i + 1) : null;
+                b.append(over == null ? 0 : over.n);
+            }
+            return b.toString();
+        }
+        /** Where the faint sets are: "x,y@zoom/row" for each. */
+        String places() {
+            StringBuilder b = new StringBuilder();
+            for (Frame f : frames) if (f.alpha < 1) b.append((int) f.x).append(',').append((int) f.y).append('@').append((int) f.zoom).append('/').append(f.row).append(' ');
+            return b.toString().trim();
+        }
     }
 
-    private static File art;
     private static String base;
     private static Words words;
     private static Rec rec;
@@ -93,287 +108,228 @@ public final class StatsCheck {
         Hud.draw(rec, s, ui, words, now);
     }
 
-    private static Ui ui(String stats) {
+    private static Ui ui(String tab) {
         Ui ui = new Ui();
         ui.firstDone = true;
-        ui.loadStats(stats);
+        ui.tab = tab;
         return ui;
     }
 
+    /** speed, tears, damage, range, shot speed, luck; then the three chances. */
+    private static Json.J with(double[] st, String chances) throws Exception {
+        Json.J s = state();
+        Json.J stats = s.get("players").at(0).get("stats");
+        for (int i = 0; i < 6; i++) set(stats, Chances.STATS[i][1], st[i]);
+        set(s, "chances", Json.parse(chances).raw());
+        return s;
+    }
+
+    private static final double[] MOCK = {1.34, 3.41, 9.8, 4.25, 1.1, -1};   // 4, 3, 6, 1, 3, 1 marks
+    private static final String CH = "{\"devil\":0.33,\"angel\":0.33,\"planetarium\":0.21}";
+
+    private static double[] mock() { return MOCK.clone(); }
+
     public static void main(String[] a) throws Exception {
-        art = new File(a[0]);
+        File art = new File(a[0]);
         base = new String(Files.readAllBytes(new File(a[1]).toPath()), "UTF-8");
         words = new Words(new HashMap<String, String>(), Json.parse(new String(Files.readAllBytes(new File(art, "data/items.json").toPath()), "UTF-8")));
         rec = new Rec(art);
-        saved();
-        room();
-        drawn();
+        levels();
+        onePlayer();
         changes();
         twins();
-        pages();
+        elsewhere();
+        settings();
         System.out.println(bad == 0 ? "StatsCheck: all passed" : "StatsCheck: " + bad + " FAILED");
         if (bad != 0) System.exit(1);
     }
 
-    private static void saved() {
-        final String three = "devil,angel,planetarium";
-        ok(new Ui().saveStats().equals(three), "a new Ui shows the default three");
-        ok(ui(null).saveStats().equals(three), "never saved: the default three");
-        ok(ui("").saveStats().isEmpty(), "saved and empty: none");
-        ok(ui("luck,zzz,speed").saveStats().equals("speed,luck"), "unknown keys are ignored; saved in the list's order");
-        ok(ui("zzz").saveStats().isEmpty(), "only unknown keys: none");
-        ok(ui(ALL).saveStats().equals(ALL), "all nine round trip");
-        Ui u = ui(null);
-        u.toggleStat("speed");
-        u.toggleStat("angel");
-        ok(u.saveStats().equals("speed,devil,planetarium"), "toggling turns one on and one off: " + u.saveStats());
-        for (String k : ALL.split(",")) if (u.stats.contains(k)) u.toggleStat(k);
-        ok(u.saveStats().isEmpty(), "all nine can be off");
-    }
-
-    /** The numbers' ink height at each size (Tempesta's digits). */
-    private static int ink(float size) { return size == 52 ? 28 : size == 39 ? 21 : 14; }
-
-    private static void room() {
-        List<Integer> ids = new ArrayList<>();
-        for (int i = 1; i < 200; i++) if (rec.pictureBounds("trinkets", i) != null) ids.add(i);
-        ok(ids.size() > 100, "the bundle's trinkets: " + ids.size());
-        List<List<Integer>> held = new ArrayList<>();
-        held.add(new ArrayList<Integer>());
-        for (int x : ids) {
-            held.add(Arrays.asList(x));
-            for (int y : ids) if (x != y) held.add(Arrays.asList(x, y));
-        }
-        float[] tops = new float[held.size()];
-        boolean[] some = new boolean[held.size()];
-        for (int i = 0; i < held.size(); i++) {
-            Trinkets.Layout l = Trinkets.layout(rec, held.get(i));
-            tops[i] = l.top;
-            some[i] = l.primary != null;
-        }
-        float three = Hud.PK_Y0 + 2 * Hud.PK_STEP;
-        float[][] rooms = {{three + Chances.UNDER_PICKUPS, 0}, {three + Chances.UNDER_QUEUE, 1}, {three + Hud.PK_STEP + Chances.UNDER_PICKUPS, 2}};
-        String[] who = {"three pickup rows", "Tainted ???", "the Bethanys"};
-        for (float[] r : rooms) {
-            float top = r[0], tightest = 999;
-            int at = 0, fails = 0;
-            for (int i = 0; i < held.size(); i++) {
-                float bottom = Chances.target(tops[i], some[i]), pitch = Chances.pitch(top, bottom, 9);
-                if (pitch < ink(Chances.numberSize(pitch)) || bottom - 9 * pitch < top - 0.01f) fails++;
-                if (pitch < tightest) { tightest = pitch; at = i; }
+    private static void levels() throws Exception {
+        double[][] want = {
+                {.67, .89, 1.12, 1.34, 1.56, 1.78, 2.00},
+                {1.59, 2.33, 3.14, 4.00, 4.92, 5.87, 6.87},
+                {1.70, 2.84, 4.22, 5.85, 7.70, 9.78, 12.07},
+                {4.25, 5.75, 7.25, 8.75, 10.25, 11.75, 13.25},
+                {.70, .90, 1.10, 1.30, 1.50, 1.70, 1.90},
+                {-1.50, -.50, .50, 1.50, 2.50, 3.50, 4.50}};
+        String[] name = {"speed", "tears", "damage", "range", "shot speed", "luck"};
+        for (int i = 0; i < 6; i++) {
+            boolean good = true;
+            for (int k = 0; k < 7; k++) {
+                long at = Math.round(want[i][k] * 100);
+                good &= Chances.level(i, at) == k + 1 && Chances.level(i, at - 1) == k;
             }
-            ok(fails == 0, who[(int) r[1]] + ": " + held.size() + " holdings keep nine rows in the room, the tightest " + tightest + " with " + held.get(at) + " (" + fails + " failed)");
-            if (r[1] == 0) ok(Math.abs(tightest - 23.4f) < 0.5f && held.get(at).contains(3) && held.get(at).contains(142), "the tightest pair is 3 with 142, about 23.4");
+            ok(good && Chances.level(i, -100000) == 0 && Chances.level(i, 100000) == 7, name[i] + ": a mark at each level, none a hundredth under");
         }
+        // rounded to two places before it is compared
+        double[] st = mock();
+        st[0] = 0.669; st[1] = 1.586; st[2] = 1.6949; st[3] = 4.249; st[4] = 0.70; st[5] = -1.5;
+        draw(ui("notes"), with(st, CH), 1000);
+        ok(rec.markText().equals("110111"), "0.669 is .67 and 1.586 is 1.59, 1.6949 is not 1.70: " + rec.markText());
     }
 
-    private static void trinkets(Json.J s, int... ids) {
-        @SuppressWarnings("unchecked")
-        List<Object> t = (List<Object>) s.get("players").at(0).get("trinkets").raw();
-        t.clear();
-        for (int id : ids) { Map<String, Object> m = new HashMap<>(); m.put("id", (double) id); t.add(m); }
-    }
+    private static boolean near(float a, float b) { return Math.abs(a - b) <= 0.6f; }
 
-    /** What Hud draws for the extremes: nine values, in order, inside the room. */
-    private static void drawn() throws Exception {
-        int[][] holds = {{}, {1}, {3, 142}, {142, 3}};
-        int[] types = {0, 18, 25};
-        for (int type : types) {
-            for (int[] h : holds) {
-                Json.J s = state();
-                set(s.get("players").at(0), "type", (double) type);
-                if (type == 25) set(s.get("players").at(0), "poops", Json.parse("{\"queue\":[1,2,3]}").raw());
-                trinkets(s, h);
-                Ui u = ui(ALL);
-                draw(u, s, 1000);
-                List<Text> v = rec.values();
-                float top = Hud.PK_Y0 + 2 * Hud.PK_STEP + (type == 25 ? Chances.UNDER_QUEUE : type == 18 ? Hud.PK_STEP + Chances.UNDER_PICKUPS : Chances.UNDER_PICKUPS);
-                Trinkets.Layout l = Trinkets.layout(rec, ints(h));
-                float bottom = Chances.target(l.top, l.primary != null);
-                boolean in = v.size() == 9;
-                for (int i = 0; in && i < v.size(); i++) {
-                    Text t = v.get(i);
-                    // Tempesta's digits sit on the baseline
-                    in = t.baseline - ink(t.size) >= top - 0.01f && t.baseline <= bottom + 0.01f && (i == 0 || t.baseline - ink(t.size) >= v.get(i - 1).baseline - 0.01f);
-                }
-                ok(in, "type " + type + " holding " + Arrays.toString(h) + ": nine numbers, apart, between " + top + " and " + bottom + " (size " + (v.isEmpty() ? 0 : v.get(0).size) + ")");
-                if (type == 0 && h.length == 0) {
-                    ok(v.size() == 9 && v.get(0).size == 52, "nothing held: numbers at 52");
-                    StringBuilder order = new StringBuilder();
-                    for (Object[] i : rec.icons) if ((Float) i[1] > 0 && order.indexOf((String) i[0]) < 0) order.append(i[0]).append(' ');
-                    ok(order.toString().trim().equals("stat_speed stat_tears stat_damage stat_range stat_shotspeed stat_luck stat_devil stat_angel stat-planet"), "icons in order: " + order);
-                }
-                if (type == 0 && h.length == 2) ok(v.size() == 9 && v.get(0).size == 39, "3 with 142: numbers at 39");
-            }
+    private static void onePlayer() throws Exception {
+        Ui u = ui("notes");
+        draw(u, with(mock(), CH), 1000);
+        ok(rec.markText().equals("436131"), "marks: speed, tears, damage, range, shot speed, luck: " + rec.markText());
+        ok(rec.places().equals("373,478@5/0 723,478@5/0 373,552@5/1 723,552@5/1 373,626@5/0 723,626@5/0"), "two columns at 5x, rows alternating the variants: " + rec.places());
+        boolean faint = true;
+        for (Frame f : rec.frames) faint &= f.alpha >= 1 || (f.n == 7 && near(f.alpha, 0.28f));
+        ok(faint, "a faint full set under each");
+        ok(rec.chanceText().equals("33% 33% 21%"), "chances: " + rec.chanceText());
+        boolean centred = true;
+        int k = 0;
+        for (Text t : rec.texts) if (t.size == 78) centred &= near(t.x + rec.width(Face.NUMBER, 78, t.s) / 2, 346 + 250 * k++) && near(t.baseline, Face.NUMBER.baseline(388 - 39 - 6, 78, 78)) && t.color == Style.INK_1;
+        ok(centred && k == 3, "percents centred on x 346, 596, 846 at y 388");
+        // the fill pass of each icon (after its four outlines)
+        Map<String, Object[]> at = new HashMap<>();
+        for (Object[] i : rec.sprites) at.put((String) i[0], i);
+        boolean icons = true;
+        String[] chance = {"stat_devil", "stat_angel", "stat-planet"};
+        for (int i = 0; i < 3; i++) {
+            Object[] o = at.get(chance[i]);
+            icons &= o != null && near((Float) o[1], 346 + 250 * i - 56) && (Float) o[3] == 7f && near((Float) o[2] + rec.size(chance[i])[1] * 3.5f, 278);
         }
+        ok(icons, "chance icons at 7x, centred on their columns at y 278");
+        icons = true;
+        for (int i = 0; i < 6; i++) {
+            String n = Chances.STATS[i][0];
+            Object[] o = at.get(n);
+            icons &= o != null && near((Float) o[1], (i % 2 == 0 ? 421 : 771) - 112) && (Float) o[3] == 3f && near((Float) o[2] + rec.size(n)[1] * 1.5f, 518 + (i / 2) * 74);
+        }
+        ok(icons, "stat icons at 3x left of their marks");
+        ok(!at.containsKey("head_jacob"), "no heads for one player");
+        float lo = 9999, hi = 0;
+        boolean two = true;
+        for (float[] r : rec.pencil) { two &= near(r[1], 456) || near(r[1], 458) || near(r[1], 730) || near(r[1], 732); lo = Math.min(lo, r[0]); hi = Math.max(hi, r[0] + r[2]); }
+        ok(two && lo == 232 && hi == 970 && rec.pencil.size() > 80, "two pencil lines from 232 to 970 at y 456 and 730");
+
         Json.J s = state();
         set(s.get("players").at(0), "stats", new HashMap<String, Object>());
-        draw(ui("speed,luck"), s, 1000);
-        ok(rec.valueText().equals("- -"), "a missing value reads -: " + rec.valueText());
-        draw(ui(""), state(), 1000);
-        ok(rec.values().isEmpty() && rec.icons.isEmpty(), "none on: the column is empty");
-    }
-
-    private static List<Integer> ints(int[] a) {
-        List<Integer> l = new ArrayList<>();
-        for (int i : a) l.add(i);
-        return l;
-    }
-
-    private static Json.J with(double tears, double luck, double planetarium, double range) throws Exception {
-        Json.J s = state();
-        Json.J st = s.get("players").at(0).get("stats");
-        set(st, "speed", 1.0);
-        set(st, "tears", tears);
-        set(st, "damage", 3.5);
-        set(st, "range", range);
-        set(st, "shotSpeed", 1.0);
-        set(st, "luck", luck);
-        set(s, "chances", Json.parse("{\"devil\":0.3,\"angel\":0.3,\"planetarium\":" + planetarium + "}").raw());
-        return s;
+        set(s, "chances", new HashMap<String, Object>());
+        draw(ui("notes"), s, 1000);
+        ok(rec.chanceText().equals("- - -") && rec.markText().equals("000000"), "missing values: \"-\" and the faint sets alone: " + rec.chanceText() + " " + rec.markText());
+        rec.noSheet = true;
+        draw(ui("notes"), with(mock(), CH), 1000);
+        ok(rec.frames.isEmpty() && rec.chanceText().equals("33% 33% 21%"), "a bundle without the sheet draws the page with no marks");
+        rec.noSheet = false;
     }
 
     private static void changes() throws Exception {
-        Ui u = ui("tears,luck,planetarium");
-        draw(u, with(2.7, 0, 0.18, 6.5), 1000);
-        ok(rec.valueText().equals("2.70 0.00 18%"), "values: two decimals and whole percent: " + rec.valueText());
-        ok(rec.changeText().isEmpty(), "the first read of a run shows no change");
-        draw(u, with(3.41, -1, 0.21, 7.5), 2000);
-        ok(rec.changeText().equals("+0.71 -1.00 +3%"), "up and down, shown stats only: " + rec.changeText());
+        Ui u = ui("notes");
+        draw(u, with(mock(), CH), 1000);
+        ok(rec.changes().isEmpty(), "the first read of a run shows no change");
+        double[] st = mock();
+        st[2] = 11;       // damage up 1.20
+        st[0] = 1.19;     // speed down 0.15
+        draw(u, with(st, "{\"devil\":0.38,\"angel\":0.33,\"planetarium\":0.21}"), 2000);
+        ok(rec.changeText().equals("+5% -0.15 +1.20"), "the chance, then the stats: " + rec.changeText());
         List<Text> c = rec.changes();
-        ok(c.size() == 3 && (c.get(0).color & 0xFFFFFF) != (c.get(1).color & 0xFFFFFF), "a rise and a fall differ in colour");
-        ok(c.size() == 3 && c.get(0).x > Chances.TEXT_X + 6 && c.get(0).size == 39, "beside the number, at 39");
+        ok(c.size() == 3 && near(c.get(0).x + rec.width(Face.NUMBER, 39, "+5%") / 2, 346) && near(c.get(0).baseline, Face.NUMBER.baseline(434 - 20 - 3, 39, 39)), "a chance's change under its percent");
+        ok(c.size() == 3 && near(c.get(1).x, 541) && near(c.get(2).x, 541) && c.get(2).size == 39 && (c.get(1).color & 0xFFFFFF) != (c.get(2).color & 0xFFFFFF), "a stat's beside its marks, rise and fall in their colours");
+        ok(rec.frames.size() == 12, "one player's marks stay beside the number: " + rec.frames.size());
         ok(u.wakeAt == 4000, "asks to be drawn when the fade starts: " + u.wakeAt);
-        draw(u, with(3.41, -1, 0.21, 7.5), 4250);
+        Json.J now = with(st, "{\"devil\":0.38,\"angel\":0.33,\"planetarium\":0.21}");
+        draw(u, now, 4250);
         ok(rec.changes().size() == 3 && (rec.changes().get(0).color >>> 24) == 128, "half faded at 2.25 s");
-        draw(u, with(3.41, -1, 0.21, 7.5), 4600);
-        ok(rec.changeText().isEmpty(), "gone after 2.5 s");
-        draw(u, with(3.414, -1, 0.21, 7.5), 5000);
-        ok(rec.changeText().isEmpty(), "a change too small to show is none");
-        // switched on: range changed while off, and again the moment before
-        draw(u, with(3.41, -1, 0.21, 9.0), 5100);
-        u.toggleStat("range");
-        draw(u, with(3.41, -1, 0.21, 9.0), 5200);
-        ok(rec.valueText().equals("3.41 9.00 -1.00 21%") && rec.changeText().isEmpty(), "a stat switched on flashes no old difference: " + rec.changeText());
-        draw(u, with(3.41, -1, 0.21, 9.5), 5300);
-        ok(rec.changeText().equals("+0.50"), "and shows the next one: " + rec.changeText());
-        // another character
-        Json.J other = with(5, 2, 0.5, 6);
+        draw(u, now, 4600);
+        ok(rec.changes().isEmpty(), "gone after 2.5 s");
+        // too small to show
+        st[1] = 3.414;
+        draw(u, with(st, "{\"devil\":0.38,\"angel\":0.33,\"planetarium\":0.21}"), 5000);
+        ok(rec.changes().isEmpty(), "a change too small to show is none");
+        // another character, another run
+        Json.J other = with(mock(), CH);
         set(other.get("players").at(0), "type", 4.0);
         draw(u, other, 6000);
-        ok(rec.changeText().isEmpty(), "a change of character shows no change");
-        // another run
-        Json.J run = with(1, 1, 0.1, 5);
+        ok(rec.changes().isEmpty(), "a change of character shows no change");
+        Json.J run = with(new double[]{1, 1, 1, 5, 1, 0}, CH);
         set(run.get("run"), "seed", "ZZZZ 1111");
         draw(u, run, 7000);
-        ok(rec.changeText().isEmpty(), "a new run shows no change");
-        // out of the run and back on the same seed
-        Json.J off = state();
-        set(off, "inRun", Boolean.FALSE);
-        for (long t = 8000; t < 40000; t += 500) draw(u, off, t);
-        draw(u, with(2, 2, 0.3, 5), 40000);
-        for (long t = 40500; t < 50000; t += 500) draw(u, with(2, 2, 0.3, 5), t);
-        ok(rec.changeText().isEmpty(), "back from no run: no change");
-        // the small size's change is small too
-        Json.J tight = with(2, 2, 0.3, 5);
-        set(tight.get("players").at(0), "type", 18.0);
-        trinkets(tight, 3, 142);
-        Ui v = ui(ALL);
-        draw(v, tight, 1000);
-        set(tight.get("players").at(0).get("stats"), "tears", 2.5);
-        draw(v, tight, 2000);
-        ok(rec.changes().size() == 1 && rec.changes().get(0).size == 26, "26 beside 26");
+        ok(rec.changes().isEmpty(), "a new run shows no change");
+        // tracked on the other tabs
+        for (String tab : new String[]{"map", "items"}) {
+            Ui v = ui(tab);
+            draw(v, with(mock(), CH), 1000);
+            st = mock(); st[5] = 1;
+            draw(v, with(st, CH), 2000);
+            v.tab = "notes";
+            draw(v, with(st, CH), 2600);
+            ok(rec.changeText().equals("+2.00"), "a change on the " + tab + " tab shows on Notes: " + rec.changeText());
+        }
     }
 
-    private static Json.J twinState(double jTears, double eTears, double jLuck, double speed) throws Exception {
-        Json.J s = with(jTears, jLuck, 0.2, 6);
-        Json.J players = s.get("players");
+    private static Json.J twinState(double[] jacob, double[] esau) throws Exception {
+        Json.J s = with(jacob, CH);
         @SuppressWarnings("unchecked")
-        List<Object> list = (List<Object>) players.raw();
-        Json.J jacob = players.at(0);
-        set(jacob, "type", 19.0);
-        set(jacob, "twin", Json.parse("{\"index\":1,\"main\":true}").raw());
-        trinkets(s);
-        Json.J esau = Json.parse(base).get("players").at(0);
-        set(esau, "type", 20.0);
-        set(esau, "twin", Json.parse("{\"index\":0,\"main\":false}").raw());
-        set(esau, "stats", Json.parse("{\"speed\":" + speed + ",\"tears\":" + eTears + ",\"damage\":3.75,\"range\":5,\"shotSpeed\":1,\"luck\":0}").raw());
-        set(jacob.get("stats"), "speed", speed);
-        if (list.size() > 1) list.set(1, esau.raw()); else list.add(esau.raw());
+        List<Object> list = (List<Object>) s.get("players").raw();
+        Json.J j = s.get("players").at(0);
+        set(j, "type", 19.0);
+        set(j, "twin", Json.parse("{\"index\":1,\"main\":true}").raw());
+        Json.J e = with(esau, CH).get("players").at(0);
+        set(e, "type", 20.0);
+        set(e, "twin", Json.parse("{\"index\":0,\"main\":false}").raw());
+        if (list.size() > 1) list.set(1, e.raw()); else list.add(e.raw());
         return s;
     }
 
     private static void twins() throws Exception {
-        Ui u = ui(ALL);
-        draw(u, twinState(2.73, 2.5, 1, 1), 1000);
-        List<Text> v = rec.values();
-        ok(v.size() == 14, "twins: speed and the chances once, the other five twice: " + v.size());
-        ok(v.size() == 14 && v.get(0).size == 52 && v.get(1).size == 39 && v.get(2).size == 26 && v.get(1).s.equals("2.73") && v.get(2).s.equals("2.50")
-                && v.get(2).baseline > v.get(1).baseline, "Jacob's at 39 above Esau's at 26");
-        boolean apart = true;
-        for (int i = 1; i < v.size(); i++) apart &= v.get(i).baseline - ink(v.get(i).size) >= v.get(i - 1).baseline - 0.01f;
-        ok(apart, "no two numbers overlap");
-        draw(u, twinState(2.73, 3.0, 1, 1), 2000);
+        double[] j = mock(), e = {1.34, 2.5, 3, 5.75, 0.9, 0.5};
+        Ui u = ui("notes");
+        draw(u, twinState(j, e), 1000);
+        ok(rec.markText().equals("436131" + "422223"), "each brother's marks, speed one value: " + rec.markText());
+        ok(rec.places().startsWith("294,540@3/0 474,540@3/0 294,600@3/1 474,600@3/1 294,660@3/0 474,660@3/0 670,540@3/0 850,540@3/0"), "2 x 3 each at 3x: " + rec.places());
+        List<String> heads = new ArrayList<>();
+        for (Object[] o : rec.sprites) if (((String) o[0]).startsWith("head_") && (Float) o[2] > 400) heads.add(o[0] + "@" + Math.round((Float) o[1]) + "," + Math.round((Float) o[2]) + "x" + Math.round((Float) o[3]));
+        ok(heads.toString().equals("[head_jacob@375,468x3, head_esau@751,468x3]"), "their heads over their halves: " + heads);
+        boolean divider = false;
+        for (float[] r : rec.pencil) divider |= r[0] == 594 && r[1] == 476 && r[2] == 4 && r[3] == 238;
+        ok(divider, "a divider between them");
+        ok(rec.chanceText().equals("33% 33% 21%"), "the chances once");
+        // Esau's tears up: the number takes his marks' place
+        e[1] = 3;
+        draw(u, twinState(j, e), 2000);
         List<Text> c = rec.changes();
-        ok(c.size() == 1 && c.get(0).s.equals("+0.50") && c.get(0).size == 26 && c.get(0).baseline == rec.values().get(2).baseline, "Esau's change beside Esau's number");
-        draw(u, twinState(3.0, 3.0, 1, 1.2), 6000);
+        ok(c.size() == 1 && c.get(0).s.equals("+0.50") && near(c.get(0).x, 856), "Esau's change in his tears slot: " + (c.isEmpty() ? "none" : c.get(0).x));
+        ok(rec.frames.size() == 22 && !rec.places().contains("850,540"), "his marks there are replaced: " + rec.frames.size());
+        draw(u, twinState(j, e), 4600);
+        ok(rec.changes().isEmpty() && rec.frames.size() == 24, "and are back after the fade");
+        // speed is one value: it shows for both
+        j[0] = e[0] = 1.54;
+        draw(u, twinState(j, e), 6000);
         c = rec.changes();
-        ok(rec.changeText().equals("+0.20 +0.27") && c.get(1).size == 39 && c.get(1).baseline == rec.values().get(1).baseline, "speed once; Jacob's beside Jacob's: " + rec.changeText());
+        ok(rec.changeText().equals("+0.20 +0.20") && near(c.get(0).x, 300) && near(c.get(1).x, 676) && rec.frames.size() == 20, "a speed change shows in both brothers' slots: " + rec.changeText());
     }
 
-    private static int rows(Ui u) {
-        int n = 0;
-        for (Ui.Hit h : u.hits) if (h.w == Pages.TAB_W && h.h == Pages.STATS_STEP) n++;
-        return n;
-    }
-
-    /** A tap in the middle of the Stats page's row i. */
-    private static boolean tapRow(Ui u, int i) { return u.tap(595, Hud.MY + Pages.STATS_TOP + i * Pages.STATS_STEP + 30); }
-
-    private static void pages() throws Exception {
-        final float gx = Hud.COL_CX, gy = 448;
-        final float statsRow = Hud.MY + Pages.TAB_TOP + 3 * Pages.TAB_STEP + 40;
-        for (String leave : new String[]{"gamekid", "tab", "resume", "select", "run over"}) {
-            Json.J s = state();
-            set(s, "pauseMenu", Boolean.TRUE);
-            Ui u = ui(null);
-            u.tab = "items";
-            draw(u, s, 1000); draw(u, s, 1300);
-            u.tap(gx, gy);
-            draw(u, s, 1400);
-            if (!u.tap(595, statsRow) || !u.runStats) { ok(false, "the Stats row opens the list (" + leave + ")"); continue; }
-            draw(u, s, 1500);
-            if (leave.equals("gamekid")) {
-                ok(rows(u) == 9, "the run's Stats page has nine rows: " + rows(u));
-                ok(rec.values().size() == 3, "three in the column");
-                tapRow(u, 0);
-                draw(u, s, 1600);
-                ok(u.saveStats().equals("speed,devil,angel,planetarium") && rec.values().size() == 4 && u.runStats, "a tap on Speed turns it on and the column follows: " + rec.valueText());
-                tapRow(u, 8);
-                draw(u, s, 2100);
-                ok(u.saveStats().equals("speed,devil,angel") && rec.values().size() == 3, "a tap on Planetarium turns it off");
-                u.tap(gx, gy);
-                ok(!u.runStats && u.tab.equals("settings"), "the Gamekid returns to Settings");
-                continue;
-            }
-            if (leave.equals("tab")) u.tap(1160, 740);
-            else if (leave.equals("select")) u.mapButton(s);
-            else if (leave.equals("resume")) { set(s, "pauseMenu", Boolean.FALSE); draw(u, s, 2000); }
-            else { set(s, "inRun", Boolean.FALSE); for (long t = 2000; t < 40000; t += 500) draw(u, s, t); }
-            ok(!u.runStats && !u.tab.equals("settings"), leave + " leaves the run's Stats page (tab " + u.tab + ")");
+    /** Nothing of the stats is drawn on the other tabs. */
+    private static void elsewhere() throws Exception {
+        for (String tab : new String[]{"map", "items"}) {
+            draw(ui(tab), with(mock(), CH), 1000);
+            boolean none = rec.frames.isEmpty();
+            for (Object[] o : rec.sprites) none &= !((String) o[0]).startsWith("stat");
+            for (Text t : rec.texts) none &= !t.s.endsWith("%");
+            ok(none, tab + ": no stats in the left column or anywhere");
         }
-        Ui u = ui(null);
-        u.settings = "main";
-        draw(u, null, 1000);
-        u.tap(595, Hud.MY + 280 + 3 * 180 + 40);
-        ok(u.settings.equals("stats"), "outside a run the Stats row opens the page: " + u.settings);
-        draw(u, null, 1100);
-        ok(rows(u) == 9, "with nine rows: " + rows(u));
-        tapRow(u, 5);
-        ok(u.saveStats().equals("luck,devil,angel,planetarium") && u.settings.equals("stats"), "a tap flips its stat");
-        ok(Pages.iconOf("stats") == 0 && Pages.parentOf("stats").equals("main"), "a sub-page of Settings");
-        draw(u, null, 1200);
-        u.tap(gx, Hud.TAB_Y0);
-        ok(u.settings.equals("main"), "the lit Gamekid steps back to Settings: " + u.settings);
+    }
+
+    private static void settings() throws Exception {
+        Ui u = ui("map");
+        Json.J s = state();
+        set(s, "pauseMenu", Boolean.TRUE);
+        draw(u, s, 1000); draw(u, s, 1300);
+        ok(u.tap(Hud.COL_CX, 448), "the Gamekid opens Settings");
+        draw(u, s, 1400);
+        int rows = 0;
+        for (Ui.Hit h : u.hits) if (h.w == Pages.TAB_W) rows++;
+        ok(u.tab.equals("settings") && rows == 3, "the run's Settings has three rows, none for Stats: " + rows);
+        Ui v = new Ui();
+        v.firstDone = true;
+        v.settings = "main";
+        draw(v, null, 1000);
+        rows = 0;
+        for (Ui.Hit h : v.hits) if (h.w == Pages.TAB_W) rows++;
+        ok(rows == 3 && Pages.iconOf("stats") == -1, "and so has the one outside a run: " + rows);
     }
 }

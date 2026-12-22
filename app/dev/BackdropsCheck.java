@@ -359,7 +359,7 @@ public final class BackdropsCheck {
         ui.firstDone = true;
         ui.settings = "main";
         Hud.draw(painter(img), null, ui, words(), 1000);
-        check(ui.hits.size() == 9, "Settings has four rows, the three icons, Draw and Erase (" + ui.hits.size() + ")");   // W1: the icons' taps come after the page's; T121: no Back
+        check(ui.hits.size() == 8, "Settings has three rows, the three icons, Draw and Erase (" + ui.hits.size() + ")");   // W1: the icons' taps come after the page's; T121: no Back
         if (ui.hits.size() != 9) return;
         List<Ui.Hit> hits = new ArrayList<>(ui.hits.subList(0, 4));
         for (int i = 0; i < 3; i++) {

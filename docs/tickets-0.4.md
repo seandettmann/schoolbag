@@ -544,7 +544,7 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 
 ## Stats move to the Notes tab (Sean, Dec 22 2026)
 
-### T135 App: all nine stats on the Notes tab, Settings > Stats removed `open` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo, docs)
+### T135 App: all nine stats on the Notes tab, Settings > Stats removed `built`, committed locally, Thor test in docs/thor-queue.md (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo, docs)
 - **Picked (Sean, Dec 22):** big chances over two columns of pause-screen marks; Jacob & Esau side by side; a change shows as a number (beside the marks for one player, in place of the marks for the twins). Art repo `tools/mockups/3dsplus/notes-stats-2026-12-22/`: `out/A big chances.png` (-Dmock=17), `out/C2 Number beside.png` (21), `out/D1 In place of marks.png` (22); exact drawing code in `scripts/MockStats.java` (cases 17, 21, 22). Match them.
 - **HUD:** remove the stats stack from the left column on every tab (trinkets stay where they are). Remove Settings > Stats on both Settings pages, `Ui.stats`/`runStats`, their saving and loading, and the stack's slide and pitch. Keep the change tracking, still on every tab (a new run or character starts afresh).
 - **Chances:** devil, angel, planetarium across the top: centres x 346/596/846, icons 7x centred y 278, percent in Face.NUMBER 78, INK_1, centred y 388, no labels. A missing value shows "-". A change shows under its percent (y 434, size 39, plus/minus colours).

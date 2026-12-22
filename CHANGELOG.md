@@ -14,7 +14,6 @@ Needs the Schoolbag mod 0.7.10 (Workshop).
 
 #### Added
 
-- Settings has a new Stats page to choose what the left side lists: speed, tears, damage, range, shot speed, luck and the chances.
 - A Measure performance page, opened from About, shows how much the mod and the app are using.
 - Hold the time line to see the mod's live readings.
 
@@ -22,19 +21,19 @@ Needs the Schoolbag mod 0.7.10 (Workshop).
 
 - Transformations are now on My Stuff!, showing once you have something toward one; tap one to see what to look for.
 - My Stuff! is centred, and Jacob and Esau now stand side by side with their own transformations and the same item panel as everyone.
-- The Notes tab now shows only your next goal.
+- The Notes tab now shows the devil, angel and Planetarium chances and your six stats as pause-screen marks, above your next goal.
 - Curses and challenge goals now show only as passive icons, not at the top right; tap one there for its name.
 - Greed Mode no longer repeats its icon at the top right.
 - Starting and ending a run no longer hold on black for three seconds; the screen waits only while the run loads.
 - Some floors now scatter only about half as many bones, plants and rubble on the ground.
-- The numbers on the left are bigger, and shrink only when stats and trinkets need the room.
-- Every stat briefly shows how much it went up or down, beside its number.
+- A stat or chance that goes up or down briefly shows by how much.
 - Settings, Help and About are larger and easier to read, in the same style as the Settings tab.
 - The passive icons no longer move when you pick up or use your first card or pill.
 - The Settings icon is redrawn to match the tab icons in size and line weight.
 
 #### Removed
 
+- The chances are gone from the left side; they are on the Notes tab.
 - The Back buttons are gone from Settings, Help and About; tap the lit icon to go back.
 
 #### Fixed

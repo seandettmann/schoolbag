@@ -2,17 +2,13 @@ package io.github.seandettmann.schoolbag.core;
 
 import java.io.File;
 import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
 
 /**
- * Checks the trinkets and the chances stack (T63) with a stub painter (a made-up parchment edge and trinket sizes):
+ * Checks the trinkets in the left column (T63) with a stub painter (a made-up parchment edge and trinket sizes):
  * the primary is centred between the screen's edge and the parchment's edge measured over its rows, the two trinkets
- * have 3 points between them, the stack's target moves up as trinkets are held and back down when they are dropped,
- * and the slide reaches it in 0.3 s and then stops asking for frames. The same through Hud.draw with a mock state.
- * The stats themselves (T124) are StatsCheck's.
+ * have 3 points between them, and the layout's top moves up as trinkets are held.
  *
- *   java -cp <classes> io.github.seandettmann.schoolbag.core.StackCheck <art bundle> <state.json>
+ *   java -cp <classes> io.github.seandettmann.schoolbag.core.StackCheck <art bundle>
  */
 public final class StackCheck {
     static int bad = 0;
@@ -93,8 +89,8 @@ public final class StackCheck {
         Trinkets.Layout none = Trinkets.layout(p, Arrays.<Integer>asList());
         Trinkets.Layout one = Trinkets.layout(p, Arrays.asList(1));
         Trinkets.Layout two = Trinkets.layout(p, Arrays.asList(1, 2));
-        ok(none.primary == null && none.top == Hud.H - Trinkets.EMPTY_MARGIN, "no trinket: nothing drawn, the stack rests on its own margin");
-        ok(one.primary != null && one.secondary == null && one.top < none.top, "one trinket lifts the stack's anchor");
+        ok(none.primary == null && none.top == Hud.H - Trinkets.EMPTY_MARGIN, "no trinket: nothing drawn, the top is the empty margin");
+        ok(one.primary != null && one.secondary == null && one.top < none.top, "one trinket lifts the top");
         ok(two.secondary != null && two.top < one.top, "two trinkets lift it further");
         ok(Math.abs(one.primary.w - 14 * 6) < 0.01 && Math.abs(two.secondary.w - 10 * 4) < 0.01, "primary at 6x, secondary at 4x");
         ok(Math.abs(two.primary.y + two.primary.h - (Hud.H - Trinkets.BOTTOM_MARGIN)) < 0.01, "the primary ends at the bottom margin");
@@ -104,57 +100,10 @@ public final class StackCheck {
         // T91: the T80 rule at 6 points: none of the secondary's pixels within 6 of the primary's, and one point nearer along the line (a step in x and y towards it) some would be
         int sxs = two.secondary.x + two.secondary.w / 2f < two.primary.x + two.primary.w / 2f ? 1 : -1, sys = two.secondary.y + two.secondary.h / 2f < two.primary.y + two.primary.h / 2f ? 1 : -1;
         ok(gapTouches(p, two, 0, 0) == false && (gapTouches(p, two, sxs, sys) || gapTouches(p, two, sxs, 0) || gapTouches(p, two, 0, sys)), Trinkets.CLEAR + " points of clear space between the two's nearest pixels (a disc), measured on the drawn pixels; a point nearer would touch");
-        ok(two.secondary.x == Math.round(two.secondary.x) && two.secondary.y == Math.round(two.secondary.y) && two.top == Math.min(two.primary.y, two.secondary.y), "the secondary's corner is whole points and the stack's anchor follows its top");
+        ok(two.secondary.x == Math.round(two.secondary.x) && two.secondary.y == Math.round(two.secondary.y) && two.top == Math.min(two.primary.y, two.secondary.y), "the secondary's corner is whole points and the top follows it");
         solidBlocks();
         hollow();
         ok(two.secondary.x + two.secondary.w / 2f < two.primary.x + two.primary.w / 2f, "the secondary sits a little left of the primary");
-        // the slide
-        Chances.Slide s = new Chances.Slide();
-        float t0 = Chances.target(none.top, false), t1 = Chances.target(one.top, true), t2 = Chances.target(two.top, true);
-        ok(s.at(t0, 1000) == t0 && !s.moving(1000), "first frame: at its target, no slide");
-        ok(t1 < t0 && t2 < t1, "the target moves up with each trinket held");
-        float f = s.at(t1, 2000);
-        ok(s.moving(2000) && f == t0, "a trinket picked up: starts to slide from where it was");
-        float mid = s.at(t1, 2150);
-        ok(mid < t0 && mid > t1 && s.moving(2150), "halfway through it is between the two");
-        ok(s.at(t1, 2000 + Chances.SLIDE_MS) == t1 && !s.moving(2000 + Chances.SLIDE_MS), "after 0.36 s it has settled and asks for no more frames");
-        s.at(t0, 5000);
-        float back = s.at(t0, 5100);
-        ok(back < t0 && back > t1, "a trinket dropped: slides back down");
-        float interrupted = s.at(t2, 5150);
-        ok(interrupted == s.current(5150) && s.target() == t2, "a change mid-slide starts from where it is");
-        ok(s.at(t2, 6000) == t2, "and settles");
-        // through the Hud: the same state with 0, 1, 2, 1 trinkets on every tab
-        if (a.length > 1) {
-            String base = new String(java.nio.file.Files.readAllBytes(new File(a[1]).toPath()), "UTF-8");
-            Json.J items = Json.parse(new String(java.nio.file.Files.readAllBytes(new File(art, "data/items.json").toPath()), "UTF-8"));
-            Words w = new Words(new java.util.HashMap<String, String>(), items);
-            for (String tab : new String[]{"map", "items", "notes"}) {
-                Ui ui = new Ui();
-                ui.firstDone = true;
-                ui.tab = tab;
-                long now = 1000;
-                float[] seen = new float[4];
-                int[] counts = {0, 1, 2, 1};
-                for (int k = 0; k < counts.length; k++) {
-                    Json.J st = Json.parse(base);
-                    List<Object> tr = ((List<Object>) st.get("players").at(0).get("trinkets").raw());
-                    tr.clear();
-                    for (int i = 0; i < counts[k]; i++) { Map<String, Object> m = new java.util.HashMap<>(); m.put("slot", (double) i); m.put("id", (double) (i + 1)); tr.add(m); }
-                    now += 1000;
-                    ui.wakeAt = Long.MAX_VALUE;
-                    Hud.draw(p, st, ui, w, now);
-                    boolean first = k == 0;
-                    ok(first ? ui.chanceSlide.target() > 0 : ui.wakeAt != Long.MAX_VALUE, tab + ": " + counts[k] + " trinkets: " + (first ? "first frame, no slide" : "the slide asks for the next frame"));
-                    seen[k] = ui.chanceSlide.target();
-                    now += 400;
-                    ui.wakeAt = Long.MAX_VALUE;
-                    Hud.draw(p, st, ui, w, now);
-                    ok(ui.chanceSlide.current(now) == seen[k], tab + ": settled after 0.3 s");
-                }
-                ok(seen[1] < seen[0] && seen[2] < seen[1] && seen[3] == seen[1], tab + ": the target followed the held count (" + Arrays.toString(seen) + ")");
-            }
-        } else System.out.println("skip Hud (give a mock state.json as the second argument)");
         System.out.println(bad == 0 ? "StackCheck ok" : "StackCheck " + bad + " failed");
         if (bad > 0) System.exit(1);
     }

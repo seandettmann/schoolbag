@@ -125,6 +125,10 @@ def main():
         for anim, (x, y, w, h) in anm2_frames(find(a.ui, anm)).items():
             regions[prefix + anim] = [png, x, y, w, h]
 
+    # the pause screen's stat tally marks (the Notes tab's stats): 32 x 16 frames, cut by the app
+    sheet(find(a.ui, 'pausescreen.png'), 'pausescreen.png')
+    regions['pausemeter'] = ['pausescreen.png', 0, 0, 400, 256]
+
     # every card's pocket picture by its ID, as the HUD draws it; soul stones
     # (IDs 81-97) are their pickups, 32 x 32 and eight to a row. Runes have no
     # picture of their own here: the app uses the game's minimap rune.

@@ -58,10 +58,7 @@ import java.util.Map;
  *   easefrom=<n>,<ms> T97: the pocket items were only the first n of them until <ms> ago (the passive icon area's top is mid-ease)
  *   pause=1           T88: the game's pause menu up (state.pauseMenu), the Settings icon shown above Map (tab "settings" is the Settings tab)
  *   runlang=1         T88: the Settings tab's language list
- *   runstats=1        T124: the Settings tab's Stats list (outside a run: the 5th argument "stats" is that page)
- *   stats=<keys>|all  T124: the stats that are on, comma-separated (speed tears damage range shotSpeed luck devil angel planetarium;
- *                     empty for none; the default is devil, angel, planetarium)
- *   change=<key>:<n>,...  T124: those stats just went up by n (down if negative), so their change shows: speed:0.1, planetarium:0.03
+ *   change=<key>:<n>,...  T135: those stats just went up by n (down if negative), so their change shows: speed:0.1, planetarium:0.03
  *                     (Esau's own: tears/1:0.5)
  *   decals=<hex>[~]|off  T103: the floor's ground decals on, with that seed (the roll Ui.decals would make), or off (the default)
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
@@ -135,8 +132,6 @@ public final class Render {
         // Settings > Backgrounds: bg=pale|dirt|dynamic (the default); backdrop=0 is the old name for pale
         if (opt.containsKey("hidehud")) ui.hideHud = !"0".equals(opt.get("hidehud"));
         ui.bgMode = "0".equals(opt.get("backdrop")) ? "pale" : opt.getOrDefault("bg", "dynamic");
-        if (opt.containsKey("stats")) ui.loadStats("all".equals(opt.get("stats")) ? "speed,tears,damage,range,shotSpeed,luck,devil,angel,planetarium" : opt.get("stats"));
-        if (opt.containsKey("runstats")) ui.runStats = !"0".equals(opt.get("runstats"));
         if (opt.containsKey("decals") && !"off".equals(opt.get("decals"))) {
             String d = opt.get("decals");   // hex seed; a trailing "~" is very sparse
             boolean very = d.endsWith("~");

@@ -3,64 +3,52 @@ package io.github.seandettmann.schoolbag.core;
 import java.util.Locale;
 
 /**
- * The stats stack in the left column (T63, T124): any of nine stats (Settings > Stats; the devil, angel and Planetarium
- * chances unless changed), resting just above the highest held trinket on every tab, or on the bottom margin with none.
- * Each row is the game's stat icon with a black outline and the value in the stat font (Face.NUMBER) in light grey,
- * outlined, a little see-through. When the rows do not fit under the pickups they close up and the icons and numbers
- * shrink (the trinkets never do). A stat's change shows in green or red beside its number for a moment. The stack
- * slides (0.36 s) when its room changes. Jacob and Esau show their own stats one above the other.
+ * The nine stats on the Notes tab, over the Next goal (T135): the devil, angel and Planetarium chances big across the
+ * top, then speed, tears, damage, range, shot speed and luck as the game's pause-screen tally marks, the levels wiki.gg
+ * lists for the game's Stat Screen. One player has two columns, a change showing as a number beside its marks; Jacob
+ * and Esau stand side by side under their heads, a change taking its marks' place. Speed and the chances are one value
+ * for both twins. A change shows for 2 s and a half-second fade; changes are tracked on every tab.
  */
 final class Chances {
-    static final float ROW = 54, X = 18, COLUMN = 48, TEXT_X = X + COLUMN + 14, CHANGE_GAP = 6;
-    /** The stack's distance above the highest trinket, and above the bottom margin's line with none. */
-    static final float GAP = 14, EMPTY_GAP = 10;
-    /** The room begins this far under the last pickup row's centre; further under Tainted ???'s poop queue. */
-    static final float UNDER_PICKUPS = 32, UNDER_QUEUE = 112;
-    static final int FILL = Style.CHANCE_TEXT;
-    static final long SLIDE_MS = 360;
-    /** {icon, state key, name}, in the order shown. */
-    static final String[][] STATS = {{"stat_speed", "speed", "Speed"}, {"stat_tears", "tears", "Tears"}, {"stat_damage", "damage", "Damage"},
-            {"stat_range", "range", "Range"}, {"stat_shotspeed", "shotSpeed", "Shot speed"}, {"stat_luck", "luck", "Luck"},
-            {"stat_devil", "devil", "Devil"}, {"stat_angel", "angel", "Angel"}, {"stat-planet", "planetarium", "Planetarium"}};
-    static final String[] DEFAULT = {"devil", "angel", "planetarium"};
+    /** {icon, state key}: the six stats in reading order (two to a row), then the three chances. */
+    static final String[][] STATS = {{"stat_speed", "speed"}, {"stat_tears", "tears"}, {"stat_damage", "damage"},
+            {"stat_range", "range"}, {"stat_shotspeed", "shotSpeed"}, {"stat_luck", "luck"},
+            {"stat_devil", "devil"}, {"stat_angel", "angel"}, {"stat-planet", "planetarium"}};
+    static final int MARKED = 6;
+    /** The values (in hundredths) each of the six stats needs for marks 1 to 7. */
+    static final int[][] LEVELS = {
+            {67, 89, 112, 134, 156, 178, 200},
+            {159, 233, 314, 400, 492, 587, 687},
+            {170, 284, 422, 585, 770, 978, 1207},
+            {425, 575, 725, 875, 1025, 1175, 1325},
+            {70, 90, 110, 130, 150, 170, 190},
+            {-150, -50, 50, 150, 250, 350, 450}};
     /** Added to a key for Esau's own value. */
     static final String TWIN = "/1";
+
+    // the page's places, in the parchment's screen pixels (the picked mock-ups A, C2 and D1)
+    static final float CX = 596, LINE_L = 232, LINE_R = 970, LINE_1 = 456, LINE_2 = 730;
+    static final float CHANCE_STEP = 250, CHANCE_ICON_Y = 278, CHANCE_Y = 388, CHANCE_SIZE = 78, CHANCE_CHANGE_Y = 434;
+    static final float ICON_ZOOM = 7, SMALL_ICON = 3, CHANGE_SIZE = 39;
+    static final float COL_DX = 175, ROW_Y = 518, ROW_STEP = 74, MARK_ZOOM = 5;
+    static final float TWIN_DX = 188, TWIN_Y = 564, TWIN_STEP = 60, TWIN_MARK_ZOOM = 3, HEAD_Y = 468, HEAD_ZOOM = 3;
+    static final int PENCIL = Style.PENCIL;
+    static final String SHEET = "pausemeter";
+    /** Where the sheet's frame for 0 to 7 marks is; its second variant is MARK_VARIANT lower. */
+    static final int[][] FRAMES = {{352, 16}, {320, 16}, {288, 16}, {256, 16}, {352, 0}, {320, 0}, {288, 0}, {256, 0}};
+    static final int MARK_W = 32, MARK_H = 16, MARK_VARIANT = 48;
+    static final float FAINT_ALPHA = 0.28f;
 
     private static boolean chance(String key) { return key.equals("devil") || key.equals("angel") || key.equals("planetarium"); }
 
     /** One value for both twins: the chances, and speed. */
     private static boolean shared(String key) { return chance(key) || key.equals("speed"); }
 
-    /** Where the stack's bottom edge goes when the highest held trinket's top is at trinketTop (the bottom margin's line with none). */
-    static float target(float trinketTop, boolean held) { return trinketTop - (held ? GAP : EMPTY_GAP); }
-
-    /** The rows' pitch for n stats in the room from top to bottom. */
-    static float pitch(float top, float bottom, int n) { return Math.min(ROW, (bottom - top) / n); }
-
-    /** The numbers' size at a pitch; the icons' zoom goes with it (52: 3x, 39: 2x, 26: 1x). */
-    static float numberSize(float pitch) { return pitch >= 41 ? 52 : pitch >= 23 ? 39 : 26; }
-
-    /** The stack's eased position: moves to a new target over SLIDE_MS, ease-out, and says when it has settled. */
-    static final class Slide {
-        private float from, to;
-        private long start;
-        private boolean set;
-
-        float at(float target, long now) {
-            if (!set) { set = true; from = to = target; start = now; }
-            else if (target != to) { from = current(now); to = target; start = now; }
-            return current(now);
-        }
-
-        float current(long now) {
-            if (now - start >= SLIDE_MS || from == to) return to;
-            float t = Math.max(0, (now - start) / (float) SLIDE_MS);
-            float e = 1 - (1 - t) * (1 - t) * (1 - t);
-            return from + (to - from) * e;
-        }
-
-        boolean moving(long now) { return set && from != to && now - start < SLIDE_MS; }
-        float target() { return to; }
+    /** How many of its levels a stat's value (in hundredths) reaches: 0 to 7. */
+    static int level(int stat, long v) {
+        int n = 0;
+        while (n < LEVELS[stat].length && v >= LEVELS[stat][n]) n++;
+        return n;
     }
 
     /** A value as shown: hundredths for a stat, whole percent for a chance; null when the state has none. */
@@ -120,57 +108,95 @@ final class Chances {
         p.restore();
     }
 
-    /**
-     * Draws the stack with its bottom edge at bottom and its rows pitch apart, sized for the pitch it is heading to (want).
-     * Every outline goes down first, then every icon and number, so a tight row never covers its neighbour.
-     */
-    static void draw(Hud h, Json.J s, float bottom, float pitch, float want) {
+    /** The stats, on the Notes tab's parchment. */
+    static void draw(Hud h, Json.J s) {
         Painter p = h.p();
-        Ui ui = h.ui();
-        float num = numberSize(want), zoom = num == 52 ? 3 : num == 39 ? 2 : 1;
+        Json.J player = s.get("players").at(0);
+        for (int k = 0; k < 3; k++) {
+            String[] r = STATS[MARKED + k];
+            float x = CX + (k - 1) * CHANCE_STEP;
+            icon(p, r[0], x - 8 * ICON_ZOOM, CHANCE_ICON_Y, ICON_ZOOM);
+            mid(h, text(r[1], value(s, player, r[1])), x, CHANCE_Y, CHANCE_SIZE, Style.INK_1);
+            double[] c = change(h, r[1]);
+            if (c != null) mid(h, changeText(r[1], c[0]), x, CHANCE_CHANGE_Y, CHANGE_SIZE, fade(h, c));
+        }
+        pencil(p, LINE_1);
         Json.J[] tw = h.twins();
-        for (int pass = 0; pass < 2; pass++) {
-            int i = 0;
-            for (String[] r : STATS) {
-                String key = r[1];
-                if (!ui.stats.contains(key)) continue;
-                float cy = Math.round(bottom - pitch / 2f - (ui.stats.size() - 1 - i++) * pitch);
-                int[] sz = p.size(r[0]);
-                float ix = X + (COLUMN - (sz == null ? 16 : sz[0]) * zoom) / 2f;
-                if (pass == 0) iconOutline(p, r[0], ix, cy, zoom);
-                else p.sprite(r[0], ix, iconTop(p, r[0], cy, zoom), zoom, 1f);
-                if (tw == null || shared(key)) {
-                    row(h, key, key, value(s, s.get("players").at(0), key), cy, num, pass);
-                } else {
-                    // Jacob's above Esau's; in a room too tight for that, two small numbers about the row's middle
-                    boolean roomy = want >= ROW;
-                    row(h, key, key, value(s, tw[0], key), roomy ? cy - 9 : cy - pitch / 4f, roomy ? 39 : 26, pass);
-                    row(h, key, key + TWIN, value(s, tw[1], key), roomy ? cy + 15 : cy + pitch / 4f, 26, pass);
-                }
+        if (tw == null) one(h, s, player); else two(h, s, tw);
+        pencil(p, LINE_2);
+    }
+
+    private static void one(Hud h, Json.J s, Json.J player) {
+        for (int i = 0; i < MARKED; i++) {
+            float x = CX + (i % 2 == 0 ? -COL_DX : COL_DX), y = ROW_Y + (i / 2) * ROW_STEP;
+            String key = STATS[i][1];
+            icon(h.p(), STATS[i][0], x - 88 - 8 * SMALL_ICON, y, SMALL_ICON);
+            marks(h.p(), i, value(s, player, key), x - 48, y - 40, MARK_ZOOM);
+            double[] c = change(h, key);
+            if (c != null) number(h, changeText(key, c[0]), x + 120, y, CHANGE_SIZE, fade(h, c));
+        }
+    }
+
+    private static void two(Hud h, Json.J s, Json.J[] tw) {
+        Painter p = h.p();
+        p.rect(CX - 2, 476, 4, 238, PENCIL);
+        for (int t = 0; t < 2; t++) {
+            float mid = CX + (t == 0 ? -TWIN_DX : TWIN_DX);
+            String head = t == 0 ? "head_jacob" : "head_esau";
+            if (p.size(head) != null) p.sprite(head, mid - 33, HEAD_Y, HEAD_ZOOM, 1f);
+            for (int i = 0; i < MARKED; i++) {
+                float x = mid + (i % 2 == 0 ? -166 : 14), y = TWIN_Y + (i / 2) * TWIN_STEP;
+                String key = STATS[i][1];
+                boolean own = !shared(key);
+                icon(p, STATS[i][0], x + 24 - 8 * SMALL_ICON, y, SMALL_ICON);
+                double[] c = change(h, own && t == 1 ? key + TWIN : key);
+                if (c != null) number(h, changeText(key, c[0]), x + 58, y, CHANGE_SIZE, fade(h, c));
+                else marks(p, i, value(s, tw[own ? t : 0], key), x + 52, y - 24, TWIN_MARK_ZOOM);
             }
         }
     }
 
-    /** One number and, for a moment after it changes, the difference beside it: 2 s, then a half-second fade. */
-    private static void row(Hud h, String key, String id, Long v, float cy, float size, int pass) {
-        Ui ui = h.ui();
-        String t = text(key, v);
-        number(h, t, TEXT_X, cy, size, FILL, pass);
-        double[] c = ui.changes.get(id);
-        if (c == null || h.now() - c[1] >= 2500) return;
-        float a = (float) Math.min(1, (2500 - (h.now() - c[1])) / 500.0);
-        int col = c[0] > 0 ? h.g.plus : h.g.minus;
-        number(h, changeText(key, c[0]), TEXT_X + h.p().width(Face.NUMBER, size, t) + CHANGE_GAP, cy, size >= 39 ? 39 : 26,
-                (Math.round(a * 255) << 24) | (col & 0xFFFFFF), pass);
-        ui.wake(h.now() - c[1] < 2000 ? (long) c[1] + 2000 : h.now() + 50);
+    /**
+     * The game's pause-screen tally: a faint full set with the value's marks over it (a missing value: the faint set
+     * alone). Rows alternate the sheet's two variants. A bundle from before the sheet draws none.
+     */
+    private static void marks(Painter p, int stat, Long v, float x, float y, float zoom) {
+        if (p.size(SHEET) == null) return;
+        int row = stat / 2 % 2;
+        frame(p, FRAMES.length - 1, row, x, y, zoom, FAINT_ALPHA);
+        int n = v == null ? 0 : level(stat, v);
+        if (n > 0) frame(p, n, row, x, y, zoom, 1f);
     }
 
-    /** As Hud.outlined, in two passes: 0 the outline (under light colours only), 1 the fill. */
-    private static void number(Hud h, String t, float x, float cy, float size, int color, int pass) {
-        Painter p = h.p();
-        float b = Face.NUMBER.baseline(cy - size / 2f - Math.round(size / 13), size, size), o = size >= 52 ? 4 : size >= 39 ? 3 : 2;
-        if (pass == 1) p.text(Face.NUMBER, size, t, x, b, color);
-        else if ((color >> 16 & 255) + (color >> 8 & 255) + (color & 255) > 384)
-            for (float[] d : new float[][]{{o, o}, {-o, 0}, {o, 0}, {0, -o}, {0, o}}) p.text(Face.NUMBER, size, t, x + d[0], b + d[1], Style.BLACK);
+    private static void frame(Painter p, int n, int row, float x, float y, float zoom, float alpha) {
+        p.spritePart(SHEET, FRAMES[n][0], FRAMES[n][1] + row * MARK_VARIANT, MARK_W, MARK_H, Math.round(x), Math.round(y), zoom, alpha);
+    }
+
+    /** A faint pencil line across the page, a pixel or two uneven. */
+    private static void pencil(Painter p, float y) {
+        for (float a = LINE_L; a < LINE_R; a += 16) p.rect(a, y + (((int) (a / 16)) % 3 == 0 ? 2 : 0), Math.min(16, LINE_R - a), 4, PENCIL);
+    }
+
+    /** The change showing for a value, {difference, when}, or null: 2 s and a half-second fade. Asks for its next frames. */
+    private static double[] change(Hud h, String id) {
+        double[] c = h.ui().changes.get(id);
+        if (c == null || h.now() - c[1] >= 2500) return null;
+        h.ui().wake(h.now() - c[1] < 2000 ? (long) c[1] + 2000 : h.now() + 50);
+        return c;
+    }
+
+    /** A change's colour at this moment: up or down, fading over its last half second. */
+    private static int fade(Hud h, double[] c) {
+        float a = (float) Math.min(1, (2500 - (h.now() - c[1])) / 500.0);
+        return (Math.round(a * 255) << 24) | ((c[0] > 0 ? Style.PLUS : Style.MINUS) & 0xFFFFFF);
+    }
+
+    /** A number from left x, centred on cy. */
+    private static void number(Hud h, String t, float x, float cy, float size, int color) {
+        h.p().text(Face.NUMBER, size, t, Math.round(x), Face.NUMBER.baseline(cy - size / 2f - Math.round(size / 13), size, size), color);
+    }
+
+    private static void mid(Hud h, String t, float cx, float cy, float size, int color) {
+        number(h, t, cx - h.p().width(Face.NUMBER, size, t) / 2, cy, size, color);
     }
 }

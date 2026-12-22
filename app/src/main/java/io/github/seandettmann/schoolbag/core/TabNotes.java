@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Notes tab: the Next goal (ticket N2, NextGoal), its label, the goal's mark and boss, and what it unlocks as icons in two
+ * The Notes tab: the nine stats (T135, Chances) over the Next goal (ticket N2, NextGoal), its label, the goal's mark and boss, and what it unlocks as icons in two
  * fixed slots on the right; with two unlocks a tap fades the other and names the tapped one.
  * The transformations are on the Items tab (T134, ItemForms); what both need to know about them is here (names, order, items held).
  */
@@ -16,10 +16,10 @@ final class TabNotes {
     private TabNotes() {}
 
     // the Next goal (the picked mock-ups nextgoal_long_shrink, nextgoal_tap_last, nextgoal_single_withlabel): screen pixels
-    static final float GOAL_TOP = 730, GOAL_BOTTOM = 880;           // the Next goal's block
-    static final float G_LABEL_X = 252, G_LABEL_Y = 740, G_MARK_X = 252, G_MARK_Y = 796, G_MARK_ZOOM = 4;
-    static final float G_NAME_X = 342, G_NAME_Y = 788, G_LINE2_Y = 832, G_SMALL_DROP = 6;   // the smaller size is drawn 6 lower
-    static final float G_ICON_Y = 774, G_ICON_ZOOM = 3, G_SLOT_RIGHT = 858, G_SLOT_LEFT = 738, G_SLOT_W = 96;
+    static final float GOAL_TOP = 754, GOAL_BOTTOM = 904;           // the Next goal's block
+    static final float G_LABEL_X = 252, G_LABEL_Y = 764, G_MARK_X = 252, G_MARK_Y = 820, G_MARK_ZOOM = 4;
+    static final float G_NAME_X = 342, G_NAME_Y = 812, G_LINE2_Y = 856, G_SMALL_DROP = 6;   // the smaller size is drawn 6 lower
+    static final float G_ICON_Y = 798, G_ICON_ZOOM = 3, G_SLOT_RIGHT = 858, G_SLOT_LEFT = 738, G_SLOT_W = 96;
     static final float G_GROUP_GAP = 6, G_GROUP_AFTER = 14;            // between a group's marks, and from the last one to the names (after its gap)
     static final float G_ROOM_ONE = 492, G_ROOM_TWO = 372;           // line 2's width left of one icon, of two
     // lettering sizes the other pages share
@@ -66,6 +66,7 @@ final class TabNotes {
 
     static void draw(Hud h, Json.J s, Json.J player) {
         Hud.sheet(h.p());
+        Chances.draw(h, s);
         goal(h, s, GameData.unlocks(h.p()));
     }
 

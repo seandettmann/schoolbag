@@ -216,15 +216,15 @@ public final class WelcomeCheck {
         long t = 9_000_000;
         float x = Hud.COL_CX, y0 = Hud.TAB_Y0, y1 = y0 + Hud.TAB_STEP, y2 = y0 + 2 * Hud.TAB_STEP;
         // taps on every page: the icons (3), Draw and Erase (2), and only the page's own: no Back
-        String[] pages = {"main", "help", "about", "perf", "language", "stats"};
-        int[] own = {4, 0, 1, 0, 9, 9};   // Settings' four rows; Help none; About's link; Performance none; Language's nine names; the nine stats
+        String[] pages = {"main", "help", "about", "perf", "language"};
+        int[] own = {3, 0, 1, 0, 9};   // Settings' three rows; Help none; About's link; Performance none; Language's nine names
         for (int i = 0; i < pages.length; i++) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pages[i];
             Hud.draw(p, null, ui, w, t += 2000);
             expect("pages: " + pages[i] + " has its icons and its own taps only (no Back)", ui.hits.size(), 5 + own[i]);
         }
         // the slot-2 icon: the Stop Watch on Performance, the Polaroid elsewhere
-        for (String pg : new String[]{"none", "main", "help", "about", "perf", "language", "stats"}) {
+        for (String pg : new String[]{"none", "main", "help", "about", "perf", "language"}) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pg;
             pics.clear();
             Hud.draw(p, null, ui, w, t += 2000);

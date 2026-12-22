@@ -41,11 +41,7 @@ The game's own HUD comes back by itself:
   swapping an active slides the items and fades the bars.
 - Coins, bombs and keys in a column under the active item, in the game's own
   number font.
-- Your trinkets in the bottom left corner, with your stats stacked just above
-  them: the devil, angel and Planetarium chances, or any of speed, tears,
-  damage, range, shot speed, luck and those three (Settings > Stats). A change
-  shows beside its number for a moment, and the stack closes up and shrinks
-  when space is short.
+- Your trinkets in the bottom left corner.
 - Your pocket item on the right, above the tab icons; a second pocket item
   tucks in beside it, and swapping them slides them to each other's place
   (cards turn over).
@@ -78,7 +74,9 @@ makes its icon pop and buzzes the Thor):
   tap it for the items to look for (only ones you've unlocked, when the mod
   sends your save's progress). Jacob and Esau stand side by side, each with
   their own items and transformations.
-- **Notes:** the next completion mark to go for with what it unlocks (needs
+- **Notes:** the devil, angel and Planetarium chances, your speed, tears,
+  damage, range, shot speed and luck as pause-screen marks (a change shows as a
+  number for a moment), and the next completion mark to go for with what it unlocks (needs
   mod 0.5.0; with an older mod it says it can't read the save's marks). Tap an
   icon to read its name.
 - **Switching tabs:** tap a tab or swipe sideways. Select jumps to the Map;
@@ -121,7 +119,7 @@ sit on the New 3DS parchment, which has doodles of its own; the app draws no wal
 - **Settings:** **Hide the game's HUD** (on by default), **Backgrounds** (Pale,
   Dirt or Dynamic, see above), **Banner language** (Automatic follows the Thor's;
   English, Spanish, German, French, Russian, Japanese, Korean and Simplified
-  Chinese), and **Stats** (which stats the left side lists).
+  Chinese).
 
 **On the top screen,** while the game's HUD is hidden, the mod draws the
 banners itself: the name of a floor, item, trinket, card or pill in the

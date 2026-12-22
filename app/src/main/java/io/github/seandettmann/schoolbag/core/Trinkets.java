@@ -6,14 +6,13 @@ import java.util.List;
  * The held trinkets in the left column (T63): the primary at 6x, centred between the screen's left edge and the
  * parchment's visible edge (measured over the rows the picture occupies, the edge being torn), its bottom just above
  * the bottom margin; the secondary at 4x, up and a little left of it, placed by the T80 rule (T91: nearest the primary with
- * CLEAR points between the two pictures' drawn pixels). An empty slot draws nothing (T50 has not decided). Shared by the Hud (drawing) and the chances stack,
- * which sits just above the highest of them.
+ * CLEAR points between the two pictures' drawn pixels). An empty slot draws nothing (T50 has not decided). Drawn by the Hud.
  */
 final class Trinkets {
     static final int PRIMARY_ZOOM = 6, SECONDARY_ZOOM = 4;
     /** Where the lowest picture's drawn bottom ends, from the screen's bottom. */
     static final float BOTTOM_MARGIN = 24;
-    /** Where the chances stack's line is with nothing held (T71: the mock-up's 10 from the bottom). */
+    /** The layout's top with nothing held: this far up from the bottom. */
     static final float EMPTY_MARGIN = 10;
     /** T91: clear space between the two pictures' nearest pixels (a disc, as Switch.primarySpot): the secondary's final spot. */
     static final int CLEAR = 6;

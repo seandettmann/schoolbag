@@ -10,7 +10,7 @@ Before testing: mod 0.7.10 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T85 (with T111): does Notes' "Next goal" still say it can't read your save's marks? If so, copy `/watch`.
 
 ## In a run
-- [ ] T124: turn stats on and off (in and outside a run), the choice survives a restart; a stat item shows its change; nine stats with two trinkets stay legible.
+- [ ] T135 (new test build): Notes shows the chances and stat marks over Next goal; a stat item shows its change, then the marks; Jacob & Esau side by side; nothing left of the trinkets; Settings has no Stats row.
 - [ ] T128 (new test build): hold the time line; the readings update; white on black; they scroll; Copy state pastes; Close; the controller still drives the game while it is open.
 - [ ] T118: the passive icons don't move when you pick up or use a card.
 - [ ] T96, T99: passive icons with a map item and a curse, playing and paused; Restock; challenge destination.
