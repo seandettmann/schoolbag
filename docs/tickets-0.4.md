@@ -529,7 +529,8 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 
 ## Transformations move to the Items tab (Sean, Dec 22 2026)
 
-### T134 App: transformations on My Stuff!, only once started `open` (builder, Sonnet high; app, app/dev, docs)
+### T134 App: transformations on My Stuff!, only once started `needs decision` (builder, Sonnet high; app, app/dev, docs)
+- **On hold (Sean, Dec 22):** A is picked, but its content is to be centred, and Jacob & Esau get the same Items and Notes content as everyone (this replaces the Jacob & Esau line below). New mock-ups first.
 - **Picked:** mock-up A (shelf). Stills and the throwaway code with its coordinates: art repo `tools/mockups/3dsplus/items-transformations-2026-12-22/` (`out/A_shelf.png`, `out/A_shelf_tapped.png`, `scripts/patch.py`). Match them.
 - **When a form shows:** the game's count for it (`players[].forms[f]`) is above zero, whether from items, trinkets or pills. Order as `TabNotes.rows`. No mod or protocol change. Super Bum and Necromancer are not added.
 - **No form started:** My Stuff! is exactly as today (5 x 4).
