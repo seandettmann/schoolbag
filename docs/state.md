@@ -7,6 +7,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.9 uploaded to the Workshop (item still private). Test build v0.7.5-test.133.
 
 ## Just changed
+- T126: waiting-screen drawings re-cut so solid mouths and eyes no longer thin the outlines; no test build yet, not seen on the Thor.
 - T125: run-end fade starts on leaving; no minimum black hold at run start or end; death screen stays until exit or restart (mod 0.7.9). The mod also signals a loading run early; how early is untested.
 - Floor decals roll in thirds: plain, very sparse (22), sparse (46). Committed; check app passed; not seen on the Thor.
 - `tools/check.sh` runs every check; CI uses it (TuckCheck, a timing check, only off CI).
