@@ -31,4 +31,5 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Next
 - Thor testing from `thor-queue.md`.
+- 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
 - Later: have the architect plan splitting `mod/schoolbag/main.lua` (at Lua's 200-local limit).
