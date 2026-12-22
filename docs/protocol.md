@@ -24,7 +24,7 @@ device can reach it.
 
 The hidden test card's `GET /testcard` endpoint and the `testCard` state field are gone (app 0.5.0; mod 0.5.0). `protocol` stays 1: the field was optional and only ever read, and an older app that still asks for `/testcard` gets a `404`, which it ignores.
 
-Added since mod 0.4.5, all in mod 0.5.0 and additive (`protocol` stays 1; an older app ignores them, an older mod simply lacks them): `progress`, `mod.heartsOnTop` and `input.mouse` (described in the table below). The Lost's starting Holy Mantle now arrives as the plain `holyMantle` in `players[].shields`; no new field.
+Added since mod 0.4.5, all in mod 0.5.0 and additive (`protocol` stays 1; an older app ignores them, an older mod simply lacks them): `progress` and `mod.heartsOnTop` (described in the table below). The Lost's starting Holy Mantle now arrives as the plain `holyMantle` in `players[].shields`; no new field.
 
 Every response has `Access-Control-Allow-Origin: *`. Connections are kept
 open for the next request (`Connection: keep-alive`) unless the request says
@@ -220,7 +220,7 @@ The mod never sends what the game is hiding from the player:
   "hudHidden": true,
   "options": { "gamma": 1.0, "hudOffset": 0 },
   "progress": { ... },
-  "input": { "mapAt": 81234, "mouse": { "x": 212.5, "y": 120, "down": false, "presses": 3 } },
+  "input": { "mapAt": 81234 },
   "perf": { "answers": 50, "avgMs": 0.42, "maxMs": 1.1, "frameMaxMs": 1.3, "seconds": 5, "transport": "udp" },
   "humans": 1,
   "strings": 2104,
@@ -255,7 +255,6 @@ The mod never sends what the game is hiding from the player:
 | `pauseGap` | For testing (T89, mod 0.6.0): render frames from the last room or floor change to the start of the current pause, to tune the 90 and 120 above on `/watch`. Present only while paused and after a room change; the app ignores it. |
 | `mod.heartsOnTop` | `true` while the mod itself is drawing the player's hearts, shields and extra lives on the top screen (H1; added with mod 0.5.0, additive, `protocol` stays 1): the game's HUD is hidden, the mod is in a run and player 1 is not Jacob or Esau. Under Curse of the Unknown (H3, mod 0.5.1) the mod draws the game's `?` heart (`CurseHeart`) in the hearts' place and the flag is `true` too (0.5.0 drew nothing and left it absent). Absent otherwise (and always from an older mod). The app (H3, app 0.5.1) never draws hearts, shields or extra lives of its own, whether the flag is `true` or absent: with an older mod the bottom screen shows none (the Jacob and Esau rows are the twins' own and stay). Additive: `protocol` stays 1. |
 | `input.mapAt` | When the Map button (Select) last went down, on any controller, in the game's render frames (`Isaac.GetFrameCount()`, 60 a second, counting from the game's start). Only a change means anything: the app shows its Map tab, and with the Map already open switches between the whole floor and a close-up on the current room. 0 until it's pressed. |
-| `input.mouse` | Whether the game sees the mouse (a tap on the Thor's top screen), for `/watch` only: `x`, `y` (`Input.GetMousePosition(true)`, in the game's coordinates), `down` (`Input.IsMouseBtnPressed(0)`, the left button now) and `presses` (left-button presses seen by the mod since the game started, counted each render frame, so a short tap counts even when the app's read misses it). `{ "available": false }` when the game has no mouse API. Added with mod 0.5.0 (additive, `protocol` stays 1); the app ignores it. |
 | `perf` | For testing: how long the mod spent answering the app over the last 5 seconds (`seconds`): `answers` sent, the average and worst time building and encoding one (`avgMs`, `maxMs`), the worst time the server took in one frame (`frameMaxMs`), and the last `transport` used (`"udp"` or `"http"`). Also, for the same window and in milliseconds (additive, P2): `renderAvgMs`/`renderMaxMs` (the whole render callback), `drawAvgMs`/`drawMaxMs` (the mod's drawing while it hides the game's HUD), `updateAvgMs`/`updateMaxMs` (the whole update callback), `scanMaxMs` (the worst item-order scan), `leftoversMaxMs` (the worst leftovers scan), `saveMaxMs` (the worst run save), and `luaKb` (the Lua memory in use at the window's end, in KB). A section that didn't run in the window reads 0. The clock is LuaSocket's `socket.gettime()` once the server has started. Missing for the first 5 seconds. Changes every 5 seconds, so leave it out when deciding whether anything changed. |
 | `transition` | Present while the player is leaving the floor: `"trapdoor"` or `"beam"`. The app keeps showing the map until the next floor's data arrives. |
 

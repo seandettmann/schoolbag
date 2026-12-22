@@ -10,7 +10,7 @@ Finished tickets (and built ones that only await the Thor, listed in `docs/thor-
 
 Nothing here is started; each needs Sean's decision first (and mock-ups for anything that changes appearance).
 
-- **Not yet ticketed:** passive run icons (the mod must send the data first); the tap toggle that moves the top-screen hearts to the top-left (waits for the Thor mouse test, `input.mouse` on `/watch`, M2); whether the floor-change fade should keep the fade-B timings (assumed yes, confirm after Sean has seen F1 on the Thor).
+- **Not yet ticketed:** passive run icons (the mod must send the data first); the tap toggle that moves the top-screen hearts to the top-left (needs a Thor test of whether the game sees a tap; the M2 readout for it was removed in T132); whether the floor-change fade should keep the fade-B timings (assumed yes, confirm after Sean has seen F1 on the Thor).
 - **To decide later:** the welcome page always draws the pale wall (`wel_bg`) in every Backgrounds mode (it did before F2), so the Backgrounds setting's crossfade between runs can't be seen there; and, from F2, starting a run from Settings/Help/About fades from the home page, not the open page (existing newRun behaviour).
 - **To do later (Sean, Dec 12 2026, not yet designed or ticketed; each needs a decision on what it should show, then mock-ups):** ascension when dying; boss-specific health bars where applicable.
 - **To do later (Sean, Dec 12 2026):** apply the T80 alignment logic (a mask-based 6 point clearance, computed per pair, with the items' real drawn sizes) to the trinket spots and the pocket item spots, so differently sized items there sit the same way. Needs mock-ups first (appearance change); start from `Trinkets.java` (`CLEAR = 3`) and `Switch.tuck` (`TUCK_GAP = 3`), which use 3 points today.
@@ -512,3 +512,9 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 - **Keep:** the Ascent probe `floor.ascentProbe` and its `/watch` line; `fast.mapDesc`, `fast.lostForm` and all behaviour that uses them; `pauseGap`; `perf`; `/watch` itself; challenge destination icons (app side unchanged).
 - **Release notes:** bump the mod version as earlier mod changes did (`main.lua`, `metadata.xml`, CHANGELOG block and "Needs the Schoolbag mod" line as the checks require). Remove or reword bullets that promise the removed readings; follow CLAUDE.md "Release notes".
 - **Acceptance:** `tools/check.sh all` passes; no reference left to the removed names outside the archive and CHANGELOG history; report the diff summary. Commit locally; no push, no Workshop upload.
+
+### T132 Mod: remove the mouse tracking `built` (Sean, Dec 22; mechanical, Sonnet low; mod, tests, docs)
+- **Why:** an early test of screen taps (M2). The app never reads `input.mouse`.
+- **Remove:** in `mod/schoolbag/main.lua`, `signals.watchMouse` with its locals and comment, its call in the render callback, `signals.mouse`, the `input.mouse` field (keep `input.mapAt`), and the `/watch` `mouse:` line (`mouseBase`, `mouseLine`). Delete `tests/check_mouse.lua` (and its entry anywhere it is listed), the mouse rule in `tests/schema.py`, the `README.md` line, and the `input.mouse` mentions in `docs/protocol.md`.
+- **Release notes:** no version bump (0.7.10 is not uploaded). The existing Mod 0.7.10 bullet covers it; leave CHANGELOG history as is.
+- **Acceptance:** `tools/check.sh mod` passes (`lua5.3` and `lua-socket` are needed; install if missing); no `watchMouse`, `mouseLine` or `input.mouse` left outside CHANGELOG and the archive. Mark the ticket built, add the removal to T131's line in `docs/state.md` (under 40 lines), commit locally; no push, no upload.

@@ -407,7 +407,6 @@ lua5.3 tests/check_deals.lua     # the devil and angel deal chances
 lua5.3 tests/check_leftovers.lua # remembering what's left in each room
 lua5.3 tests/check_backdrop.lua  # the room's backdrop sent for the app's backgrounds
 lua5.3 tests/check_options.lua   # the game's Gamma and HUD Offset
-lua5.3 tests/check_mouse.lua     # the mouse readout on /watch
 lua5.3 tests/check_hearts.lua    # the hearts drawn on the top screen
 python3 tests/check_workshop.py  # the file the Workshop upload is built from
 ```

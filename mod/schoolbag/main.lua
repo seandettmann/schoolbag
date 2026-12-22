@@ -722,31 +722,6 @@ do
     if open ~= nil then return open end
     return signals.pauseMenu() and not signals.byGame
   end
-
-  -- The mouse (M2): does the game see a tap on the Thor's top screen? Read each
-  -- render frame, so a press that is over before the app's next read still
-  -- counts. `signals.mouse` stays nil when the game has no mouse API.
-  local mouseHeld, mousePresses = false, 0
-  function signals.watchMouse()
-    if type(Input) ~= "table" or type(Input.GetMousePosition) ~= "function"
-      or type(Input.IsMouseBtnPressed) ~= "function" then
-      signals.mouse = nil
-      return
-    end
-    local m = signals.mouse or {}
-    local okP, pos = pcall(Input.GetMousePosition, true)
-    local okD, down = pcall(Input.IsMouseBtnPressed, 0)
-    if not okP or not okD or type(pos) ~= "table" then
-      signals.mouse = nil
-      return
-    end
-    m.x, m.y = round(num(pos.X), 1), round(num(pos.Y), 1)
-    m.down = down == true
-    if m.down and not mouseHeld then mousePresses = mousePresses + 1 end
-    mouseHeld = m.down
-    m.presses = mousePresses
-    signals.mouse = m
-  end
 end
 
 ------------------------------------------------------------------------------
@@ -2218,9 +2193,7 @@ local function buildState()
     pauseMenu = signals.pauseMenu(), -- paused for 3/4 s or more (the pause menu, a boss intro, a floor change)
     pauseScreen = signals.pauseScreen(), -- T89: the pause menu as best the mod can tell (not a boss intro or floor change)
     pauseGap = signals.gap(), -- T89, testing: render frames from the last room or floor change to the pause's start
-    input = { mapAt = signals.mapAt, -- Isaac.GetFrameCount() of the last Map button press
-      mouse = signals.mouse and { x = signals.mouse.x, y = signals.mouse.y, down = signals.mouse.down,
-        presses = signals.mouse.presses } or { available = false } }, -- the game's mouse, for /watch
+    input = { mapAt = signals.mapAt }, -- Isaac.GetFrameCount() of the last Map button press
     perf = perf.last and fast.cachedBy("perf", perf.last, perf.transport, function() -- changes every 5 s (P6)
       return { answers = perf.last.answers, avgMs = perf.last.avgMs, maxMs = perf.last.maxMs,
         frameMaxMs = perf.last.frameMaxMs, seconds = perf.last.seconds, transport = perf.transport,
@@ -2459,14 +2432,6 @@ function hearts(h) {
     "), bone " + h.boneHearts + ", gold " + h.goldenHearts + ", eternal " + h.eternalHearts +
     ", rotten " + h.rottenHearts + ", broken " + h.brokenHearts;
 }
-var mouseBase = null;
-function mouseLine(s) {
-  var m = s.input && s.input.mouse;
-  if (!m || m.available === false) return "mouse: not available";
-  if (mouseBase === null || m.presses < mouseBase) mouseBase = m.presses;
-  return "mouse: " + m.x + ", " + m.y + ", left button " + (m.down ? "down" : "up") + " (" + (m.presses - mouseBase) +
-    " presses since the page loaded)";
-}
 function pct(v) { return v == null ? "?" : Math.round(v * 1000) / 10 + "%"; }
 function lines(s) {
   var out = ["mod " + (s.mod ? s.mod.version : "?") + "   time " + new Date().toLocaleTimeString() + "   in run: " + s.inRun +
@@ -2483,7 +2448,6 @@ function lines(s) {
   var bb = s.bossBars;
   if (bb) out.push("boss bars: " + bb.mode + (bb.error ? " (" + bb.error + ")" : "") +
     (pf && pf.bossBarsAvgMs != null ? ", avg/worst " + pf.bossBarsAvgMs + "/" + pf.bossBarsMaxMs + " ms" : ""));
-  out.push(mouseLine(s));
   var col = s.collection;
   if (col) out.push("collection: " + col.status + (col.status == "read" ? ", " + col.items + " items in slot " + col.slot +
     (col.cloud ? " (Steam Cloud)" : "") + " from " + col.path : "") +
@@ -4179,7 +4143,6 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
   if run.inRun then pcall(signals.watchMap) end
   pcall(function() signals.watchRestart(run.inRun and signals.pauseScreen()) end)
   pcall(signals.runRestart) -- from render: the update callback doesn't run while the pause menu is open
-  pcall(signals.watchMouse)
   serve()
   if run.inRun and not game:IsPaused() then pcall(watchBagCycle) end
   updateGameHud()
