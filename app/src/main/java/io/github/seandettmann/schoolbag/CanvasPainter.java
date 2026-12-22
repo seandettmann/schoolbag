@@ -380,6 +380,7 @@ final class CanvasPainter implements Painter {
     }
 
     @Override public void translate(float dx, float dy) { canvas.translate(dx, dy); }
+    @Override public void flipX(float cx) { canvas.scale(-1f, 1f, cx, 0f); }
     @Override public void rotate(float degrees, float cx, float cy) { canvas.rotate(degrees, cx, cy); }
     @Override public void clip(float x, float y, float w, float h) { canvas.clipRect(x, y, x + w, y + h); }
 

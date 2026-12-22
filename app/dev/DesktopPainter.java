@@ -309,6 +309,7 @@ public final class DesktopPainter implements Painter {
     }
 
     @Override public void translate(float dx, float dy) { g.translate(dx, dy); }
+    @Override public void flipX(float cx) { g.translate(2 * cx, 0); g.scale(-1, 1); }
     @Override public void rotate(float degrees, float cx, float cy) { g.rotate(Math.toRadians(degrees), cx, cy); }
     @Override public void clip(float x, float y, float w, float h) { g.clip(new java.awt.geom.Rectangle2D.Float(x, y, w, h)); }
     /** Dev only (MapClipCheck): true makes clipRects do nothing, to see what the shape clip removes. */

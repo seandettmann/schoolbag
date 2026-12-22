@@ -65,6 +65,16 @@ final class MapMarks {
             this.region = region; this.item = item; this.glyph = glyph; this.b = b;
         }
 
+        /** Draws the mark with its visible pixels' top-left at x, y; in the mirror world flipped left for right in that same place. */
+        void draw(Painter p, float x, float y, float z, boolean mirrored) {
+            if (mirrored) {
+                p.save();
+                p.flipX(x + b[2] * z / 2);
+                draw(p, x, y, z);
+                p.restore();
+            } else draw(p, x, y, z);
+        }
+
         void draw(Painter p, float x, float y, float z) {
             if (glyph != null) {
                 for (int r = 0; r < glyph.length; r++) {
@@ -83,6 +93,11 @@ final class MapMarks {
                 p.picture("items", item, x, y, z, 1f, true);
             }
         }
+    }
+
+    /** A room's type icon (a bundle region, visible pixels b) at iconRect's place: the game mirrors its icons in the mirror world. */
+    static void icon(Painter p, String region, int[] b, float[] ir, boolean mirrored) {
+        new Mark(region, -1, null, b).draw(p, ir[0], ir[1], ir[4], mirrored);
     }
 
     /** The marks of a room's `left`, in drawing order: its items, then one for each kind there is. */
@@ -209,14 +224,14 @@ final class MapMarks {
             // a type icon is never shrunk or moved by what is left: it is drawn as with nothing left,
             // and one small badge in the room's last corner says there is something
             float[] ir = iconRect(ib, rx, ry, ms, shape);
-            p.spritePart(icon, ib[0], ib[1], ib[2], ib[3], ir[0], ir[1], ir[4], 1f);
+            icon(p, icon, ib, ir, mirrored);
             float[] bd = badge(rx, ry, ms, shape, mirrored, ir);
             p.rect(bd[0], bd[1], bd[2], bd[3], Style.MAP_BADGE); // red: white vanishes on the light fills, and a dark one runs into the outline beside it
             return true;
         }
         for (Put u : place(boundsOf(marks), rx, ry, ms, shape, mirrored)) {
             if (u.mark < 0) plus(p, u.slot, ms);
-            else marks.get(u.mark).draw(p, u.x, u.y, u.z);
+            else marks.get(u.mark).draw(p, u.x, u.y, u.z, mirrored);
         }
         return true;
     }

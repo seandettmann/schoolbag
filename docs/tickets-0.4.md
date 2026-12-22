@@ -475,6 +475,8 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 
 - T116 Map: mirror-room icon on the map `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 
+- T130 Map: icons flipped in the mirror world `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
+
 - T117 Map: boss challenge rooms get the bloody orange sword `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 
 - T118 Passive icons stay put when the first pocket item appears `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)

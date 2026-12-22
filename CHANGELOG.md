@@ -40,6 +40,7 @@ Needs the Schoolbag mod 0.7.9 (Workshop).
 - Drawings on the waiting screen no longer have outlines that thin out or break up.
 - Boss challenge rooms show the orange sword with blood on the map, as in the game.
 - The room with the mirror shows its icon on the map, in both worlds.
+- In the mirror world the icons on the map are flipped too, as in the game.
 - The faint doodles on the paper no longer show through the waiting screen's drawings.
 
 ### Mod 0.7.9

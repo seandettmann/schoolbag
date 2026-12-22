@@ -88,6 +88,8 @@ public interface Painter {
 
     void save();
     void restore();
+    /** Mirrors what is drawn until the matching restore, left for right, about the line x = cx (T130: the mirror world's icons). */
+    default void flipX(float cx) {}
     void translate(float dx, float dy);
     /** Rotates about cx, cy. */
     void rotate(float degrees, float cx, float cy);

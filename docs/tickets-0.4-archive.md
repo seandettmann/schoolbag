@@ -1164,3 +1164,8 @@ The mod pushes state over UDP at game over and on exit (`inRun: false`), so the 
 - **Remove:** T122's page drawing and its report (`TabData`, its parts of `Ui`, `Hud`, `Render`, `app/dev/DataCheck.java` and its line in `tools/check.sh`). The long-press rule (`LongPress`) stays. The mod's `tests` field and probes stay until Sean's tests are done.
 - **CHANGELOG:** in the unreleased App block, replace "Hold the time line to open a testing page..." with "Hold the time line to see the mod's live readings."
 - **Acceptance:** `tools/check.sh app` passes and CI builds the APK. A WebView can't be rendered off the device, so add to `docs/thor-queue.md`, replacing the T122 line: hold the time line; readings update; white on black; scroll; Copy state pastes; Close; the controller still drives the game while it is open.
+
+### T130 Map: icons flipped in the mirror world `built; Thor test pending` (builder, Sonnet medium; app only)
+- Sean, Thor, Dec 22: the room layout flips in the mirror world, but the game also mirrors each icon; Schoolbag drew them unflipped. Pure bug fix, no mock-up.
+- **Change:** when `map.mirrored`, every icon on the Map's rooms (type icons, item pictures and pickup marks) is drawn flipped left for right in place. Header, tab and everything outside the map unchanged. A fading old map keeps its own state.
+

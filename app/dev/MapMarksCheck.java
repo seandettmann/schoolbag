@@ -62,11 +62,13 @@ public final class MapMarksCheck {
             if (b == null) return false;
             boxes.add(new float[]{x, y, b[2] * zoom, b[3] * zoom});
             calls.add("picture " + kind + "/" + id);
+            flip("picture " + kind + "/" + id, x, b[2] * zoom);
             return true;
         }
         @Override public void spritePart(String r, int sx, int sy, int sw, int sh, float x, float y, float z, float a) {
             boxes.add(new float[]{x, y, sw * z, sh * z});
             calls.add("part " + r);
+            flip(r, x, sw * z);
         }
         @Override public void sprite(String r, float x, float y, float z, float a) { calls.add("sprite " + r); }
         @Override public void rect(float x, float y, float w, float h, int argb) {
@@ -78,8 +80,15 @@ public final class MapMarksCheck {
         @Override public String data(String path) { return null; }
         @Override public void text(Face f, float size, String s, float x, float b, int argb) {}
         @Override public float width(Face f, float size, String s) { return s.length() * size * 0.5f; }
-        @Override public void save() {}
-        @Override public void restore() {}
+        // T130: the flip in force, and for each sprite or picture drawn its name and whether it was flipped in place
+        final List<String> flips = new ArrayList<>();
+        private Float flipAt;
+        @Override public void save() { flipAt = null; }
+        @Override public void restore() { flipAt = null; }
+        @Override public void flipX(float cx) { flipAt = cx; }
+        private void flip(String what, float x, float w) {
+            flips.add(what + (flipAt == null ? "" : Math.abs(flipAt - (x + w / 2)) < 0.01 ? " flipped" : " flipped out of place"));
+        }
         @Override public void translate(float dx, float dy) {}
         @Override public void rotate(float d, float cx, float cy) {}
         @Override public void clip(float x, float y, float w, float h) {}
@@ -516,6 +525,44 @@ public final class MapMarksCheck {
         return Json.parse("{\"stage\": " + stage + ", \"stageType\": " + stageType + "}");
     }
 
+    /** T130: in the mirror world every icon on a room is flipped left for right where it stands; a fading old map keeps its own state. */
+    static void mirroredIcons() {
+        for (boolean mirrored : new boolean[]{false, true}) {
+            String f = mirrored ? " flipped" : "";
+            Rec icon = new Rec(true);
+            MapMarks.draw(icon, Json.parse("{\"coins\":3}"), "i-treasureroom", 100, 100, 14, 1, mirrored);
+            expect("type icon with something left, mirrored " + mirrored, icon.flips.toString(), "[i-treasureroom" + f + "]");
+            Rec marks = new Rec(true);
+            MapMarks.draw(marks, Json.parse("{\"items\":[{\"id\":118},{\"blind\":true}],\"coins\":3}"), null, 100, 100, 14, 8, mirrored);
+            expect("item picture, blind item and pickup marks, mirrored " + mirrored, marks.flips.toString(),
+                    "[picture items/118" + f + ", c_question" + f + ", i-coin" + f + "]");
+        }
+        // the whole tab, and a floor change from the mirror world: the old map stays flipped, the new one isn't
+        Ui ui = new Ui();
+        ui.tab = "map";
+        ui.firstDone = true;
+        Words words = new Words(new HashMap<>(), Json.J.NONE);
+        Rec before = new Rec(true);
+        Hud.draw(before, mapState(2, true, 2), ui, words, 1000);
+        expect("Map tab, mirrored: the room's icon is flipped", before.flips.contains("i-shop flipped") && !before.flips.contains("i-shop"), true);
+        Rec fade = new Rec(true);
+        Hud.draw(fade, mapState(3, false, 4), ui, words, 2000);
+        fade = new Rec(true);
+        Hud.draw(fade, mapState(3, false, 4), ui, words, 2100);
+        expect("fading old mirrored map keeps its icons flipped", fade.flips.contains("i-shop flipped"), true);
+        Rec after = new Rec(true);
+        Hud.draw(after, mapState(3, false, 4), ui, words, 4000);
+        expect("new map, not mirrored: not flipped", after.flips.contains("i-treasureroom") && !after.flips.contains("i-treasureroom flipped")
+                && !after.flips.contains("i-shop flipped"), true);
+    }
+
+    static Json.J mapState(int stage, boolean mirrored, int type) {
+        return Json.parse("{\"inRun\":true,\"players\":[{\"type\":0,\"name\":\"Isaac\",\"health\":{\"hidden\":true},\"trinkets\":[],\"pockets\":[],\"actives\":[],\"items\":[]}],"
+                + "\"run\":{},\"floor\":{\"stage\":" + stage + ",\"stageType\":4},\"death\":{\"gameOver\":false},\"room\":{\"pedestals\":[]},"
+                + "\"map\":{\"hidden\":false,\"mirrored\":" + mirrored + ",\"width\":13,\"current\":45,\"rooms\":"
+                + "[{\"index\":45,\"shape\":1,\"type\":" + type + ",\"visited\":true,\"clear\":true,\"display\":5}]}}");
+    }
+
     public static void main(String[] a) throws Exception {
         // ---- T117: a boss challenge room (type 11, subtype 1) has the bloody sword
         expect("type 11 with subtype 1 is the boss challenge icon", TabMap.icon(11, 1), "bossambushroom");
@@ -708,6 +755,7 @@ public final class MapMarksCheck {
         }
 
         overlaps();
+        mirroredIcons();
 
         if (a.length > 0) { interiors(new java.io.File(a[0])); centres(new java.io.File(a[0])); }
         System.out.println(checks + " checks, " + failures + " failed");

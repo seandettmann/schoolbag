@@ -252,7 +252,7 @@ final class TabMap {
                 int[] b = p.regionBounds("i-" + icon);
                 if (b != null) {
                     float[] ir = MapMarks.iconRect(b, rx, ry, ms, shape);
-                    p.spritePart("i-" + icon, b[0], b[1], b[2], b[3], ir[0], ir[1], ir[4], 1f);
+                    MapMarks.icon(p, "i-" + icon, b, ir, mirrored);
                 }
             }
         }

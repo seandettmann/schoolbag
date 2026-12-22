@@ -23,6 +23,7 @@ Before testing: mod 0.7.9 loaded (untick and re-tick it in GameNative's Manage W
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.
 - [ ] T116 (needs a new test build): on Downpour II or Dross II the mirror room shows its icon on the Map, before and after going through the mirror, when the game's minimap shows it.
+- [ ] T130 (same build): in the mirror world the Map's icons are flipped like the game's minimap (challenge sword, "?").
 - [ ] T117: a boss challenge room shows the bloody sword; an ordinary one doesn't.
 - [ ] H3, T113: hearts under Curse of the Unknown, and the white-fire ghost form.
 - [ ] `/watch` `left:` lists each room once (mod 0.7.7).
