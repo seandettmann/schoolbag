@@ -7,7 +7,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.10 uploaded to the Workshop Dec 22 (item still private; not yet loaded on the Thor). Latest test build v0.7.5-test.137 (T128; not T116/T130).
 
 ## Just changed
-- T135 (Dec 22, app only, committed, NOT pushed): all nine stats on the Notes tab over Next goal (24 px lower); Settings > Stats and the left-column stack removed. Check app passed (31); stills match the picks (art `notes-stats-2026-12-22/out/built`). Settings keeps its row positions with three rows. Art (`pausescreen.png`) is pushed. Not seen on the Thor.
+- T135 (Dec 22, app only, pushed 2952d25): all nine stats on the Notes tab over Next goal (24 px lower); Settings > Stats and the left-column stack removed. Stills match the picks (art `notes-stats-2026-12-22/out/built`). Settings keeps its row positions with three rows. Art (`pausescreen.png`) is pushed. Not seen on the Thor.
 - T134 (Dec 22, app only, pushed): transformations moved from Notes to a shelf on My Stuff! with a tap panel; page centred; Jacob & Esau side by side; the item panel icon is 4x in the top corner (Sean's pick). Check app passed (31); the long-description stills are pixel-identical to the pick (art `items-transformations-2026-12-22`). Not seen on the Thor.
 - T131: finished test readouts and the daily-run probe removed from the mod, then the mouse tracking (T132). Daily runs cannot start with any mod on (Sean, Dec 22).
 - T133: `tests/check_locals.py` added (fails under 10 free main-chunk locals). Corners move dropped; Sean keeps the limit as is.
@@ -20,7 +20,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - `tools/check.sh` runs every check (CI too). A push publishes nothing; test APKs come from the App workflow's `prerelease` task.
 
 ## Verified
-- 98ff14c (T131 to T133): `tools/check.sh all` passed (29; art checks skipped), CI green, mod upload succeeded. Not seen on the Thor.
+- 2952d25 (T135): `tools/check.sh app` passed (31), CI green. Not seen on the Thor.
 - bb9e79e (T116, T130): `tools/check.sh app` passed (31) on the rerun, CI green, stills in art `mirror-icon-2026-12-22`. Not seen on the Thor.
 - c7d7cf9 (T127): `tools/check.sh app` passed (32), CI green, stills of the taps (art `passive-taps-dec21`). Not seen on the Thor.
 - 4d29473: `tools/check.sh all` passed (55), CI green, test build and mod upload succeeded. T125 not seen on the Thor.
@@ -34,6 +34,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Tickets were checked against code and CHANGELOG (Dec 21); shipped and superseded ones are archived.
 
 ## Next
-- Push T135, then `/prerelease` for a build with T116, T130, T134 and T135; Thor testing from `thor-queue.md`.
+- `/prerelease` for a build with T116, T130, T134 and T135; Thor testing from `thor-queue.md`.
 - 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
 - `main.lua` has room for 23 more main-chunk locals; leave as is (Sean, Dec 22), full split after 1.0.
