@@ -4,9 +4,10 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Versions
 - App: latest public release 0.7.1; `main` is `versionName` 0.7.5, unreleased.
-- Mod: 0.7.9 uploaded to the Workshop (item still private). Latest test build v0.7.5-test.137 (T128; not T116/T130).
+- Mod: 0.7.9 uploaded to the Workshop (item still private). `main` is 0.7.10 (T131), not uploaded. Latest test build v0.7.5-test.137 (T128; not T116/T130).
 
 ## Just changed
+- T131: finished test readouts and the daily-run probe removed from the mod. Daily runs cannot start with any mod on (Sean, Dec 22).
 - T116, T130 (Dec 22, app only, pushed): the mirror room shows its icon on the Map, and the Map's icons flip in the mirror world. Need a new test build.
 - T128 (Dec 22): holding the time line shows `/watch`'s live text (WebView, `LiveView.java`); T122's page removed. In test.137; the view shows on the Thor (Sean's photos). T129 removes it after Sean's tests.
 - T127: curse, challenge goal and Greed icons left the header; tap the passive curse or goal icon for its name; paused passive icons shrink only if they do not fit. No test build yet.
