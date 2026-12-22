@@ -7,6 +7,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.10 uploaded to the Workshop Dec 22 (item still private; not yet loaded on the Thor). Latest test build v0.7.5-test.137 (T128; not T116/T130).
 
 ## Just changed
+- T136 (Dec 22, committed locally, **not pushed**): pickup counters 7x digits, 3.5x icons on the unchanged parchment; lighter number shadow; second sheet out of the wall art (art pushed). `tools/check.sh app` passed (31). Not seen on the Thor.
 - T135 (Dec 22, app only, pushed 2952d25): all nine stats on the Notes tab over Next goal (24 px lower); Settings > Stats and the left-column stack removed. Stills match the picks (art `notes-stats-2026-12-22/out/built`). Settings keeps its row positions with three rows. Art (`pausescreen.png`) is pushed. Not seen on the Thor.
 - T134 (Dec 22, app only, pushed): transformations moved from Notes to a shelf on My Stuff! with a tap panel; page centred; Jacob & Esau side by side; the item panel icon is 4x in the top corner (Sean's pick). Check app passed (31); the long-description stills are pixel-identical to the pick (art `items-transformations-2026-12-22`). Not seen on the Thor.
 - T131: finished test readouts and the daily-run probe removed from the mod, then the mouse tracking (T132). Daily runs cannot start with any mod on (Sean, Dec 22).
@@ -16,7 +17,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T127: curse, challenge goal and Greed icons left the header; tap the passive curse or goal icon for its name; paused passive icons shrink only if they do not fit. No test build yet.
 - T126: waiting-screen drawings re-cut so solid mouths and eyes no longer thin the outlines; no test build yet, not seen on the Thor.
 - T125: run-end fade starts on leaving; no minimum black hold at run start or end; death screen stays until exit or restart (mod 0.7.9). The mod also signals a loading run early; how early is untested.
-- Floor decals roll in thirds (plain, very sparse, sparse); not seen on the Thor.
 - `tools/check.sh` runs every check (CI too). A push publishes nothing; test APKs come from the App workflow's `prerelease` task.
 
 ## Verified

@@ -488,8 +488,8 @@ def game_sheet(ui):
 
 
 def background(ui):
-    """The wall, the doodles and the sheet (no vignette: the title screen has none), with the margin all round.
-    Also where the sheet went."""
+    """The wall and the doodles (no vignette: the title screen has none), with the margin all round. The game's sheet is not drawn
+    (Sean, Dec 22: the app's parchment lies here); it and where it would go are returned for the page's measurements."""
     W_, H_ = BW + 2 * M, BH + 2 * M
     im = Image.new('RGBA', (W_, H_), WALL + (255,))
     for sheet, box, at in DOODLES:
@@ -498,7 +498,6 @@ def background(ui):
         im.alpha_composite(d, (max(ax, 0), max(ay, 0)), (max(-ax, 0), max(-ay, 0)))
     sheet = game_sheet(ui)
     sx, sy = (W_ - sheet.width) // 2 + 1, (H_ - sheet.height) // 2 + 1
-    im.alpha_composite(sheet, (sx, sy))
     return im.convert('RGB').convert('RGBA'), sheet, (sx, sy)
 
 

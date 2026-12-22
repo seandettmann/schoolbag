@@ -559,3 +559,9 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 - **Next goal:** 24 px lower than today, including its hit boxes; otherwise unchanged.
 - **Docs:** fix the unreleased 0.7.5 CHANGELOG bullets about the Stats page and the left-column stats, the README's two Stats passages, `app/README.md`, and the T124 line in `docs/thor-queue.md` (replace with a T135 line).
 - **Acceptance:** `tools/check.sh app` passes; `StatsCheck` rewritten for the levels at each boundary, the positions, both twins, changes and fade, missing chances, and no Stats row in either Settings; `StackCheck` without the stack. `Render` stills (hearts on top; one player, twins, a change for each) match the mock-ups, saved to the art topic folder and pushed. Commit locally; no push of the app repo, no release.
+
+## Pickups one step under the 3DS size (Sean, Dec 22 2026)
+
+### T136 App: bigger pickup counters `built` (Dec 22, not pushed)
+
+Sean picked 7x digits and 3.5x icons on the unchanged parchment, over 8x there and over 8x on a moved parchment (tried on branch `t136-parchment-c`, local only, not wanted). Includes the lighter number shadow and no second sheet in the wall art. Mock-ups: art repo `tools/mockups/3dsplus/pickups-3ds-size-2026-12-22`.

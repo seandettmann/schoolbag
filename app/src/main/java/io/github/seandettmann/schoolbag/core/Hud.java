@@ -759,30 +759,26 @@ public final class Hud {
 
     // ---- pickups (T62) ----
 
-    // The counters under the active item, in the game's pickup font at 6x with every digit in a 6-font-pixel cell, and the
-    // 3DS pickup icons at 4x (T71). Rows are PK_STEP (14 art px at 4.5x) apart; a row's centre is its digits' middle. The coin and
-    // key icons sit 5 points below that centre, the bomb's 6 points further left (so it has a gap before its number).
-    static final float PK_X = 28, PK_Y0 = 388, PK_STEP = 63, PK_GAP = 16, PK_ICON_CX = 24;   // the icon's middle, from PK_X
-    static final int PK_FONT_ZOOM = 6, PK_CELL = 6;
-    static final float PK_ICON_DY = 5;
-    /** Dec 18: the 3DS icons at 3x (they were 4x and the bomb touched its digits). Cells' top-left: x from the screen's left edge, y from the row's middle,
-     *  so the drawn pixels sit clear of the digits (which start at 92): the coin ends 12 and the bomb 11 points before them, the key 15, and the coin and key are centred on the digits' height. */
-    static final float PK3_ZOOM = 3f, PK3_GOLDBOMB_ZOOM = 3.5f, PK3_GIGA_ZOOM = 2.75f;
+    // The counters under the active item, one step under the New 3DS bottom screen's size (Sean, Dec 22): the game's pickup font at 7x with every
+    // digit in a 6-font-pixel cell, and the 3DS pickup icons at 3.5x. The rows sit where they do against the parchment's torn notch on the 3DS, PK_STEP apart; a row's centre is its digits' middle.
+    static final float PK_X = 28, PK_Y0 = 374, PK_STEP = 77, PK_NUM_X = 84;
+    static final int PK_FONT_ZOOM = 7, PK_CELL = 6;
+    /** Cells' top-left: x from the screen's left edge, y from the row's middle. The digits' outline runs from 38.5 above that middle to
+     *  24.5 below it: the coin meets both edges, the bomb and key the lower one, and
+     *  the key stands one digit pixel above the upper one, as on the New 3DS (Sean, Dec 22). */
+    static final float PK3_ZOOM = 3.5f, PK3_GOLDBOMB_ZOOM = 4.375f, PK3_GIGA_ZOOM = 3f;
     static final java.util.Map<String, float[]> PK3_AT = new java.util.HashMap<>();
     static {
-        PK3_AT.put("pk3_coin", new float[]{8, -55});
-        PK3_AT.put("pk3_bomb", new float[]{6, -54});
-        PK3_AT.put("pk3_key", new float[]{5, -52});
-        PK3_AT.put("pk3_goldkey", new float[]{5, -52});
-        // the PC art's poop and hearts, redrawn at the 3DS icons' size with their outline (tools/artbundle/cut_pickups3ds.py add_thin): the cell's middle at the
-        // icons' middle (52 from the left, the row's middle), the poop 3 right and 4 up (Sean, Dec 18)
-        PK3_AT.put("pk3_soul", new float[]{4, -48});
-        PK3_AT.put("pk3_blood", new float[]{4, -48});
-        PK3_AT.put("pk3_poop", new float[]{7, -52});
-        // the golden bomb and giga bomb the same way (Sean, Dec 18), but their zooms are their own: the golden bomb's ink is only 16 art pixels wide (3.5x makes it the 3DS
-        // bomb's size), the giga bomb's 24 (2.75x keeps it clear of its number). Their middles: golden bomb 50 from the left and 7 up, giga bomb 50 and 5 up.
-        PK3_AT.put("pk3_goldbomb", new float[]{-9.5f, -63});
-        PK3_AT.put("pk3_giga", new float[]{3.25f, -52});
+        PK3_AT.put("pk3_coin", new float[]{-11, -66.5f});
+        PK3_AT.put("pk3_bomb", new float[]{-12.5f, -66.5f});
+        PK3_AT.put("pk3_key", new float[]{-11, -66.5f});
+        PK3_AT.put("pk3_goldkey", new float[]{-11, -66.5f});
+        // the PC art's poop, hearts, golden bomb and giga bomb, redrawn for the 3DS size (tools/artbundle/cut_pickups3ds.py add_thin)
+        PK3_AT.put("pk3_soul", new float[]{-15, -63});
+        PK3_AT.put("pk3_blood", new float[]{-15, -63});
+        PK3_AT.put("pk3_poop", new float[]{-11, -63});
+        PK3_AT.put("pk3_goldbomb", new float[]{-34, -85});
+        PK3_AT.put("pk3_giga", new float[]{-10.5f, -63});
     }
 
     /** The game's pickup font from the bundle, read once; null if the bundle has none (an old one). */
@@ -798,38 +794,32 @@ public final class Hud {
     private void pickups(Json.J player) {
         Json.J pk = player.get("pickups");
         int type = player.get("type").integer();
-        List<Object[]> rows = new ArrayList<>(); // {sprite, text, dx, dy, zoom}
-        float none = 0;
-        rows.add(new Object[]{"pk3_coin", two(pk.get("coins").integer()), none, PK_ICON_DY, PK3_ZOOM});
-        if (type == 25) rows.add(new Object[]{"pk3_poop", two(pk.get("poopMana").integer()), none, none, PK3_ZOOM});   // Tainted ???
-        else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk3_giga", two(pk.get("gigaBombs").integer()), none, none, PK3_GIGA_ZOOM});
-        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk3_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), none, none, pk.get("goldenBomb").bool() ? PK3_GOLDBOMB_ZOOM : PK3_ZOOM});
-        rows.add(new Object[]{pk.get("goldenKey").bool() ? "pk3_goldkey" : "pk3_key", two(pk.get("keys").integer()), none, PK_ICON_DY, PK3_ZOOM});
+        List<Object[]> rows = new ArrayList<>(); // {sprite, text, zoom}
+        rows.add(new Object[]{"pk3_coin", two(pk.get("coins").integer()), PK3_ZOOM});
+        if (type == 25) rows.add(new Object[]{"pk3_poop", two(pk.get("poopMana").integer()), PK3_ZOOM});   // Tainted ???
+        else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk3_giga", two(pk.get("gigaBombs").integer()), PK3_GIGA_ZOOM});
+        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk3_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), pk.get("goldenBomb").bool() ? PK3_GOLDBOMB_ZOOM : PK3_ZOOM});
+        rows.add(new Object[]{pk.get("goldenKey").bool() ? "pk3_goldkey" : "pk3_key", two(pk.get("keys").integer()), PK3_ZOOM});
         // the game sends both charges for everyone; only the Bethanys use them
-        if (type == 18) rows.add(new Object[]{"pk3_soul", two(pk.get("soulCharge").integer()), none, none, PK3_ZOOM});
-        if (type == 36) rows.add(new Object[]{"pk3_blood", two(pk.get("bloodCharge").integer()), none, none, PK3_ZOOM});
+        if (type == 18) rows.add(new Object[]{"pk3_soul", two(pk.get("soulCharge").integer()), PK3_ZOOM});
+        if (type == 36) rows.add(new Object[]{"pk3_blood", two(pk.get("bloodCharge").integer()), PK3_ZOOM});
         BitmapFont f = pickupFont();
         float last = PK_Y0;
         for (int i = 0; i < rows.size(); i++) {
             Object[] r = rows.get(i);
             float cy = PK_Y0 + i * PK_STEP;
             last = cy;
-            // the 3DS sheet's 32 x 32 cells at PK3_ZOOM sit where PK3_AT puts them (the cell's top-left from the screen's left edge
-            // and from the row's middle); the PC art's 16 x 16 at 5x is centred on its cell's middle
-            int[] sz = p.size((String) r[0]);
-            float z = (Float) r[4], iw = (sz == null ? 16 : sz[0]) * z, ih = (sz == null ? 16 : sz[1]) * z;
-            float[] at3 = PK3_AT.get(r[0]);
-            if (at3 != null) p.sprite((String) r[0], at3[0], cy + at3[1], z, 1f);
-            else p.sprite((String) r[0], PK_X + PK_ICON_CX - iw / 2f + (Float) r[2], cy + (Float) r[3] - ih / 2f, z, 1f);
-            float nx = PK_X + 2 * PK_ICON_CX + PK_GAP;
+            float[] at = PK3_AT.get(r[0]);
+            p.sprite((String) r[0], at[0], cy + at[1], (Float) r[2], 1f);
+            float nx = PK_NUM_X;
             if (f != null) f.draw(p, (String) r[1], nx, cy - f.digitMidY(PK_FONT_ZOOM), PK_FONT_ZOOM, PK_CELL, 1f);
-            else outlined(Face.NUMBER, 52, 52, (String) r[1], nx, cy - 26, g.main, 4);   // a bundle without the font
+            else outlined(Face.NUMBER, 65, 65, (String) r[1], nx, cy - 33, g.main, 4);   // a bundle without the font
         }
         if (type == 25 && player.has("poops")) {
             Json.J q = player.get("poops").get("queue");
             int have = pk.get("poopMana").integer();
             String[] names = {"", "poop", "corny", "burning", "stone", "stinky", "black", "holy", "liquid", "fart", "bomb", "diarrhea"};
-            float qx = PK_X, qy = last + 48;
+            float qx = PK_X, qy = last + 56;
             p.sprite("pb-frame-ink", qx, qy, 2, 1f);
             int first = q.at(0).integer();
             if (first > 0 && first < names.length) p.sprite("pb-" + names[first], qx, qy, 2, have >= 1 ? 1f : 0.4f);

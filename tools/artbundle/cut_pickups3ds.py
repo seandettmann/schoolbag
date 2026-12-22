@@ -18,6 +18,14 @@ Game art: the output goes in the private art repo, never here.
 import argparse, json, os, shutil
 
 
+def lighten_shadow(path):
+    """The font page's number shadow (black at alpha 77) at alpha 51 (Sean, Dec 22)."""
+    from PIL import Image
+    im = Image.open(path).convert('RGBA')
+    im.putdata([(0, 0, 0, 51) if c == (0, 0, 0, 77) else c for c in im.getdata()])
+    im.save(path)
+
+
 def thin(im):
     """A PC pickup sprite (RGBA, 16 x 16) at the 3DS icons' size: doubled, then the outline cut to one pixel of the doubled art (the PC art's is one or two
     of its own, so two or four): an outline pixel stays only if it touches (even at a corner) the sprite's coloured fill. Registration is kept: the 32 x 32 cell has the
@@ -62,6 +70,7 @@ def add(ui3ds, font, bundle):
     os.makedirs(os.path.join(bundle, 'data'), exist_ok=True)
     shutil.copyfile(os.path.join(ui3ds, 'hudpickups_3ds.png'), os.path.join(bundle, 'sheets', 'hudpickups3ds.png'))
     shutil.copyfile(os.path.join(font, 'pftempestasevencondensed_0.png'), os.path.join(bundle, 'sheets', 'pickupfont.png'))
+    lighten_shadow(os.path.join(bundle, 'sheets', 'pickupfont.png'))
     shutil.copyfile(os.path.join(font, 'pftempestasevencondensed.fnt'), os.path.join(bundle, 'data', 'pickupfont.fnt'))
     rpath = os.path.join(bundle, 'regions.json')
     regions = json.load(open(rpath))

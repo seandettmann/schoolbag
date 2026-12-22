@@ -48,3 +48,5 @@ Before testing: mod 0.7.10 loaded (untick and re-tick it in GameNative's Manage 
 ## Older checklists not yet confirmed
 - [ ] `thor-checklist-0.7.0-ebb.md` (boss bars).
 - [ ] T4 (leftovers on the map).
+
+- T136 (needs a test build): bigger pickup counters and lighter shadow, including golden and giga bombs; do the 3.5x icons look uneven? No pale second sheet on welcome, Settings, Help, About.

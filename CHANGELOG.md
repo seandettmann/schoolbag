@@ -19,6 +19,9 @@ Needs the Schoolbag mod 0.7.10 (Workshop).
 
 #### Changed
 
+- The coin, bomb and key counters are a little bigger, with their icons lined up with the numbers as on the New 3DS.
+- The shadow under those numbers is lighter.
+- A second, paler sheet no longer shows behind the parchment on the welcome, Settings, Help and About pages.
 - Transformations are now on My Stuff!, showing once you have something toward one; tap one to see what to look for.
 - My Stuff! is centred, and Jacob and Esau now stand side by side with their own transformations and the same item panel as everyone.
 - The Notes tab now shows the devil, angel and Planetarium chances and your six stats as pause-screen marks, above your next goal.
