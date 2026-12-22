@@ -495,3 +495,11 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 
 - T124 Every stat optional in the left column, bigger numbers, a Stats page `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 - T125 Leaving a run fades to the waiting page at once `built and pushed (4d29473), test build 133; Thor test open` (full text: docs/tickets-0.4-archive.md)
+
+### T126 Waiting-screen drawings: solid fills don't count toward the line weight `built`, Thor test in docs/thor-queue.md (mechanical, Sonnet low)
+- **Why:** T119's fit averages solid mouths and eyes into the line width, so outlines were cut to hairlines (Sean, Dec 21; picked A, re-cut, over removing drawings).
+- **Change:** `tools/artbundle/cut_drawings.py`, only the `per_frame` path of `drawings()` (the big cut). For each source frame, find the fills once on the untouched source and leave them out of the width that `fit` measures:
+  `fill = ndi.binary_opening(np.pad(alpha >= 128, 8), np.ones((8, 8)))[8:-8, 8:-8]`, then `ndi.binary_dilation(fill, iterations=2)`; measured mask = `(cut alpha > 0) & ~fill`. The cut picture keeps its fills. The 2-pixel `dr<N>` cut and the ghost are unchanged. Trial script: art repo `tools/mockups/3dsplus/thin-lines-fills-2026-12-21/scripts/recut_trial.py`.
+- **Re-cut:** run the script with `--source-grid` on the art repo's `art/` (`--ui extraction/gfx/ui`). Only `drawings_big.png`, `drawings_patch.png` and the `drb*`/`drp*` regions may differ (compare `drawings.png` pixels, `drawings.json` and all other regions). Push the art first.
+- **Accept:** `drb` frames 68a, 76b, 72a, 61b match the trial's (`out/A-recut.png`); `tools/check.sh app` passes; CHANGELOG `## 0.7.5` `### App` `#### Fixed` gets one bullet: "Drawings on the waiting screen no longer have outlines that thin out or break up."; `docs/thor-queue.md` gets a line to watch the greed drawings' frames on the Thor.
+- **Check:** `DrawingsCheck` measures outlines the same way; drawing 46 frame a is a named exception (2.83, allowed 2.9).

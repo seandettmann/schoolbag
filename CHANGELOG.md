@@ -34,6 +34,7 @@ Needs the Schoolbag mod 0.7.9 (Workshop).
 
 #### Fixed
 
+- Drawings on the waiting screen no longer have outlines that thin out or break up.
 - Boss challenge rooms show the orange sword with blood on the map, as in the game.
 - The faint doodles on the paper no longer show through the waiting screen's drawings.
 

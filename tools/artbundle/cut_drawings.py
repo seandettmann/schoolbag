@@ -69,15 +69,24 @@ def stroke_width(alpha):
     return 2.0 * area / perim
 
 
-def fit(a):
+def fills(a):
+    """The solid fills (mouths, eyes) of a source frame, found on the untouched source."""
+    from scipy import ndimage as ndi
+    fill = ndi.binary_opening(np.pad(a[..., 3] >= 128, 8), np.ones((8, 8)))[8:-8, 8:-8]
+    return ndi.binary_dilation(fill, iterations=2)
+
+
+def fit(a, fill=None):
     """(embolden, thresh) that cut this frame closest to STROKE. The 2-pixel cut shares frame 1's fit
-    between a drawing's frames; the big cut fits each frame on its own (drawings(per_frame=True))."""
+    between a drawing's frames; the big cut fits each frame on its own (drawings(per_frame=True)) and
+    leaves the solid fills out of the measured width (fill, source-pixel cut only)."""
     if not STROKE:
         return EMBOLDEN, THRESH
     best = None
     for emb in (-1, 0, 1) if (PIXEL == 1 and BINARY) else (0, 1):
         for th in (range(30, 230, 10) if not (PIXEL == 1 and BINARY) else range(20, 255, 3)):
-            w = stroke_width(steps(a, emb, th)[..., 3])
+            al = steps(a, emb, th)[..., 3]
+            w = stroke_width(al if fill is None else (al > 0) & ~fill)
             if w and (best is None or abs(w - STROKE) < best[0]):
                 best = (abs(w - STROKE), emb, th)
     return best[1], best[2]
@@ -121,7 +130,7 @@ def drawings(loadimages, rows, per_frame=False):
     for n, f1, f2, use in rows:
         src = [np.array(Image.open(os.path.join(loadimages, f)).convert('RGBA')) for f in (f1, f2)]
         if per_frame:
-            a, b = (steps(x, *fit(x)) for x in src)
+            a, b = (steps(x, *fit(x, fills(x))) for x in src)
         else:
             fitted = fit(src[0])
             a, b = (steps(x, *fitted) for x in src)

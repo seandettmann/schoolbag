@@ -32,6 +32,7 @@ Before testing: mod 0.7.9 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T121: no Back on Settings, Help, About, Language; Performance page from About.
 - [ ] T114: the redrawn Gamekid icon.
 - [ ] T119, T120: waiting drawings have even line weight and no doodle showing through.
+- [ ] T126 (new test build): watch the greed drawings' frames on the waiting screen; no outline thins out or breaks up.
 
 ## Numbers to capture
 - [ ] T101 (unblocks T102): on a Dad's Note run (or console `giveitem`, then the Strange Door), capture `/watch` or the testing data page on every Ascent floor: floor name, stage, stage type, backdrop id, `isAscent`.
