@@ -473,9 +473,7 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 
 - T115 Mod: /watch probe for the mirror room `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 
-### T116 Map: mirror-room icon on the map `needs evidence` (T115) (builder, Sonnet medium; mod then app)
-- **Objective:** the room that holds the mirror shows the game's mirror-room icon on the Map tab, in the real world and in the mirror world (so the way back is findable), as the game's minimap does. The art already exists (`i-mirrorroom`, used in the header, `Hud.java`); no new art and no mock-up needed (same icon, same size and placement as the other type icons, `TabMap` icon path). Not started until T115's evidence names the field that identifies the room.
-- **Likely shape:** the mod adds `icon: "mirror"` (additive) to that room's `map.rooms[]` entry, only where the game's own minimap shows it (`display & 4`); the app's `TabMap` prefers it over the `type` icon. Protocol doc, CHANGELOG (App and Mod blocks) and a stub test follow.
+- T116 Map: mirror-room icon on the map `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 
 - T117 Map: boss challenge rooms get the bloody orange sword `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 
@@ -503,4 +501,4 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 - T128 Long-press on the time line shows /watch's live readings, white on black `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 
 ### T129 Remove the testing feature before release `needs evidence` (Sean's tests done)
-- Not to be started until Sean says his Thor tests are finished. Remove the live view and long-press (T128), the mod's `tests` field and testing-only probes (T99, T101), their protocol rows and CHANGELOG bullets. Brief to be completed then; whether `/watch` itself stays is Sean's call.
+- Not to be started until Sean says his Thor tests are finished. Remove the live view and long-press (T128), the mod's `tests` field and testing-only probes (T99, T101, T115), their protocol rows and CHANGELOG bullets. Brief to be completed then; whether `/watch` itself stays is Sean's call.

@@ -1,4 +1,4 @@
-# State (Dec 21 2026)
+# State (Dec 22 2026)
 
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
@@ -7,6 +7,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.9 uploaded to the Workshop (item still private). Test build v0.7.5-test.133.
 
 ## Just changed
+- T116 (Dec 22): the mirror room shows its icon on the Map (app only). `check.sh app` passed (31); stills in art `mirror-icon-2026-12-22`. No test build, not seen on the Thor.
 - T128 (Dec 22): holding the time line shows `/watch`'s live text (WebView, `LiveView.java`); T122's page removed. No test build yet, not seen on the Thor. T129 removes it after Sean's tests.
 - T127: curse, challenge goal and Greed icons left the header; tap the passive curse or goal icon for its name; paused passive icons shrink only if they do not fit. No test build yet.
 - T126: waiting-screen drawings re-cut so solid mouths and eyes no longer thin the outlines; no test build yet, not seen on the Thor.

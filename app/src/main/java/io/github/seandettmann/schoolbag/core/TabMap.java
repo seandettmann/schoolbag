@@ -26,6 +26,14 @@ final class TabMap {
         return type == 11 && subtype == 1 ? "bossambushroom" : icon(type);
     }
 
+    // and with its floor: on Downpour or Dross (stage 1 or 2, stageType 4 or 5) a normal room of subtype 34 holds
+    // the mirror (T116). The stage is checked too: stageType 4 and 5 are also the later alternate floors.
+    static String icon(int type, int subtype, Json.J floor) {
+        int stage = floor.get("stage").integer(), stageType = floor.get("stageType").integer();
+        boolean mirrorFloor = (stage == 1 || stage == 2) && (stageType == 4 || stageType == 5);
+        return mirrorFloor && type == 1 && subtype == 34 ? "mirrorroom" : icon(type, subtype);
+    }
+
     // RoomType -> the game's minimap icon
     static String icon(int type) {
         switch (type) {
@@ -76,16 +84,16 @@ final class TabMap {
         long now = h.now();
         if (ff.fading(now)) h.ui().wake(now + 16);
         float ao = ff.oldAlpha(now), an = ff.newAlpha(now);
-        if (ao > 0 && ff.oldMap() != null) body(h, ff.oldMap(), tw, ao);
-        if (an > 0) body(h, map, tw, an);
+        if (ao > 0 && ff.oldMap() != null) body(h, ff.oldMap(), ff.oldFloor(), tw, ao);
+        if (an > 0) body(h, map, s.get("floor"), tw, an);
         // T60: the strip under the map is gone; its trinkets and pocket items come back in T63 and T64 (strip() is kept for them)
     }
 
     /** The rooms, or the curse's block, at one opacity (a group, so overlapping parts don't show through each other). */
-    static void body(Hud h, Json.J map, boolean tw, float alpha) {
+    static void body(Hud h, Json.J map, Json.J floor, boolean tw, float alpha) {
         Painter p = h.p();
         if (alpha < 1f) p.group(alpha);
-        if (map.get("hidden").bool()) hiddenBlock(h, map); else rooms(h, map, tw);
+        if (map.get("hidden").bool()) hiddenBlock(h, map); else rooms(h, map, floor, tw);
         if (alpha < 1f) p.endGroup();
     }
 
@@ -185,7 +193,7 @@ final class TabMap {
     }
 
     /** Draws the rooms; returns the map's box {x, y, w, h}. */
-    private static float[] rooms(Hud h, Json.J map, boolean twins) {
+    private static float[] rooms(Hud h, Json.J map, Json.J floor, boolean twins) {
         Painter p = h.p();
         int width = Math.max(1, map.get("width").integer(13));
         int current = map.get("current").integer(-1);
@@ -233,7 +241,7 @@ final class TabMap {
             float rx = ox + x * 8 * ms, ry = oy + y * 7 * ms;
             int fill = isCurrent ? Style.MAP_CURRENT : r.get("visited").bool() ? Style.MAP_VISITED : Style.MAP_UNSEEN;
             p.spriteTinted("m-" + look + drawShape, rx, ry, ms, 1f, Style.MAP_OUTLINE, fill, Style.scale(fill, Style.MAP_SHADE));
-            String icon = icon(r.get("type").integer(), r.get("subtype").exists() ? r.get("subtype").integer() : 0);
+            String icon = icon(r.get("type").integer(), r.get("subtype").exists() ? r.get("subtype").integer() : 0, floor);
             boolean showIcon = icon != null && (r.get("display").integer() & 4) != 0;
             // what's still lying in the room (the mod's `left`): marks on a 2x2 grid, or, when the room
             // shows a type icon, the icon as ever plus one small badge

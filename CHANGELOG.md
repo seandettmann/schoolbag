@@ -39,6 +39,7 @@ Needs the Schoolbag mod 0.7.9 (Workshop).
 - Passive icons no longer shrink on pause when they fit at full size.
 - Drawings on the waiting screen no longer have outlines that thin out or break up.
 - Boss challenge rooms show the orange sword with blood on the map, as in the game.
+- The room with the mirror shows its icon on the map, in both worlds.
 - The faint doodles on the paper no longer show through the waiting screen's drawings.
 
 ### Mod 0.7.9

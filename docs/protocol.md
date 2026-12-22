@@ -322,7 +322,7 @@ Not sent, because the game's Lua API offers no way to read them: `daily` and `de
 | `rooms[].index` | The room's grid index: the box's top-left cell for big rooms, except the L missing its top-left (shape 9), whose index is its top-right cell, as the game gives it (seen Dec 5 2026). |
 | `rooms[].shape` | `RoomShape` number (1 = 1×1, 8 = 2×2, 9–12 = L shapes…). |
 | `rooms[].type` | `RoomType` number (1 normal, 2 shop, 4 treasure, 5 boss…). |
-| `rooms[].subtype` | (mod 0.7.5) `RoomDescriptorData.Subtype`; for a challenge room (type 11) 1 means the boss challenge. Left out when 0. |
+| `rooms[].subtype` | (mod 0.7.5) `RoomDescriptorData.Subtype`; for a challenge room (type 11) 1 means the boss challenge; for a normal room (type 1) on Downpour or Dross 34 means the room with the mirror. Left out when 0. |
 | `rooms[].display` | The game's minimap flags: 1 shown, 2 shadow, 4 icon shown. |
 | `rooms[].left` | (mod 0.4.0) What is still lying in the room, as the player last saw it. Only on rooms already in `rooms` that the player has stood in and that have something left; left out otherwise. A room's record only changes while the player is in it, so rooms the player left show what they left behind. Records are kept per floor and per dimension (the mirror world has its own; only the current dimension's are sent), and are wiped when the floor changes. Never sent for off-map rooms (devil, angel, crawlspace, black market) or under Curse of the Lost. See below. |
 

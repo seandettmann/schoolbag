@@ -512,12 +512,26 @@ public final class MapMarksCheck {
         }
     }
 
+    static Json.J floor(int stage, int stageType) {
+        return Json.parse("{\"stage\": " + stage + ", \"stageType\": " + stageType + "}");
+    }
+
     public static void main(String[] a) throws Exception {
         // ---- T117: a boss challenge room (type 11, subtype 1) has the bloody sword
         expect("type 11 with subtype 1 is the boss challenge icon", TabMap.icon(11, 1), "bossambushroom");
         expect("type 11 alone is the plain challenge icon", TabMap.icon(11, 0), "ambushroom");
         expect("type 17 is unchanged", TabMap.icon(17, 0), "bossambushroom");
         expect("a subtype on another type changes nothing", TabMap.icon(5, 1), "boss");
+        // ---- T116: on Downpour and Dross the normal room of subtype 34 holds the mirror
+        for (int stage = 1; stage <= 2; stage++)
+            for (int type = 4; type <= 5; type++)
+                expect("type 1 sub 34, stage " + stage + " type " + type + ": the mirror icon",
+                        TabMap.icon(1, 34, floor(stage, type)), "mirrorroom");
+        expect("type 4 sub 34 there keeps the treasure icon", TabMap.icon(4, 34, floor(2, 4)), "treasureroom");
+        expect("another subtype there has no icon", String.valueOf(TabMap.icon(1, 0, floor(2, 4))), "null");
+        for (int[] f : new int[][]{{2, 0}, {2, 1}, {3, 4}, {4, 5}, {6, 4}, {8, 5}})
+            expect("type 1 sub 34, stage " + f[0] + " type " + f[1] + ": no icon",
+                    String.valueOf(TabMap.icon(1, 34, floor(f[0], f[1]))), "null");
         // ---- slots: where a room's marks can go (between the outlines: x 1 to 7, y 1 to 6 of a 1x1 room, shade band included, so the box's centre is the middle between the outlines)
         expect("1x1 room, ms 14: four slots inside the interior", str(MapMarks.slots(100, 200, 14, 1, false)),
                 str(new float[][]{{114, 214, 49, 42}, {163, 214, 49, 42}, {114, 256, 49, 42}, {163, 256, 49, 42}}));

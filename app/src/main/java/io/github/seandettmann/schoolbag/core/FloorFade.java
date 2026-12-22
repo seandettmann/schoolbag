@@ -16,11 +16,12 @@ public final class FloorFade {
     private String id;
     private Json.J map;      // the map of the last state seen
     private Json.J oldMap;   // the map that is fading out
+    private Json.J floor, oldFloor;   // the floor each map belongs to (its icons depend on it)
     private long since = -1;
     private boolean place;   // an in-place crossfade (no floor change), not the sequential one
 
     /** Forget everything: the next state is the first (app start, a run starting or ending). */
-    public void reset() { id = null; map = null; oldMap = null; since = -1; place = false; }
+    public void reset() { id = null; map = null; oldMap = null; floor = null; oldFloor = null; since = -1; place = false; }
 
     /** The floor's identity in a state, or null when the state doesn't carry one. */
     public static String identity(Json.J s) {
@@ -37,15 +38,18 @@ public final class FloorFade {
         if (nid == null) return;
         if (id != null && !id.equals(nid)) {
             oldMap = map;
+            oldFloor = floor;
             since = now;
             place = false;
         } else if (id != null && map != null && map.get("hidden").bool() != nmap.get("hidden").bool()) {
             oldMap = map;
+            oldFloor = floor;
             since = now;
             place = true;
         }
         id = nid;
         map = nmap;
+        floor = s.get("floor");
     }
 
     private long t(long now) { return since < 0 ? Long.MAX_VALUE : now - since; }
@@ -57,6 +61,8 @@ public final class FloorFade {
     public boolean floorFading(long now) { return fading(now) && !place; }
 
     public Json.J oldMap() { return oldMap; }
+
+    public Json.J oldFloor() { return oldFloor; }
 
     static float smooth(float x) {
         if (x <= 0) return 0;
