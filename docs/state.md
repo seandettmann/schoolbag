@@ -4,12 +4,11 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Versions
 - App: latest public release 0.7.1; `main` is `versionName` 0.7.5, unreleased.
-- Mod: 0.7.9 uploaded to the Workshop (item still private). Test build v0.7.5-test.133.
+- Mod: 0.7.9 uploaded to the Workshop (item still private). Latest test build v0.7.5-test.137 (T128; not T116/T130).
 
 ## Just changed
-- T130 (Dec 22): the Map's icons flip in the mirror world (app only); same stills folder. Not seen on the Thor.
-- T116 (Dec 22): the mirror room shows its icon on the Map (app only). `check.sh app` passed (31); stills in art `mirror-icon-2026-12-22`. No test build, not seen on the Thor.
-- T128 (Dec 22): holding the time line shows `/watch`'s live text (WebView, `LiveView.java`); T122's page removed. No test build yet, not seen on the Thor. T129 removes it after Sean's tests.
+- T116, T130 (Dec 22, app only, pushed): the mirror room shows its icon on the Map, and the Map's icons flip in the mirror world. Need a new test build.
+- T128 (Dec 22): holding the time line shows `/watch`'s live text (WebView, `LiveView.java`); T122's page removed. In test.137; the view shows on the Thor (Sean's photos). T129 removes it after Sean's tests.
 - T127: curse, challenge goal and Greed icons left the header; tap the passive curse or goal icon for its name; paused passive icons shrink only if they do not fit. No test build yet.
 - T126: waiting-screen drawings re-cut so solid mouths and eyes no longer thin the outlines; no test build yet, not seen on the Thor.
 - T125: run-end fade starts on leaving; no minimum black hold at run start or end; death screen stays until exit or restart (mod 0.7.9). The mod also signals a loading run early; how early is untested.
@@ -20,6 +19,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Finished and built tickets moved to the archive.
 
 ## Verified
+- bb9e79e (T116, T130): `tools/check.sh app` passed (31) on the rerun, CI green, stills in art `mirror-icon-2026-12-22`. Not seen on the Thor.
 - c7d7cf9 (T127): `tools/check.sh app` passed (32), CI green, stills of the taps (art `passive-taps-dec21`). Not seen on the Thor.
 - cf676dd (T126): `tools/check.sh app` passed (32), CI green. Not seen on the Thor. No test build since.
 - 4d29473: `tools/check.sh all` passed (55), CI green, test build and mod upload succeeded. T125 not seen on the Thor.
@@ -33,6 +33,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Tickets were checked against code and CHANGELOG (Dec 21); shipped and superseded ones are archived.
 
 ## Next
-- Thor testing from `thor-queue.md`.
+- `/prerelease` for a build with T116 and T130, then Thor testing from `thor-queue.md`.
 - 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
 - Later: have the architect plan splitting `mod/schoolbag/main.lua` (at Lua's 200-local limit).
