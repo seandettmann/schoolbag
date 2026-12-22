@@ -44,10 +44,6 @@ Everything here was verified off-device only (Render, the off-device checks, the
 - [ ] Curse of the Unknown: no hearts drawn.
 - [ ] Jacob & Esau: their own corners as before, nothing new; co-op: the game's HUD returns.
 
-## Mouse readout on /watch (mod)
-- [ ] Open `http://127.0.0.1:8089/watch`: the "mouse:" line shows a position, whether the left button is down, and a press count.
-- [ ] Tap the top screen: does the count go up and the position follow your finger? This decides whether a tap toggle for the hearts is possible.
-
 ## Dirt colour and the Time line
 - [ ] The Time line ("Time: HH:MM:SS") at the bottom of the parchment is in the game's own font and readable on every background.
 - [ ] Text and numbers read well on Dirt (its own lighter inks).

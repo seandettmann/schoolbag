@@ -26,4 +26,4 @@ Parchment and map area (0.14% of map-area pixels differ), room tiles and marks, 
 **Leftovers marks**: the red Leviathan icon is ~1.4x the "Bigger" mock (low confidence, mock is half scale).
 
 ## Not built at all
-Notes F2 page (Transformations, Look for, Next goal, tap state; Look for logic exists, unused), passive run icons (+ mod data), top-screen hearts at 4x with tap toggle (mod; Thor mouse test first), welcome/between-run art above, the three fades, Next goal data (E0, M1, N2).
+Notes F2 page (Transformations, Look for, Next goal, tap state; Look for logic exists, unused), passive run icons (+ mod data), top-screen hearts at 4x (mod; tap toggle dropped Dec 22), welcome/between-run art above, the three fades, Next goal data (E0, M1, N2).
