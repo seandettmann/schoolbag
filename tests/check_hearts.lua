@@ -381,24 +381,14 @@ check(topRow():sub(1, 10) == "HolyMantle", "(a) Lost form on Isaac: the mantle f
 W.playerType = 10
 check(topRow():sub(1, 12) == "RedHeartFull", "(b) Lost form on The Lost: normal order, not the ghost layout")
 W.playerType, W.nullEffect = 0, true
-local function watchLine()
-  local p = stateNow().players[1]
-  return p.ghostWatch
-end
-local gw = watchLine()
-check(gw and gw.lostCurseEffect == true and gw.levelCurseLost == false and gw.type == 0, "/watch gets ghostWatch with the effect true")
-W.nullEffect, W.curses = false, 1 | 4
-gw = watchLine()
-check(gw.lostCurseEffect == false and gw.levelCurseLost == true, "and false with the level curse alone")
 W.nullEffectErr = true
 check(topRow():sub(1, 12) == "RedHeartFull", "(d) the call erroring: no error, not ghost")
-check(watchLine().lostCurseEffect == nil, "(d) the call erroring: /watch says n/a (nil sent)")
 W.nullEffectErr = false
 local saved = NullItemID
 NullItemID = nil
-check(topRow():sub(1, 12) == "RedHeartFull" and watchLine().lostCurseEffect == nil, "(d) the enum missing: not ghost, n/a")
+check(topRow():sub(1, 12) == "RedHeartFull", "(d) the enum missing: not ghost")
 NullItemID = {}
-check(topRow():sub(1, 12) == "RedHeartFull" and watchLine().lostCurseEffect == nil, "(d) the name missing from the enum: not ghost, n/a")
+check(topRow():sub(1, 12) == "RedHeartFull", "(d) the name missing from the enum: not ghost")
 NullItemID = saved
 W.curses, W.nullEffect, W.items[313], W.effectsMantle = 1, false, nil, 0
 Isaac.GetTime = function() return 0 end

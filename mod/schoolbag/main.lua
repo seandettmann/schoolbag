@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.9"
+local VERSION = "0.7.10"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -979,7 +979,7 @@ end
 
 -- Is the player in the white-fire Lost form (any character)? true or false, or
 -- nil when the game doesn't tell (T112: the enum name is unconfirmed, so look it up
--- defensively; /watch shows what came back).
+-- defensively).
 function fast.lostForm(p)
   local okId, id = pcall(function() return type(NullItemID) == "table" and NullItemID.ID_LOST_CURSE or nil end)
   if not okId or id == nil then return nil end
@@ -1042,85 +1042,6 @@ function fast.mapDesc(level, d)
   local cd = try(function() return level:GetRoomByIdx(d.SafeGridIndex, -1) end)
   if cd and try(function() return cd.SafeGridIndex end) ~= nil then return cd end
   return d
-end
-
--- T115 (testing only): what might mark the mirror room. A room's descriptor fields, and its
--- current-dimension twin's where they differ; for the current room also the Room's own answers,
--- the grid's non-rock entries and the doors. Every read in `try`; nil where the game says nothing.
-function fast.mirrorProbe(level, d, cd, isCurrent)
-  local function fields(x)
-    if not x then return nil end
-    local f = {}
-    f.type = try(function() return x.Data.Type end)
-    f.subtype = try(function() return x.Data.Subtype end)
-    f.variant = try(function() return x.Data.Variant end)
-    f.stageId = try(function() return x.Data.StageID end)
-    f.name = try(function() return x.Data.Name end)
-    f.flags = try(function() return x.Flags end)
-    return f
-  end
-  local p = fields(d) or {}
-  p.unusual = (p.subtype or 0) ~= 0
-  if cd and cd ~= d then
-    local t, diff = fields(cd), false
-    for k, v in pairs(t) do if v ~= p[k] then diff = true end end
-    if diff then p.twin = t; p.unusual = true end
-  end
-  if not isCurrent then return p end
-  local room = try(function() return game:GetRoom() end)
-  if not room then return p end
-  p.roomType = try(function() return room:GetType() end)
-  p.mirrorWorld = try(function() return room:IsMirrorWorld() end)
-  local flag = LevelStateFlag and LevelStateFlag.STATE_MIRROR_BROKEN
-  if flag ~= nil then p.mirrorBroken = try(function() return level:GetStateFlag(flag) end) end
-  local skip = { [0] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true, [15] = true,
-    [16] = true, [22] = true, [25] = true, [26] = true, [27] = true } -- null, rocks, wall, door
-  local counts, order = {}, {}
-  local size = try(function() return room:GetGridSize() end) or 0
-  for i = 0, size - 1 do
-    local g = try(function() return room:GetGridEntity(i) end)
-    local gt = g and try(function() return g:GetType() end)
-    if gt and not skip[gt] then
-      local key = gt .. ":" .. tostring(try(function() return g:GetVariant() end) or 0)
-      if not counts[key] then counts[key] = 0; order[#order + 1] = key end
-      counts[key] = counts[key] + 1
-    end
-  end
-  p.grid = {}
-  for i = 1, math.min(#order, 20) do p.grid[i] = order[i] .. " x" .. counts[order[i]] end
-  if #order > 0 then p.unusual = true end
-  p.doors = {}
-  for slot = 0, 7 do
-    local door = try(function() return room:GetDoor(slot) end)
-    if door then
-      p.doors[#p.doors + 1] = slot .. "->" .. tostring(try(function() return door.TargetRoomType end))
-    end
-  end
-  return p
-end
-
--- For /watch (T92): the dimension, and per room VisitedCount and DisplayFlags from GetRooms() next
--- to the current dimension's descriptor, so a mismatch shows.
-function fast.mapWatch(level, dimOf)
-  local current = level:GetCurrentRoomDesc()
-  local idx = current and current.SafeGridIndex or level:GetCurrentRoomIndex()
-  local w = { dimension = dimOf(level, idx), rooms = {} }
-  local rooms = level:GetRooms()
-  for i = 0, rooms.Size - 1 do
-    local d = rooms:Get(i)
-    if d and d.GridIndex >= 0 then
-      local cd = fast.mapDesc(level, d)
-      local r = { index = d.SafeGridIndex, visited = d.VisitedCount or 0, display = d.DisplayFlags or 0,
-        dimVisited = cd.VisitedCount or 0, dimDisplay = cd.DisplayFlags or 0,
-        type = d.Data and d.Data.Type or nil, subtype = d.Data and d.Data.Subtype or nil }
-      r.same = r.visited == r.dimVisited and r.display == r.dimDisplay
-      if r.dimDisplay ~= 0 or d.SafeGridIndex == idx then -- only rooms the map shows (no spoilers)
-        r.probe = try(fast.mirrorProbe, level, d, cd, d.SafeGridIndex == idx)
-      end
-      w.rooms[#w.rooms + 1] = r
-    end
-  end
-  return w
 end
 
 local function mapInfo(level, curses, leftFor)
@@ -1565,8 +1486,6 @@ end
     end)
     return ok and d or 0
   end
-
-  L.dimensionOf = dimensionOf
 
   function L.newRoom()
     if not L.stamp then L.stamp = L.stampNow() end
@@ -2073,10 +1992,6 @@ local function playerInfo(i, p, curses)
   -- Keeper (a player with a parent)
   if try(function() return p:IsCoopGhost() end) == true then t.ghost = true end
   if try(function() return p.Variant end) == 1 then t.baby = true end
-  do -- for /watch only (T112)
-    local lf = fast.lostForm(p)
-    t.ghostWatch = { lostCurseEffect = lf, levelCurseLost = curses & K.CURSE_LOST ~= 0, type = t.type }
-  end
   if try(function() return p.Parent end) ~= nil then t.child = true end
   t.poops = try(poopsInfo, p)
   if healthHidden then
@@ -2288,87 +2203,8 @@ function fast.passives(curses)
     end
     if known then out.maps = maps end
   end
-  out.probe = fast.probe()
   if next(out) == nil then return nil end
   return out
-end
-
--- T99, TESTING ONLY (remove once the daily/destination evidence is in): passives.probe, raw readings for the daily
--- run and the run's destination, each through try() and left out when the game gives nothing. The app ignores it;
--- /watch shows it. dailyCounter: persistent event counter 191 (DAILY_RUN_IS_ACTIVE); custom: Seeds:IsCustomRun();
--- gp / dp: the current run's / today's daily challenge params {e end stage, alt, secret, mega, beast};
--- lf: level state flags 7 to 10 as "f7".."f10"; has376: any player holds Restock.
-function fast.probe()
-  local pr = {}
-  local counter = try(function() return Isaac.GetPersistentGameData():GetEventCounter(191) end)
-  if type(counter) == "number" then pr.dailyCounter = counter end
-  local custom = try(function() return game:GetSeeds():IsCustomRun() end)
-  if type(custom) == "boolean" then pr.custom = custom end
-  local function params(getter)
-    local cp = try(getter)
-    if cp == nil then return nil end
-    local o = {}
-    local e = try(function() return cp:GetEndStage() end)
-    if type(e) == "number" then o.e = e end
-    for key, call in pairs({ alt = "IsAltPath", secret = "IsSecretPath", mega = "IsMegaSatanRun", beast = "IsBeastPath" }) do
-      local v = try(function() return cp[call](cp) end)
-      if type(v) == "boolean" then o[key] = v end
-    end
-    if next(o) == nil then return nil end
-    return o
-  end
-  pr.gp = params(function() return game:GetChallengeParams() end)
-  pr.dp = params(function() return DailyChallenge.GetChallengeParams() end)
-  local level = try(function() return game:GetLevel() end)
-  if level then
-    local lf = {}
-    for f = 7, 10 do
-      local v = try(function() return level:GetStateFlag(f) end)
-      if type(v) == "boolean" then lf["f" .. f] = v end
-    end
-    if next(lf) ~= nil then pr.lf = lf end
-  end
-  local held, known = false, false
-  for i = 0, game:GetNumPlayers() - 1 do
-    local p = Isaac.GetPlayer(i)
-    local has = p and try(function() return p:HasCollectible(376) end)
-    if has ~= nil and p then known = true end
-    if has then held = true end
-  end
-  if known then pr.has376 = held end
-  if next(pr) == nil then return nil end
-  return pr
-end
-
--- T122, TESTING ONLY (goes with the probes it reports on): the top-level `tests` list the app's testing page shows.
--- One entry per probe still in the build: id, title, hint, value (the raw readings /watch already shows) and now
--- (the situation applies this very moment). Left out (nil) when no probe is in the build. Cached by its inputs, so
--- the state does not change every frame.
-function fast.tests(floor, passives)
-  local entries, sig = {}, {}
-  local ap = type(floor) == "table" and floor.ascentProbe
-  if type(ap) == "table" then
-    local asc = ap.isAscent
-    local value = "isAscent " .. (asc == nil and "n/a" or tostring(asc)) .. " · stage " .. tostring(ap.stage == nil and "n/a" or ap.stage)
-      .. " · type " .. tostring(ap.stageType == nil and "n/a" or ap.stageType)
-      .. " · bd " .. tostring(ap.backdrop == nil and "n/a" or ap.backdrop)
-    entries[#entries + 1] = { id = "ascent", title = "Ascent floor", hint = "On each Ascent floor, tap Copy state.",
-      value = value, now = asc == true }
-    sig[#sig + 1] = value
-  end
-  local dp = type(passives) == "table" and passives.probe
-  if type(dp) == "table" then
-    local counter = dp.dailyCounter
-    local dest = (dp.gp and dp.dp) and "gp+dp" or dp.gp and "gp" or dp.dp and "dp" or "none"
-    local daily = counter ~= nil and counter ~= 0
-    local value = "daily " .. (counter == nil and "n/a" or tostring(daily)) .. " · custom " .. tostring(dp.custom == nil and "n/a" or dp.custom)
-      .. " · dest " .. dest .. " · has376 " .. (dp.has376 == nil and "n/a" or dp.has376 and "yes" or "no")
-    entries[#entries + 1] = { id = "daily", title = "Daily or seeded", hint = "Seeded, challenge or daily run: tap Copy state.",
-      value = value, now = daily or dp.custom == true or dest ~= "none" }
-    sig[#sig + 1] = value
-  end
-  if #entries == 0 then return nil end
-  return fast.cachedBy("tests", table.concat(sig, "|"), 0, function() return entries end)
 end
 
 local function buildState()
@@ -2412,15 +2248,9 @@ local function buildState()
   s.run = section("run", runInfo)
   s.floor = section("floor", floorInfo, level, curses)
   s.passives = section("passives", fast.passives, curses)
-  s.tests = fast.tests(s.floor, s.passives) -- T122, testing only
   s.map = fast.cached("map", fast.mapSignature(level, curses), function()
     return section("map", mapInfo, level, curses, leftovers.forRoom)
   end)
-  if curses & K.CURSE_LOST == 0 then -- for /watch (T92): GetRooms() against the current dimension
-    s.mapWatch = fast.cached("mapWatch", fast.mapSignature(level, curses), function()
-      return section("mapWatch", fast.mapWatch, level, leftovers.dimensionOf)
-    end)
-  end
   s.room = section("room", roomInfo, level, curses)
   s.players = {}
   s.humans = try(humanCount) or 1
@@ -2670,31 +2500,11 @@ function lines(s) {
   var f = s.floor;
   var pa = s.passives;
   out.push("passives: " + (pa ? "achievementsOff " + (pa.achievementsOff != null ? pa.achievementsOff : "?") + ", maps " +
-    (pa.maps ? ["treasure","blue","compass","restock","mind"].filter(function (k) { return pa.maps[k]; }).join("+") || "none" : "hidden/?") +
-    ", daily/dest: not readable" : "none sent"));
-  if (pa && pa.probe) out.push("  probe (testing only): " + JSON.stringify(pa.probe));
+    (pa.maps ? ["treasure","blue","compass","restock","mind"].filter(function (k) { return pa.maps[k]; }).join("+") || "none" : "hidden/?") : "none sent"));
   if (f && f.ascentProbe) out.push("  ascent probe (testing only): " + JSON.stringify(f.ascentProbe));
   out.push(f ? "floor: stage " + f.stage + " type " + f.stageType + ", curses " + f.curses +
     (s.map && s.map.mirrored ? ", MIRROR WORLD" : "") + (s.transition ? ", leaving by " + s.transition : "")
     : "floor: not sent (see PROBLEMS)");
-  var mw = s.mapWatch;
-  if (mw) {
-    out.push("map: dimension " + mw.dimension + ", rooms GetRooms visited/display vs this dimension's:");
-    out.push("  " + (mw.rooms.map(function (x) {
-      return x.index + ": " + x.visited + "/" + x.display + (x.same ? " same" : " vs " + x.dimVisited + "/" + x.dimDisplay + " DIFFERENT");
-    }).join("; ") || "none"));
-    mw.rooms.forEach(function (x) {
-      var q = x.probe;
-      if (!q) return;
-      var t = q.twin ? " | dimension's: type " + q.twin.type + " sub " + q.twin.subtype + " var " + q.twin.variant +
-        " stage " + q.twin.stageId + " " + (q.twin.name || "") + " flags " + q.twin.flags : "";
-      var cur = q.roomType == null && q.grid == null ? "" : " | CURRENT: Room:GetType " + q.roomType +
-        ", mirrorWorld " + q.mirrorWorld + ", mirrorBroken " + (q.mirrorBroken == null ? "n/a" : q.mirrorBroken) +
-        ", grid [" + (q.grid || []).join(", ") + "], doors [" + (q.doors || []).join(", ") + "]";
-      out.push("mirror probe: " + x.index + ": type " + q.type + " sub " + q.subtype + " var " + q.variant +
-        " stage " + q.stageId + " " + (q.name || "") + " flags " + q.flags + t + cur + (q.unusual ? " <<" : ""));
-    });
-  }
   var c = s.chances || {};
   out.push("chances: devil " + pct(c.devil) + ", angel " + pct(c.angel) + ", planetarium " + pct(c.planetarium));
   (s.players || []).forEach(function (p) {
@@ -2705,9 +2515,6 @@ function lines(s) {
       (p.twin ? (p.twin.main ? ", twin: player " : ", second twin of player ") + p.twin.index : "") +
       (p.ghost ? ", GHOST" : "") + (p.baby ? ", baby" : "") + (p.child ? ", helper (has a parent)" : ""));
     out.push("  hearts: " + hearts(p.health));
-    var gw = p.ghostWatch;
-    if (gw) out.push("  ghost signals: lostCurseEffect=" + (gw.lostCurseEffect == null ? "n/a" : gw.lostCurseEffect) +
-      ", levelCurseLost=" + gw.levelCurseLost + ", type=" + gw.type);
     if (p.shields && p.shields.length) out.push("  shields: " + p.shields.join(", "));
     out.push("  coins " + k.coins + ", bombs " + k.bombs + ", keys " + k.keys +
       (k.poopMana != null ? ", poops " + k.poopMana : "") +

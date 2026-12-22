@@ -503,4 +503,12 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 - T128 Long-press on the time line shows /watch's live readings, white on black `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 
 ### T129 Remove the testing feature before release `needs evidence` (Sean's tests done)
-- Not to be started until Sean says his Thor tests are finished. Remove the live view and long-press (T128), the mod's `tests` field and testing-only probes (T99, T101, T115), their protocol rows and CHANGELOG bullets. Brief to be completed then; whether `/watch` itself stays is Sean's call.
+- Not to be started until Sean says his Thor tests are finished. Left after T131: remove the live view and long-press (T128) and the mod's Ascent probe `floor.ascentProbe` (T101), their protocol rows and CHANGELOG bullets. Brief to be completed then; whether `/watch` itself stays is Sean's call.
+
+### T131 Mod: remove finished test support and the daily-run probe `built` (Dec 22, mod 0.7.10, not pushed or uploaded) (Sean, Dec 22; builder, Sonnet medium; mod, tests, docs; a first part of T129)
+- **Why:** these tests are done, and a daily run cannot be started with any mod on, so its readings can never be captured.
+- **Remove, in `mod/schoolbag/main.lua`:** the top-level `tests` list (`fast.tests`, T122); the daily probe `passives.probe` (`fast.probe`, T99, all its fields, including `lf` and `has376`) and its `/watch` line; the "daily/dest: not readable" wording on `/watch`; `mapWatch` (`fast.mapWatch`, T92) with `fast.mirrorProbe` (T115) and their `/watch` `map:` and `mirror probe:` lines; `ghostWatch` (T112) and its `/watch` `ghost signals:` line.
+- **Also:** matching cases and stubs in `tests/` (keep every check of behaviour that stays), the `daily`, `tests_idle` and `ascent`-only-for-`tests` parts of `tools/mock_server.py` (keep an Ascent scenario if something other than `tests` uses it), `tests/schema.py`, the rows in `docs/protocol.md`, and update T129's text to what is left (live view and long-press, Ascent probe).
+- **Keep:** the Ascent probe `floor.ascentProbe` and its `/watch` line; `fast.mapDesc`, `fast.lostForm` and all behaviour that uses them; `pauseGap`; `perf`; `/watch` itself; challenge destination icons (app side unchanged).
+- **Release notes:** bump the mod version as earlier mod changes did (`main.lua`, `metadata.xml`, CHANGELOG block and "Needs the Schoolbag mod" line as the checks require). Remove or reword bullets that promise the removed readings; follow CLAUDE.md "Release notes".
+- **Acceptance:** `tools/check.sh all` passes; no reference left to the removed names outside the archive and CHANGELOG history; report the diff summary. Commit locally; no push, no Workshop upload.

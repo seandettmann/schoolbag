@@ -237,17 +237,6 @@ local room = {
   end,
   GetDevilRoomChance = function() return W.dealChance or 0.3333333 end,
   IsMirrorWorld = function() return W.mirror == true end,
-  -- T115: W.grid = list of { type, variant } entries by grid index; W.doors = { [slot] = target RoomType }
-  GetGridSize = function() return W.grid and #W.grid or 0 end,
-  GetGridEntity = function(_, i)
-    local g = W.grid and W.grid[i + 1]
-    if not g then return nil end
-    return { GetType = function() return g[1] end, GetVariant = function() return g[2] end }
-  end,
-  GetDoor = function(_, slot)
-    local t = W.doors and W.doors[slot]
-    return t and { TargetRoomType = t } or nil
-  end,
 }
 
 local pool = {
@@ -337,22 +326,8 @@ function game:GetNumPlayers() return 1 + #(W.extra or {}) end
 function game:IsPaused() return W.paused end
 function game:GetSeeds()
   local seeds = { GetStartSeedString = function() return W.seed end }
-  if W.probe then function seeds.IsCustomRun() return W.probe.custom end end -- T99: REPENTOGON-only
   return seeds
 end
--- T99 probe: W.probe = { counter, custom, gp = {e, alt, secret, mega, beast}, dp = {...} } stands in for REPENTOGON's daily calls
-local function paramsOf(t)
-  return { GetEndStage = function() return t.e end, IsAltPath = function() return t.alt end, IsSecretPath = function() return t.secret end,
-    IsMegaSatanRun = function() return t.mega end, IsBeastPath = function() return t.beast end }
-end
-function game:GetChallengeParams()
-  if not (W.probe and W.probe.gp) then error("attempt to call a nil value (method 'GetChallengeParams')") end
-  return paramsOf(W.probe.gp)
-end
-DailyChallenge = { GetChallengeParams = function()
-  if not (W.probe and W.probe.dp) then error("attempt to call a nil value (field 'GetChallengeParams')") end
-  return paramsOf(W.probe.dp)
-end }
 function game:GetVictoryLap() return 0 end
 -- W.flags = { [GameStateFlag] = true } for the deal flags
 function game:GetStateFlag(f) return f == 3 or (W.flags or {})[f] == true end
@@ -409,10 +384,6 @@ Isaac = {
   GetPlayer = function(i) if i == 0 then return player end return (W.extra or {})[i] end,
   FirstPlayer = function() return player end,
   GetItemConfig = function() return itemConfig end,
-  GetPersistentGameData = function()
-    if not (W.probe and W.probe.counter) then error("attempt to call a nil value (method 'GetPersistentGameData')") end
-    return { GetEventCounter = function(_, id) if id == 191 then return W.probe.counter end return 0 end }
-  end,
   FindByType = function(t, v)
     local out = {}
     if t == EntityType.ENTITY_KNIFE then
