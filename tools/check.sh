@@ -87,6 +87,7 @@ mod_checks() {
     run check_mod python3 tests/check_mod.py
     run check_vendor python3 -I tests/check_vendor.py
     run check_mock python3 tests/check_mock.py
+    run check_locals python3 -I tests/check_locals.py
     local f
     for f in tests/check_*.lua; do
         run "$(basename "$f" .lua)" lua5.3 "$f"
