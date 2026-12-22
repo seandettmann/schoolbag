@@ -541,3 +541,21 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 - **Notes tab, everyone:** remove the Transformations heading, rows, arrows, "Look for" and their tap state. Next goal stays where it is. Jacob & Esau show the same as every character.
 - **Out of scope:** Notes redesign (Sean will take it up after this), swipe on the shelf, art repo data changes.
 - **Acceptance:** `tools/check.sh app` passes, with `ItemsCheck` and `NotesCheck` extended for: no forms, one form, five forms and "+", pills only, 3 of 3, tapped form and closing, both twins with different forms, per-twin paging and taps, hit boxes, centring, nothing in the active item's corner (x < 345, y < 305). `Render` stills of each state (hearts on top) compared with the mock-ups, saved to the art topic folder and pushed. `Render` gets a `formtap=<form>` option (documented). CHANGELOG bullet under 0.7.5, App, Changed. Commit locally; no push, no release.
+
+## Stats move to the Notes tab (Sean, Dec 22 2026)
+
+### T135 App: all nine stats on the Notes tab, Settings > Stats removed `open` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo, docs)
+- **Picked (Sean, Dec 22):** big chances over two columns of pause-screen marks; Jacob & Esau side by side; a change shows as a number (beside the marks for one player, in place of the marks for the twins). Art repo `tools/mockups/3dsplus/notes-stats-2026-12-22/`: `out/A big chances.png` (-Dmock=17), `out/C2 Number beside.png` (21), `out/D1 In place of marks.png` (22); exact drawing code in `scripts/MockStats.java` (cases 17, 21, 22). Match them.
+- **HUD:** remove the stats stack from the left column on every tab (trinkets stay where they are). Remove Settings > Stats on both Settings pages, `Ui.stats`/`runStats`, their saving and loading, and the stack's slide and pitch. Keep the change tracking, still on every tab (a new run or character starts afresh).
+- **Chances:** devil, angel, planetarium across the top: centres x 346/596/846, icons 7x centred y 278, percent in Face.NUMBER 78, INK_1, centred y 388, no labels. A missing value shows "-". A change shows under its percent (y 434, size 39, plus/minus colours).
+- **Dividers:** faint pencil lines x 232 to 970 at y 456 and 730.
+- **One player:** speed, damage, shot speed on the left, tears, range, luck on the right; icons 3x, marks 5x; rows y 518/592/666; change number to the right of its marks.
+- **Jacob & Esau:** heads 3x over each half, a divider between, each brother 2 x 3 (same order) with icons and marks at 3x. The changed stat's marks are replaced by the number until it fades. Speed and the chances are one value for both.
+- **Marks:** the game's pause-screen tallies (`gfx/ui/pausescreen.png`, 32 x 16 frames; a faint full set at 0.28 alpha under the value's; rows alternate the two variants). Add the sheet and region to `tools/artbundle/build_bundle.py` and to the art repo's `art/`, pushed **before** the app change. Check how the App workflow fills `assets/art`. An older bundle without it must not crash.
+- **Levels** (Repentance+, value rounded to 2 places; marks = how many of these it reaches, 0 to 7; wiki.gg "Attributes", Stat Screen):
+  speed .67 .89 1.12 1.34 1.56 1.78 2.00; tears 1.59 2.33 3.14 4.00 4.92 5.87 6.87; damage 1.70 2.84 4.22 5.85 7.70 9.78 12.07;
+  range 4.25 5.75 7.25 8.75 10.25 11.75 13.25; shot speed .70 .90 1.10 1.30 1.50 1.70 1.90; luck -1.50 -.50 .50 1.50 2.50 3.50 4.50.
+- **Change timing:** as today (2 s, then a half-second fade); then the marks are back.
+- **Next goal:** 24 px lower than today, including its hit boxes; otherwise unchanged.
+- **Docs:** fix the unreleased 0.7.5 CHANGELOG bullets about the Stats page and the left-column stats, the README's two Stats passages, `app/README.md`, and the T124 line in `docs/thor-queue.md` (replace with a T135 line).
+- **Acceptance:** `tools/check.sh app` passes; `StatsCheck` rewritten for the levels at each boundary, the positions, both twins, changes and fade, missing chances, and no Stats row in either Settings; `StackCheck` without the stack. `Render` stills (hearts on top; one player, twins, a change for each) match the mock-ups, saved to the art topic folder and pushed. Commit locally; no push of the app repo, no release.
