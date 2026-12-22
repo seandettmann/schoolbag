@@ -56,11 +56,14 @@ app_checks() {
     java_check StyleCheck app/src/main/java
     java_check GammaCheck
     java_check MapZoomCheck
-    java_check ItemsCheck
-    java_check NotesCheck
     java_check MapMarksCheck
 
-    if [ -z "$art" ]; then skipped+=("checks that need the art"); return; fi
+    if [ -z "$art" ]; then
+        # their logic runs without the art; the drawn pages need it
+        java_check ItemsCheck
+        java_check NotesCheck
+        skipped+=("checks that need the art"); return
+    fi
 
     local normal hearts
     normal=$(mock normal False)
@@ -74,7 +77,7 @@ app_checks() {
     for c in WordInk LookFor Line Welcome Card Decals Doodle Drawings Passive Pools Spot; do
         java_check "${c}Check" "$art"
     done
-    for c in NextGoal Backdrops Stats FloorFade RunFade Challenge GameOver Stack Tabs; do
+    for c in Items Notes NextGoal Backdrops Stats FloorFade RunFade Challenge GameOver Stack Tabs; do
         java_check "${c}Check" "$art" "$normal"
     done
     java_check InkCheck "$art" "$hearts"

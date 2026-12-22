@@ -167,7 +167,7 @@ final class ChallengeInfo {
         Layout l = ui.challengeInfo ? layout(h, challenge) : curseLayout(h, ui.curseInfo);
         if (l == null) { ui.closeInfo(); return; }
         boolean map = ui.tab.equals("map");
-        float cy = map ? TabMap.STRIP_MID : Hud.CARD_MID;   // the item card sits a little higher on Items
+        float cy = map ? TabMap.STRIP_MID : Hud.CARD_MID;   // the strip sits a little higher on Items
         // the name, on the left
         float top = cy - l.name.size() * l.nameLead / 2f;
         for (String line : l.name) {

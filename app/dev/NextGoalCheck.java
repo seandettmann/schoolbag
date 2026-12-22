@@ -348,21 +348,21 @@ public final class NextGoalCheck {
         p = draw(art, state, ui, w);
         ok(ui.tap(300, 600) && ui.goalTap == -1, "a tap anywhere else returns to rest");
         // N2b: the taps stay as the player left them across a tab change (icon or swipe), and clear when a new run starts (HudView calls restNotes)
-        ui.goalTap = 1; ui.notesForm = 2; ui.notesItem = 12;
+        ui.goalTap = 1;
         ui.tab = "notes";
         ui.selectTab("items");
         ui.selectTab("notes");
-        ok(ui.goalTap == 1 && ui.notesForm == 2 && ui.notesItem == 12, "switching to another tab and back (icon) keeps both taps");
+        ok(ui.goalTap == 1, "switching to another tab and back (icon) keeps the tap");
         ui.stepTab(-1);
         ui.stepTab(1);
-        ok(ui.tab.equals("notes") && ui.goalTap == 1 && ui.notesForm == 2 && ui.notesItem == 12, "switching away and back (swipe) keeps both taps");
+        ok(ui.tab.equals("notes") && ui.goalTap == 1, "switching away and back (swipe) keeps the tap");
         ui.selectTab("items");
         p = draw(art, state, ui, w);   // drawn on another tab: nothing here to validate against
         ui.selectTab("notes");
         p = draw(art, state, ui, w);
         ok(ui.goalTap == 1 && p.line(342, 832, 54).equals("Cry Baby"), "back on Notes the tapped unlock is still tapped and named");
         ui.restNotes();
-        ok(ui.goalTap == -1 && ui.notesForm == -1 && ui.notesItem == -1, "a new run (HudView's new seed) clears both taps via Ui.restNotes");
+        ok(ui.goalTap == -1, "a new run (HudView's new seed) clears the tap via Ui.restNotes");
         // a tap whose unlock is gone (another goal with one unlock) is dropped
         ui.goalTap = 1;
         draw(art, stateWith(art, progress(unlocks, 0, marks("momsHeart", 1), "isaac/1"), 0, 0), ui, w);

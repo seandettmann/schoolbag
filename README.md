@@ -71,15 +71,16 @@ makes its icon pop and buzzes the Thor):
   slot machines or beggars not yet paid off. Needs mod 0.4.0 or newer for the
   marks. Reaching a new floor fades the old map out and the new one in.
 - **Items** ("My Stuff!"): everything you've picked up, in order, five across.
-  Tap one to narrow the grid and see its card, with its pickup line and room
-  icons for the item pools it can come from (treasure, shop, boss, devil,
-  angel, secret, library, curse, planetarium, ultra secret). Tap the card for
-  the full description.
-- **Notes:** the transformations you've started, with the items you hold and
-  the items to look for (only ones you've unlocked, when the mod sends your
-  save's progress), and the next completion mark to go for with what it
-  unlocks (needs mod 0.5.0; with an older mod it says it can't read the
-  save's marks). Tap an icon to read its name.
+  Tap one to narrow the grid and see its name, room icons for the item pools
+  it can come from (treasure, shop, boss, devil, angel, secret, library,
+  curse, planetarium, ultra secret) and its description. Once something counts
+  toward a transformation, it is listed under the items with what you hold;
+  tap it for the items to look for (only ones you've unlocked, when the mod
+  sends your save's progress). Jacob and Esau stand side by side, each with
+  their own items and transformations.
+- **Notes:** the next completion mark to go for with what it unlocks (needs
+  mod 0.5.0; with an older mod it says it can't read the save's marks). Tap an
+  icon to read its name.
 - **Switching tabs:** tap a tab or swipe sideways. Select jumps to the Map;
   otherwise the tabs stay where you put them.
 - **Restart the run:** with the game paused, hold Select and X together on a controller for a second, like
@@ -244,10 +245,10 @@ other mod too. When the mod can't listen, its offline banner says why:
 
 The game's mod API can't tell which items you've collected on a save
 (REPENTOGON can, but isn't out for Repentance+). So the mod reads the game's
-save file itself, once each run, and the Notes tab only names items the
+save file itself, once each run, and Look for only names items the
 save has. From the same file it reads the character's completion marks and
 unlocked achievements (the protocol's `progress`), which the Notes tab's Next
-goal and Look for use. Items you're holding count too, since the game only
+goal and My Stuff!'s Look for use. Items you're holding count too, since the game only
 saves between runs. If the save can't be found or read, every item is
 described. The test page (`/watch`, below) shows how it went, or where it
 looked.
@@ -317,13 +318,11 @@ itself to the bottom one.
   the map stays until the next one's arrives, then fades out and in.
 - **Items:** the items you have picked up, in the order you picked them
   up, five across. Tap one to narrow the grid and see it with its name, rooms
-  and description (the selected one has a line under it). With more
-  than one page, tap the arrows above and below the items or swipe up or
-  down.
-- **Notes:** the transformations you have started, with the items you hold
-  and the items to look for, and the next completion mark to go for. With more
-  than three transformations, tap the arrows above and below the list or swipe up or
-  down to scroll.
+  and description (the others fade). With more than one page, tap the arrows
+  above and below the items or swipe up or down. Transformations you have
+  something toward are listed under the items; tap one for what to look for,
+  and tap the panel to close it. With more than four, tap the "+".
+- **Notes:** the next completion mark to go for.
 - **Along the top:** in Greed mode, the wave instead of the clock. Extra
   lives are drawn with the hearts (by the mod, when it draws them).
 - **Fades:** a floor change fades the old map out over 250 ms and the new one in by

@@ -32,8 +32,9 @@ import java.util.Map;
  *   info=challenge    the challenge's name and goal showing in the strip (tap on the header's challenge icon)
  *   info=curse<n>     the strip showing that curse's name (n from 0: Darkness; tap on its header icon)
  *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected
- *   notestap=<form>:<id>   the Notes tab (T74) with that Look-for icon tapped (the form's number, the item's id)
- *   notesrow=<n>      the Notes tab's first row in view (from 0; T75)
+ *   formtap=<form>[/1]  the Items tab with that transformation tapped (its number: 0 Guppy ... 13 Stompy); /1 is Esau's
+ *   shelf=<n>[/1]     the first transformation on the Items tab's shelf (the "+" steps by 4; by 2 on each of the twins'); /1 is Esau's
+ *   twin=<0|1>        Jacob & Esau: whose item sel= and "open" mean (0 Jacob)
  *   progress=<file>   a JSON file's object as the state's `progress` (character, marks, achievements), for the Notes tab's Next goal (N2)
  *   goaltap=<0|1>     the Next goal's tapped unlock (the left or the right icon)
  *   sel=<n>           the Items tab's selected item (its place among the cells, from 0; the default is the newest)
@@ -145,15 +146,19 @@ public final class Render {
         if (opt.containsKey("followroom")) ui.followRoom = Integer.parseInt(opt.get("followroom"));
         if (pos.size() > 0) ui.tab = pos.get(0);
         if (pos.size() > 1 && !pos.get(1).equals("-")) ui.settings = pos.get(1);
-        if (opt.containsKey("notestap")) {
-            String[] k = opt.get("notestap").split(":");
-            ui.notesForm = Integer.parseInt(k[0]);
-            ui.notesItem = Integer.parseInt(k[1]);
+        if (opt.containsKey("formtap")) {
+            String[] k = opt.get("formtap").split("/");
+            ui.formOpen = Integer.parseInt(k[0]);
+            ui.formTwin = k.length > 1 ? Integer.parseInt(k[1]) : 0;
         }
+        if (opt.containsKey("shelf")) {
+            String[] k = opt.get("shelf").split("/");
+            ui.shelfFirst[k.length > 1 ? Integer.parseInt(k[1]) : 0] = Integer.parseInt(k[0]);
+        }
+        if (opt.containsKey("twin")) ui.selTwin = Integer.parseInt(opt.get("twin"));
         if (state != null && opt.containsKey("progress"))
             ((Map<String, Object>) state.raw()).put("progress", Json.parse(new String(Files.readAllBytes(new File(opt.get("progress")).toPath()), "UTF-8")).raw());
         if (opt.containsKey("goaltap")) ui.goalTap = Integer.parseInt(opt.get("goaltap"));
-        if (opt.containsKey("notesrow")) ui.notesRow = Integer.parseInt(opt.get("notesrow"));
         if (opt.containsKey("sel")) ui.sel = Integer.parseInt(opt.get("sel"));
         if (opt.containsKey("page")) ui.itemsPage = Integer.parseInt(opt.get("page"));
         if (opt.containsKey("detailscroll")) ui.detailScroll = Integer.parseInt(opt.get("detailscroll"));

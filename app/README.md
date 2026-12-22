@@ -41,6 +41,10 @@ libraries.
   all before any repeat. With a finished run's state, `pic=ghost` or `pic=dr<N>`
   chooses the death page's picture.
 
+  On the Items tab `Render` also takes `formtap=<form>[/1]` (that transformation's panel; /1 is Esau's), `shelf=<n>[/1]`
+  (the first transformation listed, as the "+" steps), `sel=<n>`, `page=<n>`, `twin=<0|1>` and `open` as the 6th argument
+  (an item's panel).
+
   `../tools/check.sh app` compiles and runs every check at once. Newer checks, all run the same way (`<art folder>` first, then a state file where one is needed; `tools/check.sh`
   shows each command): `StyleCheck` (colours, inks, text sizes; needs no art), `SpotCheck` (the two
   actives' 6 point tuck for four item pairs), `FloorFadeCheck` and `RunFadeCheck` (the floor-change and

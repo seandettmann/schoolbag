@@ -40,6 +40,10 @@ public final class Ui {
     /** Jacob & Esau's My Stuff!: whose item the card shows (0 Jacob, 1 Esau; `sel` indexes his list), and Esau's count. */
     public int selTwin = 0;
     public int itemCountSeenEsau = -1;
+    /** The Items tab's tapped transformation (its form), or -1, and whose it is (0; 1 Esau). Its panel and an item's are never both up. */
+    public int formOpen = -1, formTwin = 0;
+    /** The first transformation on each brother's shelf (one player's: 0); the "+" moves it on and wraps. */
+    public final int[] shelfFirst = new int[2];
 
     /**
      * The welcome page's page open: "none" (the page itself), "main" (Settings),
@@ -269,54 +273,51 @@ public final class Ui {
         selectTab("map");
     }
 
-    /** The Notes tab (T74): the Look-for icon tapped (its form and the item's id), or -1 for the page at rest. */
-    public int notesForm = -1, notesItem = -1;
     /** The Next goal's tapped unlock (0 left, 1 right; only with two), or -1 for the block at rest (ticket N2). */
     public int goalTap = -1;
 
-    /** Both Notes taps (Look for's, the Next goal's) are kept across tab changes (Sean, Dec 12, N2b) and cleared when a new run starts: HudView, where it sees a new seed. */
+    /** The Next goal's tap is kept across tab changes (Sean, Dec 12, N2b) and cleared when a new run starts: HudView, where it sees a new seed. */
     public void restNotes() {
-        notesForm = -1; notesItem = -1; goalTap = -1;
+        goalTap = -1;
     }
 
-    /** The first row of 7 in view on the Items tab (-1: the newest rows), and the first Notes row in view (T75). */
-    public int itemsRow = -1, notesRow = 0;
-    // the grid on the tab last drawn: how many rows it has, and the first in view
-    int gridRows, gridFirst;
+    /** A new run: the Items tab's panels close and its pages and shelves start over. */
+    public void restItems() {
+        detail = false;
+        detailScroll = 0;
+        itemsPage = -1;
+        twinPage[0] = twinPage[1] = -1;
+        formOpen = -1;
+        formTwin = 0;
+        shelfFirst[0] = shelfFirst[1] = 0;
+    }
 
     /**
-     * Moves the open tab's grid a row down (+1) or up (-1), as a swipe up or
-     * down or its arrows do. False if there's nothing to scroll that way.
+     * A swipe up or down on the Items tab, or its arrows: turns a page. False if there's nothing to turn that way.
      */
     public boolean scroll(int dir) { return scroll(dir, 0); }
 
     /**
-     * The same for a swipe that began at x (HUD points). On the single player's Items tab (T69) a swipe pages the
-     * grid, or, over the open detail panel (right of TabItems.PANEL_DIVIDER_X), scrolls the description.
+     * The same for a swipe that began at x (HUD points). Over an item's panel (right of TabItems.PANEL_DIVIDER_X) it
+     * scrolls the description; with Jacob and Esau side by side it turns the page of the brother whose side it began on.
      */
     public boolean scroll(int dir, float x) {
-        if (tab.equals("items") && itemsPaged) {
-            if (detail && x >= TabItems.PANEL_DIVIDER_X) return scrollDetail(dir);
-            return page(dir);
-        }
-        if (gridRows <= Hud.GRID_ROWS) return false;
-        int first = Math.max(0, Math.min(gridRows - Hud.GRID_ROWS, gridFirst + dir));
-        if (first == gridFirst) return false;
-        if (tab.equals("items")) itemsRow = first;
-        else if (tab.equals("notes")) { notesRow = first; notesForm = -1; notesItem = -1; }
-        else return false;
-        gridFirst = first;
-        return true;
+        if (!tab.equals("items")) return false;
+        if (x >= TabItems.PANEL_DIVIDER_X && formOpen >= 0) return false;
+        if (x >= TabItems.PANEL_DIVIDER_X && detail) return scrollDetail(dir);
+        if (!itemsTwins) return page(dir);
+        return pageTwin(formOpen >= 0 ? formTwin : detail ? selTwin : x >= TabItems.WIDE_CX ? 1 : 0, dir);
     }
 
     /**
-     * The single player's Items tab (T69): the page showing (-1: the page of the selected item, which is what every
-     * change of layout goes back to), how many pages and which one the last frame drew, whether that page is on
-     * screen (else the old grids scroll), and how far the open description is scrolled (px) of how far it can.
+     * The Items tab (T69): the page showing (-1: the page of the selected item, which is what every change of layout
+     * goes back to), how many pages and which one the last frame drew, and how far the open description is scrolled
+     * (px) of how far it can. Jacob and Esau each have their own page.
      */
     public int itemsPage = -1;
     int itemsPages = 1, itemsPageShown = 0;
-    boolean itemsPaged = false;
+    final int[] twinPage = {-1, -1}, twinPages = {1, 1}, twinShown = {0, 0};
+    boolean itemsTwins = false;
     public int detailScroll = 0;
     int detailScrollMax = 0;
 
@@ -326,6 +327,15 @@ public final class Ui {
         if (to < 0 || to >= itemsPages) return false;
         itemsPage = to;
         itemsPageShown = to;
+        return true;
+    }
+
+    /** The same for one of the twins' grids. */
+    boolean pageTwin(int k, int dir) {
+        int to = twinShown[k] + dir;
+        if (to < 0 || to >= twinPages[k]) return false;
+        twinPage[k] = to;
+        twinShown[k] = to;
         return true;
     }
 

@@ -63,7 +63,6 @@ public final class Hud {
      */
     public static void draw(Painter p, Json.J state, Ui ui, Words words, long nowMs, boolean background) {
         ui.hits.clear();
-        ui.gridRows = 0;
         ui.timeArea = null;   // T128: set again by a frame that draws the time line
         ui.wakeAt = Long.MAX_VALUE;
         Hud h = new Hud(p, ui, words, nowMs);
@@ -172,7 +171,7 @@ public final class Hud {
         switch (ui.tab) {
             case "map": TabMap.draw(this, s, player); break;
             case "notes": TabNotes.draw(this, s, player); break;
-            case "settings": sheet(p); ui.gridRows = 0; Pages.tabSettings(this); break;
+            case "settings": sheet(p); Pages.tabSettings(this); break;
             default: TabItems.draw(this, s, player);
         }
         p.restore();
@@ -308,183 +307,17 @@ public final class Hud {
         }
     }
 
-    /** A pencil line running down, a little uneven like the others: the divider between Jacob's items and Esau's. */
-    static void pencilDown(Painter p, float x, float y, float h) {
-        float[] len = {1.1f, 0.85f, 1.05f, 0.9f, 1.15f, 0.95f}, dx = {1, 0, 2, 1, 0, 2};
-        int n = Math.max(3, Math.round(h / 48));
-        float sum = 0;
-        for (int i = 0; i < n; i++) sum += len[i % len.length];
-        float sy = y;
-        for (int i = 0; i < n; i++) {
-            float sh = h * len[i % len.length] / sum;
-            p.rect(x + dx[i % dx.length], sy, Style.UNIT, sh, Style.INK_1);
-            sy += sh;
-        }
-    }
-
-    /**
-     * The pencil line under a selected item in a grid at 3x (its picture's top
-     * left at x, y): just under what's drawn, centred on it, and clear of the
-     * number under the cell.
-     */
-    void underItem(String kind, int id, boolean blind, float x, float y) { underItem(kind, id, blind, x, y, 3); }
-
-    /** The same for a grid at another zoom (the Items tab's 4x, T69): the line's length and its clearance scale with it. */
-    void underItem(String kind, int id, boolean blind, float x, float y, int zoom) {
-        int[] b = blind ? null : p.pictureBounds(kind, id);
-        if (b == null) b = new int[]{4, 4, 24, 24};
-        float w = Math.max(16 * zoom, Math.min(28 * zoom, b[2] * zoom + 4)), cx = x + (b[0] + b[2] / 2f) * zoom;
-        pencil(p, cx - w / 2f, Math.min(y + (b[1] + b[3]) * zoom + 6, y + 92 * zoom / 3f), w);
-    }
-
     /** An item's full 32 x 32 picture (untrimmed), as in the item grids. */
     void itemCell(String kind, int id, float x, float y, int zoom, float alpha) {
         if (!p.picture(kind, id, x, y, zoom, alpha, false))
             p.sprite("c_question", x, y, zoom, alpha);
     }
 
-    // The card in the strip at the bottom of the Items tab: its left
-    // and right ends (the strip's torn edges) and the middle of its height.
-    static final float CARD_X0 = PX0 + 5, CARD_X1 = PX1 - 5, CARD_MID = 816;
-
-    /**
-     * The card at the bottom of the Items tab: the item's picture at 4x,
-     * its name and pickup line beside it, in ink. Tapping it opens (or closes)
-     * the item's full description above; while that's open, the full text is
-     * already there, so a line saying how to close it takes the pickup line's
-     * place (Nov 27 2026: bigger lettering, and both lines no longer fit).
-     * head is a twin's head (head_jacob or head_esau) drawn after the name, to show
-     * whose item it is on a Jacob & Esau run, or null.
-     */
-    void itemCard(int id, String nameCode, boolean open, String back, Runnable toggle, String head) {
-        float x0 = CARD_X0, cy = CARD_MID;
-        // the pools the item is in, as a block of the game's room icons at the strip's right end
-        List<String> pools = GameData.itemPools(p, id);
-        float[] block = poolBlockSize(p, pools);
-        float bx = poolBlockX(block[0]);
-        itemCell("items", id, x0, cy - 64, 4, 1f);
-        String name = w.text(nameCode);
-        String quote = w.quote("collectibles", id);
-        float tx = x0 + 128 + 32, tw = (pools.isEmpty() ? CARD_X1 : bx - POOL_GAP_LEFT) - tx;
-        float top = cy - (70 + 64) / 2f;
-        int[] hs = head == null ? null : p.size(head);
-        float headRoom = hs == null ? 0 : hs[0] * HEAD_ZOOM + 16;
-        // the name is never cut short (Dec 4 2026) and stays on the font's grid: 60 if it fits beside the
-        // pool icons, else 40, else (a handful of German, Spanish and Russian names) two lines at 40
-        float room = tw - headRoom, ns = p.width(Face.TITLE, 60, name) <= room ? 60 : 40;
-        List<String> nameLines = p.width(Face.TITLE, ns, name) <= room ? java.util.Collections.singletonList(name)
-                : wrap(Face.TITLE, 40, name, room);
-        float nameH = nameLines.size() > 1 ? NAME_LEAD * nameLines.size() + 4 : 70;
-        top = cy - (nameH + 64) / 2f;
-        for (int i = 0; i < nameLines.size() && i < 2; i++)
-            text(Face.TITLE, ns, NAME_LEAD, nameLines.get(i), tx, top + i * NAME_LEAD + (nameLines.size() > 1 ? 0 : (64 - ns) / 2f), Style.INK_1);
-        String shown = nameLines.get(Math.min(nameLines.size(), 2) - 1);
-        float shownY = top + (nameLines.size() > 1 ? NAME_LEAD : 0);
-        if (hs != null) p.sprite(head, tx + p.width(Face.TITLE, ns, shown) + 16, shownY + 35 - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
-        if (open) text(Face.SMALL, 48, 64, fit(Face.SMALL, 48, back, tw), tx, top + nameH, Style.INK_1);
-        else {
-            // three of the font's pixels, or two for a long one (cut short past that)
-            float qs = p.width(Face.SMALL, 48, quote) <= tw ? 48 : 32;
-            text(Face.SMALL, qs, 64, fit(Face.SMALL, qs, quote, tw), tx, top + nameH + (58 - qs) / 2f, Style.INK_1);
-        }
-        float[][] spots = poolSpots(p, pools, cy);
-        for (int i = 0; i < spots.length; i++) p.sprite(pools.get(i), spots[i][0], spots[i][1], POOL_ZOOM, 1f);
-        ui.hit(MX + x0 - 6, MY + cy - 112, CARD_X1 - x0 + 12, 224, toggle);
-    }
-
-    // The pool icons at the right end of the card's strip (T17; moved from under the text in 0.4.2): the
-    // game's room icons at 4x like the card's item picture, 8 apart, centred on the strip's height. One or
-    // two stand in a column; three are a triangle (two over one, the third centred); four are 2 x 2. The
-    // text keeps the room to the block's left.
-    /** The sizes the card's name steps down through when it doesn't fit (PoolsCheck keeps the last one enough). */
-    static final float NAME_LEAD = 44;   // a two-line name at 40
-    static final int POOL_ZOOM = 4;
-    static final float POOL_GAP = 8, POOL_GAP_LEFT = 16, POOL_INSET = 28;
-
-    /** Icons across: one or two pools stand in a column, three or four take two across. */
-    static int poolCols(int n) { return n >= 3 ? 2 : 1; }
-
-    /** The block's {width, height, cell width, cell height}: all zero for none. */
-    static float[] poolBlockSize(Painter p, List<String> regions) {
-        float cw = 0, ch = 0;
-        for (String r : regions) {
-            int[] s = p.size(r);
-            cw = Math.max(cw, s[0] * POOL_ZOOM);
-            ch = Math.max(ch, s[1] * POOL_ZOOM);
-        }
-        int n = regions.size();
-        if (n == 0) return new float[]{0, 0, 0, 0};
-        int cols = poolCols(n), rows = (n + cols - 1) / cols;
-        return new float[]{cols * cw + (cols - 1) * POOL_GAP, rows * ch + (rows - 1) * POOL_GAP, cw, ch};
-    }
-
-    /** Where the block's left edge is: its right edge POOL_INSET inside the strip's right end. */
-    static float poolBlockX(float blockWidth) {
-        return CARD_X1 - POOL_INSET - blockWidth;
-    }
-
-    /** Each icon's top-left {x, y} for a strip centred at cy, each icon centred in its cell. */
-    static float[][] poolSpots(Painter p, List<String> pools, float cy) {
-        float[] block = poolBlockSize(p, pools);
-        float bx = poolBlockX(block[0]), by = cy - block[1] / 2f;
-        int cols = poolCols(pools.size());
-        float[][] out = new float[pools.size()][];
-        for (int i = 0; i < out.length; i++) {
-            int[] s = p.size(pools.get(i));
-            float cx = bx + (i % cols) * (block[2] + POOL_GAP), cyy = by + (i / cols) * (block[3] + POOL_GAP);
-            // the last of three is alone on its row: centred under the two
-            if (pools.size() == 3 && i == 2) cx = bx + (block[0] - block[2]) / 2f;
-            out[i] = new float[]{cx + (block[2] - s[0] * POOL_ZOOM) / 2f, cyy + (block[3] - s[1] * POOL_ZOOM) / 2f};
-        }
-        return out;
-    }
-
-    // the Items grids on a Jacob & Esau run: 6 items a row at 3x, 120 apart, three rows in view,
-    // centred across the content area (PX0 to PX1), from GRID_LEFT, GRID_TOP down
-    static final int GRID_COLS = 6, GRID_ROWS = 3;
-    static final float GRID_LEFT = 247, GRID_STEP_X = 120, GRID_STEP_Y = 126, GRID_TOP = 336;
-    // the scroll arrow's frame top, under the grid and above the card
-    static final float ARROW_TOP = 726 - 15;
-
-    /**
-     * Scrolling for a grid with more than three rows: one of the game's arrows,
-     * centred under the grid near the bottom of the sheet. It points down while
-     * there are rows further down (a tap moves a row), and up once at the end (a
-     * tap goes back to the top). A swipe up or down on the page moves a row
-     * either way (Ui.scroll).
-     */
-    void gridScroll(int rows, int first) {
-        ui.gridRows = rows;
-        ui.gridFirst = first;
-        if (rows <= GRID_ROWS) return;
-        boolean more = first < rows - GRID_ROWS;
-        float cx = GRID_LEFT + ((GRID_COLS - 1) * GRID_STEP_X + 96) / 2f;
-        float ty = ARROW_TOP + 15; // the triangle's top
-        p.sprite(more ? "arrow_down" : "arrow_up", cx - 48, ty - 15, 3, 1f);
-        final int back = -first;
-        ui.hit(MX + cx - 100, MY + ty - 24, 200, 60, () -> ui.scroll(more ? 1 : back));
-    }
+    /** The middle of the strip at the bottom of the Items tab, where a curse's or challenge's name shows. */
+    static final float CARD_MID = 816;
 
     /** Fixes the welcome page's hand lettering dice (Render's seed=N). */
     public static void seed(long seed) { Pages.RNG = new java.util.Random(seed); }
-    /** An item's full description, in the space above the card: the game's info lines, or its pickup line. */
-    void itemDetail(int id, float top) {
-        List<String> lines = new ArrayList<>();
-        for (Json.J l : w.lines(id)) lines.add(l.str());
-        if (lines.isEmpty()) lines.add(w.quote("collectibles", id));
-        p.save();
-        p.clip(PX0, top - 12, PX1 - PX0, CARD_MID - 64 - 8 - (top - 12)); // down to the card
-        float y = top;
-        for (String line : lines) {
-            for (String l : wrap(Face.SMALL, DETAIL, line, PX1 - PX0 - 20)) {
-                text(Face.SMALL, DETAIL, 54, l, PX0 + 5, y, Style.INK_1);
-                y += 54;
-            }
-            y += 10;
-        }
-        p.restore();
-    }
-
     /**
      * The 3DS parchment: art columns and rows are cut into pieces (the plain band of rows repeated, the plain band
      * of columns left out) and drawn at SHEET_ZOOM from SHEET_X, SHEET_Y. A bundle without it draws nothing.

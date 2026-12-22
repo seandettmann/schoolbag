@@ -18,7 +18,8 @@ Before testing: mod 0.7.10 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T110: hold Select + X on the pause screen to restart (`thor-checklist-0.7.2-restart.md`).
 - [ ] T93: die; the tabs keep their content; restart or quit returns to the between-runs page.
 
-- [ ] T84: hold the Bible, pick up the Rosary; if Notes' Transformations stays empty, copy `/watch`.
+- [ ] T84: hold the Bible, pick up the Rosary; if no transformation shows under the items on My Stuff!, copy `/watch`.
+- [ ] T134 (needs a new test build): pick up something toward a transformation and see it under the items; tap it, then the panel; with more than four, the "+"; on Jacob & Esau, taps and swipes on each side; Notes shows only the next goal.
 
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.

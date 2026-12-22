@@ -5,7 +5,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The Items tab ("My Stuff!"): every item in pickup order, and a card for the one selected. */
+/**
+ * The Items tab ("My Stuff!"): every item in pickup order, the transformations started (ItemForms) under them, and a panel for the
+ * item or transformation tapped. Title, grids and shelves are centred; Jacob and Esau stand side by side (T134).
+ */
 final class TabItems {
     private TabItems() {}
 
@@ -28,36 +31,43 @@ final class TabItems {
         return new ArrayList<>(byId.values());
     }
 
-    // how far "My Stuff!" sits below where the game's page has it (game pixels), and
-    // where the grid starts under it
-    static final float HEADING_X = 360, HEADING_Y = 290;   // T60: right of the active item's corner (x < 345, y < 305)
-    static final float GRID_TOP = Hud.GRID_TOP;
-
-    // ---- the single player's page (T69, layout B): 5 x 4 items, 3 x 4 beside the detail panel once one is tapped ----
-    static final int ROWS = 4, WIDE_COLS = 5, NARROW_COLS = 3;
+    // ---- one player's page: 5 x 4 items, 5 x 3 above the transformations once one is started, 3 x 4 beside a panel ----
+    static final int ROWS = 4, SHELF_ROWS = 3, WIDE_COLS = 5, NARROW_COLS = 3;
     static final float ZOOM = 4, STEP = 124, FRAME = 128;           // an item's picture at 4x is 128 square; cells 124 apart (tight)
     static final float TOP = 314;                                    // the first row's top (T72, the 3DS mock-up); four rows end at 814
     static final float WIDE_CX = 595, NARROW_CX = 435;               // the grid's middle: the content area's, then the left half's (x 205 to 650)
     static final float PANEL_DIVIDER_X = 650, PANEL_DIVIDER_TOP = 305, PANEL_DIVIDER_H = 611;
     static final float PANEL_X = 672, PANEL_X1 = 960, BAR_X = 950, BAR_W = 9;
     static final float ARROW_UP_Y = 256, ARROW_DOWN_Y = 806;         // the 4x arrow's 128 x 64 frame; its ink is 80 x 28, 20 down in it (so 276 to 304, 826 to 854)
+    static final float SHELF_ARROW_DOWN_Y = 674;                     // the down arrow under three rows
     static final float ARROW_DIM = 0.35f;
-    static final float ICON_5X_X = 736, ICON_5X_Y = 188, ICON_5X = 160;   // the 5x item sits in the header row, beside "My Stuff!"
+    static final float ICON_5X_X = 736, ICON_5X_Y = 188;             // the 5x item sits in the header row, beside "My Stuff!"
+    static final float TITLE_CLEAR = 6;                              // the 5x item's drawn pixels keep this far from the title
     static final float NAME_TOP = 325, NAME_SIZE = 78, NAME_LEAD = 61;   // the name in the big face, wrapping to two lines
     static final float POOL_SIZE = 34, POOL_TRACK = 2, DESC_SIZE = 56, DESC_TRACK = 0.8f, DESC_LEAD = 45, DESC_GAP = 12, DESC_BOTTOM = 895, POOL_STEP = 47;
     static final float TITLE_TRACK = 4.1f, NAME_TRACK = 2.5f;        // letter spacing of the big face (px)
     static final float FADE = 0.4f;                                  // the items that are not the selected one, while the panel is open
     static final int SCROLL_STEP = 90;                               // two lines of the description
-    static final float TITLE_X = 353, TITLE_TOP = 198, TITLE_SIZE = 76;   // "My Stuff!" in the big hand face
+    static final float TITLE_CX = WIDE_CX, TITLE_TOP = 198, TITLE_SIZE = 76;   // "My Stuff!" in the big hand face, centred
+    // ---- Jacob and Esau: each brother's head and name over a 3 x 3 grid on his side ----
+    static final int TWIN_COLS = 3, TWIN_ROWS = 3, TWIN_PER = TWIN_COLS * TWIN_ROWS;
+    static final float[] TWIN_CX = {395, 795};
+    static final float TWIN_TOP = 372, HEAD_TOP = 294, HEAD_ZOOM = 3, HEAD_NAME_SIZE = 46, HEAD_NAME_TRACK = 2, HEAD_GAP = 14;
+    static final float TWIN_DIVIDER_TOP = 306, TWIN_DIVIDER_H = 594;
+    static final float TWIN_ARROW_UP_Y = 324, TWIN_ARROW_DOWN_Y = 728;   // the up arrow only past the first page, in the gap under the head
 
-    static int cols(boolean detail) { return detail ? NARROW_COLS : WIDE_COLS; }
-    static int perPage(boolean detail) { return cols(detail) * ROWS; }
-    static int pageCount(int n, boolean detail) { return Math.max(1, (n + perPage(detail) - 1) / perPage(detail)); }
-    static int pageOf(int index, boolean detail) { return Math.max(0, index) / perPage(detail); }
+    /** Items a page: 12 (3 x 4) beside a panel, else 15 (5 x 3) with transformations under the grid, else 20 (5 x 4). */
+    static int perPage(boolean panel, boolean shelf) { return panel ? NARROW_COLS * ROWS : WIDE_COLS * (shelf ? SHELF_ROWS : ROWS); }
+    static int pageCount(int n, int per) { return Math.max(1, (n + per - 1) / per); }
+    static int pageOf(int index, int per) { return Math.max(0, index) / per; }
     /** The page to draw: the chosen one (-1: the page the selected item is on), kept inside the pages there are. */
-    static int shownPage(int chosen, int sel, int n, boolean detail) {
-        int pages = pageCount(n, detail);
-        return Math.max(0, Math.min(pages - 1, chosen < 0 ? pageOf(sel, detail) : chosen));
+    static int shownPage(int chosen, int sel, int n, int per) {
+        return Math.max(0, Math.min(pageCount(n, per) - 1, chosen < 0 ? pageOf(sel, per) : chosen));
+    }
+    /** "My Stuff!"'s right edge. */
+    static float titleRight(Painter p) {
+        float w = spacedWidth(p, Face.TITLE, TITLE_SIZE, TITLE_TRACK, "My Stuff!");
+        return Math.round(TITLE_CX - w / 2) + w;
     }
     /** The English name beside a pool's icon (the game's string tables have no room names). */
     static String poolName(String region) {
@@ -76,44 +86,144 @@ final class TabItems {
         }
     }
 
+    private static void title(Hud h) {
+        float w = spacedWidth(h.p(), Face.TITLE, TITLE_SIZE, TITLE_TRACK, "My Stuff!");
+        spaced(h, Face.TITLE, TITLE_SIZE, TITLE_TRACK, TITLE_SIZE, "My Stuff!", Math.round(TITLE_CX - w / 2), TITLE_TOP);
+    }
+
     static void draw(Hud h, Json.J s, Json.J player) {
         Ui ui = h.ui();
-        if (h.twins() != null) { ui.itemsPaged = false; drawTwins(h, s, h.twins()); return; }
+        ui.itemsTwins = h.twins() != null;
+        if (ui.itemsTwins) { drawTwins(h, s, h.twins()); return; }
         Painter p = h.p();
-        // the page without its "My Stuff!", which goes back on a little lower, clear of the top edge
         Hud.sheet(p);
-        spaced(h, Face.TITLE, TITLE_SIZE, TITLE_TRACK, TITLE_SIZE, "My Stuff!", TITLE_X, TITLE_TOP);
+        title(h);
         List<Cell> cells = cells(player);
         // a new item: jump to it
         if (cells.size() != ui.itemCountSeen) {
             // (the first look at the page, itemCountSeen -1, keeps whatever was chosen: a new run resets it elsewhere)
-            if (ui.itemCountSeen >= 0 && cells.size() > ui.itemCountSeen) { ui.sel = -1; ui.selKind = "run"; ui.itemsRow = -1; ui.itemsPage = -1; ui.detailScroll = 0; }
+            if (ui.itemCountSeen >= 0 && cells.size() > ui.itemCountSeen) { ui.sel = -1; ui.selKind = "run"; ui.itemsPage = -1; ui.detailScroll = 0; }
             ui.itemCountSeen = cells.size();
         }
         int selIndex = ui.sel < 0 || ui.sel >= cells.size() ? cells.size() - 1 : ui.sel;
-        boolean detail = ui.detail && selIndex >= 0;
+        List<Integer> forms = TabNotes.rows(player.get("forms"));
+        // a tapped transformation closes when its count drops to zero
+        if (ui.formOpen >= 0 && (ui.formTwin != 0 || !forms.contains(ui.formOpen))) ui.formOpen = -1;
+        boolean detail = ui.detail && selIndex >= 0 && ui.formOpen < 0;
+        boolean open = detail || ui.formOpen >= 0, shelf = !forms.isEmpty();
 
-        int cols = cols(detail), per = perPage(detail), pages = pageCount(cells.size(), detail);
-        int page = shownPage(ui.itemsPage, selIndex, cells.size(), detail);
-        ui.itemsPaged = true;
+        int cols = open ? NARROW_COLS : WIDE_COLS, rows = !open && shelf ? SHELF_ROWS : ROWS, per = perPage(open, shelf);
+        int page = shownPage(ui.itemsPage, selIndex, cells.size(), per), pages = pageCount(cells.size(), per);
         ui.itemsPages = pages;
         ui.itemsPageShown = page;
-        float gridW = (cols - 1) * STEP + FRAME, left = Math.round((detail ? NARROW_CX : WIDE_CX) - gridW / 2f);
+        float cx = open ? NARROW_CX : WIDE_CX;
+        float left = Math.round(cx - ((cols - 1) * STEP + FRAME) / 2f);
         for (int i = page * per; i < cells.size() && i < (page + 1) * per; i++) {
             int k = i - page * per;
-            cell4(h, cells.get(i), i, i == selIndex, selIndex, detail, left + (k % cols) * STEP, TOP + (k / cols) * STEP);
+            cell4(h, cells.get(i), 0, i, detail && i == selIndex, detail, left + (k % cols) * STEP, TOP + (k / cols) * STEP);
         }
         // the game's pause-menu arrows over and under the grid, dimmed at either end
-        float cx = left + gridW / 2f;
+        float downY = rows == SHELF_ROWS ? SHELF_ARROW_DOWN_Y : ARROW_DOWN_Y;
         boolean back = page > 0, more = page < pages - 1;
         p.sprite("arrow_up", cx - 64, ARROW_UP_Y, 4, back ? 1f : ARROW_DIM);
-        p.sprite("arrow_down", cx - 64, ARROW_DOWN_Y, 4, more ? 1f : ARROW_DIM);
+        p.sprite("arrow_down", cx - 64, downY, 4, more ? 1f : ARROW_DIM);
         if (back) ui.hit(Hud.MX + cx - 100, Hud.MY + ARROW_UP_Y, 200, TOP - ARROW_UP_Y, () -> ui.page(-1));
-        if (more) ui.hit(Hud.MX + cx - 100, Hud.MY + TOP + 3 * STEP + FRAME, 200, 50, () -> ui.page(1));
-        if (detail) {
-            p.rect(PANEL_DIVIDER_X - 1, PANEL_DIVIDER_TOP, 3, PANEL_DIVIDER_H, Style.INK_4);   // a plain light line, as the mock-up draws it
-            panel(h, cells.get(selIndex));
+        if (more) ui.hit(Hud.MX + cx - 100, Hud.MY + TOP + (rows - 1) * STEP + FRAME, 200, 50, () -> ui.page(1));
+        if (open) {
+            divider(p);
+            if (detail) panel(h, cells.get(selIndex));
+            else {
+                ItemForms.panel(h, s, player, ui.formOpen);
+                closeOnTap(ui);
+            }
+        } else if (shelf && !h.infoUp()) ItemForms.shelf(h, player, forms);   // the curse's or challenge's name takes the shelf's place
+    }
+
+    // Jacob and Esau: both brothers side by side; with an item or transformation tapped, that brother on the left and its panel
+    private static void drawTwins(Hud h, Json.J s, Json.J[] tw) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        Hud.sheet(p);
+        title(h);
+        List<List<Cell>> cells = new ArrayList<>();
+        for (Json.J t : tw) cells.add(cells(t));
+        // a new item: jump to it, on whichever brother's side it came
+        boolean jNew = ui.itemCountSeen >= 0 && cells.get(0).size() > ui.itemCountSeen;
+        boolean eNew = ui.itemCountSeenEsau >= 0 && cells.get(1).size() > ui.itemCountSeenEsau;
+        if (jNew) ui.twinPage[0] = -1;
+        if (eNew) ui.twinPage[1] = -1;
+        if (jNew || eNew) { ui.selTwin = jNew ? 0 : 1; ui.sel = -1; ui.selKind = "run"; ui.detailScroll = 0; }
+        ui.itemCountSeen = cells.get(0).size();
+        ui.itemCountSeenEsau = cells.get(1).size();
+        if (cells.get(ui.selTwin).isEmpty()) ui.selTwin = cells.get(0).isEmpty() ? 1 : 0;
+        List<Cell> sel = cells.get(ui.selTwin);
+        int selIndex = ui.sel < 0 || ui.sel >= sel.size() ? sel.size() - 1 : ui.sel;
+        if (ui.formOpen >= 0 && !TabNotes.rows(tw[ui.formTwin].get("forms")).contains(ui.formOpen)) ui.formOpen = -1;
+        boolean detail = ui.detail && selIndex >= 0 && ui.formOpen < 0;
+
+        if (detail || ui.formOpen >= 0) {
+            int k = detail ? ui.selTwin : ui.formTwin;
+            side(h, tw, cells.get(k), k, NARROW_CX, detail, selIndex);
+            divider(p);
+            if (detail) panel(h, sel.get(selIndex));
+            else ItemForms.panel(h, s, tw[ui.formTwin], ui.formOpen);
+            closeOnTap(ui);
+            return;
         }
+        p.rect(WIDE_CX - 1, TWIN_DIVIDER_TOP, 3, TWIN_DIVIDER_H, Style.INK_4);
+        for (int k = 0; k < 2; k++) {
+            side(h, tw, cells.get(k), k, TWIN_CX[k], false, selIndex);
+            if (!h.infoUp()) ItemForms.twinShelf(h, tw[k], k);
+        }
+    }
+
+    /** One brother's head and name, 3 x 3 items and arrows, centred on cx. Each brother pages on his own. */
+    private static void side(Hud h, Json.J[] tw, List<Cell> cells, int k, float cx, boolean detail, int selIndex) {
+        Painter p = h.p();
+        Ui ui = h.ui();
+        head(h, tw[k], k, cx);
+        int shown = k == ui.selTwin ? selIndex : cells.size() - 1;
+        int page = shownPage(ui.twinPage[k], shown, cells.size(), TWIN_PER), pages = pageCount(cells.size(), TWIN_PER);
+        ui.twinPages[k] = pages;
+        ui.twinShown[k] = page;
+        float left = Math.round(cx - ((TWIN_COLS - 1) * STEP + FRAME) / 2f);
+        for (int i = page * TWIN_PER; i < cells.size() && i < (page + 1) * TWIN_PER; i++) {
+            int n = i - page * TWIN_PER;
+            cell4(h, cells.get(i), k, i, detail && i == selIndex, detail, left + (n % TWIN_COLS) * STEP, TWIN_TOP + (n / TWIN_COLS) * STEP);
+        }
+        boolean back = page > 0, more = page < pages - 1;
+        if (back) {
+            p.sprite("arrow_up", cx - 64, TWIN_ARROW_UP_Y, 4, 1f);
+            ui.hit(Hud.MX + cx - 80, Hud.MY + TWIN_ARROW_UP_Y - 8, 160, TWIN_TOP - TWIN_ARROW_UP_Y + 6, () -> ui.pageTwin(k, -1));
+        }
+        p.sprite("arrow_down", cx - 64, TWIN_ARROW_DOWN_Y, 4, more ? 1f : ARROW_DIM);
+        if (more) ui.hit(Hud.MX + cx - 100, Hud.MY + TWIN_TOP + (TWIN_ROWS - 1) * STEP + FRAME, 200, 42, () -> ui.pageTwin(k, 1));
+    }
+
+    private static void head(Hud h, Json.J pl, int k, float cx) {
+        Painter p = h.p();
+        String sprite = k == 0 ? "head_jacob" : "head_esau";
+        String name = h.words().text(pl.get("name").str());
+        if (name.isEmpty()) name = k == 0 ? "Jacob" : "Esau";
+        int[] hs = p.size(sprite);
+        float headW = hs == null ? 0 : hs[0] * HEAD_ZOOM + HEAD_GAP;
+        float x = Math.round(cx - (headW + spacedWidth(p, Face.TITLE, HEAD_NAME_SIZE, HEAD_NAME_TRACK, name)) / 2);
+        if (hs != null) p.sprite(sprite, x, HEAD_TOP + 20 - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
+        spaced(h, Face.TITLE, HEAD_NAME_SIZE, HEAD_NAME_TRACK, HEAD_NAME_SIZE, name, x + headW, HEAD_TOP);
+    }
+
+    private static void divider(Painter p) {
+        p.rect(PANEL_DIVIDER_X - 1, PANEL_DIVIDER_TOP, 3, PANEL_DIVIDER_H, Style.INK_4);   // a plain light line, as the mock-up draws it
+    }
+
+    /** A tap anywhere right of the divider closes the panel. */
+    private static void closeOnTap(Ui ui) {
+        ui.hit(Hud.MX + PANEL_DIVIDER_X + 2, Hud.MY + PANEL_DIVIDER_TOP, Hud.SHEET_RIGHT - PANEL_DIVIDER_X - 2, PANEL_DIVIDER_H, () -> {
+            ui.detail = false;
+            ui.formOpen = -1;
+            ui.itemsPage = -1;
+            ui.detailScroll = 0;
+        });
     }
 
     /** The detail panel (right of the divider): the item at 5x in the header row, its name in the big face, its pools and the description. */
@@ -122,7 +232,9 @@ final class TabItems {
         Ui ui = h.ui();
         Words w = h.words();
         float x = PANEL_X, width = PANEL_X1 - PANEL_X, y = NAME_TOP;
-        h.itemCell("items", c.id, ICON_5X_X, ICON_5X_Y, 5, 1f);
+        int[] ink = p.pictureBounds("items", c.id);
+        float iconX = Math.max(ICON_5X_X, (float) Math.ceil(titleRight(p) + TITLE_CLEAR - (ink == null ? 0 : ink[0] * 5)));
+        h.itemCell("items", c.id, iconX, ICON_5X_Y, 5, 1f);
         String name = w.text(c.name);
         List<String> nameLines = wrapSpaced(p, Face.TITLE, NAME_SIZE, NAME_TRACK, name, width);
         // a single word wider than the panel ("Experimental"): the whole name shrinks to fit it
@@ -213,10 +325,10 @@ final class TabItems {
     }
 
     /** One cell of the 4x grid, cells 124 apart: the picture, "x2" for repeats. */
-    private static void cell4(Hud h, Cell c, int i, boolean selected, int selIndex, boolean detail, float x, float y) {
+    private static void cell4(Hud h, Cell c, int twin, int i, boolean selected, boolean detail, float x, float y) {
         Painter p = h.p();
         Ui ui = h.ui();
-        // with the panel open the other items fade, so the chosen one stands out (no underline at rest or open, T72)
+        // with an item's panel open the other items fade, so the chosen one stands out (no underline at rest or open, T72)
         h.itemCell("items", c.id, x, y, 4, detail && !selected ? FADE : 1f);
         if (c.count > 1) {
             float tx = x + 66, ty = y + 76, fs = 48;
@@ -226,111 +338,14 @@ final class TabItems {
             for (float[] d : offs) p.text(Face.SMALL, fs, t, tx + d[0], base + d[1], Style.PAPER);
             p.text(Face.SMALL, fs, t, tx, base, Style.INK_1);
         }
-        final int index = i;
-        // a tap on a cell opens the panel on it (the grid reflows to 3 wide); on the open one, closes it (back to 5 wide)
+        // a tap on a cell opens its panel (the grid reflows to 3 wide); on the open one, closes it
         ui.hit(Hud.MX + x - 2, Hud.MY + y - 2, STEP, STEP, () -> {
-            if (detail && index == selIndex) ui.detail = false;
-            else { ui.sel = index; ui.detail = true; }
+            if (selected) ui.detail = false;
+            else { ui.sel = i; ui.selTwin = twin; ui.detail = true; }
+            ui.formOpen = -1;
             ui.selKind = "run";
             ui.itemsPage = -1;
             ui.detailScroll = 0;
-        });
-    }
-
-    // Jacob & Esau's My Stuff! (Sean, Nov 28): Jacob's items on the left, 4 across, Esau's on the
-    // right, 3 across, each numbered from 1, a pencil line between, and each brother's head and name
-    // on the heading's line over his side. The grids sit where the single grid does; the rows scroll
-    // together.
-    static final int JACOB_COLS = 3, ESAU_COLS = 3;   // 3 + 3 across the content area (T60: it is 730 wide)
-    static final float ESAU_LEFT = 607, DIVIDER_X = 595, DIVIDER_TOP = 330, DIVIDER_BOTTOM = 700;
-
-    private static void drawTwins(Hud h, Json.J s, Json.J[] tw) {
-        Painter p = h.p();
-        Ui ui = h.ui();
-        Hud.sheet(p);
-        p.spritePart("paper", 45, 15, 69, 13, HEADING_X, HEADING_Y, 3, 1f);
-        List<Cell> jc = cells(tw[0]), ec = cells(tw[1]);
-        // a new item: jump to it, on whichever brother's side it came
-        boolean jNew = jc.size() > ui.itemCountSeen, eNew = ec.size() > ui.itemCountSeenEsau;
-        if (jNew || eNew) { ui.selTwin = jNew ? 0 : 1; ui.sel = -1; ui.selKind = "run"; ui.itemsRow = -1; }
-        ui.itemCountSeen = jc.size();
-        ui.itemCountSeenEsau = ec.size();
-        if ((ui.selTwin == 0 ? jc : ec).isEmpty()) ui.selTwin = jc.isEmpty() ? 1 : 0;
-        List<Cell> sel = ui.selTwin == 0 ? jc : ec;
-        int selIndex = ui.sel < 0 || ui.sel >= sel.size() ? sel.size() - 1 : ui.sel;
-        boolean detail = ui.detail && selIndex >= 0;
-        String selHead = ui.selTwin == 0 ? "head_jacob" : "head_esau";
-
-        heading(h, tw);
-        if (detail) {
-            h.itemDetail(sel.get(selIndex).id, GRID_TOP + 8);
-        } else {
-            int rowsJ = (jc.size() + JACOB_COLS - 1) / JACOB_COLS, rowsE = (ec.size() + ESAU_COLS - 1) / ESAU_COLS;
-            int rows = Math.max(rowsJ, rowsE), most = Math.max(0, rows - Hud.GRID_ROWS);
-            int shared = ui.itemsRow < 0 ? most : Math.min(ui.itemsRow, most);
-            grid(h, jc, 0, JACOB_COLS, Hud.GRID_LEFT, ui.itemsRow < 0 ? Math.max(0, rowsJ - Hud.GRID_ROWS) : Math.min(shared, Math.max(0, rowsJ - Hud.GRID_ROWS)), selIndex);
-            grid(h, ec, 1, ESAU_COLS, ESAU_LEFT, ui.itemsRow < 0 ? Math.max(0, rowsE - Hud.GRID_ROWS) : Math.min(shared, Math.max(0, rowsE - Hud.GRID_ROWS)), selIndex);
-            Hud.pencilDown(p, DIVIDER_X, DIVIDER_TOP, DIVIDER_BOTTOM - DIVIDER_TOP);
-            h.gridScroll(rows, shared);
-        }
-        if (selIndex >= 0 && !h.infoUp()) {
-            Cell c = sel.get(selIndex);
-            h.itemCard(c.id, c.name, detail, "Tap here again for all your items", () -> ui.detail = !ui.detail, selHead);
-        }
-    }
-
-    /** "My Stuff!"'s line: each brother's head and name over his side. */
-    private static void heading(Hud h, Json.J[] tw) {
-        Painter p = h.p();
-        String[] heads = {"head_jacob", "head_esau"}, fallback = {"Jacob", "Esau"};
-        float[] at = {600, 780};
-        for (int k = 0; k < 2; k++) {
-            int[] hs = p.size(heads[k]);
-            float x = at[k];
-            if (hs != null) {
-                p.sprite(heads[k], x, 312 - hs[1] * Hud.HEAD_ZOOM / 2f, Hud.HEAD_ZOOM, 1f);
-                x += hs[0] * Hud.HEAD_ZOOM + 14;
-            }
-            String name = h.words().text(tw[k].get("name").str());
-            if (name.isEmpty()) name = fallback[k];
-            h.text(Face.TITLE, 40, 40, name, x, 312 - 20, Style.INK_1);
-        }
-    }
-
-    /** One brother's items: cols across at 3x, three rows in view from row `first`, numbered from 1. */
-    private static void grid(Hud h, List<Cell> cells, int twin, int cols, float left, int first, int selIndex) {
-        Ui ui = h.ui();
-        for (int i = first * cols; i < cells.size() && i < (first + Hud.GRID_ROWS) * cols; i++) {
-            int k = i - first * cols;
-            float x = left + (k % cols) * Hud.GRID_STEP_X, y = GRID_TOP + (k / cols) * Hud.GRID_STEP_Y;
-            cell(h, cells.get(i), i, twin == ui.selTwin && i == selIndex, twin, x, y, 3);
-        }
-    }
-
-    private static void cell(Hud h, Cell c, int i, boolean selected, int twin, float x, float y, int zoom) {
-        Painter p = h.p();
-        Ui ui = h.ui();
-        h.itemCell("items", c.id, x, y, zoom, 1f);
-        // the selected one: a pencil line under it, as under the pocket item in use
-        if (selected) h.underItem("items", c.id, false, x, y);
-        if (c.count > 1) {
-            float tx = zoom == 3 ? x + 50 : x + 34, ty = zoom == 3 ? y + 56 : y + 38, fs = zoom == 3 ? 40 : 32;
-            String t = "x" + c.count;
-            float b = h.p().width(Face.SMALL, fs, t);
-            float base = Face.SMALL.baseline(ty, fs, fs);
-            float[][] offs = {{3, 0}, {-3, 0}, {0, 3}, {0, -3}, {3, 3}, {-3, -3}, {3, -3}, {-3, 3}};
-            for (float[] d : offs) p.text(Face.SMALL, fs, t, tx + d[0], base + d[1], Style.PAPER);
-            p.text(Face.SMALL, fs, t, tx, base, Style.INK_1);
-        }
-        if (zoom == 3) h.text(Face.SMALL, 48, 50, String.valueOf(i + 1), x + 4, y + 94, Style.INK_1);
-        else h.text(Face.SMALL, 32, 32, String.valueOf(i + 1), x + 2, y + 62, Style.INK_1);
-        final int index = i;
-        // the whole cell, gaps included (120 x 126 at 3x, 80 x 96 at 2x)
-        ui.hit(Hud.MX + x - (zoom == 3 ? 12 : 8), Hud.MY + y - 5, zoom == 3 ? 120 : 80, zoom == 3 ? 126 : 96, () -> {
-            ui.sel = index;
-            ui.selTwin = twin;
-            ui.selKind = "run";
-            ui.detail = false;
         });
     }
 }

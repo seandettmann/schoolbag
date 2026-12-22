@@ -176,9 +176,7 @@ final class HudView extends View implements Poller.Listener {
             ui.tab = "map";
             ui.mapFollow = true;
             ui.followRoom = -1;
-            ui.detail = false;
-            ui.itemsPage = -1;
-            ui.detailScroll = 0;
+            ui.restItems();
             ui.settings = "none";
             if (onRunOver != null) onRunOver.run();   // T128
             ui.restNotes();   // the Notes page's taps (N2b)

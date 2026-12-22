@@ -20,6 +20,9 @@ Needs the Schoolbag mod 0.7.10 (Workshop).
 
 #### Changed
 
+- Transformations are now on My Stuff!, showing once you have something toward one; tap one to see what to look for.
+- My Stuff! is centred, and Jacob and Esau now stand side by side with their own transformations and the same item panel as everyone.
+- The Notes tab now shows only your next goal.
 - Curses and challenge goals now show only as passive icons, not at the top right; tap one there for its name.
 - Greed Mode no longer repeats its icon at the top right.
 - Starting and ending a run no longer hold on black for three seconds; the screen waits only while the run loads.

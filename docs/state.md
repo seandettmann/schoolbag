@@ -7,6 +7,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.10 uploaded to the Workshop Dec 22 (item still private; not yet loaded on the Thor). Latest test build v0.7.5-test.137 (T128; not T116/T130).
 
 ## Just changed
+- T134 (Dec 22, app only, committed locally, not pushed): transformations moved from Notes to a shelf on My Stuff! with a tap panel; page centred; Jacob & Esau side by side. Check app passed (31); picked states pixel-identical to the mock-ups (art `items-transformations-2026-12-22`). Not seen on the Thor.
 - T131: finished test readouts and the daily-run probe removed from the mod, then the mouse tracking (T132). Daily runs cannot start with any mod on (Sean, Dec 22).
 - T133: `tests/check_locals.py` added (fails under 10 free main-chunk locals). Corners move dropped; Sean keeps the limit as is.
 - T116, T130 (Dec 22, app only, pushed): the mirror room shows its icon on the Map, and the Map's icons flip in the mirror world. Need a new test build.
@@ -22,7 +23,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - 98ff14c (T131 to T133): `tools/check.sh all` passed (29; art checks skipped), CI green, mod upload succeeded. Not seen on the Thor.
 - bb9e79e (T116, T130): `tools/check.sh app` passed (31) on the rerun, CI green, stills in art `mirror-icon-2026-12-22`. Not seen on the Thor.
 - c7d7cf9 (T127): `tools/check.sh app` passed (32), CI green, stills of the taps (art `passive-taps-dec21`). Not seen on the Thor.
-- cf676dd (T126): `tools/check.sh app` passed (32), CI green. Not seen on the Thor. No test build since.
 - 4d29473: `tools/check.sh all` passed (55), CI green, test build and mod upload succeeded. T125 not seen on the Thor.
 
 ## Open problems

@@ -529,7 +529,7 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 
 ## Transformations move to the Items tab (Sean, Dec 22 2026)
 
-### T134 App: transformations on My Stuff!, centred, the same for every character `open` (builder, Sonnet high; app, app/dev, docs)
+### T134 App: transformations on My Stuff!, centred, the same for every character `built` (Dec 22, not pushed; Thor test in docs/thor-queue.md) (builder, Sonnet high; app, app/dev, docs)
 - **Picked (Sean, Dec 22):** A1 for one player, J1 (side by side) for Jacob & Esau. Stills and throwaway code with coordinates: art repo `tools/mockups/3dsplus/items-transformations-2026-12-22/` (`out/final_*.png`, `out/centred_Atap.png`, `scripts/patch2.py`). Match them.
 - **When a form shows:** that player's count (`players[].forms[f]`) is above zero, from items, trinkets or pills. Order as `TabNotes.rows`. No mod or protocol change. Super Bum and Necromancer are not added.
 - **Centring:** "My Stuff!", the grids, the shelf and the tapped form's panel are centred (page centre x 595), with or without forms. Grids fill from the left; a short last row is not centred. The item description panel keeps its own alignment; its 5x icon must stay 6 points clear of the centred title.
