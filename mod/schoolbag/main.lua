@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.8"
+local VERSION = "0.7.9"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -2374,9 +2374,10 @@ end
 local function buildState()
   local s = {
     protocol = PROTOCOL,
-    mod = { name = "Schoolbag", version = VERSION },
+    mod = { name = "Schoolbag", version = VERSION, saysExit = true },
     session = signals.session, -- W2: this game launch's id (new every launch)
     inRun = run.inRun,
+    loading = signals.loading, -- a run is being set up (left out otherwise)
     paused = try(function() return game:IsPaused() end) == true,
     pauseMenu = signals.pauseMenu(), -- paused for 3/4 s or more (the pause menu, a boss intro, a floor change)
     pauseScreen = signals.pauseScreen(), -- T89: the pause menu as best the mod can tell (not a boss intro or floor change)
@@ -2825,6 +2826,15 @@ function net.stateJson(head, tail) -- with a head and tail: the whole HTTP answe
   return fast.encode(buildState(), head, tail)
 end
 
+-- Game over, or leaving a run: tell the app now. Silence alone looks like a
+-- floor loading, which the app waits 10 seconds for.
+function net.sendState()
+  local udp, app = net.udp, net.app or net.last
+  if not udp or not app then return end
+  local text = net.stateJson()
+  if #text <= net.UDP_MAX then udp:sendto(text, app.ip, app.port) end
+end
+
 local function handle(c, req)
   local method, path, body, close = req.method, req.path, req.body, req.close
   if req.tooBig then
@@ -2887,6 +2897,7 @@ function net.serveUdp()
     if data:sub(1, 5) == "hello" then
       local keep = data:find("keep", 6, true) ~= nil
       net.app = { ip = ip, port = port, at = Isaac.GetFrameCount(), keep = keep }
+      net.last = net.app -- kept across runs, for the word that the next one is loading
       net.pushNow = true
       -- the app is watching: see "The game's own HUD" (a hello counts like a read of /state)
       lastPoll = (not keep) and Isaac.GetFrameCount() or nil
@@ -4193,6 +4204,7 @@ local sawLifecycle = false -- false until we see a run start or end
 
 mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   sawLifecycle = true
+  signals.loading = nil
   resetRun()
   signals.hudDecision.frame = nil
   pcall(twins.reset)
@@ -4209,17 +4221,31 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   if not pcall(collection.load) then collection.known, collection.status = nil, "failed reading the save" end
 end)
 
+-- The first sign of a run, while it loads and before anything renders: tell
+-- the app, at the address it last said hello from (none until it has).
+mod:AddCallback(enum(ModCallbacks, "MC_POST_PLAYER_INIT", 9), function()
+  if run.inRun or signals.loading then return end
+  signals.loading = true
+  pcall(function()
+    startServer(true)
+    net.sendState()
+  end)
+end)
+
 mod:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT, function(_, shouldSave)
   sawLifecycle = true
   if shouldSave then saveRun() end
   run.inRun = false
+  signals.loading = nil
   remind.phase, remind.resumeAt = nil, nil
   if SchoolbagHudHidden then setGameHud(true) end
+  pcall(net.sendState)
   stopServer()
 end)
 
 mod:AddCallback(ModCallbacks.MC_POST_GAME_END, function(_, isGameOver)
   run.ended = isGameOver and "loss" or "win"
+  pcall(net.sendState) -- the game over screen may stop the frames that send it
 end)
 
 mod:AddCallback(enum(ModCallbacks, "MC_POST_NEW_ROOM", 19), function()

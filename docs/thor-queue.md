@@ -28,6 +28,7 @@ Before testing: mod 0.7.8 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] `/watch` `left:` lists each room once (mod 0.7.7).
 
 ## Menus and waiting page
+- [ ] T125 (mod 0.7.9 + new test build): exit to the menu: the waiting screen comes at once, no long black. Die and wait 30 s: the tabs stay. Then leave: fades at once. Die and restart: straight to the new run. Restart with R or Select + X mid-run: note any black. Start a new run and continue one: note when the welcome screen starts to fade, against the game's loading screen (the first run after launching the game gets no early fade).
 - [ ] T121: no Back on Settings, Help, About, Language; Performance page from About.
 - [ ] T114: the redrawn Gamekid icon.
 - [ ] T119, T120: waiting drawings have even line weight and no doodle showing through.

@@ -4,9 +4,10 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Versions
 - App: latest public release 0.7.1; `main` is `versionName` 0.7.5, unreleased.
-- Mod: 0.7.8 uploaded to the Workshop (item still private).
+- Mod: 0.7.8 uploaded to the Workshop (item still private); 0.7.9 built, not uploaded.
 
 ## Just changed
+- T125: run-end fade starts on leaving; no minimum black hold at run start or end; death screen stays until exit or restart (mod 0.7.9). The mod also signals a loading run early; how early is untested.
 - Floor decals roll in thirds: plain, very sparse (22), sparse (46). Committed; check app passed; not seen on the Thor.
 - `tools/check.sh` runs every check; CI uses it (TuckCheck, a timing check, only off CI).
 - A push publishes nothing. Test APKs come from the App workflow's `prerelease` task.

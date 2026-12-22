@@ -15,9 +15,9 @@ import java.util.Map;
  * F2 and W3: stills of a run starting and a run ending (the black hold), off the device, through Hud.draw (it draws the
  * floor, the black, the wall, the parchment, the page and the HUD itself, as the app's layers do):
  *   java -cp <classes> RunFadeStills <art bundle> <state.json (mod.heartsOnTop true)> <out dir> [bg=pale|dirt|dynamic]
- * Writes start_<ms>.png and end_<ms>.png at 0, 150, 300, 500, 800, 2300 (mid-hold), 3800, 4200, 4600 and 4800 ms (the storyboard's 0.3 s,
- * 0.8 s, mid-hold, 4.2 s and 4.6 s are in it), and grace_*.png: the HUD 9.9 s into silence (still the HUD) and the end begun just
- * after the grace (the frame 0 and 2300 ms into it). The hold stills' pixels outside the parchment are checked to be exactly
+ * Writes start_<ms>.png and end_<ms>.png at 0, 150, 300, 500, 800, 1100, 1400, 1600 and 1800 ms (the storyboard's 0.3 s,
+ * 0.8 s is in it), and grace_*.png: the HUD 9.9 s into silence (still the HUD) and the end begun just
+ * after the grace (the frame 0 and 2300 ms into it). The 800 ms stills' pixels outside the parchment are checked to be exactly
  * #000000 (exit 1 if not).
  */
 public final class RunFadeStills {
@@ -66,7 +66,7 @@ public final class RunFadeStills {
         Words w = new Words(m, items);
         out.mkdirs();
         Hud.seed(1);
-        long[] ts = {0, 150, 300, 500, 800, 2300, 3800, 4200, 4600, 4800};
+        long[] ts = {0, 150, 300, 500, 800, 1100, 1400, 1600, 1800};
         for (long ms : ts) {
             // the page first (the fade's clock starts with the first frame that has the run), then the run, ms later
             Ui u = ui(bg);
@@ -81,7 +81,7 @@ public final class RunFadeStills {
             frame(art, w, null, u, 9000, new File(out, "scrap.png"));          // the run's end begins here
             frame(art, w, null, u, 9000 + ms, new File(out, "end_" + ms + ".png"));
         }
-        for (String k : new String[]{"start_2300", "end_2300"}) black(new File(out, k + ".png"));
+        for (String k : new String[]{"start_800", "end_800"}) black(new File(out, k + ".png"));
         // the grace: the mod goes quiet (a floor loading); HudView keeps the state for 10 s, so Hud.draw still gets the run
         Ui u = ui(bg);
         frame(art, w, run, u, 1000, new File(out, "scrap.png"));

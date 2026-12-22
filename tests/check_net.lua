@@ -233,6 +233,33 @@ check(text and text:find('"name":"Is\\"aac\\\\ \\n\\u0001"', 1, true),
   "quotes, backslashes, new lines and control characters are escaped")
 W.playerName = nil
 
+print("leaving the run")
+local g = assert(socket.udp())
+g:setsockname("127.0.0.1", 0)
+g:settimeout(0.5)
+g:sendto("hello", "127.0.0.1", 8089)
+frames(2)
+while g:settimeout(0) and g:receive() do end
+fire(ModCallbacks.MC_POST_GAME_END, true)
+g:settimeout(0.5)
+local over = g:receive()
+local o = over and json.decode(over)
+check(o and o.death.gameOver == true and o.mod.saysExit == true, "a game over is sent at once, from a mod that says when the run is left")
+g:settimeout(0)
+while g:receive() do end
 fire(ModCallbacks.MC_PRE_GAME_EXIT, false)
+g:settimeout(0.5)
+local bye = g:receive()
+local last = bye and json.decode(bye)
+check(last and last.inRun == false, "the app is told the run is over before the server closes")
+g:settimeout(0)
+while g:receive() do end
+fire(ModCallbacks.MC_POST_PLAYER_INIT or 9, {})
+g:settimeout(0.5)
+local load = g:receive()
+local l = load and json.decode(load)
+check(l and l.loading == true and l.inRun == false, "a new run loading is told to the app's last address, before anything renders")
+fire(ModCallbacks.MC_PRE_GAME_EXIT, false)
+g:close()
 print(failures == 0 and "ALL PASSED" or (failures .. " FAILED"))
 os.exit(failures == 0 and 0 or 1)

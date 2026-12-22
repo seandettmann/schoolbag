@@ -1132,3 +1132,7 @@ P1 is done. Picks (Dec 18): fade; dim **A** (the assistant's lean, Sean named on
 
 ### T108 Thor checklist and private test upload `superseded` (closed Dec 21) (do not start)
 - The checklist file is written in T105. The private Workshop test upload is started only on Sean's say-so, via the documented dispatch call.
+
+### T125 Leaving a run fades to the waiting page at once `built, not pushed; Thor test open` (main chat; mod 0.7.9)
+
+The mod pushes state over UDP at game over and on exit (`inRun: false`), so the app skips the 10 s floor-loading grace. No minimum black hold at run start or end; a start waits only for its data. After a game over the app ignores silence (`mod.saysExit`, UDP only). Checks: `tests/check_net.lua`, `app/dev/RunFadeCheck.java`. Open: whether R restart fires the exit callback.

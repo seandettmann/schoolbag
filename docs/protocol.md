@@ -58,7 +58,14 @@ answers (a mod before 0.3.0 has no UDP), and try UDP again now and then.
 
 **When nothing answers:** the mod can only answer while the game is rendering a
 run, so it only listens during one: it starts listening when a run starts or is
-continued and stops when you exit to the menu. On the title screen and in menus
+continued and stops when you exit to the menu. Just before it stops, it
+pushes one last state with `inRun` `false` over UDP (mod 0.7.9), so the app ends
+the run at once instead of waiting through its floor-loading grace. It also
+pushes one when the game over screen appears. `mod.saysExit` `true` says the mod
+does both, so after a `death.gameOver` state over UDP the app waits for the exit
+or the next run, however long the silence. As a run is set up it sends
+`loading` `true` (with `inRun` `false`) to the address that last said hello, and
+the app holds on black until the run's state arrives, for at most 20 seconds. On the title screen and in menus
 the connection is refused straight away, and if `--luadebug` is missing the
 server never starts. Give every request a short timeout (about 1.5 seconds) and
 keep at most one waiting at a time: a request can still go unanswered, for

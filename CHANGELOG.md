@@ -8,7 +8,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 20, 2026.
 
-Needs the Schoolbag mod 0.7.8 (Workshop).
+Needs the Schoolbag mod 0.7.9 (Workshop).
 
 ### App
 
@@ -20,6 +20,7 @@ Needs the Schoolbag mod 0.7.8 (Workshop).
 
 #### Changed
 
+- Starting and ending a run no longer hold on black for three seconds; the screen waits only while the run loads.
 - Some floors now scatter only about half as many bones, plants and rubble on the ground.
 - The numbers on the left are bigger, and shrink only when stats and trinkets need the room.
 - Every stat briefly shows how much it went up or down, beside its number.
@@ -35,6 +36,14 @@ Needs the Schoolbag mod 0.7.8 (Workshop).
 
 - Boss challenge rooms show the orange sword with blood on the map, as in the game.
 - The faint doodles on the paper no longer show through the waiting screen's drawings.
+
+### Mod 0.7.9
+
+#### Fixed
+
+- Starting a run now fades the waiting screen to black while the run loads.
+- Leaving a run for the main menu now brings up the waiting screen straight away, not after about ten seconds.
+- After you die, your run stays on the bottom screen until you restart or leave.
 
 ### Mod 0.7.8
 

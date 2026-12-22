@@ -61,6 +61,8 @@ final class HudView extends View implements Poller.Listener {
     // the mod's last answer and what it changed (all on the main thread)
     private Json.J state;
     private long lastAnswer;
+    private long loadingAt;
+    private static final long LOADING_MAX = 20_000;
     private String signature = "";
     private long clockSecond = -1;
     private String lastSeed = null;
@@ -136,6 +138,15 @@ final class HudView extends View implements Poller.Listener {
 
     private void apply(Json.J s, String sig, String raw, String transport, float readMs) {
         long now = System.currentTimeMillis();
+        if (s.get("loading").bool()) {   // a run is being set up: to black, and wait for it
+            if (!live() && !ui.runFade.loading) {
+                ui.runFade.loading = true;
+                loadingAt = now;
+                invalidate();
+            }
+            return;
+        }
+        ui.runFade.loading = false;
         ui.rawState = raw;   // T122: the last state as it came, for the testing page's Copy state
         ui.rawAt = now;
         int protocol = s.get("protocol").integer(0);
@@ -202,7 +213,12 @@ final class HudView extends View implements Poller.Listener {
 
     private void silence() {
         long now = System.currentTimeMillis();
-        if (state != null && RunFade.graceOver(now, lastAnswer)) {
+        if (ui.runFade.loading && now - loadingAt > LOADING_MAX) {   // the run never came: back to the page
+            ui.runFade.loading = false;
+            invalidate();
+        }
+        if (state != null && RunFade.graceOver(now, lastAnswer)
+                && !RunFade.waitsForExit(state, Poller.UDP.equals(ui.transport))) {
             if (state.get("inRun").bool()) runEnded(state);
             ui.ink.silence(now, lastAnswer);   // W2: the same grace: a run's strokes go with it
             state = null;
