@@ -295,6 +295,13 @@ public final class ItemsCheck {
             titled &= t != null && near((Float) t[1], right - width) && Math.abs((Float) t[1] + width / 2 - 595) <= 1;
         }
 
+        /** The panel's item: the 4x picture right of the divider. */
+        List<float[]> panelIcon() {
+            List<float[]> out = new ArrayList<>();
+            for (float[] q : p.at(4)) if (q[1] >= 672) out.add(q);
+            return out;
+        }
+
         void fresh() { ui = new Ui(); ui.firstDone = true; }
 
         private static int[] range(int from, int n) {
@@ -397,9 +404,9 @@ public final class ItemsCheck {
             float left = p.at(4).get(0)[1];
             ok(ui.tap(left + 184, 374) && ui.formOpen == -1 && ui.detail && ui.sel == 1, "a tap on a grid item while a form is open opens that item");
             draw(state);
-            List<float[]> five = p.at(5);
+            List<float[]> five = panelIcon();
             ok(five.size() == 1 && p.at(2).isEmpty() && p.at(3).isEmpty(), "an item's panel: the shelf is hidden under it");
-            ok(five.get(0)[1] >= TabItems.titleRight(sizes) + 6 && five.get(0)[1] + 160 <= 960, "the 5x item stays 6 points clear of the centred title, whatever its ink (x " + five.get(0)[1] + ")");
+            ok(five.get(0)[1] >= TabItems.titleRight(sizes) + 6 && five.get(0)[1] + 128 <= 960, "the panel's item stays 6 points clear of the centred title, whatever its ink (x " + five.get(0)[1] + ")");
             // the count drops to zero, and a new run
             ui.detail = false;
             ui.formOpen = 5;
@@ -546,8 +553,8 @@ public final class ItemsCheck {
             // a tapped item
             ok(ui.tap(270, 450) && ui.detail && ui.selTwin == 0 && ui.sel == 0, "a tap on Jacob's first item opens it");
             draw(state);
-            ok(p.sprite("head_jacob", 0, 650) != null && p.sprite("head_esau", 0, 1240) == null && p.at(5).size() == 1 && p.at(2).isEmpty()
-                    && p.at(5).get(0)[1] >= TabItems.titleRight(sizes) + 6 && p.at(4).get(1)[4] == TabItems.FADE,
+            ok(p.sprite("head_jacob", 0, 650) != null && p.sprite("head_esau", 0, 1240) == null && panelIcon().size() == 1 && p.at(2).isEmpty()
+                    && panelIcon().get(0)[1] >= TabItems.titleRight(sizes) + 6 && p.at(4).get(1)[4] == TabItems.FADE,
                     "Jacob and the item's panel, the others faded");
             ok(ui.tap(800, 600) && !ui.detail, "a tap on the panel closes it");
             ui.twinPage[0] = 0; ui.twinPage[1] = 0;
@@ -556,7 +563,7 @@ public final class ItemsCheck {
             draw(state);
             int sel = ui.sel;
             float x = 0, y = 0;
-            for (float[] q : p.at(4)) if (q[4] == 1f) { x = q[1] + 60; y = q[2] + 60; }
+            for (float[] q : p.at(4)) if (q[4] == 1f && q[1] < 672) { x = q[1] + 60; y = q[2] + 60; }
             ok(ui.tap(x, y) && !ui.detail && ui.sel == sel, "a tap on the selected cell closes it too");
             // a new item jumps to that brother's newest, and a form that drops to zero closes
             ui.twinPage[0] = 0; ui.twinPage[1] = 0;

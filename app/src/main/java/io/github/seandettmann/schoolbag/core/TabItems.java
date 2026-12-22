@@ -41,8 +41,7 @@ final class TabItems {
     static final float ARROW_UP_Y = 256, ARROW_DOWN_Y = 806;         // the 4x arrow's 128 x 64 frame; its ink is 80 x 28, 20 down in it (so 276 to 304, 826 to 854)
     static final float SHELF_ARROW_DOWN_Y = 674;                     // the down arrow under three rows
     static final float ARROW_DIM = 0.35f;
-    static final float ICON_5X_X = 736, ICON_5X_Y = 188;             // the 5x item sits in the header row, beside "My Stuff!"
-    static final float TITLE_CLEAR = 6;                              // the 5x item's drawn pixels keep this far from the title
+    static final float ICON_X = 832, ICON_Y = 196;                   // the panel's 4x item sits in the corner, clear of "My Stuff!"
     static final float NAME_TOP = 325, NAME_SIZE = 78, NAME_LEAD = 61;   // the name in the big face, wrapping to two lines
     static final float POOL_SIZE = 34, POOL_TRACK = 2, DESC_SIZE = 56, DESC_TRACK = 0.8f, DESC_LEAD = 45, DESC_GAP = 12, DESC_BOTTOM = 895, POOL_STEP = 47;
     static final float TITLE_TRACK = 4.1f, NAME_TRACK = 2.5f;        // letter spacing of the big face (px)
@@ -226,15 +225,13 @@ final class TabItems {
         });
     }
 
-    /** The detail panel (right of the divider): the item at 5x in the header row, its name in the big face, its pools and the description. */
+    /** The detail panel (right of the divider): the item at 4x in the top corner, its name in the big face, its pools and the description. */
     private static void panel(Hud h, Cell c) {
         Painter p = h.p();
         Ui ui = h.ui();
         Words w = h.words();
         float x = PANEL_X, width = PANEL_X1 - PANEL_X, y = NAME_TOP;
-        int[] ink = p.pictureBounds("items", c.id);
-        float iconX = Math.max(ICON_5X_X, (float) Math.ceil(titleRight(p) + TITLE_CLEAR - (ink == null ? 0 : ink[0] * 5)));
-        h.itemCell("items", c.id, iconX, ICON_5X_Y, 5, 1f);
+        h.itemCell("items", c.id, ICON_X, ICON_Y, 4, 1f);
         String name = w.text(c.name);
         List<String> nameLines = wrapSpaced(p, Face.TITLE, NAME_SIZE, NAME_TRACK, name, width);
         // a single word wider than the panel ("Experimental"): the whole name shrinks to fit it
