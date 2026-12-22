@@ -66,13 +66,13 @@ public final class PassiveCheck {
             Switch.Pose pose = Hud.pocketPose(p, sa, 1, pa);
             float pl = Hud.COL_RIGHT - pa.w;
             int[] counts = {1, 2, 3, 4, 6, 10, 11};
-            int[] play = {4, 4, 4, 4, 4, 3, 3}, band = {3, 3, 3, 2, 2, 2, 2}, bandShown = {1, 2, 3, 4, 6, 10, 10};
+            int[] play = {4, 4, 4, 4, 4, 3, 3}, band = {4, 4, 3, 2, 2, 2, 2}, bandShown = {1, 2, 3, 4, 6, 10, 10};
             for (int k = 0; k < counts.length; k++) {
                 int n = counts[k];
                 PassiveIcons.Layout lp = PassiveIcons.layout(n, top, Hud.PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT);
                 PassiveIcons.Layout lz = PassiveIcons.layout(n, top, gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, Hud.PASSIVE_PAUSED_MAX_ZOOM);
                 if (c == 0 && k > 0 && k < 4) ok(lp.zoom == 4 && lz.zoom == band[k], n + " icons: 4x playing (" + lp.zoom + "x), " + band[k] + "x paused (" + lz.zoom + "x)");
-                if (c == 0 && k == 0) ok(lp.zoom == 4 && lz.zoom == 3, "1 icon: 4x playing, 3x paused");
+                if (c == 0 && k == 0) ok(lp.zoom == 4 && lz.zoom == 4, "1 icon: 4x playing and paused");
                 if (c == 0 && k >= 4) ok(lp.zoom == play[k] && lz.zoom == band[k] && lz.shown == bandShown[k] && lp.shown == n,
                         n + " icons: " + lp.zoom + "x playing, " + lz.zoom + "x and " + lz.shown + " shown paused");
                 ok(lp.shown == n, n + " icons all shown playing");
@@ -194,6 +194,15 @@ public final class PassiveCheck {
             ok(n == 5 && PassiveIcons.names(mm).toString().equals("[pa_hard, pa_noach, pa_mind, pa_restock, pa_darkness]") && lp.zoom == 4 && lz.zoom == 2 && lz.shown == 5,
                     "hard, noach, Mind (+3 hidden), Restock, darkness: " + n + " icons, " + lp.zoom + "x playing, " + lz.zoom + "x paused");
         }
+        {   // no pocket item: pausing neither shrinks nor moves up to four icons
+            float top0 = Hud.passiveTop(p, new java.util.ArrayList<Json.J>(), false);
+            for (int n = 1; n <= 4; n++) {
+                PassiveIcons.Layout lp = PassiveIcons.layout(n, top0, Hud.PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT);
+                PassiveIcons.Layout lz = PassiveIcons.layout(n, top0, gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, Hud.PASSIVE_PAUSED_MAX_ZOOM);
+                ok(lz.zoom == 4 && lz.shown == n && java.util.Arrays.equals(lp.x, lz.x) && java.util.Arrays.equals(lp.y, lz.y),
+                        "no pocket item, " + n + " icons: paused is the same as playing (" + lz.zoom + "x)");
+            }
+        }
         // T99: Restock between Compass and The Mind; the destination last; the goal-to-icon mapping
         Json.J rs = Json.parse("{\"run\":{\"difficulty\":0},\"floor\":{\"curses\":4},\"passives\":{\"maps\":{\"treasure\":false,\"blue\":false,\"compass\":true,\"restock\":true,\"mind\":true}}}");
         ok(PassiveIcons.names(rs).toString().equals("[pa_mind, pa_restock, pa_lost]"), "Mind alone, then Restock, then curses: " + PassiveIcons.names(rs));
@@ -222,8 +231,8 @@ public final class PassiveCheck {
             ok(lz.zoom == 2 && lz.shown == 3 && lz.x[2] == PassiveIcons.RIGHT - 32 - 32 - 48 && lz.y[2] == top3,
                     "wide icon in the band: 3x would need 168 > 162 wide, so 2x on one row (x " + lz.x[2] + ", zoom " + lz.zoom + ")");
             PassiveIcons.Layout b3 = PassiveIcons.layout(new int[]{24, 16}, top3, gkTop, PassiveIcons.LEFT, PassiveIcons.RIGHT, Hud.PASSIVE_PAUSED_MAX_ZOOM);
-            ok(b3.zoom == 3 && b3.shown == 2 && b3.x[0] == PassiveIcons.RIGHT - 72 && b3.x[1] == PassiveIcons.RIGHT - 72 - 48 && b3.y[1] == top3,
-                    "a wide and a normal icon in the band: 3x on one row (72 + 48 = 120 wide)");
+            ok(b3.zoom == 4 && b3.shown == 2 && b3.x[0] == PassiveIcons.RIGHT - 96 && b3.x[1] == PassiveIcons.RIGHT - 96 - 64 && b3.y[1] == top3,
+                    "a wide and a normal icon in the band: 4x on one row (96 + 64 = 160 wide)");
             int[] ww = {24, 24, 24, 16};
             PassiveIcons.Layout a4 = PassiveIcons.layout(ww, top3, Hud.PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT, 4);
             ok(a4.zoom == 4 && a4.shown == 4 && a4.y[1] == top3 + 64 && a4.y[2] == top3 + 128 && a4.x[3] == PassiveIcons.RIGHT - 96 - 64 && a4.y[3] == top3 + 128,

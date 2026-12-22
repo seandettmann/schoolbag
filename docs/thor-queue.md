@@ -30,6 +30,7 @@ Before testing: mod 0.7.9 loaded (untick and re-tick it in GameNative's Manage W
 ## Menus and waiting page
 - [ ] T125 (mod 0.7.9 + new test build): exit to the menu: the waiting screen comes at once, no long black. Die and wait 30 s: the tabs stay. Then leave: fades at once. Die and restart: straight to the new run. Restart with R or Select + X mid-run: note any black. Start a new run and continue one: note when the welcome screen starts to fade, against the game's loading screen (the first run after launching the game gets no early fade).
 - [ ] T121: no Back on Settings, Help, About, Language; Performance page from About.
+- [ ] Passive icons (needs a new test build): pause with no card or pill, icons keep their size; on a cursed floor no curse icon at top right, and tapping the passive one shows its name; same for a challenge goal; Greed Mode header has text only.
 - [ ] T114: the redrawn Gamekid icon.
 - [ ] T119, T120: waiting drawings have even line weight and no doodle showing through.
 - [ ] T126 (new test build): watch the greed drawings' frames on the waiting screen; no outline thins out or breaks up.

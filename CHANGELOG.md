@@ -20,6 +20,8 @@ Needs the Schoolbag mod 0.7.9 (Workshop).
 
 #### Changed
 
+- Curses and challenge goals now show only as passive icons, not at the top right; tap one there for its name.
+- Greed Mode no longer repeats its icon at the top right.
 - Starting and ending a run no longer hold on black for three seconds; the screen waits only while the run loads.
 - Some floors now scatter only about half as many bones, plants and rubble on the ground.
 - The numbers on the left are bigger, and shrink only when stats and trinkets need the room.
@@ -34,6 +36,7 @@ Needs the Schoolbag mod 0.7.9 (Workshop).
 
 #### Fixed
 
+- Passive icons no longer shrink on pause when they fit at full size.
 - Drawings on the waiting screen no longer have outlines that thin out or break up.
 - Boss challenge rooms show the orange sword with blood on the map, as in the game.
 - The faint doodles on the paper no longer show through the waiting screen's drawings.

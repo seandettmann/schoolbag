@@ -1,6 +1,7 @@
 package io.github.seandettmann.schoolbag.core;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -755,26 +756,18 @@ public final class Hud {
     }
 
     /**
-     * The header's one line, right-aligned: the curses (the game's icons) and the
-     * mirror world, then the floor's name (or Greed's mode in its place), then
-     * the clock (or Greed's wave). The name is cut short before it reaches left.
+     * The header's one line, right-aligned: the mirror world, then Greed's mode
+     * and wave. The mode's name is cut short before it reaches left.
      */
     private void headerRight(Json.J s, float left) {
         Json.J run = s.get("run"), floor = s.get("floor");
         int difficulty = run.get("difficulty").integer();
         boolean greed = difficulty >= 2;
         List<Object[]> items = new ArrayList<>();
-        // on a challenge, its goal first: the icon the game shows for it (Mom's heel, Mom's Heart, Satan...)
-        String goal = GameData.challengeGoal(p, run.get("challenge").integer());
-        if (goal != null) items.add(new Object[]{"icon", goal, "tap"}); // tap: the challenge's name and goal, in the strip
-        int curses = floor.get("curses").integer();
-        for (int i = 0; i < 8; i++)
-            if ((curses & (1 << i)) != 0 && p.size("curse_" + (i + 1)) != null) items.add(new Object[]{"icon", "curse_" + (i + 1), i}); // tap: the curse's name, in the strip
         if (s.get("map").get("mirrored").bool()) items.add(new Object[]{"icon3", "i-mirrorroom"});
         if (greed) {
             int wave = floor.get("greedWave").integer(), waves = floor.get("greedWaves").integer();
             items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", g.greed});
-            items.add(new Object[]{"sprite", "lvl_greed", 4f, -12f});
             items.add(new Object[]{"num", "Wave " + wave + "/" + waves});
         } else {
             // T60: no floor title, and the clock is on the sheet (clockOnSheet)
@@ -785,8 +778,7 @@ public final class Hud {
     /**
      * A right-aligned row of the header's pieces, vertically centred in the line,
      * like the mock-up's flex rows. Kinds: text (hand lettering), num (numbers),
-     * sprite (with left and right margins), icon (2x), icon3 (3x). If the row
-     * would reach past left, its text is cut short to fit.
+     * icon3 (3x). If the row would reach past left, its text is cut short to fit.
      */
     private void flexRight(float right, float top, float left, Object[][] items, float gap) {
         float[] widths = new float[items.length];
@@ -796,8 +788,6 @@ public final class Hud {
             switch ((String) it[0]) {
                 case "text": widths[i] = p.width(Face.SMALL, LINE, (String) it[1]); break;
                 case "num": widths[i] = p.width(Face.NUMBER, 39, (String) it[1]); break;
-                case "sprite": widths[i] = spriteW((String) it[1], 2) + (Float) it[2] + (Float) it[3]; break;
-                case "icon": widths[i] = spriteW((String) it[1], 2); break;
                 case "icon3": widths[i] = spriteW((String) it[1], 3) - 14; break;
             }
             total += widths[i] + (i > 0 ? gap : 0);
@@ -820,23 +810,6 @@ public final class Hud {
                     break;
                 case "num":
                     outlined(Face.NUMBER, 39, 39, (String) it[1], x, top + (LINE - 39) / 2f, g.line, 3);
-                    break;
-                case "sprite":
-                    p.sprite((String) it[1], x + (Float) it[2], top + (LINE - spriteH((String) it[1], 2)) / 2f, 2, 1f);
-                    break;
-                case "icon":
-                    p.sprite((String) it[1], x, top + (LINE - spriteH((String) it[1], 2)) / 2f, 2, 1f);
-                    // the challenge's icon: tap for its name and goal (a thumb's height, up to the gap each side)
-                    if (it.length > 2) {
-                        float hx = x - gap / 2f, hw = widths[i] + gap;
-                        final Object what = it[2];
-                        if (what instanceof Integer) {   // a curse's icon
-                            final int curse = (Integer) what;
-                            ui.hit(hx, 4, hw, 74, () -> { if (ui.curseInfo == curse) ui.closeInfo(); else ui.openCurseInfo(curse); });
-                        } else {
-                            ui.hit(hx, 4, hw, 74, () -> { if (ui.challengeInfo) ui.closeInfo(); else ui.openChallengeInfo(); });
-                        }
-                    }
                     break;
                 case "icon3":
                     p.sprite((String) it[1], x - 8, top + (LINE - spriteH((String) it[1], 3)) / 2f, 3, 1f);
@@ -1212,7 +1185,7 @@ public final class Hud {
     // T96: the passive run icons (PassiveIcons): from the pocket items' drawn bottom plus a gap to y 525 playing, to the Gamekid's top paused
     // the gap: two cards end (ink) at y 286, and the Dec 18 mock-up (P3) starts the icons at y 320, so 34 (not a free pick: it keeps the paused band 3x for 2 or 3 icons, 2x for 4)
     static final float PASSIVE_GAP = 34, PASSIVE_GAP_MIN = 20, PASSIVE_BOTTOM = 525, PASSIVE_TOP_NONE = 320;
-    static final int PASSIVE_PAUSED_MAX_ZOOM = 3;   // the paused band's icons are 3x at most (the picked mock-up: 3x for 1 to 3 icons, 2x for 4 to 10)
+    static final int PASSIVE_PAUSED_MAX_ZOOM = 4;   // paused, the icons keep their playing size and only shrink when they don't fit above the Gamekid
     // PASSIVE_TOP_NONE: the twins' header, and the fallback when a card's art is missing. T118: with no pocket item the area top is the one-card top
     // (the reserved slot; one item keeps it unless its ink is within PASSIVE_GAP_MIN of it), so the icons never move when the first item arrives or is used; only a second item moves them (the one place they ease).
     static final Json.J POCKET_REF = Json.parse("{\"slot\":0,\"kind\":\"card\",\"id\":13}");   // any ordinary card: the reserved slot's size
@@ -1253,7 +1226,8 @@ public final class Hud {
 
     /**
      * T96: the icons, between the pocket items and the Map tab. The re-flow into the band above the Gamekid follows the Gamekid's
-     * own fade (gkAlpha), so the two always agree, a reversed fade included. Not buttons: no hit boxes. Inside the run's fade group.
+     * own fade (gkAlpha), so the two always agree, a reversed fade included. Inside the run's fade group.
+     * A curse's icon and a challenge's destination are buttons: tap for the name, in the strip.
      */
     private void passiveIcons(Json.J s, Json.J player) {
         List<String> names = new ArrayList<>();
@@ -1274,7 +1248,14 @@ public final class Hud {
         float[] box = gamekidBox(p);
         for (int i = 0; i < names.size(); i++) {
             float[] f = PassiveIcons.frame(play, paused, i, t, box);
-            if (f[3] > 0f) p.sprite(names.get(i), f[0], f[1], f[2], f[3]);
+            if (f[3] <= 0f) continue;
+            p.sprite(names.get(i), f[0], f[1], f[2], f[3]);
+            final int width = ws[i];   // 24 for the Lamb and Mega Satan
+            final int curse = Arrays.asList(PassiveIcons.CURSES).indexOf(names.get(i).substring(3));
+            if (names.get(i).equals(PassiveIcons.destination(goal)) && f[3] >= 1f)
+                ui.hit(f[0], f[1], width * f[2], 16 * f[2], () -> { if (ui.challengeInfo) ui.closeInfo(); else ui.openChallengeInfo(); });
+            if (curse >= 0 && f[3] >= 1f)
+                ui.hit(f[0], f[1], 16 * f[2], 16 * f[2], () -> { if (ui.curseInfo == curse) ui.closeInfo(); else ui.openCurseInfo(curse); });
         }
     }
 

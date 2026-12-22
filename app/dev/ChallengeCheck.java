@@ -80,12 +80,23 @@ public final class ChallengeCheck {
     @SuppressWarnings("unchecked")
     static void put(Json.J s, String obj, String key, double v) { ((Map<String, Object>) s.get(obj).raw()).put(key, v); }
 
-    static Ui.Hit header(Ui ui, boolean first) {
-        // the header's icons, in the top row, left to right: the challenge's goal first, then the curses
+    /** The passive icons' buttons: the right column's, in reading order (top to bottom, right to left: curses, then the challenge's). */
+    static java.util.List<Ui.Hit> passive(Ui ui) {
         java.util.List<Ui.Hit> icons = new java.util.ArrayList<>();
-        for (Ui.Hit t : ui.hits) if (t.y < 10 && t.h < 80 && t.w < 100) icons.add(t);
-        icons.sort((x, y) -> Float.compare(x.x, y.x));
-        return icons.isEmpty() ? null : icons.get(first ? 0 : icons.size() - 1);
+        for (Ui.Hit t : ui.hits) if (t.h <= 64 && t.w >= t.h && t.w <= 96 && t.x >= PassiveIcons.LEFT && t.y > 100 && t.y < Hud.PASSIVE_BOTTOM) icons.add(t);
+        icons.sort((x, y) -> x.y != y.y ? Float.compare(x.y, y.y) : Float.compare(y.x, x.x));
+        return icons;
+    }
+
+    /** The challenge's button (the last passive one), or null. */
+    static Ui.Hit goal(Ui ui) {
+        java.util.List<Ui.Hit> icons = passive(ui);
+        return icons.isEmpty() ? null : icons.get(icons.size() - 1);
+    }
+
+    static boolean headerTaps(Ui ui) {
+        for (Ui.Hit t : ui.hits) if (t.y < 10 && t.h < 80 && t.w < 100) return true;
+        return false;
     }
 
     static void tapOn(Ui ui, Ui.Hit t) { ui.tap(t.x + t.w / 2, t.y + t.h / 2); }
@@ -108,17 +119,17 @@ public final class ChallengeCheck {
             ui.firstDone = true;
             ui.tab = tab;
             Hud.draw(p, s, ui, w, 1000);
-            Ui.Hit icon = header(ui, true);
+            if (headerTaps(ui)) fail(tab + ": a tappable icon is back in the header");
+            Ui.Hit icon = goal(ui);
             if (icon == null) { fail(tab + ": no tappable challenge icon"); continue; }
-            if (icon.x < 400 || icon.x + icon.w > 1240) fail("icon hit out of the header's right end: " + icon.x);
             tapOn(ui, icon);
             if (!ui.challengeInfo) fail(tab + ": tap on the icon did not open it");
             Hud.draw(p, s, ui, w, 1100);
             if (!ui.challengeInfo) fail(tab + ": closed itself on redraw");
             if (ui.wakeAt != 1100 + ChallengeInfo.SHOW_MS) fail(tab + ": wake " + ui.wakeAt + " is not the time-out " + (1100 + ChallengeInfo.SHOW_MS));
-            tapOn(ui, header(ui, true));
+            tapOn(ui, goal(ui));
             if (ui.challengeInfo) fail(tab + ": tap on the icon again did not close it");
-            tapOn(ui, header(ui, true));
+            tapOn(ui, goal(ui));
             Hud.draw(p, s, ui, w, 1200);
             tapStrip(ui);
             if (ui.challengeInfo) fail(tab + ": tap on the strip did not close it");
@@ -160,7 +171,7 @@ public final class ChallengeCheck {
             u2.firstDone = true;
             u2.tab = tab;
             Hud.draw(p, s, u2, w, 1000);
-            for (Ui.Hit t : u2.hits) if (t.y < 10 && t.h < 80 && t.w < 100) fail(tab + ": a run with no challenge has a tappable header icon");
+            if (goal(u2) != null) fail(tab + ": a run with no challenge has a tappable goal icon");
         }
         System.out.println("ok   challenge taps (map, items, notes): icon opens and closes, strip, tab, time-out, run end close; no challenge no icon");
         // ---- the curse icons: two curses, each its own target, one info at a time
@@ -172,9 +183,9 @@ public final class ChallengeCheck {
             ui.firstDone = true;
             ui.tab = tab;
             Hud.draw(p, s, ui, w, 1000);
-            java.util.List<Ui.Hit> icons = new java.util.ArrayList<>();
-            for (Ui.Hit t : ui.hits) if (t.y < 10 && t.h < 80 && t.w < 100) icons.add(t);
-            icons.sort((x, y) -> Float.compare(x.x, y.x));
+            if (headerTaps(ui)) fail(tab + ": a tappable icon is back in the header");
+            java.util.List<Ui.Hit> icons = passive(ui);
+            if (icons.size() == 3) icons.add(0, icons.remove(2));   // the challenge's first, then the two curses
             if (icons.size() != 3) { fail(tab + ": " + icons.size() + " tappable icons, want 3 (challenge and two curses)"); continue; }
             tapOn(ui, icons.get(1));
             if (ui.curseInfo != 0) fail(tab + ": the first curse icon opened " + ui.curseInfo);
