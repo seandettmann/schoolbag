@@ -14,7 +14,12 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Commands in `.claude/skills/`: push, prerelease, release, modupload, check, handoff, todo.
 - Finished and built tickets moved to the archive.
 
+## Verified
+- 4d29473: `tools/check.sh all` passed (55), CI green, test build and mod upload succeeded. T125 not seen on the Thor.
+
 ## Open problems
+- T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one.
+- SpotCheck's 10 ms timing limit failed twice off CI, then passed on reruns.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 - Pocket card name overlaps its art on the game's main menu (noted, no ticket).
 - Tickets were checked against code and CHANGELOG (Dec 21); shipped and superseded ones are archived.
