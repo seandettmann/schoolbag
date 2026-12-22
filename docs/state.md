@@ -36,4 +36,4 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Next
 - `/prerelease` for a build with T116 and T130, then Thor testing from `thor-queue.md`.
 - 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
-- Later: have the architect plan splitting `mod/schoolbag/main.lua` (at Lua's 200-local limit).
+- `main.lua` has room for 23 more main-chunk locals (`tools/check.sh mod` fails under 10). T133's corners move would free none, so it waits on Sean; the banner code (54) or Bag of Crafting (27) would.
