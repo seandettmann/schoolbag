@@ -494,4 +494,4 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 ## Stats column and Settings > Stats (Sean, Dec 21 2026)
 
 - T124 Every stat optional in the left column, bigger numbers, a Stats page `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
-- T125 Leaving a run fades to the waiting page at once `built, not pushed` (full text: docs/tickets-0.4-archive.md)
+- T125 Leaving a run fades to the waiting page at once `built and pushed (4d29473), test build 133; Thor test open` (full text: docs/tickets-0.4-archive.md)

@@ -4,7 +4,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Versions
 - App: latest public release 0.7.1; `main` is `versionName` 0.7.5, unreleased.
-- Mod: 0.7.8 uploaded to the Workshop (item still private); 0.7.9 built, not uploaded.
+- Mod: 0.7.9 uploaded to the Workshop (item still private). Test build v0.7.5-test.133.
 
 ## Just changed
 - T125: run-end fade starts on leaving; no minimum black hold at run start or end; death screen stays until exit or restart (mod 0.7.9). The mod also signals a loading run early; how early is untested.
