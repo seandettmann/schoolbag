@@ -16,6 +16,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Finished and built tickets moved to the archive.
 
 ## Verified
+- cf676dd (T126): `tools/check.sh app` passed (32), CI green. Not seen on the Thor. No test build since.
 - 4d29473: `tools/check.sh all` passed (55), CI green, test build and mod upload succeeded. T125 not seen on the Thor.
 
 ## Open problems
