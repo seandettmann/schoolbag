@@ -4,7 +4,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Versions
 - App: latest public release 0.7.1; `main` is `versionName` 0.7.5, unreleased.
-- Mod: 0.7.9 uploaded to the Workshop (item still private). `main` is 0.7.10 (T131), not uploaded. Latest test build v0.7.5-test.137 (T128; not T116/T130).
+- Mod: 0.7.10 uploaded to the Workshop Dec 22 (item still private; not yet loaded on the Thor). Latest test build v0.7.5-test.137 (T128; not T116/T130).
 
 ## Just changed
 - T131: finished test readouts and the daily-run probe removed from the mod, then the mouse tracking (T132). Daily runs cannot start with any mod on (Sean, Dec 22).
@@ -17,11 +17,9 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Floor decals roll in thirds: plain, very sparse (22), sparse (46). Committed; check app passed; not seen on the Thor.
 - `tools/check.sh` runs every check; CI uses it (TuckCheck, a timing check, only off CI).
 - A push publishes nothing. Test APKs come from the App workflow's `prerelease` task.
-- Commands in `.claude/skills/`: push, prerelease, release, modupload, check, handoff, todo.
-- Finished and built tickets moved to the archive.
 
 ## Verified
-- 560f5cb (T131 to T133, mod and docs): `tools/check.sh all` passed (29; art checks skipped). Not seen on the Thor.
+- 98ff14c (T131 to T133): `tools/check.sh all` passed (29; art checks skipped), CI green, mod upload succeeded. Not seen on the Thor.
 - bb9e79e (T116, T130): `tools/check.sh app` passed (31) on the rerun, CI green, stills in art `mirror-icon-2026-12-22`. Not seen on the Thor.
 - c7d7cf9 (T127): `tools/check.sh app` passed (32), CI green, stills of the taps (art `passive-taps-dec21`). Not seen on the Thor.
 - cf676dd (T126): `tools/check.sh app` passed (32), CI green. Not seen on the Thor. No test build since.
