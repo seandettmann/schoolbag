@@ -7,6 +7,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.9 uploaded to the Workshop (item still private). Test build v0.7.5-test.133.
 
 ## Just changed
+- T127: curse, challenge goal and Greed icons left the header; tap the passive curse or goal icon for its name; paused passive icons shrink only if they do not fit. No test build yet.
 - T126: waiting-screen drawings re-cut so solid mouths and eyes no longer thin the outlines; no test build yet, not seen on the Thor.
 - T125: run-end fade starts on leaving; no minimum black hold at run start or end; death screen stays until exit or restart (mod 0.7.9). The mod also signals a loading run early; how early is untested.
 - Floor decals roll in thirds: plain, very sparse (22), sparse (46). Committed; check app passed; not seen on the Thor.
@@ -16,12 +17,14 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Finished and built tickets moved to the archive.
 
 ## Verified
+- c7d7cf9 (T127): `tools/check.sh app` passed (32), CI green, stills of the taps (art `passive-taps-dec21`). Not seen on the Thor.
 - cf676dd (T126): `tools/check.sh app` passed (32), CI green. Not seen on the Thor. No test build since.
 - 4d29473: `tools/check.sh all` passed (55), CI green, test build and mod upload succeeded. T125 not seen on the Thor.
 
 ## Open problems
+- On the Items tab the curse or goal name can cover the scroll-down arrow (not new; Sean told, no ticket).
 - T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one.
-- SpotCheck's 10 ms timing limit failed twice off CI, then passed on reruns.
+- SpotCheck's 10 ms timing limit fails now and then off CI, then passes on reruns.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 - Pocket card name overlaps its art on the game's main menu (noted, no ticket).
 - Tickets were checked against code and CHANGELOG (Dec 21); shipped and superseded ones are archived.

@@ -1144,3 +1144,6 @@ The mod pushes state over UDP at game over and on exit (`inRun: false`), so the 
 - **Re-cut:** run the script with `--source-grid` on the art repo's `art/` (`--ui extraction/gfx/ui`). Only `drawings_big.png`, `drawings_patch.png` and the `drb*`/`drp*` regions may differ (compare `drawings.png` pixels, `drawings.json` and all other regions). Push the art first.
 - **Accept:** `drb` frames 68a, 76b, 72a, 61b match the trial's (`out/A-recut.png`); `tools/check.sh app` passes; CHANGELOG `## 0.7.5` `### App` `#### Fixed` gets one bullet: "Drawings on the waiting screen no longer have outlines that thin out or break up."; `docs/thor-queue.md` gets a line to watch the greed drawings' frames on the Thor.
 - **Check:** `DrawingsCheck` measures outlines the same way; drawing 46 frame a is a named exception (2.83, allowed 2.9).
+
+### T127 Passive icons only in their own area, full size on pause `built and pushed (c7d7cf9); Thor test in docs/thor-queue.md` (main chat; app only)
+- Sean, Dec 21, from a Thor video: header curse, challenge goal and Greed icons removed; taps moved to the passive icons; paused max zoom 3x to 4x.
