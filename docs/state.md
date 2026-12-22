@@ -7,7 +7,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.10 uploaded to the Workshop Dec 22 (item still private; not yet loaded on the Thor). Latest test build v0.7.5-test.137 (T128; not T116/T130).
 
 ## Just changed
-- T134 (Dec 22, app only, committed locally, not pushed): transformations moved from Notes to a shelf on My Stuff! with a tap panel; page centred; Jacob & Esau side by side. Check app passed (31); picked states pixel-identical to the mock-ups (art `items-transformations-2026-12-22`). Not seen on the Thor.
+- T134 (Dec 22, app only, pushed): transformations moved from Notes to a shelf on My Stuff! with a tap panel; page centred; Jacob & Esau side by side; the item panel icon is 4x in the top corner (Sean's pick). Check app passed (31); the long-description stills are pixel-identical to the pick (art `items-transformations-2026-12-22`). Not seen on the Thor.
 - T131: finished test readouts and the daily-run probe removed from the mod, then the mouse tracking (T132). Daily runs cannot start with any mod on (Sean, Dec 22).
 - T133: `tests/check_locals.py` added (fails under 10 free main-chunk locals). Corners move dropped; Sean keeps the limit as is.
 - T116, T130 (Dec 22, app only, pushed): the mirror room shows its icon on the Map, and the Map's icons flip in the mirror world. Need a new test build.
@@ -34,6 +34,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Tickets were checked against code and CHANGELOG (Dec 21); shipped and superseded ones are archived.
 
 ## Next
-- `/prerelease` for a build with T116 and T130, then Thor testing from `thor-queue.md`.
+- `/prerelease` for a build with T116, T130 and T134, then Thor testing from `thor-queue.md`.
 - 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
 - `main.lua` has room for 23 more main-chunk locals; leave as is (Sean, Dec 22), full split after 1.0.
