@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.Display;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -36,6 +37,7 @@ public final class MainActivity extends Activity {
 
     private HudView view;
     private Poller poller;
+    private LiveView live;         // T128: the live readings view, while it is open
     private SharedPreferences prefs;
     private final HandBack handBack = new HandBack(this::handedBack);
     private boolean top;          // the top app: the controller is here
@@ -61,6 +63,8 @@ public final class MainActivity extends Activity {
         view.ui.loadPictures(prefs.getString("pictureDecks", ""));
         view.words = App.words(getAssets(), view.ui.language);
         view.onChange = this::settingsChanged;
+        view.onLive = this::openLive;
+        view.onRunOver = this::closeLive;
         setContentView(view);
     }
 
@@ -242,7 +246,22 @@ public final class MainActivity extends Activity {
         view.invalidate();
     }
 
+    /** T128: the mod's live readings over the whole screen. Leaves the window's focus flags as they are. */
+    private void openLive() {
+        if (live != null) return;
+        live = new LiveView(this, !view.ui.hideHud, this::closeLive);
+        addContentView(live, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private void closeLive() {
+        if (live == null) return;
+        ((ViewGroup) live.getParent()).removeView(live);
+        live.destroy();
+        live = null;
+    }
+
     @Override protected void onDestroy() {
+        closeLive();
         handBack.stop();
         super.onDestroy();
     }
@@ -263,6 +282,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStop() {
         super.onStop();
+        closeLive();   // its page would go on reading the mod out of sight
         if (poller != null) poller.finish();
         poller = null;
         if (view != null) {

@@ -16,7 +16,7 @@ Needs the Schoolbag mod 0.7.9 (Workshop).
 
 - Settings has a new Stats page to choose what the left side lists: speed, tears, damage, range, shot speed, luck and the chances.
 - A Measure performance page, opened from About, shows how much the mod and the app are using.
-- Hold the time line to open a testing page showing what the mod reports and which tests to run.
+- Hold the time line to see the mod's live readings.
 
 #### Changed
 

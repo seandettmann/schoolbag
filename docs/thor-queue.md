@@ -11,7 +11,7 @@ Before testing: mod 0.7.9 loaded (untick and re-tick it in GameNative's Manage W
 
 ## In a run
 - [ ] T124: turn stats on and off (in and outside a run), the choice survives a restart; a stat item shows its change; nine stats with two trinkets stay legible.
-- [ ] T122: hold the time line on each tab for the testing data page; Copy state.
+- [ ] T128 (new test build): hold the time line; the readings update; white on black; they scroll; Copy state pastes; Close; the controller still drives the game while it is open.
 - [ ] T118: the passive icons don't move when you pick up or use a card.
 - [ ] T96, T99: passive icons with a map item and a curse, playing and paused; Restock; challenge destination.
 - [ ] T89: the Settings icon shows only on a real pause, not boss intros or floor changes.
@@ -36,7 +36,7 @@ Before testing: mod 0.7.9 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T126 (new test build): watch the greed drawings' frames on the waiting screen; no outline thins out or breaks up.
 
 ## Numbers to capture
-- [ ] T101 (unblocks T102): on a Dad's Note run (or console `giveitem`, then the Strange Door), capture `/watch` or the testing data page on every Ascent floor: floor name, stage, stage type, backdrop id, `isAscent`.
+- [ ] T101 (unblocks T102): on a Dad's Note run (or console `giveitem`, then the Strange Door), capture `/watch` (hold the time line, Copy state) on every Ascent floor: floor name, stage, stage type, backdrop id, `isAscent`.
 - [ ] P2, P6: `/watch` `perf` and state `avgMs`; logcat first-search ms.
 
 ## Looks to review

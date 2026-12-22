@@ -1,7 +1,7 @@
 package io.github.seandettmann.schoolbag.core;
 
 /**
- * T122: the rule for the long-press that opens (and closes) the testing page: a touch that starts on the time line,
+ * T128: the rule for the long-press that opens the live readings view: a touch that starts on the time line,
  * stays within SLOP view pixels of where it began and is still down HOLD_MS later. Android-free: the view feeds it
  * the touch and asks when the time is up, so the checks run the same rule off the device.
  */

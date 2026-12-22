@@ -62,9 +62,8 @@ app_checks() {
 
     if [ -z "$art" ]; then skipped+=("checks that need the art"); return; fi
 
-    local normal ascent hearts
+    local normal hearts
     normal=$(mock normal False)
-    ascent=$(mock ascent False)
     hearts=$(mock normal True)
     mkdir -p "$tmp/mapclip"
     run map_clip_states python3 -I tools/map_clip_states.py "$tmp/mapclip"
@@ -78,7 +77,6 @@ app_checks() {
     for c in NextGoal Backdrops Stats FloorFade RunFade Challenge GameOver Stack Tabs; do
         java_check "${c}Check" "$art" "$normal"
     done
-    java_check DataCheck "$art" "$ascent"
     java_check InkCheck "$art" "$hearts"
     java_check SwapCheck "$art" "$normal"
     java_check MapClipCheck "$art" "$tmp/mapclip"

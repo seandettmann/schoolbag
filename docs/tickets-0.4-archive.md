@@ -1147,3 +1147,13 @@ The mod pushes state over UDP at game over and on exit (`inRun: false`), so the 
 
 ### T127 Passive icons only in their own area, full size on pause `built and pushed (c7d7cf9); Thor test in docs/thor-queue.md` (main chat; app only)
 - Sean, Dec 21, from a Thor video: header curse, challenge goal and Greed icons removed; taps moved to the passive icons; paused max zoom 3x to 4x.
+
+### T128 Long-press on the time line shows /watch's live readings, white on black `built`, Thor test in docs/thor-queue.md (builder, Sonnet medium; app only, no mod upload)
+- **Why:** Sean wants only live data while he finishes the Thor tests. The whole feature is removed before release, so keep it small and self-contained.
+- **Mock-up (picked):** art repo `tools/mockups/3dsplus/testing-data-restyle-2026-12-22/out/live-now-oled.png` (its font and values are stand-ins).
+- **Do:** holding the time line opens a full-screen view over the whole bottom screen instead of T122's page: a `WebView` on `http://127.0.0.1:<port>/watch` (port and host as `Poller.BASE`), with CSS injected on page load: background `#000000`, all text `#ffffff`, monospace about 26 screen px (mind the density), heading, HUD checkbox, "missed calls" and "Full state" sections hidden. Only the live text (`#sum`, wraps and scrolls) shows, with **Copy state** and **Close** fixed at the bottom right, bordered, as in the mock-up. No history, no pause.
+- **Copy state** copies what `/watch`'s own button copies (`report()`, includes the full state). Make sure it really reaches the Android clipboard from the WebView; a small JavaScript bridge or calling `report()` from Java is fine.
+- **Keep:** the HUD setting (set `#keep` to the app's `keepHud` so the view doesn't change what the game hides); the view must never take controller focus from the game; it closes on Close, and when the run ends; no network access beyond the mod on 127.0.0.1; JavaScript only for this view, destroyed on close.
+- **Remove:** T122's page drawing and its report (`TabData`, its parts of `Ui`, `Hud`, `Render`, `app/dev/DataCheck.java` and its line in `tools/check.sh`). The long-press rule (`LongPress`) stays. The mod's `tests` field and probes stay until Sean's tests are done.
+- **CHANGELOG:** in the unreleased App block, replace "Hold the time line to open a testing page..." with "Hold the time line to see the mod's live readings."
+- **Acceptance:** `tools/check.sh app` passes and CI builds the APK. A WebView can't be rendered off the device, so add to `docs/thor-queue.md`, replacing the T122 line: hold the time line; readings update; white on black; scroll; Copy state pastes; Close; the controller still drives the game while it is open.
