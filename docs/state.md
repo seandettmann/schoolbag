@@ -8,6 +8,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Just changed
 - T131: finished test readouts and the daily-run probe removed from the mod, then the mouse tracking (T132). Daily runs cannot start with any mod on (Sean, Dec 22).
+- T133: `tests/check_locals.py` added (fails under 10 free main-chunk locals). Corners move dropped; Sean keeps the limit as is.
 - T116, T130 (Dec 22, app only, pushed): the mirror room shows its icon on the Map, and the Map's icons flip in the mirror world. Need a new test build.
 - T128 (Dec 22): holding the time line shows `/watch`'s live text (WebView, `LiveView.java`); T122's page removed. In test.137; the view shows on the Thor (Sean's photos). T129 removes it after Sean's tests.
 - T127: curse, challenge goal and Greed icons left the header; tap the passive curse or goal icon for its name; paused passive icons shrink only if they do not fit. No test build yet.
@@ -20,6 +21,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Finished and built tickets moved to the archive.
 
 ## Verified
+- 560f5cb (T131 to T133, mod and docs): `tools/check.sh all` passed (29; art checks skipped). Not seen on the Thor.
 - bb9e79e (T116, T130): `tools/check.sh app` passed (31) on the rerun, CI green, stills in art `mirror-icon-2026-12-22`. Not seen on the Thor.
 - c7d7cf9 (T127): `tools/check.sh app` passed (32), CI green, stills of the taps (art `passive-taps-dec21`). Not seen on the Thor.
 - cf676dd (T126): `tools/check.sh app` passed (32), CI green. Not seen on the Thor. No test build since.
@@ -36,4 +38,4 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Next
 - `/prerelease` for a build with T116 and T130, then Thor testing from `thor-queue.md`.
 - 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
-- `main.lua` has room for 23 more main-chunk locals (`tools/check.sh mod` fails under 10). T133's corners move would free none, so it waits on Sean; the banner code (54) or Bag of Crafting (27) would.
+- `main.lua` has room for 23 more main-chunk locals; leave as is (Sean, Dec 22), full split after 1.0.
