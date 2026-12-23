@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.10"
+local VERSION = "0.7.11"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -2941,7 +2941,7 @@ end
 -- strip (the curse's name, the offline reminder's fix): a line too long for
 -- the strip gets a longer strip while the strip stands still, and shows only
 -- then, so the words never run off the paper. Without it (an item's, card's
--- description) the line is white with a dark outline straight on the ink, as
+-- description) the line is white, outlined by its font, straight on the ink, as
 -- in the game, and no paper is drawn. A line too long even for the screen is
 -- written narrower.
 local function drawStreak(art, anim, frame, x, y, title, detail, words, strip)
@@ -2955,26 +2955,20 @@ local function drawStreak(art, anim, frame, x, y, title, detail, words, strip)
     return
   end
   if not strip then
-    -- the game's description line: the ink alone, white writing with a dark outline
+    -- the game's description line: the ink alone, the pickup font drawn once (it
+    -- has its own black outline and shadow)
     if not pcall(spr.RenderLayer, spr, 0, pos, zero, zero) then spr:Render(pos, zero, zero) end
     if not words then return end
     art.title:DrawString(title, x - 200, y + art.titleDY, KColor(1, 1, 1, 1), 400, true)
-    local most, top = Isaac.GetScreenWidth() - 16, y + 5 + art.lineDY -- the line's middle sits 22 points under the name's
+    local most, top = Isaac.GetScreenWidth() - 16, y + 4 + art.lineDY -- the line's middle sits 21 points under the name's
     local lw = detailWidth(art, detail, art.line)
     local squeeze = math.min(1, most / lw)
     local box = math.min(most, math.max(PAPER_W, 2 * math.ceil(lw / 2)))
-    local function write(dx, dy, col)
-      local left = x - box / 2 + dx
-      if squeeze < 1 and pcall(art.line.DrawStringScaled, art.line, detail, left, top + dy, squeeze, 1, col, box, true) then
-        return
-      end
-      art.line:DrawString(detail, left, top + dy, col, box, true)
+    local left, white = x - box / 2, KColor(1, 1, 1, 1)
+    if squeeze < 1 and pcall(art.line.DrawStringScaled, art.line, detail, left, top, squeeze, 1, white, box, true) then
+      return
     end
-    local dark = KColor(0, 0, 0, 1) -- the game's solid black outline
-    for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 1, 0 }, { -1, 1 }, { 0, 1 }, { 1, 1 } }) do
-      write(d[1], d[2], dark)
-    end
-    write(0, 0, KColor(1, 1, 1, 1))
+    art.line:DrawString(detail, left, top, white, box, true)
     return
   end
   spr:Render(pos, zero, zero) -- the ink and its paper strip together

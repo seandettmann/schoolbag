@@ -565,3 +565,9 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 ### T136 App: bigger pickup counters `built` (Dec 22, not pushed)
 
 Sean picked 7x digits and 3.5x icons on the unchanged parchment, over 8x there and over 8x on a moved parchment (tried on branch `t136-parchment-c`, local only, not wanted). Includes the lighter number shadow and no second sheet in the wall art. Mock-ups: art repo `tools/mockups/3dsplus/pickups-3ds-size-2026-12-22`.
+
+## Banner description outline (Sean, Dec 22 2026)
+
+### T137 Mod: description line drawn once `built` (Dec 22, not pushed, not uploaded)
+
+The pickup font has its own outline and shadow, so the eight extra black copies are gone and the line sits 1 point higher, matching Sean's picture of the game. Mod 0.7.11.

@@ -4,14 +4,14 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Versions
 - App: latest public release 0.7.1; `main` is `versionName` 0.7.5, unreleased.
-- Mod: 0.7.10 uploaded to the Workshop Dec 22 (item still private; not yet loaded on the Thor). Latest test build v0.7.5-test.137 (T128; not T116/T130).
+- Mod: `main` 0.7.11, not uploaded; 0.7.10 uploaded to the Workshop Dec 22 (item still private; not yet loaded on the Thor). Latest test build v0.7.5-test.137 (T128; not T116/T130).
 
 ## Just changed
+- T137 (Dec 22, committed locally, **not pushed, not uploaded**): banner description drawn once, 1 point higher; mod 0.7.11 on `main`.
 - T136 (Dec 22, committed locally, **not pushed**): pickup counters 7x digits, 3.5x icons on the unchanged parchment; lighter number shadow; second sheet out of the wall art (art pushed). `tools/check.sh app` passed (31). Not seen on the Thor.
 - T135 (Dec 22, app only, pushed 2952d25): all nine stats on the Notes tab over Next goal (24 px lower); Settings > Stats and the left-column stack removed. Stills match the picks (art `notes-stats-2026-12-22/out/built`). Settings keeps its row positions with three rows. Art (`pausescreen.png`) is pushed. Not seen on the Thor.
 - T134 (Dec 22, app only, pushed): transformations moved from Notes to a shelf on My Stuff! with a tap panel; page centred; Jacob & Esau side by side; the item panel icon is 4x in the top corner (Sean's pick). Check app passed (31); the long-description stills are pixel-identical to the pick (art `items-transformations-2026-12-22`). Not seen on the Thor.
 - T131: finished test readouts and the daily-run probe removed from the mod, then the mouse tracking (T132). Daily runs cannot start with any mod on (Sean, Dec 22).
-- T133: `tests/check_locals.py` added (fails under 10 free main-chunk locals). Corners move dropped; Sean keeps the limit as is.
 - T116, T130 (Dec 22, app only, pushed): the mirror room shows its icon on the Map, and the Map's icons flip in the mirror world. Need a new test build.
 - T128 (Dec 22): holding the time line shows `/watch`'s live text (WebView, `LiveView.java`); T122's page removed. In test.137; the view shows on the Thor (Sean's photos). T129 removes it after Sean's tests.
 - T127: curse, challenge goal and Greed icons left the header; tap the passive curse or goal icon for its name; paused passive icons shrink only if they do not fit. No test build yet.

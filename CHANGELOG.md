@@ -48,6 +48,12 @@ Needs the Schoolbag mod 0.7.10 (Workshop).
 - In the mirror world the icons on the map are flipped too, as in the game.
 - The faint doodles on the paper no longer show through the waiting screen's drawings.
 
+### Mod 0.7.11
+
+#### Fixed
+
+- Item and card descriptions under the name have the game's thin outline again, not a heavy black block.
+
 ### Mod 0.7.10
 
 #### Removed

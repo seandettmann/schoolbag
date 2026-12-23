@@ -50,3 +50,5 @@ Before testing: mod 0.7.10 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T4 (leftovers on the map).
 
 - T136 (needs a test build): bigger pickup counters and lighter shadow, including golden and giga bombs; do the 3.5x icons look uneven? No pale second sheet on welcome, Settings, Help, About.
+
+- T137 (needs mod 0.7.11 uploaded): pick up an item or trinket; the description has a thin outline like the game's, not a black block.
