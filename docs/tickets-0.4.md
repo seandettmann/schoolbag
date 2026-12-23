@@ -571,3 +571,13 @@ Sean picked 7x digits and 3.5x icons on the unchanged parchment, over 8x there a
 ### T137 Mod: description line drawn once `built` (Dec 22, pushed, uploaded)
 
 The pickup font has its own outline and shadow, so the eight extra black copies are gone and the line sits 1 point higher, matching Sean's picture of the game. Mod 0.7.11.
+
+## Startup signal (Sean, Dec 22 2026)
+
+### T138 Mod and app: startup signal probe `built` (Dec 22, committed, not pushed; Thor test in docs/thor-queue.md) (builder, Sonnet medium; mod, app, tests, docs)
+- **Goal:** find out whether the app can learn that Isaac is loading, and how long before the title screen. Later feature, not now: Schoolbag holds black and blank parchment at launch and fades in the pale wall when the title screen appears.
+- **Temporary test support:** to be removed or replaced by the real feature.
+- **Mod 0.7.12:** once, as the mod is loaded (not at run start), one UDP datagram `schoolbag loading <version>` to 127.0.0.1:8090. LuaSocket in `pcall`; no `--luadebug` or any failure is silent. Non-blocking, no retries or callbacks; no main-chunk locals.
+- **App (0.7.5):** listens there (loopback only) from app start, off the main thread, ignores other payloads, closes with the activity. About adds "Isaac loaded N s after opening · M s ago" (M ticks once a second while About shows), or "Isaac loading: not heard yet". Latest message only, in memory. No other change.
+- **Acceptance:** `tools/check.sh all` passes; a `Render` still of About with no overlap; mod test for the send and the no-socket case. No push, upload or release.
+

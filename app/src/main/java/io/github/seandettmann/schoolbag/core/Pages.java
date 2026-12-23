@@ -595,6 +595,16 @@ final class Pages {
         TabItems.spaced(h, Face.SMALL, 48, 1, 48, LINK_TEXT, x0 + LINK_ICON_W + LINK_GAP, LINK_TOP, Style.INK_1);
         float rw = Math.max(150, LINK_ICON_W + LINK_GAP + tw + 40);
         ui.hit(TAB_CX - rw / 2f, LINK_TOP + 24 - 50, rw, 100, () -> open(ui, "perf"));
+        // T138, temporary test line: the seconds since the mod's message tick while About shows
+        centred(h, Face.SMALL, 32, 0, loadLine(ui, h.now()), LOAD_TOP, Style.INK_2);
+        if (ui.loadedAfterMs >= 0) ui.wake(ui.loadedAt + (Math.max(0, h.now() - ui.loadedAt) / 1000 + 1) * 1000);
+    }
+
+    static final float LOAD_TOP = 975;
+
+    static String loadLine(Ui ui, long now) {
+        if (ui.loadedAfterMs < 0) return "Isaac loading: not heard yet";
+        return "Isaac loaded " + ui.loadedAfterMs / 1000 + " s after opening · " + Math.max(0, now - ui.loadedAt) / 1000 + " s ago";
     }
 
     // ---- the Performance page ----

@@ -254,6 +254,16 @@ public final class WelcomeCheck {
           ui.tap(Pages.TAB_CX + Pages.TAB_LANG_DX, Pages.TAB_LANG_TOP + 20);
           expect("pages: choosing a language sets it", ui.language, "en");
           expect("pages: ...and returns to Settings", ui.settings, "main"); }
+        // T138: About's loading line, woken at each whole second since the message
+        { Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "about"; ui.wakeAt = Long.MAX_VALUE;
+          long at = t += 2000;
+          Hud.draw(p, null, ui, w, at);
+          expect("load: not heard yet", Pages.loadLine(ui, at), "Isaac loading: not heard yet");
+          ui.loadedAfterMs = 74_600; ui.loadedAt = at;
+          expect("load: heard", Pages.loadLine(ui, at + 12_900), "Isaac loaded 74 s after opening · 12 s ago");
+          ui.wakeAt = Long.MAX_VALUE;
+          Hud.draw(p, null, ui, w, at + 1_300);
+          expect("load: About wakes at the next whole second", ui.wakeAt, at + 2_000); }
         // Help's steps: the first two are done once the app has read the mod
         Ui h = new Ui();
         expect("pages: Help before the mod is read: Not yet, Not yet, Done", java.util.Arrays.toString(Pages.stepsDone(h)), "[false, false, true]");

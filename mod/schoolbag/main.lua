@@ -17,13 +17,23 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.11"
+local VERSION = "0.7.12"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
 
 local json = require("json")
 local game = Game()
+
+-- T138, temporary test support (remove it or replace it with the real feature): one UDP datagram to the app as
+-- the game loads the mod, so the app can tell how long Isaac took to get here. Without --luadebug, or on any
+-- failure, nothing happens. In a function of its own: no main-chunk locals.
+pcall(function()
+  local u = require("socket").udp()
+  u:settimeout(0)
+  u:sendto("schoolbag loading " .. VERSION, HOST, 8090)
+  u:close()
+end)
 
 ------------------------------------------------------------------------------
 -- Helpers

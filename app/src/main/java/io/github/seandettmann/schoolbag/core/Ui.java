@@ -200,6 +200,12 @@ public final class Ui {
 
     public void wake(long at) { if (at < wakeAt) wakeAt = at; }
 
+    /**
+     * T138, temporary: how long after the app opened the mod's loading message came (ms; -1: none yet), and when
+     * it came (System time, ms). The latest one only, kept in memory.
+     */
+    public long loadedAfterMs = -1, loadedAt;
+
     // what the About page shows about speed, filled in by the app
     public int viewW, viewH;
     public float viewScale;

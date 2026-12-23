@@ -7,6 +7,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.11 uploaded to the Workshop Dec 22 (item still private; not yet loaded on the Thor). Latest test build v0.7.5-test.143 (3bdf595).
 
 ## Just changed
+- T138 (Dec 22, committed, NOT pushed): temporary startup probe; mod 0.7.12 (not uploaded) sends one datagram to 8090 at load, About shows when it came. Thor test in `thor-queue.md`.
 - T137 (Dec 22, pushed 3bdf595, mod 0.7.11 uploaded): banner description drawn once, 1 point higher. Not seen on the Thor.
 - T136 (Dec 22, pushed, in test.143): pickup counters 7x digits, 3.5x icons; lighter number shadow; no second sheet in the wall art. Not seen on the Thor.
 - T135 (Dec 22, app only, pushed 2952d25): all nine stats on the Notes tab over Next goal (24 px lower); Settings > Stats and the left-column stack removed. Stills match the picks (art `notes-stats-2026-12-22/out/built`). Settings keeps its row positions with three rows. Art (`pausescreen.png`) is pushed. Not seen on the Thor.

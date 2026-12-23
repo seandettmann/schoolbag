@@ -57,6 +57,7 @@ app_checks() {
     java_check GammaCheck
     java_check MapZoomCheck
     java_check MapMarksCheck
+    java_check LoadCheck
 
     if [ -z "$art" ]; then
         # their logic runs without the art; the drawn pages need it

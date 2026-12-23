@@ -35,6 +35,19 @@ game wait: the mod reads and sends a little each frame, and a request that
 arrives in pieces is answered once it's all there. A body over 4 MB gets
 `413` and the connection is closed.
 
+## UDP: the loading message (temporary test support)
+
+Added in mod 0.7.12 (additive; `protocol` stays 1). Once, as the game loads the mod (not at a run's start), the
+mod sends one UDP datagram to `127.0.0.1:8090`, the one time the app is the listener:
+
+| Message | Meaning |
+|---|---|
+| `schoolbag loading <mod version>` | The game has just loaded the mod. |
+
+It needs `--luadebug`; without it, or if the send fails, nothing happens. Nothing is retried or answered. The app
+listens on loopback from its start, ignores anything not beginning `schoolbag loading `, and only shows when it
+came on About. It tests whether this can serve as a start-up signal, and will be removed or replaced.
+
 ## UDP: the state pushed when it changes
 
 Instead of reading `/state` ten times a second, the app can have the mod send

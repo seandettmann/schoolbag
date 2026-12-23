@@ -17,6 +17,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
 import io.github.seandettmann.schoolbag.core.Backdrops;
+import io.github.seandettmann.schoolbag.core.LoadListener;
 import io.github.seandettmann.schoolbag.core.Ui;
 
 /**
@@ -37,6 +38,7 @@ public final class MainActivity extends Activity {
 
     private HudView view;
     private Poller poller;
+    private LoadListener loading;  // T138, temporary: from the app's start to its end, visible or not
     private LiveView live;         // T128: the live readings view, while it is open
     private SharedPreferences prefs;
     private final HandBack handBack = new HandBack(this::handedBack);
@@ -65,6 +67,17 @@ public final class MainActivity extends Activity {
         view.onLive = this::openLive;
         view.onRunOver = this::closeLive;
         setContentView(view);
+        long opened = SystemClock.elapsedRealtime();
+        HudView hud = view;
+        loading = new LoadListener(LoadListener.PORT, () -> {
+            long after = SystemClock.elapsedRealtime() - opened, at = System.currentTimeMillis();
+            hud.post(() -> {
+                hud.ui.loadedAfterMs = after;
+                hud.ui.loadedAt = at;
+                if ("about".equals(hud.ui.settings)) hud.invalidate();
+            });
+        });
+        loading.start();
     }
 
     /**
@@ -261,6 +274,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         closeLive();
+        if (loading != null) loading.finish();
         handBack.stop();
         super.onDestroy();
     }

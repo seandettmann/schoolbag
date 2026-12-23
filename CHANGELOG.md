@@ -14,6 +14,7 @@ Needs the Schoolbag mod 0.7.10 (Workshop).
 
 #### Added
 
+- About shows when Isaac last loaded the mod, a temporary line for testing start-up.
 - A Measure performance page, opened from About, shows how much the mod and the app are using.
 - Hold the time line to see the mod's live readings.
 
@@ -47,6 +48,12 @@ Needs the Schoolbag mod 0.7.10 (Workshop).
 - The room with the mirror shows its icon on the map, in both worlds.
 - In the mirror world the icons on the map are flipped too, as in the game.
 - The faint doodles on the paper no longer show through the waiting screen's drawings.
+
+### Mod 0.7.12
+
+#### Added
+
+- The mod tells the app once when the game loads it, to test start-up timing.
 
 ### Mod 0.7.11
 

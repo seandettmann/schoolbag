@@ -52,3 +52,7 @@ Before testing: mod 0.7.11 loaded (untick and re-tick it in GameNative's Manage 
 - T136 (test.143): bigger pickup counters and lighter shadow, including golden and giga bombs; do the 3.5x icons look uneven? No pale second sheet on welcome, Settings, Help, About.
 
 - T137 (mod 0.7.11): pick up an item or trinket; the description has a thin outline like the game's, not a black block.
+
+## Startup signal (T138, needs mod 0.7.12 uploaded and a new test build)
+- [ ] With `--luadebug` on, close both, then launch Isaac and Schoolbag together. Open About (it says "Isaac loading: not heard yet" until Isaac gets there). When the title screen appears, note the whole About line: "M s ago" is how long the message came before the title.
+- [ ] Do that a few times, some skipping the intro and some watching it through; note which, and the line each time. If it never changes from "not heard yet", say so.
