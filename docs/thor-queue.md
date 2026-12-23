@@ -2,7 +2,7 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.7.10 loaded (untick and re-tick it in GameNative's Manage Workshop) and app v0.7.5-test.133 or later.
+Before testing: mod 0.7.11 loaded (untick and re-tick it in GameNative's Manage Workshop) and app v0.7.5-test.143 or later.
 
 ## Start and continue a run
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
@@ -49,6 +49,6 @@ Before testing: mod 0.7.10 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] `thor-checklist-0.7.0-ebb.md` (boss bars).
 - [ ] T4 (leftovers on the map).
 
-- T136 (needs a test build): bigger pickup counters and lighter shadow, including golden and giga bombs; do the 3.5x icons look uneven? No pale second sheet on welcome, Settings, Help, About.
+- T136 (test.143): bigger pickup counters and lighter shadow, including golden and giga bombs; do the 3.5x icons look uneven? No pale second sheet on welcome, Settings, Help, About.
 
-- T137 (needs mod 0.7.11 uploaded): pick up an item or trinket; the description has a thin outline like the game's, not a black block.
+- T137 (mod 0.7.11): pick up an item or trinket; the description has a thin outline like the game's, not a black block.
