@@ -2,7 +2,7 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.7.11 loaded (untick and re-tick it in GameNative's Manage Workshop) and app v0.7.5-test.143 or later.
+Before testing: mod 0.7.12 loaded (untick and re-tick it in GameNative's Manage Workshop) and app v0.7.5-test.145 or later.
 
 ## Start and continue a run
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
@@ -53,6 +53,6 @@ Before testing: mod 0.7.11 loaded (untick and re-tick it in GameNative's Manage 
 
 - T137 (mod 0.7.11): pick up an item or trinket; the description has a thin outline like the game's, not a black block.
 
-## Startup signal (T138, needs mod 0.7.12 uploaded and a new test build)
+## Startup signal (T138, mod 0.7.12, test.145)
 - [ ] With `--luadebug` on, close both, then launch Isaac and Schoolbag together. Open About (it says "Isaac loading: not heard yet" until Isaac gets there). When the title screen appears, note the whole About line: "M s ago" is how long the message came before the title.
 - [ ] Do that a few times, some skipping the intro and some watching it through; note which, and the line each time. If it never changes from "not heard yet", say so.
