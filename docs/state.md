@@ -5,7 +5,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.15 uploaded to the Workshop Dec 23 (public). `main` has 0.7.16, not uploaded.
 
 ## Just changed (all Dec 24, pushed, none seen on the Thor)
-- T151 (mod): one boss bar per body, half width, two a row. The stack shifts sideways off the hearts (Sean: Shift); leftovers, all 18+ containers, in the ticket.
+- T151 (mod): one boss bar per body, half width, two a row. The stack shifts sideways off the hearts (Sean: Shift). Still crossing, all 18+ containers: Gideon (up to 17.5 points), 24 heart entries with 12+ bosses (14+ at 480 wide). Status icons are ignored if they alone prevent a fit; 16 bosses with every status put icons 1 point off screen.
 - T150 (app, art): the golden bomb icon is the 3DS bomb in gold, at the regular bomb's size and place (Sean's pick B). The giga bomb is still enlarged PC art (pixels about 1.7 times the others'); Sean told, no ticket.
 - T148 (mod, protocol `mod.twinItemsOnTop`) draws Jacob & Esau's trinkets, pocket items and names on the top screen, faded as the game does, hearts 3 points from the bars; T149 (app) drops their rows from the bottom screen when that flag is there. Sources and picks: project doc "Requirements - Jacob & Esau".
 - T145 (app): the Map draws the game's expanded-map rooms (zoom 7, was 14 on the small ones); marks clear of the outlines, in the game's order; no "+" (four a room at most, three in an L).
@@ -15,9 +15,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T143, T142 (app): the mirror world's icon is the last passive icon; the mirror room's icon waits until it has been entered.
 - Mod 0.7.16 also: devil and angel 0% where no deal can open. Corpse II and the Ascent are inferred.
 
-- T151 (Dec 24, mod): one bar per boss body, half width, two a row, shifted clear of the hearts (Sean's pick Shift). `check.sh mod` passed (25), Mod CI green; not seen on the Thor. Not cleared, all with 18+ heart containers: Gideon (up to 17.5 points), 24 heart entries with 12+ bosses, and 16 bosses with every status effect (icons 1 point off screen).
-
 ## Verified
+- T151 (9c71b43): `tools/check.sh mod` (25) and `check_workshop.py` passed, Mod CI green; stills viewed at 426.67 wide; never on a device. The check now takes about 3.5 minutes.
 - T150 (ed68d8e): `tools/check.sh app` passed (34), App CI green; the still equals mock-up B pixel for pixel and the regular bomb is unchanged.
 - T148, T149: `tools/check.sh all` passed (58) and `check_workshop.py` passed, App and Mod CI green (5d41934); app stills looked at, an older mod's screens pixel-identical. The mod's drawing is checked by position in `check_twins.lua` only, never seen.
 - b5359e9 (T145 to T147): `tools/check.sh all` passed (57) with art, `check_workshop.py` passed, App and Mod CI green; stills looked at (art `map-marks-hud-research-2026-12-24/out/built`), the test floor matching Sean's pick.
