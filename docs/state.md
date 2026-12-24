@@ -33,7 +33,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 
 ## Next
-- Sean: `/prerelease` for a test build with T142 to T150, and say when to upload mod 0.7.16 (it reaches every player); then the tests in `thor-queue.md`.
+- Sean: `/prerelease` for a test build with T142 to T150 and T152, and say when to upload mod 0.7.16 (it reaches every player); then the tests in `thor-queue.md`.
 - Sean: T141's launch-fade tests (test.150 is enough). T129 removes the live-readings page after his tests.
 - 1.0 audit (Dec 21): nine changes proposed, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md`.
 - `main.lua`: leave as is until after 1.0 (Sean, Dec 22). `tools/check.sh mod` watches the room for locals.

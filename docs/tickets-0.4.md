@@ -644,7 +644,7 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 
 ## Giga bomb with finer steps (Sean, Dec 24 2026)
 
-### T152 App: the giga bomb icon has finer steps `built` (mechanical, Sonnet low; tools/artbundle, art repo, docs)
+### T152 App: the giga bomb icon has finer steps `built` (Dec 24, pushed; Thor test in docs/thor-queue.md) (mechanical, Sonnet low; tools/artbundle, art repo, docs)
 - **Pick (Sean, Dec 24):** mock-up A, art repo `tools/mockups/3dsplus/giga-bomb-refine-2026-12-24` (ART-MOCK). Same size, place, colours and skull; only the blocky steps are refined. The other pickup icons stay as they are.
 - **`tools/artbundle/cut_pickups3ds.py`:** `pk3_giga` stays the last cell of `pickups_thin.png` (region unchanged) but is drawn by a new function instead of `thin()`. Port `bomb(17, 16.5, 10.6, 6, 6, sku, x0, y0)` with its `disc` and `outline` helpers from ART-MOCK/scripts/g.py and draw.py; the skull (`sku`) is the skin (112) and dark (37) pixels within the skin pixels' box of `thin(pk_giga)`. Update the docstrings.
 - **Art repo:** run the changed `add_thin` on `art/`. Only `art/sheets/pickups_thin.png` may differ (restore `regions.json` if only formatting did), and its pixels must equal ART-MOCK/out/pickups_thin_A.png. In ART-MOCK/README.md change "Picked: not yet." to "Picked: A (Sean, Dec 24), T152."; in `pickup-icons-uniform-2026-12-24/README.md` change it to "Picked: neither (Sean kept the current icons)."
