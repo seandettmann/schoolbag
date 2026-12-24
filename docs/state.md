@@ -1,7 +1,6 @@
 # State (Dec 22 2026)
 
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
-
 ## Versions
 - App: 0.7.5 released Dec 23 (f559932, same app code as test.145), with T128's live readings and T138's About line still in it. `main` is still `versionName` 0.7.5: raise it with the next app change.
 - Mod: 0.7.12 uploaded to the Workshop Dec 22, again Dec 23 with the app link in its description (item public since Dec 23; 0.7.12 not yet loaded on the Thor). No test build is out.
