@@ -588,3 +588,11 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **Mod 0.7.13:** at load, record `os.time()` (guarded) and the send result (`sent` or a short error: require failure, no udp, sendto's nil,err, pcall error); keep the UDP socket open, closed by the next load so it does not leak across `luamod`; report both additively as `mod.loadedAt` and `mod.loadSend` (protocol 1). Silent without `--luadebug`; no main-chunk locals.
 - **App (0.7.6):** keeps the latest of both from any state, also after the run ends; About adds under the T138 line "Mod loaded N s after opening" ("before opening" if negative) and "Early send: <result>" (long errors cut). Nothing before a state says so. Fits the parchment. No other behaviour change.
 - **Acceptance:** `tools/check.sh all` passes; mod test covers the sent and failure strings; a `Render` still of About with a long error has no overlap. No push, upload or release.
+
+### T140 Mod: bind the early send's socket `built` (Dec 23; Thor test in docs/thor-queue.md) (builder, Sonnet medium; mod, tests, docs)
+- **Why:** on the Thor, T139's About line read "sendto: refused". Likely cause: in the game's LuaSocket `socket.udp()` has no OS socket until bound, so `sendto` is refused.
+- **Temporary:** goes with T138.
+- **Mod 0.7.14:** use `socket.udp4()` when present, else `udp()`; bind with `setsockname("127.0.0.1", 0)` (a failure reports "bind: <error>"), then `sendto`; same silent, `pcall` behaviour. No app change.
+- **Also (mock-ups only):** launch fade, black and blank parchment to pale wall to drawing and icons; two GIFs in art `launch-fade-2026-12-23`, awaiting Sean's pick. No app change.
+- **Acceptance:** `tools/check.sh all` passes; the mod test's socket refuses `sendto` before binding. No upload or build.
+

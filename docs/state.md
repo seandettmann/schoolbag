@@ -3,10 +3,11 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.5 released Dec 23 (f559932, same app code as test.145), with T128's live readings and T138's About line still in it. `main` is still `versionName` 0.7.5: raise it with the next app change.
-- Mod: 0.7.13 uploaded to the Workshop Dec 23 (public item; not yet loaded on the Thor). Latest test build v0.7.6-test.148 (62af682).
+- Mod: main is 0.7.14, not uploaded (Workshop has 0.7.13, public). Latest test build v0.7.6-test.148 (62af682).
 
 ## Just changed
-- T139 (Dec 23, pushed, uploaded, in test.148): T138's About line said "not heard yet" on the Thor; startup diagnostics, mod 0.7.13 and app 0.7.6 (About: when the mod loaded, and the early send's result). Stills in art `startup-probe-2026-12-23`. Waiting on the Thor test.
+- T140 (Dec 23): the Thor's early send said "refused"; mod 0.7.14 binds the socket first. Not uploaded. Launch fade mock-ups A/B in art `launch-fade-2026-12-23`, awaiting Sean's pick.
+- T139 (Dec 23, pushed, uploaded, in test.148): T138's About line said "not heard yet" on the Thor; startup diagnostics, mod 0.7.13 and app 0.7.6 (About: when the mod loaded, and the early send's result). Stills in art `startup-probe-2026-12-23`. Thor: "sendto: refused" (see T140).
 - T137 (Dec 22, pushed 3bdf595, mod 0.7.11 uploaded): banner description drawn once, 1 point higher. Not seen on the Thor.
 - T136 (Dec 22, pushed, in test.143): pickup counters 7x digits, 3.5x icons; lighter number shadow; no second sheet in the wall art. Not seen on the Thor.
 - T135 (Dec 22, app only, pushed 2952d25): all nine stats on the Notes tab over Next goal (24 px lower); Settings > Stats and the left-column stack removed. Stills match the picks (art `notes-stats-2026-12-22/out/built`). Settings keeps its row positions with three rows. Art (`pausescreen.png`) is pushed. Not seen on the Thor.
@@ -20,6 +21,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - `tools/check.sh` runs every check (CI too). A push publishes nothing; test APKs come from the App workflow's `prerelease` task.
 
 ## Verified
+- T140: `tools/check.sh all` passed (56). Not seen on the Thor.
 - 3bdf595 (T136, T137): `tools/check.sh all` passed (54), App and Mod CI green, mod upload and prerelease succeeded.
 - 2952d25 (T135): `tools/check.sh app` passed (31), CI green. Not seen on the Thor.
 - bb9e79e (T116, T130): `tools/check.sh app` passed (31) on the rerun, CI green, stills in art `mirror-icon-2026-12-22`. Not seen on the Thor.
@@ -30,10 +32,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one.
 - SpotCheck's 10 ms timing limit fails now and then off CI, then passes on reruns.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
-- Pocket card name overlaps its art on the game's main menu (noted, no ticket).
-- Tickets were checked against code and CHANGELOG (Dec 21); shipped and superseded ones are archived.
 
 ## Next
-- Thor testing from `thor-queue.md` with test.148 and mod 0.7.13.
+- Upload mod 0.7.14 on Sean's say-so, then test from `thor-queue.md` with test.148.
 - 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
 - `main.lua` has room for 23 more main-chunk locals; leave as is (Sean, Dec 22), full split after 1.0.

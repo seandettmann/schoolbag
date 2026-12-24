@@ -16,6 +16,12 @@ Needs the Schoolbag mod 0.7.10 (Workshop).
 
 - About also shows when the mod loaded and whether its early message was sent, temporary lines for testing start-up.
 
+### Mod 0.7.14
+
+#### Fixed
+
+- The mod's early message to the app, sent as the game loads it, is no longer refused.
+
 ### Mod 0.7.13
 
 #### Added

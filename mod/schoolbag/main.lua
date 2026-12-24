@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.13"
+local VERSION = "0.7.14"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -38,11 +38,14 @@ pcall(function()
   local ok, result = pcall(function()
     local got, socket = pcall(require, "socket")
     if not got then return "no socket: " .. tostring(socket) end
-    if type(socket) ~= "table" or not socket.udp then return "no udp" end
-    local u, why = socket.udp()
+    if type(socket) ~= "table" or not (socket.udp4 or socket.udp) then return "no udp" end
+    local u, why = (socket.udp4 or socket.udp)()
     if not u then return "no udp: " .. tostring(why) end
     SchoolbagLoad.sock = u
     u:settimeout(0)
+    -- bound first: the game's socket.udp() has no OS socket until then, and sendto says "refused" (T140)
+    local bound, unbound = u:setsockname(HOST, 0)
+    if not bound then return "bind: " .. tostring(unbound) end
     local sent, err = u:sendto("schoolbag loading " .. VERSION, HOST, 8090)
     if not sent then return "sendto: " .. tostring(err) end
     return "sent"

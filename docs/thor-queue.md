@@ -53,7 +53,5 @@ Before testing: mod 0.7.12 loaded (untick and re-tick it in GameNative's Manage 
 
 - T137 (mod 0.7.11): pick up an item or trinket; the description has a thin outline like the game's, not a black block.
 
-## Startup signal (T138 and T139; needs mod 0.7.13 uploaded and a test build with app 0.7.6)
-- [ ] With `--luadebug` on, close both, then launch Isaac and Schoolbag together, starting a stopwatch at launch. Note the stopwatch time when the title screen appears.
-- [ ] Then resume or start a run, quit to the menu, open About and send all the lines at the bottom (up to three: "Isaac ...", "Mod loaded ...", "Early send: ...").
-- [ ] Do that a few times, some skipping the intro and some watching it through; note which.
+## Startup signal (T138 to T140; needs mod 0.7.14 uploaded; app stays test.148)
+- [ ] One launch with `--luadebug`: open Schoolbag, launch Isaac, resume or start a run, quit to the menu, open About. It should show "Isaac loaded N s after opening" and "Early send: sent". Send all the lines at the bottom.
