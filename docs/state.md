@@ -32,6 +32,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 
 ## Next
+- T143 (mirror icon into the passive icons): picked and ticketed Dec 24, not built.
 - Sean: say when to upload mod 0.7.16; then its floor test in `thor-queue.md`.
 - Sean: T142 needs a new test build (`/prerelease`), then its Thor test.
 - Sean: T141 tests in `thor-queue.md` with test.150 and mod 0.7.15 (timing early or late, tap, restart).
