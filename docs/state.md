@@ -24,7 +24,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - 3bdf595 (T136, T137): `tools/check.sh all` passed (54), App and Mod CI green, mod upload and prerelease succeeded.
 - 2952d25 (T135): `tools/check.sh app` passed (31), CI green. Not seen on the Thor.
 - bb9e79e (T116, T130): `tools/check.sh app` passed (31) on the rerun, CI green, stills in art `mirror-icon-2026-12-22`. Not seen on the Thor.
-- c7d7cf9 (T127): `tools/check.sh app` passed (32), CI green, stills of the taps (art `passive-taps-dec21`). Not seen on the Thor.
 
 ## Open problems
 - On the Items tab the curse or goal name can cover the scroll-down arrow (not new; Sean told, no ticket).
