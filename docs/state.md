@@ -15,6 +15,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T143, T142 (app): the mirror world's icon is the last passive icon; the mirror room's icon waits until it has been entered.
 - Mod 0.7.16 also: devil and angel 0% where no deal can open. Corpse II and the Ascent are inferred.
 
+- T151 (Dec 24, mod): one bar per boss body, half width, two a row, shifted clear of the hearts (Sean's pick Shift). `check.sh mod` passed (25), Mod CI green; not seen on the Thor. Not cleared, all with 18+ heart containers: Gideon (up to 17.5 points), 24 heart entries with 12+ bosses, and 16 bosses with every status effect (icons 1 point off screen).
+
 ## Verified
 - T150 (ed68d8e): `tools/check.sh app` passed (34), App CI green; the still equals mock-up B pixel for pixel and the regular bomb is unchanged.
 - T148, T149: `tools/check.sh all` passed (58) and `check_workshop.py` passed, App and Mod CI green (5d41934); app stills looked at, an older mod's screens pixel-identical. The mod's drawing is checked by position in `check_twins.lua` only, never seen.
