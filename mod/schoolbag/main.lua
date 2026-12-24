@@ -3452,8 +3452,9 @@ local CLASSIC_FROM_BOTTOM = 22
 local boss = { hp = 0, max = 0 }
 local classicSprite = nil
 
--- later tuning of EBB's settings, applied after it loads (never edit vendor/ebb/config.lua)
-local EBB_OVERRIDES = {}
+-- later tuning of EBB's settings, applied after it loads (never edit vendor/ebb/config.lua):
+-- one bar per boss body, two to a row (T151)
+local EBB_OVERRIDES = { Sorting = "Bosses", BarsPerRow = 2 }
 
 local ICON_DIR = "gfx/ui/schoolbag_ebb/bosshp_icons/"
 local BAR_DIR = "gfx/ui/schoolbag_ebb/bosshp_bars/"
@@ -3530,12 +3531,117 @@ local function redirectIcons(e)
   end
 end
 
+-- The layout (T151, Sean's pick A): a lone bar 120 wide; with two or more, every
+-- bar 60 wide, two to a row, rows stacked upward. A body's bar keeps the segments
+-- that died while part of it in its maximum, so killing one never fills it up.
+local parts = {}  -- per boss entity EBB shows: { entity, max, body = { head, dead } }
+local seenFrame = nil
+
+-- The bars EBB will draw in "Bosses" mode, each a list of { hash, entry }: a head
+-- with the chain under it, unless the boss wants a bar per part.
+local function bodiesOf(e)
+  local list, used = {}, {}
+  for hash, entry in pairs(e.currentBosses) do
+    if entry.entity.Parent == nil then
+      used[hash] = true
+      local body = { { hash = hash, entry = entry } }
+      list[#list + 1] = body
+      local apart = e:getBossDefinition(entry.entity).forceSegmentation
+      local child = entry.entity.Child
+      while child ~= nil do
+        local h = GetPtrHash(child)
+        local c = e.currentBosses[h]
+        if not c or used[h] then break end
+        used[h] = true
+        if apart then list[#list + 1] = { { hash = h, entry = c } }
+        else body[#body + 1] = { hash = h, entry = c } end
+        child = child.Child
+      end
+    end
+  end
+  for hash, entry in pairs(e.currentBosses) do
+    if not used[hash] then list[#list + 1] = { { hash = hash, entry = entry } } end
+  end
+  return list
+end
+
+-- Count the dead into their bodies, carry each body's total on to where its head
+-- (or, if that died, most of it) went, and add it to the bar's maximum. Segments
+-- that leave for a new body take nothing with them.
+local function countDead(e, bodies)
+  for hash, part in pairs(parts) do
+    if not e.currentBosses[hash] then
+      local x = part.entity
+      if x:IsDead() or not x:Exists() then part.body.dead = part.body.dead + part.max end
+      parts[hash] = nil
+    end
+  end
+  local claims = {} -- old body -> { to = the new body taking its total, n =, head = }
+  for i, body in ipairs(bodies) do
+    local share, head = {}, false
+    for _, m in ipairs(body) do
+      local part = parts[m.hash]
+      if part then
+        share[part.body] = (share[part.body] or 0) + 1
+        if part.body.head == m.hash then head = part.body end
+      end
+    end
+    local index = body[1].entry.entity.Index
+    for old, n in pairs(share) do
+      local c = claims[old]
+      local mine = old == head
+      if not c or (mine and not c.head)
+          or (mine == c.head and (n > c.n or (n == c.n and index < c.index))) then
+        claims[old] = { to = i, n = n, head = mine, index = index }
+      end
+    end
+  end
+  local dead = {}
+  for old, c in pairs(claims) do dead[c.to] = (dead[c.to] or 0) + old.dead end
+  for i, body in ipairs(bodies) do
+    local new = { head = body[1].hash, dead = dead[i] or 0 }
+    for _, m in ipairs(body) do
+      parts[m.hash] = { entity = m.entry.entity, max = m.entry.maxHP, body = new }
+    end
+    local top = body[1].entry
+    if new.dead > 0 then top.sumMaxHP = top.sumMaxHP + new.dead end
+  end
+end
+
+local function layout(e)
+  local lone = 120   -- a lone bar's width; 60 once there are two
+  local scale = false -- the next read of [1] is EBB's, for the bar art's size in percent of 120
+  e.barSizes.horizontal = setmetatable({}, { __index = function(_, i)
+    if i ~= 1 then return 60 end
+    if scale then scale = false return 120 end
+    return lone
+  end })
+  local position = e.getBarPosition
+  e.getBarPosition = function(self, n)
+    local pos = position(self, n)
+    scale = true
+    return pos
+  end
+  local update = e.updateRoomEntities
+  e.updateRoomEntities = function(self)
+    update(self)
+    scale = false
+    local frame = game:GetFrameCount()
+    if frame == seenFrame then return end -- EBB's sums stand until the next update
+    seenFrame = frame
+    local bodies = bodiesOf(self)
+    lone = #bodies >= 2 and 60 or 120
+    countDead(self, bodies)
+  end
+end
+
 do
   local e, err = loadEbb()
   if e then
     local ok, why = pcall(function()
       redirectIcons(e)
       for k, v in pairs(EBB_OVERRIDES) do e.Config[k] = v end
+      layout(e)
     end)
     if ok then ebb = e else loadError = shortErr(why) end
   else
@@ -3589,6 +3695,7 @@ end
 
 local function forget()
   if ebb then ebb.currentBosses = {} end
+  parts, seenFrame = {}, nil
   drawn = false
 end
 
@@ -3608,6 +3715,9 @@ function api.scan(hidden)
 end
 
 function api.clear() boss.hp, boss.max = 0, 0 end
+
+-- a new room: its bosses are new, and nothing that died counts any more
+function api.newRoom() forget() end
 
 -- every render frame while the HUD is hidden in a run
 function api.draw()
@@ -4386,6 +4496,7 @@ end)
 mod:AddCallback(enum(ModCallbacks, "MC_POST_NEW_ROOM", 19), function()
   resetBagWatch()
   pcall(leftovers.newRoom)
+  pcall(bossBars.newRoom)
   if run.inRun and leftovers.dirty then saveRun() end
 end)
 

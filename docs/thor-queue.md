@@ -23,6 +23,8 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T84: hold the Bible, pick up the Rosary; if no transformation shows under the items on My Stuff!, copy `/watch`.
 - [ ] T134 (needs a new test build): pick up something toward a transformation and see it under the items; tap it, then the panel; with more than four, the "+"; on Jacob & Esau, taps and swipes on each side; Notes shows only the next goal.
 
+- [ ] T151 (mod 0.7.16): Turdlet phase 2 and two Larry Jr.s with one row of hearts: one bar each, side by side, off the hearts; kill segments (bar never rises) and watch a split; a multi-boss room. Say what the view looks like with extra lives.
+
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.
 - [ ] T142 (needs a new test build): on Downpour II or Dross II, the mirror room next door has no icon on the Map; once you enter it, the icon shows, before and after going through the mirror.

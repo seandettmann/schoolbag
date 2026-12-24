@@ -626,7 +626,8 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 
 ## Boss bars never over the hearts (Sean, Dec 24 2026)
 
-### T151 Mod: one boss bar per body, two half-width bars a row, never over the hearts `open` (builder, Sonnet medium; mod, tests, docs)
+### T151 Mod: one boss bar per body, two half-width bars a row, never over the hearts `needs decision` (builder, Sonnet medium; mod, tests, docs)
+- **Built (Dec 24):** picks 1 to 3, checks in `tests/check_boss_layout.lua`. **Invariant not met:** extra-lives text, 12+ hearts, big icons (Mega Satan, Delirium, Dogma) and Jacob & Esau at 426.67x240 still cross; the picked layout has no room for it. Needs Sean on a fix.
 - **Report (Sean, from the Thor):** two bars (Turdlet's second phase) cover the hearts; two Larry Jr.s drew six or seven bars across the whole width. He never wants a boss bar over the player's hearts.
 - **Picks (Sean, Dec 24):** (1) one bar per body (EBB `Sorting = "Bosses"`); (2) with two or more bars, half-width (60) bars, **two to a row**, rows stacked upward, centred (mock-up A: art repo `tools/mockups/3dsplus/boss-bars-hearts-2026-12-24`, `out/larry.png`); (3) a body's bar keeps its dead segments in its maximum, so killing a segment never makes the bar rise. One bar alone stays 120 wide, as now.
 - **Dead-segment rule:** a body's total counts every segment that died while part of it. Segments that leave for a new body (a split) leave the old total; the new body starts from what it has. Forget on room change, new run, HUD shown again.

@@ -48,12 +48,16 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 #### Fixed
 
+- Two ordinary boss bars no longer cover a single row of hearts when you have no extra lives.
 - Esau's hearts no longer touch his charge bar.
 - The devil and angel chances show 0% on floors where no deal can open, such as the first floor or Sheol.
 - In the Void, the map no longer gives away which big room holds Delirium.
 
 #### Changed
 
+- Killing part of a boss no longer makes its health bar fill back up.
+- Two or more boss bars draw at half width, two to a row, stacked upward.
+- Each boss body now has one health bar, instead of one for every segment.
 - The mod now tells the app which of the game's icons fits what's left in each room.
 - Donation, restock, dressing table and confessional machines, crawlspaces, portals and poop pickups are now sent for the map.
 
