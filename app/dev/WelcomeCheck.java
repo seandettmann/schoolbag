@@ -263,7 +263,18 @@ public final class WelcomeCheck {
           expect("load: heard", Pages.loadLine(ui, at + 12_900), "Isaac loaded 74 s after opening · 12 s ago");
           ui.wakeAt = Long.MAX_VALUE;
           Hud.draw(p, null, ui, w, at + 1_300);
-          expect("load: About wakes at the next whole second", ui.wakeAt, at + 2_000); }
+          expect("load: About wakes at the next whole second", ui.wakeAt, at + 2_000);
+          // T139: the mod's own load lines, nothing until a state says them
+          expect("mod load: nothing before a state", Pages.modLoadLines(p, ui).toString(), "[]");
+          ui.appStartedAt = 1_000_000_500L; ui.modLoadedAt = 1_000_012; ui.modLoadSend = "sent";
+          expect("mod load: both lines", Pages.modLoadLines(p, ui).toString(), "[Mod loaded 12 s after opening, Early send: sent]");
+          ui.modLoadedAt = 999_990;
+          expect("mod load: before opening", Pages.modLoadLines(p, ui).get(0), "Mod loaded 10 s before opening");
+          ui.modLoadedAt = 1_000_000;
+          expect("mod load: the same second", Pages.modLoadLines(p, ui).get(0), "Mod loaded 0 s after opening");
+          ui.modLoadSend = "no socket: module 'socket' not found: no field package.preload['socket'] and much more";
+          String cut = Pages.modLoadLines(p, ui).get(1);
+          expect("mod load: a long error is cut to fit", cut.endsWith("...") && io.github.seandettmann.schoolbag.core.TabItems.spacedWidth(p, io.github.seandettmann.schoolbag.core.Face.SMALL, 32, 0, cut) <= Pages.LOAD_W, true); }
         // Help's steps: the first two are done once the app has read the mod
         Ui h = new Ui();
         expect("pages: Help before the mod is read: Not yet, Not yet, Done", java.util.Arrays.toString(Pages.stepsDone(h)), "[false, false, true]");

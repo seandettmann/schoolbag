@@ -53,6 +53,7 @@ Before testing: mod 0.7.12 loaded (untick and re-tick it in GameNative's Manage 
 
 - T137 (mod 0.7.11): pick up an item or trinket; the description has a thin outline like the game's, not a black block.
 
-## Startup signal (T138, mod 0.7.12, test.145)
-- [ ] With `--luadebug` on, close both, then launch Isaac and Schoolbag together. Open About (it says "Isaac loading: not heard yet" until Isaac gets there). When the title screen appears, note the whole About line: "M s ago" is how long the message came before the title.
-- [ ] Do that a few times, some skipping the intro and some watching it through; note which, and the line each time. If it never changes from "not heard yet", say so.
+## Startup signal (T138 and T139; needs mod 0.7.13 uploaded and a test build with app 0.7.6)
+- [ ] With `--luadebug` on, close both, then launch Isaac and Schoolbag together, starting a stopwatch at launch. Note the stopwatch time when the title screen appears.
+- [ ] Then resume or start a run, quit to the menu, open About and send all the lines at the bottom (up to three: "Isaac ...", "Mod loaded ...", "Early send: ...").
+- [ ] Do that a few times, some skipping the intro and some watching it through; note which.

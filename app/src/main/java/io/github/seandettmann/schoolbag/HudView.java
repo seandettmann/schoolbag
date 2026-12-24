@@ -135,6 +135,11 @@ final class HudView extends View implements Poller.Listener {
 
     private void apply(Json.J s, String sig, String raw, String transport, float readMs) {
         long now = System.currentTimeMillis();
+        // T139, temporary: what the mod says about its load, from any state that has it
+        long modAt = s.get("mod").get("loadedAt").lng();
+        String modSend = s.get("mod").get("loadSend").str(null);
+        if (modAt > 0 && modAt != ui.modLoadedAt) { ui.modLoadedAt = modAt; invalidate(); }
+        if (modSend != null && !modSend.equals(ui.modLoadSend)) { ui.modLoadSend = modSend; invalidate(); }
         if (s.get("loading").bool()) {   // a run is being set up: to black, and wait for it
             if (!live() && !ui.runFade.loading) {
                 ui.runFade.loading = true;

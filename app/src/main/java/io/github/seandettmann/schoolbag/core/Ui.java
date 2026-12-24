@@ -206,6 +206,13 @@ public final class Ui {
      */
     public long loadedAfterMs = -1, loadedAt;
 
+    /**
+     * T139, temporary: when the app opened (System time, ms), and the latest the mod's state said about its own
+     * load: mod.loadedAt (System time, s; 0: not said) and mod.loadSend (null: not said). Kept after a run ends.
+     */
+    public long appStartedAt, modLoadedAt;
+    public String modLoadSend;
+
     // what the About page shows about speed, filled in by the app
     public int viewW, viewH;
     public float viewScale;

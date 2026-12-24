@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.12"
+local VERSION = "0.7.13"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -25,14 +25,31 @@ local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
 local json = require("json")
 local game = Game()
 
--- T138, temporary test support (remove it or replace it with the real feature): one UDP datagram to the app as
+-- T138/T139, temporary test support (remove it or replace it with the real feature): one UDP datagram to the app as
 -- the game loads the mod, so the app can tell how long Isaac took to get here. Without --luadebug, or on any
--- failure, nothing happens. In a function of its own: no main-chunk locals.
+-- failure, nothing happens. When it loaded and how the send went stay in SchoolbagLoad, which the state reports
+-- as mod.loadedAt and mod.loadSend. The socket stays open, in case closing it at once drops the datagram; a
+-- reload (luamod) closes the old one first. In a function of its own: no main-chunk locals.
 pcall(function()
-  local u = require("socket").udp()
-  u:settimeout(0)
-  u:sendto("schoolbag loading " .. VERSION, HOST, 8090)
-  u:close()
+  local old = SchoolbagLoad and SchoolbagLoad.sock
+  SchoolbagLoad = {}
+  if old then pcall(function() old:close() end) end
+  pcall(function() SchoolbagLoad.at = os.time() end)
+  local ok, result = pcall(function()
+    local got, socket = pcall(require, "socket")
+    if not got then return "no socket: " .. tostring(socket) end
+    if type(socket) ~= "table" or not socket.udp then return "no udp" end
+    local u, why = socket.udp()
+    if not u then return "no udp: " .. tostring(why) end
+    SchoolbagLoad.sock = u
+    u:settimeout(0)
+    local sent, err = u:sendto("schoolbag loading " .. VERSION, HOST, 8090)
+    if not sent then return "sendto: " .. tostring(err) end
+    return "sent"
+  end)
+  if not ok then result = "error: " .. tostring(result) end
+  -- short: the first line, without the folders in front of a file name
+  SchoolbagLoad.send = result:match("^[^\r\n]*"):gsub("[^%s:]*[/\\]([%w_%-]+%.lua:%d+:)", "%1"):sub(1, 80)
 end)
 
 ------------------------------------------------------------------------------
@@ -2195,7 +2212,8 @@ end
 local function buildState()
   local s = {
     protocol = PROTOCOL,
-    mod = { name = "Schoolbag", version = VERSION, saysExit = true },
+    mod = { name = "Schoolbag", version = VERSION, saysExit = true,
+      loadedAt = SchoolbagLoad and SchoolbagLoad.at, loadSend = SchoolbagLoad and SchoolbagLoad.send }, -- T139, temporary
     session = signals.session, -- W2: this game launch's id (new every launch)
     inRun = run.inRun,
     loading = signals.loading, -- a run is being set up (left out otherwise)

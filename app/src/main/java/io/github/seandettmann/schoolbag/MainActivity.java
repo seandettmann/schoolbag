@@ -68,6 +68,7 @@ public final class MainActivity extends Activity {
         view.onRunOver = this::closeLive;
         setContentView(view);
         long opened = SystemClock.elapsedRealtime();
+        view.ui.appStartedAt = System.currentTimeMillis();   // T139, temporary
         HudView hud = view;
         loading = new LoadListener(LoadListener.PORT, () -> {
             long after = SystemClock.elapsedRealtime() - opened, at = System.currentTimeMillis();

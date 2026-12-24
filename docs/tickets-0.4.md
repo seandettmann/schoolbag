@@ -581,3 +581,10 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **App (0.7.5):** listens there (loopback only) from app start, off the main thread, ignores other payloads, closes with the activity. About adds "Isaac loaded N s after opening · M s ago" (M ticks once a second while About shows), or "Isaac loading: not heard yet". Latest message only, in memory. No other change.
 - **Acceptance:** `tools/check.sh all` passes; a `Render` still of About with no overlap; mod test for the send and the no-socket case. No push, upload or release.
 
+
+### T139 Mod and app: startup signal diagnostics `built` (Dec 23, committed, not pushed; Thor test in docs/thor-queue.md) (builder, Sonnet medium; mod, app, tests, docs)
+- **Why:** with mod 0.7.12 loaded, About still said "Isaac loading: not heard yet" after resuming a run (T138's Thor test). Cause unknown.
+- **Temporary:** goes with T138.
+- **Mod 0.7.13:** at load, record `os.time()` (guarded) and the send result (`sent` or a short error: require failure, no udp, sendto's nil,err, pcall error); keep the UDP socket open, closed by the next load so it does not leak across `luamod`; report both additively as `mod.loadedAt` and `mod.loadSend` (protocol 1). Silent without `--luadebug`; no main-chunk locals.
+- **App (0.7.6):** keeps the latest of both from any state, also after the run ends; About adds under the T138 line "Mod loaded N s after opening" ("before opening" if negative) and "Early send: <result>" (long errors cut). Nothing before a state says so. Fits the parchment. No other behaviour change.
+- **Acceptance:** `tools/check.sh all` passes; mod test covers the sent and failure strings; a `Render` still of About with a long error has no overlap. No push, upload or release.

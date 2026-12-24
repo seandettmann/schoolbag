@@ -4,6 +4,24 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.7.6
+
+Released December 23, 2026.
+
+Needs the Schoolbag mod 0.7.10 (Workshop).
+
+### App
+
+#### Added
+
+- About also shows when the mod loaded and whether its early message was sent, temporary lines for testing start-up.
+
+### Mod 0.7.13
+
+#### Added
+
+- The mod reports when the game loaded it and whether its early message to the app was sent, to test start-up timing.
+
 ## 0.7.5
 
 Released December 23, 2026.
