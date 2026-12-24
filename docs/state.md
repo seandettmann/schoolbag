@@ -5,6 +5,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.15 uploaded to the Workshop Dec 23 (public). `main` has 0.7.16, not uploaded.
 
 ## Just changed (all Dec 24, pushed, none seen on the Thor)
+- Workshop thumbnail (Sean picked I: backpack and charge bar, `draw_preview.py`) and a shorter description are on `main`; they go live with the 0.7.16 upload.
 - T151 (mod): one boss bar per body, half width, two a row. The stack shifts sideways off the hearts (Sean: Shift). Still crossing, all 18+ containers: Gideon (up to 17.5 points), 24 heart entries with 12+ bosses (14+ at 480 wide). Status icons are ignored if they alone prevent a fit; 16 bosses with every status put icons 1 point off screen.
 - T150 (app, art): the golden bomb icon is the 3DS bomb in gold, at the regular bomb's size and place (Sean's pick B). The giga bomb is still enlarged PC art (pixels about 1.7 times the others'); Sean told, no ticket.
 - T148 (mod, protocol `mod.twinItemsOnTop`) draws Jacob & Esau's trinkets, pocket items and names on the top screen, faded as the game does, hearts 3 points from the bars; T149 (app) drops their rows from the bottom screen when that flag is there. Sources and picks: project doc "Requirements - Jacob & Esau".
