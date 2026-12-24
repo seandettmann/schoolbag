@@ -4,8 +4,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - App: 0.7.5 released Dec 23 (f559932). `main` is `versionName` 0.7.6, not released. Latest test build v0.7.6-test.150 (3d4e37e), which has nothing from Dec 24 below.
 - Mod: 0.7.15 uploaded to the Workshop Dec 23 (public). `main` has 0.7.16, not uploaded.
 
-## Just changed (all Dec 24, none seen on the Thor)
-- **Not pushed yet** (local commits, waiting for `/push`): T148 (mod, protocol `mod.twinItemsOnTop`) draws Jacob & Esau's trinkets, pocket items and names on the top screen, faded as the game does, hearts 3 points from the bars; T149 (app) drops their rows from the bottom screen when that flag is there. Sources and picks: project doc "Requirements - Jacob & Esau".
+## Just changed (all Dec 24, pushed, none seen on the Thor)
+- T148 (mod, protocol `mod.twinItemsOnTop`) draws Jacob & Esau's trinkets, pocket items and names on the top screen, faded as the game does, hearts 3 points from the bars; T149 (app) drops their rows from the bottom screen when that flag is there. Sources and picks: project doc "Requirements - Jacob & Esau".
 - T145 (app): the Map draws the game's expanded-map rooms (zoom 7, was 14 on the small ones); marks clear of the outlines, in the game's order; no "+" (four a room at most, three in an L).
 - T146 (mod, app, protocol `left.icons`): all 55 of the game's leftover icons, crawlspaces and portals included. Older mods fall back to the counts. A donation, restock or dressing-table machine alone puts no red badge on a special room.
 - T147 (mod): the Void's big boss rooms go out as one cell, and `subtype` (the boss id) only for room types 1 and 11.
@@ -14,7 +14,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod 0.7.16 also: devil and angel 0% where no deal can open. Corpse II and the Ascent are inferred.
 
 ## Verified
-- T148, T149: `tools/check.sh all` passed (58) and `check_workshop.py` passed, locally; app stills looked at, an older mod's screens pixel-identical. The mod's drawing is checked by position in `check_twins.lua` only, never seen.
+- T148, T149: `tools/check.sh all` passed (58) and `check_workshop.py` passed, App and Mod CI green (5d41934); app stills looked at, an older mod's screens pixel-identical. The mod's drawing is checked by position in `check_twins.lua` only, never seen.
 - b5359e9 (T145 to T147): `tools/check.sh all` passed (57) with art, `check_workshop.py` passed, App and Mod CI green; stills looked at (art `map-marks-hud-research-2026-12-24/out/built`), the test floor matching Sean's pick.
 - The 55 icon labels were checked against MinimapAPI's and REPENTOGON's tables, not in a running game.
 
@@ -29,7 +29,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 
 ## Next
-- Sean: `/push`, then `/prerelease` for a test build with T142 to T149, and say when to upload mod 0.7.16 (it reaches every player); then the tests in `thor-queue.md`.
+- Sean: `/prerelease` for a test build with T142 to T149, and say when to upload mod 0.7.16 (it reaches every player); then the tests in `thor-queue.md`.
 - Sean: T141's launch-fade tests (test.150 is enough). T129 removes the live-readings page after his tests.
 - 1.0 audit (Dec 21): nine changes proposed, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md`.
 - `main.lua`: leave as is until after 1.0 (Sean, Dec 22). `tools/check.sh mod` watches the room for locals.
