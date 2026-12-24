@@ -6,9 +6,9 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 ## 0.7.6
 
-Released December 23, 2026.
+Released December 24, 2026.
 
-Needs the Schoolbag mod 0.7.14 (Workshop).
+Needs the Schoolbag mod 0.7.16 (Workshop).
 
 ### App
 
