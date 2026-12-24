@@ -626,7 +626,10 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 
 ## Boss bars never over the hearts (Sean, Dec 24 2026)
 
-### T151 Mod: one boss bar per body, two half-width bars a row, never over the hearts `needs decision` (builder, Sonnet medium; mod, tests, docs)
+### T151 Mod: one boss bar per body, two half-width bars a row, never over the hearts `done, Thor test queued` (builder, Sonnet medium; mod, tests, docs)
+- **Pick 4 (Sean, Dec 24, "Shift"):** where the bars would meet the hearts block (xN text, two rows, ghost form, HUD Offset) or Jacob & Esau's corners, the stack moves sideways only as far as the drawn pixels need (`boss_art.lua`, written by `tools/measure_boss_art.py`), otherwise centred; never lifted. Where two to a row don't fit, one 60-wide bar to a row (a lone bar shrinks to 60). Right in single player; for Jacob & Esau it goes left (up to 13 points with ordinary bosses), since Esau is on the right.
+- **Built and checked** (`tests/check_boss_layout.lua`, views 426.67 and 480). Status icons are ignored if they alone stop a fit.
+- **Left as they are (all need 18+ containers):** Gideon alone or with others (his bar covers the game's own, which can't move), up to 17.5 points; 12 or more bosses (426.67; 14 at 480) with 24 heart entries fit neither way, up to 15.6 points; 16 bosses with every status effect and 18 containers hang status icons 1 point off screen.
 - **Built (Dec 24):** picks 1 to 3, checks in `tests/check_boss_layout.lua`. **Invariant not met:** extra-lives text, 12+ hearts, big icons (Mega Satan, Delirium, Dogma) and Jacob & Esau at 426.67x240 still cross; the picked layout has no room for it. Needs Sean on a fix.
 - **Report (Sean, from the Thor):** two bars (Turdlet's second phase) cover the hearts; two Larry Jr.s drew six or seven bars across the whole width. He never wants a boss bar over the player's hearts.
 - **Picks (Sean, Dec 24):** (1) one bar per body (EBB `Sorting = "Bosses"`); (2) with two or more bars, half-width (60) bars, **two to a row**, rows stacked upward, centred (mock-up A: art repo `tools/mockups/3dsplus/boss-bars-hearts-2026-12-24`, `out/larry.png`); (3) a body's bar keeps its dead segments in its maximum, so killing a segment never makes the bar rise. One bar alone stays 120 wide, as now.

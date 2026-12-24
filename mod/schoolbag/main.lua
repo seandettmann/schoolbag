@@ -3531,8 +3531,11 @@ local function redirectIcons(e)
   end
 end
 
--- The layout (T151, Sean's pick A): a lone bar 120 wide; with two or more, every
--- bar 60 wide, two to a row, rows stacked upward. A body's bar keeps the segments
+-- The layout (T151, Sean's picks "A" and "Shift"): a lone bar 120 wide; with two
+-- or more, every bar 60 wide, two to a row, rows stacked upward. The stack is
+-- centred, and where it would cross the top screen's hearts or Jacob & Esau's
+-- corners (signals.blocked) it moves aside just far enough; where two to a row
+-- can't clear them, it is one to a row (and a lone bar is 60). A body's bar keeps the segments
 -- that died while part of it in its maximum, so killing one never fills it up.
 local parts = {}  -- per boss entity EBB shows: { entity, max, body = { head, dead } }
 local seenFrame = nil
@@ -3608,8 +3611,129 @@ local function countDead(e, bodies)
   end
 end
 
+-- the measured extents of what the bars draw (boss_art.lua); without them, the
+-- frames' sizes, which only moves the bars further than they need
+local art = nil
+do
+  local ok, t = pcall(include, "boss_art")
+  art = ok and type(t) == "table" and t
+    or { status = { -8, -8, 8, 8 }, classic = { -68, -15, 82, 17 }, bars = {}, icons = {} }
+end
+
+-- Where a bar's pieces lie from the bar's own point, for a bar `wide`: a box
+-- each for the bar, its icon and its status icons.
+local function reachOf(e, entry, wide, statuses)
+  local style = entry.barStyle or {}
+  local bar = art.bars[(style.sprite or ""):match("bosshp_bars/(.*)$") or ""] or { -18, -16, 18, 21 }
+  local boxes = { { math.min(bar[1], -5), bar[2], wide + math.max(bar[3], 4), bar[4] } }
+  local anm2 = entry.skullAnm2
+  local icon = entry.currentIcon
+  if icon and e.Config.ShowIcons then
+    local definition = e:getBossDefinition(entry.entity)
+    anm2 = anm2 or definition.iconAnm2 or "bosshp_icon_32px.anm2"
+    anm2 = anm2:match("[^/]+$")
+    local half = anm2:find("64") and 32 or 16
+    local box = art.icons[anm2 .. "|" .. (icon:match("bosshp_icons/(.*)$") or icon)] or { -half, -half, half, half }
+    if box[1] then -- (an empty one: a colour EBB names but has no picture for)
+      local x, y = entry.iconOffset.X - 3, entry.iconOffset.Y
+      boxes[#boxes + 1] = { x + box[1], y + box[2], x + box[3], y + box[4] }
+    end
+  end
+  if statuses and e.Config.ShowStatusEffects then
+    local n = 0
+    for _, effect in pairs(e.StatusEffects) do
+      if effect.condition(entry.entity) then n = n + 1 end
+    end
+    if n > 0 then
+      local st = art.status
+      boxes[#boxes + 1] = { 10 + st[1], st[2] - 6, n * 10 + st[3], st[4] - 6 }
+    end
+  end
+  return boxes
+end
+
+-- The smallest move sideways (right before left, when they are alike) that takes
+-- every rectangle of `boxes` off the blocked ones and keeps it on the screen, or
+-- nil when there is none.
+local function moveClear(boxes)
+  local blocked = signals.blocked or {}
+  local lo, hi = -math.huge, math.huge
+  local barred, tries = {}, { 0 }
+  for _, b in ipairs(boxes) do
+    lo, hi = math.max(lo, -b[1]), math.min(hi, Isaac.GetScreenWidth() - b[3])
+    for _, o in ipairs(blocked) do
+      if b[2] < o[4] and o[2] < b[4] then
+        local from, to = o[1] - b[3], o[3] - b[1]
+        barred[#barred + 1] = { from, to }
+        tries[#tries + 1], tries[#tries + 2] = from, to
+      end
+    end
+  end
+  -- (a bar that already hangs off the screen centred stays where it is)
+  lo, hi = math.min(lo, 0), math.max(hi, 0)
+  local best = nil
+  for _, dx in ipairs(tries) do
+    local ok = dx >= lo and dx <= hi
+    for _, r in ipairs(barred) do
+      if not ok then break end
+      ok = dx <= r[1] + 0.001 or dx >= r[2] - 0.001
+    end
+    if ok and (not best or math.abs(dx) < math.abs(best) or (math.abs(dx) == math.abs(best) and dx > best)) then
+      best = dx
+    end
+  end
+  return best
+end
+
+local shift = 0    -- how far the stack stands from the centre
+local lone = 120   -- a lone bar's width
+local order = {}   -- the entries in the order EBB last drew them
+
+-- Choose the width, the bars to a row and the shift for these bars.
+local function fit(e, tops)
+  local n = #tops
+  -- which bar goes where: as last drawn; with a different set, any could be anywhere
+  local known = #order == n
+  if known then
+    local here = {}
+    for _, t in ipairs(tops) do here[t] = true end
+    for _, t in ipairs(order) do known = known and here[t] == true end
+  end
+  local size = e:getScreenSize()
+  local padding = e.Config.BarPadding
+  local function try(wide, perRow, statuses)
+    local rows = math.ceil(n / perRow)
+    local foot = size.Y - e.Config.ScreenPadding
+    local reach = {}
+    for i, t in ipairs(known and order or tops) do reach[i] = reachOf(e, t, wide, statuses) end
+    local boxes = {}
+    for i = 1, n do
+      local row, col = (i - 1) // perRow, (i - 1) % perRow
+      local inRow = math.min(n - row * perRow, perRow)
+      local x = size.X / 2 - inRow * wide / 2 - (inRow - 1) * padding + col * (wide + 2 * padding)
+      local y = foot - (rows - 1 - row) * 20
+      for j = known and i or 1, known and i or n do
+        for _, r in ipairs(reach[j]) do
+          if y + r[2] < 0 and rows > 1 and perRow == 1 then return nil end -- off the top
+          boxes[#boxes + 1] = { x + r[1], y + r[2], x + r[3], y + r[4] }
+        end
+      end
+    end
+    return moveClear(boxes)
+  end
+  local choices = n == 1 and { { 120, 1 }, { 60, 1 } } or { { 60, 2 }, { 60, 1 } }
+  -- status icons run off to the right of their bar: if they are what can't be
+  -- cleared, place the bars and leave the icons to fall where they do
+  for _, statuses in ipairs({ true, false }) do
+    for _, c in ipairs(choices) do
+      local dx = try(c[1], c[2], statuses)
+      if dx then return c[1], c[2], dx end
+    end
+  end
+  return choices[1][1], choices[1][2], 0
+end
+
 local function layout(e)
-  local lone = 120   -- a lone bar's width; 60 once there are two
   local scale = false -- the next read of [1] is EBB's, for the bar art's size in percent of 120
   e.barSizes.horizontal = setmetatable({}, { __index = function(_, i)
     if i ~= 1 then return 60 end
@@ -3620,18 +3744,31 @@ local function layout(e)
   e.getBarPosition = function(self, n)
     local pos = position(self, n)
     scale = true
-    return pos
+    return Vector(pos.X + shift, pos.Y)
+  end
+  local drawing = {}
+  local icon = e.renderIcon
+  e.renderIcon = function(self, entry, ...)
+    drawing[#drawing + 1] = entry
+    return icon(self, entry, ...)
   end
   local update = e.updateRoomEntities
   e.updateRoomEntities = function(self)
     update(self)
     scale = false
-    local frame = game:GetFrameCount()
-    if frame == seenFrame then return end -- EBB's sums stand until the next update
-    seenFrame = frame
+    if #drawing > 0 then order = drawing end
+    drawing = {}
     local bodies = bodiesOf(self)
-    lone = #bodies >= 2 and 60 or 120
-    countDead(self, bodies)
+    local frame = game:GetFrameCount()
+    if frame ~= seenFrame then -- EBB's sums stand until the next update
+      seenFrame = frame
+      countDead(self, bodies)
+    end
+    if #bodies == 0 then return end
+    local tops = {}
+    for i, body in ipairs(bodies) do tops[i] = body[1].entry end
+    local wide, perRow, dx = fit(self, tops)
+    lone, shift, self.Config.BarsPerRow = wide, dx, perRow
   end
 end
 
@@ -3683,7 +3820,9 @@ local function drawClassic()
   if boss.max <= 0 or boss.hp <= 0 then return end
   if classicSprite == nil then classicSprite = loadSprite("gfx/ui/schoolbag_bossbar.anm2") or false end
   if not classicSprite then return end
-  local pos = Vector(Isaac.GetScreenWidth() / 2, Isaac.GetScreenHeight() - CLASSIC_FROM_BOTTOM)
+  local x, y = Isaac.GetScreenWidth() / 2, Isaac.GetScreenHeight() - CLASSIC_FROM_BOTTOM
+  local c = art.classic
+  local pos = Vector(x + (moveClear({ { x + c[1], y + c[2], x + c[3], y + c[4] } }) or 0), y)
   local zero = Vector(0, 0)
   classicSprite:SetFrame("Back", 0)
   classicSprite:Render(pos, zero, zero)
@@ -3695,7 +3834,7 @@ end
 
 local function forget()
   if ebb then ebb.currentBosses = {} end
-  parts, seenFrame = {}, nil
+  parts, seenFrame, order = {}, nil, {}
   drawn = false
 end
 
@@ -3908,6 +4047,13 @@ local function sharedArt()
   zero2 = zero2 or Vector(0, 0)
 end
 
+-- What this frame's hearts and corners cover, for the boss bars (T151): { x0, y0, x1, y1 }.
+local function block(x0, y0, x1, y1)
+  local list = signals.blocked
+  list[#list + 1] = { x0, y0, x1, y1 }
+end
+local function blockAround(pos, half) block(pos.X - half, pos.Y - half, pos.X + half, pos.Y + half) end
+
 local function drawItem(art, active, pos, half, outline, faded)
   local s = configSprite(art.items, active.id, collectibleConfig)
   if not s then return end
@@ -3919,6 +4065,8 @@ local function drawItem(art, active, pos, half, outline, faded)
   end
   s.Color = faded and FADED or WHITE
   s:Render(pos, zero2, zero2)
+  local side = half and 16 or 32
+  block(pos.X - 1, pos.Y - 1, pos.X + side + 1, pos.Y + side + 1) -- (and its outline)
 end
 
 -- The charge bar, filled to charge / maxCharge, with its notches. Always drawn for
@@ -3928,6 +4076,7 @@ local function drawBar(s, h, active, pos, faded)
   s.Color = faded and FADED or WHITE
   s:SetFrame("Empty", 0)
   s:Render(pos, zero2, zero2)
+  block(pos.X - 8, pos.Y, pos.X + 8, pos.Y + h)
   local cur = math.min(active.maxCharge, math.max(0, active.charge))
   if cur > 0 then
     local top, bottom = TW_BAR_TOP[h], TW_BAR_BOTTOM[h]
@@ -3943,6 +4092,13 @@ end
 
 -- One heart (or shield): its picture, the eternal heart's white half, and the gold outline.
 local function drawHeart(s, entry, pos, flip, color)
+  do -- what its pixels cover: a plain heart is 15 x 14 of the frame; shields and outlines fill it
+    local k = s.Scale and s.Scale.X or 1
+    local full = entry.overlay or entry.name:find("Holy", 1, true) or entry.name == "CurseHeart"
+    local left, right, half = full and 8 or 7, 8, full and 8 or 7
+    if flip then left, right = right, left end
+    block(pos.X - left * k, pos.Y - half * k, pos.X + right * k, pos.Y + half * k)
+  end
   s.FlipX = flip
   s.Color = color or WHITE
   s:SetFrame(entry.name, 0)
@@ -4166,6 +4322,7 @@ local function drawRow(art, side, c, sp, faded)
     if s then
       s.Scale, s.Color = SCALE_HALF, WHITE
       s:Render(sp.trinkets[i], zero2, zero2)
+      block(sp.trinkets[i].X, sp.trinkets[i].Y, sp.trinkets[i].X + 16, sp.trinkets[i].Y + 16)
     end
   end
   for i = 1, math.min(4, #c.pockets) do
@@ -4173,6 +4330,7 @@ local function drawRow(art, side, c, sp, faded)
     if s then
       s.Scale, s.Color = SCALE_HALF, faded and FADED or WHITE
       s:Render(sp.pockets[i], zero2, zero2)
+      blockAround(sp.pockets[i], 8)
     end
     if i == 1 and c.name and art.font then
       local x = sp.pocketX + 6
@@ -4181,6 +4339,8 @@ local function drawRow(art, side, c, sp, faded)
         x = sp.pocketX - 5.5 - c.nameWidth / 2
       end
       drawName(art.font, c.name, x, sp.pocketY - 5, faded and FADED_K or WHITE_K)
+      c.nameWidth = c.nameWidth or nameWidth(art.font, c.name)
+      block(x, sp.pocketY - 5, x + c.nameWidth / 2, sp.pocketY)
     end
   end
 end
@@ -4234,7 +4394,10 @@ local function drawCorner(art, side, c)
   local row = c.row
   for i = 1, #row do drawHeart(art.hearts, row[i], sp.hearts[i], flip) end
   -- extra lives, beside the first row's end
-  if sp.text then art.font:DrawString(sp.text, sp.textX, sp.textY, WHITE_K, 0, false) end
+  if sp.text then
+    art.font:DrawString(sp.text, sp.textX, sp.textY, WHITE_K, 0, false)
+    block(sp.textX, sp.textY, sp.textX + nameWidth(art.font, sp.text), sp.textY + 10)
+  end
   if not rowOff then
     local ok, err = pcall(drawRow, art, side, c, sp, fadedPocket[side])
     if not ok then rowOff = true logOnce("couldn't draw the Jacob & Esau trinkets and pocket items: " .. shortErr(err)) end
@@ -4393,6 +4556,7 @@ local function drawTopHearts()
     if not pcall(art.font.DrawStringScaled, art.font, sp.text, sp.textX, sp.textY, sp.k, sp.k, WHITE_K, 0, false) then
       art.font:DrawString(sp.text, sp.textX, sp.textY, WHITE_K, 0, false)
     end
+    block(sp.textX, sp.textY, sp.textX + nameWidth(art.font, sp.text) * sp.k, sp.textY + 10 * sp.k)
   end
 end
 
@@ -4433,12 +4597,13 @@ local function drawStandIns()
     local ok, err = pcall(drawBanner)
     if not ok then banner = nil logOnce("couldn't draw a banner: " .. shortErr(err)) end
   end
-  local ok, err = pcall(bossBars.draw)
-  if not ok then bossBars.clear() logOnce("couldn't draw the boss bar: " .. shortErr(err)) end
-  ok, err = pcall(twins.draw)
+  signals.blocked = {} -- filled by the two below; the boss bars come last and keep off it
+  local ok, err = pcall(twins.draw)
   if not ok then twins.off() logOnce("couldn't draw the Jacob & Esau corners: " .. shortErr(err)) end
   ok, err = pcall(twins.hearts)
   if not ok then twins.heartsOff() logOnce("couldn't draw the hearts: " .. shortErr(err)) end
+  ok, err = pcall(bossBars.draw)
+  if not ok then bossBars.clear() logOnce("couldn't draw the boss bar: " .. shortErr(err)) end
 end
 
 ------------------------------------------------------------------------------

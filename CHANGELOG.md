@@ -48,7 +48,7 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 #### Fixed
 
-- Two ordinary boss bars no longer cover a single row of hearts when you have no extra lives.
+- Boss bars move aside instead of covering your hearts or Jacob and Esau's corners, except sometimes with 18 or more containers.
 - Esau's hearts no longer touch his charge bar.
 - The devil and angel chances show 0% on floors where no deal can open, such as the first floor or Sheol.
 - In the Void, the map no longer gives away which big room holds Delirium.

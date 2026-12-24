@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Writes tests/boss_art_bounds.lua: where the opaque pixels of every picture the
 boss bars and hearts draw lie, relative to the point it is rendered at, for
-tests/check_boss_layout.lua. Numbers only, no art. Rerun after an EBB update.
+tests/check_boss_layout.lua, and mod/schoolbag/boss_art.lua, the same as the
+few extents the mod keeps the bars clear of the hearts with. Numbers only, no art. Rerun after an EBB update.
 
     python3 tools/measure_boss_art.py ../schoolbag-art   (needs Pillow and the art)
 """
@@ -113,3 +114,48 @@ with open(os.path.join(ROOT, "tests/boss_art_bounds.lua"), "w") as out:
         out.write('["%s"]={%s},\n' % (k, ",".join("%g" % v for v in table[k])))
     out.write("}\n")
 print(len(table), "boxes")
+
+
+def union(boxes):
+    boxes = [b for b in boxes if b]
+    if not boxes:
+        return ()
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def line(k, box):
+    return '["%s"]={%s},\n' % (k, ",".join("%g" % v for v in box))
+
+
+ICONS, BARSHEETS = "gfx/ui/schoolbag_ebb/bosshp_icons/", "gfx/ui/schoolbag_ebb/bosshp_bars/"
+icons_out, bars_out, status = {}, {}, []
+for k, box in table.items():
+    anm2, sheet, anim = k.split("|")
+    if "statuseffect" in anm2:
+        status.append(box)
+    elif sheet.startswith(ICONS) or "ebb_skull" in anm2:
+        key = anm2.rsplit("/", 1)[1] + "|" + sheet.replace(ICONS, "")
+        icons_out[key] = union([icons_out.get(key), box])
+    elif sheet.startswith(BARSHEETS) and box:
+        wide = {"bg100": 120, "bg50": 60}.get(anim)
+        if wide:  # how far left of the bar, above it, past its right end and below
+            over = (box[0], box[1], box[2] - wide, box[3])
+            key = sheet.replace(BARSHEETS, "")
+            bars_out[key] = union([bars_out.get(key), over])
+for style, overlay, sheet in (("bosses/bossbar_beast.png", "bosses/beast_bosshp_overlay.anm2", ""),
+                              ("bosses/bossbar_mother.png", "default_overlay.anm2",
+                               BARSHEETS + "bosses/bossbar_overlay_mother.png")):
+    for anim, wide in (("overlay100", 120), ("overlay50", 60)):
+        box = table.get("%s%s|%s|%s" % (BARSHEETS, overlay, sheet, anim))
+        if box:
+            bars_out[style] = union([bars_out[style], (box[0], box[1], box[2] - wide, box[3])])
+classic = union([v for k, v in table.items() if "schoolbag_bossbar" in k])
+
+with open(os.path.join(ROOT, "mod/schoolbag/boss_art.lua"), "w") as out:
+    out.write("-- Written by tools/measure_boss_art.py. Do not edit; rerun the script.\n")
+    out.write("-- Where the boss bars' opaque pixels lie from their render points (T151); no art.\n")
+    out.write("-- icons: { x0, y0, x1, y1 }; bars: { x0, y0, past the right end, y1 }\n")
+    out.write("return {\nstatus={%s},\n" % ",".join("%g" % v for v in union(status)))
+    out.write("classic={%s},\n" % ",".join("%g" % v for v in classic))
+    out.write("bars={\n" + "".join(line(k, bars_out[k]) for k in sorted(bars_out)) + "},\n")
+    out.write("icons={\n" + "".join(line(k, icons_out[k]) for k in sorted(icons_out)) + "},\n}\n")

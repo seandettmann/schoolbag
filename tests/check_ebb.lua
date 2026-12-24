@@ -213,8 +213,8 @@ print("loading")
 boot()
 restored("after loading")
 check(HPBars == nil, "and HPBars is still nothing")
-check(included[1] == "vendor.ebb.main" and #included == 3 and included[2] == "vendor.ebb.config"
-  and included[3] == "vendor.ebb.bossbar_data", "EBB's main, config and boss data are included; its menu is not")
+check(table.concat(included, " ") == "boss_art vendor.ebb.main vendor.ebb.config vendor.ebb.bossbar_data",
+  "the measured extents and EBB's main, config and boss data are included; its menu is not")
 check(#(CALLBACKS[ModCallbacks.MC_POST_GAME_STARTED] or {}) == 1 and #(CALLBACKS[ModCallbacks.MC_PRE_GAME_EXIT] or {}) == 1,
   "EBB registered no callbacks of its own")
 check(texels == 0 and W.saved == nil, "its start-up check (OnGameStart) never ran and nothing was saved")

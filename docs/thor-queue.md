@@ -23,7 +23,7 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T84: hold the Bible, pick up the Rosary; if no transformation shows under the items on My Stuff!, copy `/watch`.
 - [ ] T134 (needs a new test build): pick up something toward a transformation and see it under the items; tap it, then the panel; with more than four, the "+"; on Jacob & Esau, taps and swipes on each side; Notes shows only the next goal.
 
-- [ ] T151 (mod 0.7.16): Turdlet phase 2 and two Larry Jr.s with one row of hearts: one bar each, side by side, off the hearts; kill segments (bar never rises) and watch a split; a multi-boss room. Say what the view looks like with extra lives.
+- [ ] T151 (mod 0.7.16): Turdlet phase 2 and two Larry Jr.s with one row of hearts: one bar each, side by side, moved right just enough to clear hearts, extra lives and two heart rows (Jacob & Esau too); kill segments (bar never rises) and watch a split; a multi-boss room. Say if the move looks jumpy when a boss appears.
 
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.

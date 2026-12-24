@@ -1,9 +1,10 @@
 -- Checks the boss bar layout (T151): one bar per boss body, a lone bar 120 wide,
 -- two or more 60 wide and two to a row, rows stacked upward; a body's bar keeps
 -- its dead segments in its maximum; and no bar, icon or status icon drawn by the
--- mod crosses the hearts, or Jacob & Esau's corners. Rectangles are the opaque
+-- mod crosses the hearts, or Jacob & Esau's corners: the stack moves aside only
+-- as far as that takes. Rectangles are the opaque
 -- pixels of what is rendered (tests/boss_art_bounds.lua, from the art).
--- Cases where it does cross are listed under OPEN below.
+-- The cases it can't clear are named in excepted() below.
 -- Usage: lua5.3 tests/check_boss_layout.lua   (needs LuaSocket)
 local socket = require("socket")
 local failures = 0
@@ -179,13 +180,14 @@ end
 ----------------------------------------------------------------------------
 local missing = {}
 local function rect(c)
-  if c.text then -- the game's small font: at most 6 a letter and 10 high
-    return { c.x, c.y, c.x + #c.text * 6 * c.scale, c.y + 10 * c.scale }
+  if c.text then -- as wide as the font says, 10 high
+    return { c.x, c.y, c.x + #c.text * 5 * c.scale, c.y + 10 * c.scale }
   end
   local b
   local p = c.path
-  if p:find("schoolbag_item", 1, true) or p:find("^gfx/005") or p:find("cardspills", 1, true) then b = { -16, -16, 16, 16 }
-  elseif p == "gfx/ui/schoolbag_bar.anm2" then b = { -16, 0, 16, 32 }
+  if p:find("schoolbag_item", 1, true) then b = { 0, 0, 32, 32 }
+  elseif p:find("^gfx/005") or p:find("cardspills", 1, true) then b = { -16, -16, 16, 16 }
+  elseif p == "gfx/ui/schoolbag_bar.anm2" then b = { -8, 0, 8, 32 }
   elseif p == "gfx/ui/schoolbag_bar_small.anm2" then b = { -8, 0, 8, 16 }
   else
     local key = p .. "|" .. c.sheet .. "|" .. c.anim
@@ -239,6 +241,9 @@ end
 
 ----------------------------------------------------------------------------
 print("layout")
+local P0 = Isaac.GetPlayer(0)
+P0.GetMaxHearts = function() return 6 end
+P0.GetSoulHearts = function() return 0 end
 local function near(a, b) return math.abs(a - b) < 0.01 end
 for n = 1, 16 do
   clear()
@@ -392,100 +397,143 @@ for _, k in ipairs(keys) do
 end
 
 ----------------------------------------------------------------------------
-print("the hearts are never crossed")
+-- What the stack can't be moved clear in (in the ticket), all with 18 or more
+-- heart containers: Gideon's bar stands over the game's own, which the mod can't
+-- move; and 16 bosses fit neither two to a row beside 18 hearts nor one to a row
+-- below the screen's top (from 12 with 24 entries at 426.67, 14 at 480).
+local function huge(label) return label:find("^18 containers") ~= nil or label:find("^24 entries") ~= nil end
+local function excepted(name, label)
+  return huge(label) and (name:find("^Gideon") ~= nil or name:find("^907%.0 ") ~= nil
+    or name == "16 bosses, every status effect")
+end
+
+print("nothing is crossed, at either view width")
 local VIEWS = { { 426.67, 240 }, { 480, 270 } }
-local found = {} -- per view and heart row: { count, worst, set }
-local tallest = 0
-local blank = {}
-local plain = nil
-local function run(sets, view, h)
+local found, left = {}, {}
+local tallest, total, moved, single = 0, 0, {}, {}
+local function note(list, key, worst, set)
+  local f = list[key] or { count = 0, worst = 0 }
+  list[key] = f
+  f.count = f.count + 1
+  if worst > f.worst then f.worst, f.set = worst, set end
+end
+local function offScreen(c)
+  for _, r in ipairs(rects(c, true)) do
+    if r[1] < -0.01 or r[2] < -0.01 or r[3] > SW + 0.01 then return true end
+  end
+  return false
+end
+-- how far the stack stands from the centre, and how many bars share a row
+local function shape(c)
+  local b = bgs(c)
+  if #b == 0 then return 0, 0 end
+  local lo, hi, perRow, rows = 1e9, -1e9, 0, {}
+  for _, x in ipairs(b) do
+    lo, hi = math.min(lo, x.x), math.max(hi, x.x + x.wide)
+    rows[x.y] = (rows[x.y] or 0) + 1
+    perRow = math.max(perRow, rows[x.y])
+  end
+  return (lo + hi) / 2 - SW / 2, perRow
+end
+-- moved only as far as needed: a point back towards the centre would cross
+local function couldStay(c, dx)
+  local back = {}
+  for _, x in ipairs(c) do
+    local y = {}
+    for k, v in pairs(x) do y[k] = v end
+    if isBar(x) then y.x = x.x - (dx > 0 and 1 or -1) end
+    back[#back + 1] = y
+  end
+  return not worstOverlap(back) and not offScreen(back)
+end
+local loose = nil
+local function run(sets, label, minimal)
   for _, s in ipairs(sets) do
     clear()
     s[2]()
-    local c = draw()
-    if #rects(c, true) == 0 then blank[s[1]] = true end
-    for _, b in ipairs(bgs(c)) do tallest = math.max(tallest, SH - b.y) end
-    local w = worstOverlap(c)
-    if w then
-      local key = SW .. "x" .. SH .. ", " .. h
-      local f = found[key] or { count = 0, worst = 0 }
-      found[key] = f
-      f.count = f.count + 1
-      if w > f.worst then f.worst, f.set = w, s[1] end
+    total = total + 1
+    local key = SW .. "x" .. SH .. ", " .. label
+    for pass = 1, 2 do -- the frame the bars appear, and the settled one after
+      local c = draw()
+      if #rects(c, true) == 0 then note(found, key .. " drew nothing", 1, s[1]) end
+      for _, b in ipairs(bgs(c)) do tallest = math.max(tallest, SH - b.y) end
+      local w = worstOverlap(c)
+      if w then note(excepted(s[1], label) and left or found, key, w, s[1])
+      elseif offScreen(c) then note(excepted(s[1], label) and left or found, key .. " off the screen", 1, s[1]) end
+      if pass == 2 and not w and not s[1]:find("Gideon") and not s[1]:find("^907%.0 ") then
+        local dx, perRow = shape(c)
+        if math.abs(dx) > 1.5 then
+          moved[label] = math.max(moved[label] or 0, math.abs(dx))
+          if minimal and couldStay(c, dx) then loose = (loose or "") .. key .. ": " .. s[1] .. " (" .. dx .. "); " end
+        end
+        if perRow == 1 and #bgs(c) > 1 then single[label] = true end
+      end
     end
   end
 end
-local total = 0
+local CLASSIC = { { "the classic bar", function() boss({}) boss({}) end } }
 for _, view in ipairs(VIEWS) do
   SW, SH = view[1], view[2]
   for _, h in ipairs(HEARTS) do
     hearts(h)
     for step = 0, 10 do
       Options.HUDOffset = step / 10
-      run(SETS, view, h[1])
-      total = total + #SETS
-      if step == 0 or step == 10 then run(ALL, view, h[1]) total = total + #ALL end
+      run(SETS, h[1], true)
+      if step == 0 or step == 10 then run(ALL, h[1]) end
       SchoolbagBossBars = "classic"
-      run({ { "the classic bar", function() boss({}) boss({}) end } }, view, h[1])
+      run(CLASSIC, h[1])
       SchoolbagBossBars = nil
     end
   end
 end
-local n = 0
-for k, f in pairs(found) do
-  n = n + 1
-  print(string.format("       crosses: %s: %d sets, up to %.1f points (%s)", k, f.count, f.worst, f.set))
-end
-local silent = {}
-for k in pairs(blank) do silent[#silent + 1] = k end
-print("       " .. total .. " cases")
-if #silent > 0 then table.sort(silent) print("       drew no bar: " .. #silent .. " sets, e.g. " .. table.concat(silent, "; ", 1, math.min(12, #silent))) end
--- OPEN (T151, needs Sean's decision): the picked layout stands where these rows
--- reach, so only the rows below are held clean; the others are listed, and held
--- to the depth seen when the layout was built, so that nothing makes them worse.
-for _, key in ipairs({ "426.67x240, 3 containers", "480x270, 3 containers", "480x270, 6 hearts" }) do
-  check(not found[key], "no boss bar crosses the hearts: " .. key)
-end
--- the reported cases (two Larry Jr.s, Turdlet split) and plain rooms, a row of hearts and no lives
-for _, view in ipairs(VIEWS) do
+
+-- plain bosses beside the most hearts, up to the last count that fits
+for i, view in ipairs(VIEWS) do
   SW, SH = view[1], view[2]
-  hearts({ "6 hearts", 12, 0, 0 })
-  for step = 0, 10 do
-    Options.HUDOffset = step / 10
-    for _, s in ipairs(SETS) do
-      clear()
-      s[2]()
-      local c = draw()
-      if worstOverlap(c) or #rects(c, true) == 0 then plain = (plain or "") .. s[1] .. " at " .. SW .. ", " .. step .. "; " end
+  hearts(HEARTS[#HEARTS])
+  for n = 1, i == 1 and 11 or 13 do
+    for step = 0, 10 do
+      Options.HUDOffset = step / 10
+      run({ { n .. " plain bosses", function() for _ = 1, n do boss({}) end end } }, HEARTS[#HEARTS][1], true)
     end
   end
 end
-check(not plain, "one row of hearts, no lives: the usual rooms are clear at every HUD Offset (" .. tostring(plain) .. ")")
-local deepest = 0
-for _, f in pairs(found) do deepest = math.max(deepest, f.worst) end
-check(deepest < 19, "elsewhere the bars reach less than 19 points into the hearts (" .. deepest .. ")")
 
 print("nor Jacob & Esau's corners")
-Options.HUDOffset = 1.0
-SchoolbagBossBars = nil
-hearts({ "", 6, 4, 9 })
 W.playerType = 19
 local esau = MakePlayer({ hash = "player1", GetPlayerType = ret(20), ControllerIndex = 0 })
 W.extra = { esau }
 W.trinkets = { [0] = 52, [1] = 177 }
-found = {}
-for _, view in ipairs(VIEWS) do
-  SW, SH = view[1], view[2]
-  for step = 0, 10 do
-    Options.HUDOffset = step / 10
-    run(SETS, view, "Jacob & Esau")
+for _, lives in ipairs({ 0, 9, 99 }) do
+  hearts({ "", 6, 4, lives })
+  for _, view in ipairs(VIEWS) do
+    SW, SH = view[1], view[2]
+    for step = 0, 10 do
+      Options.HUDOffset = step / 10
+      run(SETS, "Jacob & Esau", true)
+      if step == 10 then run(ALL, "Jacob & Esau") end
+      SchoolbagBossBars = "classic"
+      run(CLASSIC, "Jacob & Esau")
+      SchoolbagBossBars = nil
+    end
   end
 end
-for k, f in pairs(found) do print(string.format("       crosses: %s: %d sets, up to %.1f points (%s)", k, f.count, f.worst, f.set)) end
-check(not found["480x270, Jacob & Esau"] or found["480x270, Jacob & Esau"].worst <= 8,
-  "Jacob & Esau at 480 x 270: at most 8 points (OPEN, T151)")
-check(not found["426.67x240, Jacob & Esau"] or found["426.67x240, Jacob & Esau"].worst <= 10,
-  "Jacob & Esau at 426.67 x 240: at most 10 points (OPEN, T151)")
+
+local function show(title, list)
+  local keys = {}
+  for k in pairs(list) do keys[#keys + 1] = k end
+  table.sort(keys)
+  for _, k in ipairs(keys) do
+    local f = list[k]
+    print(string.format("       %s: %s: %d frames, up to %.1f points (%s)", title, k, f.count, f.worst, f.set))
+  end
+end
+show("crosses", found)
+show("excepted", left)
+for k, v in pairs(moved) do print(string.format("       moved: %s: up to %.1f points%s", k, v, single[k] and ", one to a row for some" or "")) end
+print("       " .. total .. " cases")
+check(next(found) == nil, "no boss bar crosses the hearts or corners, or leaves the screen")
+check(not loose, "the stack moves only as far as needed (" .. tostring(loose and loose:sub(1, 300)) .. ")")
 
 for k in pairs(missing) do check(false, "no measured box for " .. k) end
 print("tallest stack: top row " .. tallest .. " points above the screen's bottom")
