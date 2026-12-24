@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1640" height="2030" viewBox="0 0 1640 2030">
+  <!-- A simplified two-screen clamshell for the README's picture, 10 units to a millimetre: AYN Thor's published size
+       (150 x 94 mm a half) and screens (6 inch 16:9, 3.92 inch 1240 x 1080). Our own drawing, with no maker's marks.
+       The screens are black here; tools/readme_shots.py lays the pictures at 156,112 (1328 x 747) and 444,1092 (752 x 655). -->
+  <defs>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3a40"/><stop offset=".06" stop-color="#2d2c31"/><stop offset="1" stop-color="#232227"/></linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a292e"/><stop offset=".12" stop-color="#34333a"/><stop offset=".9" stop-color="#29282d"/><stop offset="1" stop-color="#1b1a1e"/></linearGradient>
+    <linearGradient id="hinge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141317"/><stop offset=".35" stop-color="#45444b"/><stop offset=".6" stop-color="#2a292e"/><stop offset="1" stop-color="#0e0d10"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d7b86"/><stop offset=".5" stop-color="#55535c"/><stop offset="1" stop-color="#3f3e45"/></linearGradient>
+    <radialGradient id="well"><stop offset=".72" stop-color="#0c0b0e"/><stop offset="1" stop-color="#1d1c21"/></radialGradient>
+    <radialGradient id="cap" cx=".42" cy=".34" r=".75"><stop offset="0" stop-color="#4b4a52"/><stop offset=".55" stop-color="#2b2a2f"/><stop offset="1" stop-color="#151418"/></radialGradient>
+    <radialGradient id="dish" cx=".55" cy=".66" r=".7"><stop offset="0" stop-color="#3f3e45"/><stop offset="1" stop-color="#1b1a1e"/></radialGradient>
+    <linearGradient id="key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56545d"/><stop offset="1" stop-color="#2c2b30"/></linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="125%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#000" flood-opacity=".55"/></filter>
+    <pattern id="holes" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="8.5" cy="8.5" r="3.6" fill="#0b0a0d"/></pattern>
+    <g id="stick"><circle r="92" fill="url(#well)" stroke="#48464e" stroke-width="2"/><circle r="70" fill="url(#cap)" filter="url(#drop)"/><circle r="47" fill="url(#dish)" stroke="#111014" stroke-width="2"/></g>
+    <g id="button"><circle r="41" fill="#111014"/><circle r="36" fill="url(#key)" filter="url(#drop)"/><ellipse cy="-13" rx="22" ry="10" fill="#fff" opacity=".07"/></g>
+  </defs>
+
+  <rect x="90" y="70" width="1460" height="1920" rx="90" fill="#000" opacity=".38" filter="url(#soft)"/>
+
+  <!-- the lid -->
+  <rect x="70" y="40" width="1500" height="950" rx="78" fill="url(#lid)" stroke="url(#rim)" stroke-width="5"/>
+  <rect x="122" y="80" width="1396" height="816" rx="34" fill="#08080a" stroke="#17161a" stroke-width="3"/>
+  <rect x="156" y="112" width="1328" height="747" fill="#000"/>
+
+  <!-- the hinge -->
+  <rect x="150" y="956" width="1340" height="84" fill="#0c0b0e"/>
+  <g fill="url(#hinge)" stroke="#0c0b0e" stroke-width="3"><rect x="110" y="952" width="250" height="88" rx="22"/><rect x="368" y="958" width="904" height="76" rx="14"/><rect x="1280" y="952" width="250" height="88" rx="22"/></g>
+
+  <!-- the base -->
+  <path d="M94 1026 H1546 Q1570 1026 1570 1050 V1874 Q1570 1970 1474 1970 H166 Q70 1970 70 1874 V1050 Q70 1026 94 1026 Z" fill="url(#base)" stroke="url(#rim)" stroke-width="5"/>
+  <rect x="426" y="1074" width="788" height="691" rx="26" fill="#08080a" stroke="#17161a" stroke-width="3"/>
+  <rect x="444" y="1092" width="752" height="655" fill="#000"/>
+
+  <!-- controls: stick over D-pad on the left, face buttons over stick on the right -->
+  <use xlink:href="#stick" x="250" y="1260"/>
+  <g transform="translate(250 1540)">
+    <circle r="104" fill="#1b1a1e" stroke="#403e46" stroke-width="2"/>
+    <path d="M-29 -88 H29 V-29 H88 V29 H29 V88 H-29 V29 H-88 V-29 H-29 Z" fill="url(#key)" stroke="#111014" stroke-width="4" stroke-linejoin="round" filter="url(#drop)"/>
+    <g fill="#1b1a1e"><path d="M0 -74 l12 18 h-24z"/><path d="M0 74 l12 -18 h-24z"/><path d="M-74 0 l18 -12 v24z"/><path d="M74 0 l-18 -12 v24z"/></g>
+  </g>
+  <g><use xlink:href="#button" x="1390" y="1182"/><use xlink:href="#button" x="1390" y="1338"/><use xlink:href="#button" x="1312" y="1260"/><use xlink:href="#button" x="1468" y="1260"/></g>
+  <use xlink:href="#stick" x="1390" y="1540"/>
+  <g fill="#1b1a1e" stroke="#48464e" stroke-width="2"><rect x="318" y="1078" width="64" height="20" rx="10"/><rect x="1258" y="1078" width="64" height="20" rx="10"/></g>
+
+  <!-- the chin: speakers and three small keys -->
+  <rect x="165" y="1800" width="204" height="85" fill="url(#holes)"/>
+  <rect x="1271" y="1800" width="204" height="85" fill="url(#holes)"/>
+  <g fill="url(#key)" stroke="#111014" stroke-width="3"><circle cx="560" cy="1860" r="22"/><rect x="750" y="1838" width="140" height="44" rx="22"/><circle cx="1080" cy="1860" r="22"/></g>
+</svg>

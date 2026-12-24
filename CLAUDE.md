@@ -35,6 +35,11 @@ The goal is verified work per unit of subscription usage, not the most capable m
 - Protocol changes are additive. Bump `protocol` only for breaking changes. The mod never sends what the game hides from the player.
 - Push straight to `main`; no feature branches (Sean, Dec 5). Fetch first and fast-forward. A push that touches `mod/schoolbag/` only runs the mod's tests; the Workshop upload is started on Sean's say-so with `gh api repos/seandettmann/schoolbag/actions/workflows/mod.yml/dispatches -f ref=main -f 'inputs[note]=<note>'` (REST, not `gh workflow run`: GraphQL gets a 403 from a session). A mod upload is a release step: if it is a public release, update the version line above the same session. A push that touches `app/` runs the checks and builds the APK but publishes nothing; a test build is the App workflow's `prerelease` task and a public release its `release` task, each only when Sean asks.
 
+## Release docs
+
+- Every public release, app or mod, gets the docs pass in `.claude/skills/release/SKILL.md`: `ROADMAP.md`, `README.md` and the pictures (Sean, Dec 24). Don't wait to be asked.
+- The pictures hold game art, so they are release assets, never committed here.
+
 ## Release notes
 
 - `CHANGELOG.md` follows Keep a Changelog. Write a change's bullet in the same commit that makes the change, under its version's section.

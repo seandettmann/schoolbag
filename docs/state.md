@@ -14,7 +14,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T144 (mod, app): beggars apart from machines; T146 gives each kind its own face.
 - T143, T142 (app): the mirror world's icon is the last passive icon; the mirror room's icon waits until it has been entered. T147 (mod): the Void's big boss rooms go out as one cell, and `subtype` (the boss id) only for room types 1 and 11.
 - Mod 0.7.16 also: devil and angel 0% where no deal can open. Corpse II and the Ascent are inferred.
-
 ## Verified
 - T151 (9c71b43): `tools/check.sh mod` (25) and `check_workshop.py` passed, Mod CI green; stills viewed at 426.67 wide; never on a device. The check now takes about 3.5 minutes.
 - T150 (ed68d8e): `tools/check.sh app` passed (34), App CI green; the still equals mock-up B pixel for pixel and the regular bomb is unchanged.
@@ -26,12 +25,14 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: the pickups' animation names ("HUD", "HUDSmall"), the order of two trinkets and the tiny ones' fading come from code and other mods; a picture that won't load is left out, the name still shows.
 - **HUD gaps** (project doc "Reference - Isaac's default HUD, and what Schoolbag should change (Dec 24)", section 8), no tickets yet: pocket actives (nine Tainted characters) and the Bag of Crafting are sent but never drawn (needs mock-ups); The Forgotten's second heart row; Tainted Magdalene's fading hearts; keyholes, red rooms and other map looks; actives that change picture.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden: Thor check queued.
-- On the Items tab the curse or goal name can cover the scroll-down arrow (Sean told, no ticket).
+- On the Items tab the curse or goal name can cover the scroll-down arrow (Sean told, no ticket). The item panel cuts off a word too long for its line: Technology's "unlimited-range" shows as "unlimited-ran" (seen in a Render, Dec 24, no ticket).
 - T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one.
 - SpotCheck's 10 ms timing limit fails now and then off CI, then passes on reruns.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 
 ## Next
+- 0.8.0 (Sean, Dec 24, not started): draw and erase updates, Tainted character HUD parity. Then 1.0. `ROADMAP.md` has both.
+- README and `ROADMAP.md` rewritten (Dec 24). The README's pictures are assets of the latest release, drawn by the `readme.yml` workflow; `/release` and `/modupload` now include the docs pass.
 - Sean: update the app and re-tick the mod, then the tests in `thor-queue.md` (the "needs a new test build" ones work on 0.7.6).
 - Sean: T141's launch-fade tests (0.7.6 is enough). T129 removes the live-readings page after his tests.
 - 1.0 audit (Dec 21): nine changes proposed, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md`.

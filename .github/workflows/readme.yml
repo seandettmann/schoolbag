@@ -1,0 +1,53 @@
+name: README pictures
+
+# Draws the README's pictures (tools/readme_shots.py) and attaches them to the
+# latest release, which is where the README looks for them. They hold game art,
+# so they never go into the repo. Run by hand after every app release (the
+# /release steps do it), or any time the pictures change. If they can't be
+# drawn, the newest release that has them lends its own, so the page is never
+# left with holes; the run still fails, to say so.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-pictures
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Art (private repo)
+        uses: actions/checkout@v4
+        with:
+          repository: seandettmann/schoolbag-art
+          token: ${{ secrets.ART_TOKEN }}
+          path: artrepo
+
+      - name: Draw
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q lua5.3 lua-socket
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q pillow
+          /tmp/venv/bin/python tools/readme_shots.py artrepo shots
+          # every picture the README asks for is there
+          for f in $(grep -o 'latest/download/schoolbag-[a-z]*\.png' README.md | sed 's#.*/##' | sort -u); do test -s "shots/$f"; done
+
+      - name: Attach to the latest release
+        run: |
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name)
+          gh release upload "$TAG" shots/schoolbag-*.png --clobber
+
+      - name: Borrow the last ones instead
+        if: failure()
+        run: |
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name)
+          LAST=$(gh api "repos/$GITHUB_REPOSITORY/releases" -q '[.[] | select(any(.assets[]; .name == "schoolbag-hero.png"))][0].tag_name // empty')
+          if [ -z "$LAST" ] || [ "$LAST" = "$TAG" ]; then exit 0; fi
+          gh release download "$LAST" -p 'schoolbag-*.png' -D old
+          gh release upload "$TAG" old/schoolbag-*.png --clobber
