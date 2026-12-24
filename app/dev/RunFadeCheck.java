@@ -65,7 +65,7 @@ public final class RunFadeCheck {
         float page() { for (String k : seen.keySet()) if (k.startsWith("drb")) return seen.get(k).get(0); return -1f; }
         int count(String region) { List<Float> l = seen.get(region); return l == null ? 0 : l.size(); }
         /** The first map room's opacity (the HUD's, through its group), or -1 when no room is drawn. */
-        float hud() { for (String k : seen.keySet()) if (k.startsWith("m-")) return seen.get(k).get(0); return -1f; }
+        float hud() { for (String k : seen.keySet()) if (k.startsWith("mr-")) return seen.get(k).get(0); return -1f; }
     }
 
     private static int pageAt(Rec r) { for (int i = 0; i < r.names.size(); i++) if (r.names.get(i).startsWith("drb")) return i; return -1; }

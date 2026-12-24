@@ -1,5 +1,6 @@
 package io.github.seandettmann.schoolbag.core;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** The Map tab: the floor's map in the game's own minimap art, and trinkets and pocket below. */
@@ -67,8 +68,11 @@ final class TabMap {
     // Map has the same area (their trinkets and pockets are in the header's rows).
     static final float MAP_CX = 620, MAP_CY = 540, MAP_W = 830, MAP_H = 740;
     static final float TWIN_CY = MAP_CY, TWIN_H = MAP_H;
-    // the biggest zoom for the rooms (8 x 7 game pixels a cell, plus the outline's last pixel): small floors fill the sheet
-    static final int MAP_ZOOM = 14;
+    // the rooms are the game's expanded-map art (mr-*): a cell is 18 x 16 game pixels and cells are 17 x 15 apart
+    // (neighbours share one outline pixel)
+    static final int CELL_W = 18, CELL_H = 16, PITCH_X = 17, PITCH_Y = 15;
+    // the biggest zoom for the rooms: small floors fill the sheet
+    static final int MAP_ZOOM = 7;
     static void page(Painter p) {
         Hud.sheet(p);
     }
@@ -118,7 +122,7 @@ final class TabMap {
 
     // the map area full view fits into, across (down it is centreY +- areaH / 2, which depends on the page)
     static final float AX0 = MAP_CX - MAP_W / 2, AX1 = MAP_CX + MAP_W / 2;
-    // the zoom of the follow view (the Map's default; Select toggles the whole floor): 4x for a 1x1 room's slot, whole pictures at 1x (docs/map-zoom.md)
+    // the zoom of the follow view (the Map's default; Select toggles the whole floor; docs/map-zoom.md)
     static final int FOLLOW_ZOOM = MAP_ZOOM;
 
     /** The floor's box in grid cells: {minX, minY, cols, rows}. */
@@ -147,7 +151,7 @@ final class TabMap {
         if (follow) {
             int ms = FOLLOW_ZOOM;
             float mx = centre == null ? cols / 2f : centre[0], my = centre == null ? rows / 2f : centre[1];
-            return new float[]{ms, (float) Math.floor(MAP_CX - (mx * 8 + 0.5f) * ms), (float) Math.floor(cy - (my * 7 + 0.5f) * ms)};
+            return new float[]{ms, (float) Math.floor(MAP_CX - (mx * PITCH_X + 0.5f) * ms), (float) Math.floor(cy - (my * PITCH_Y + 0.5f) * ms)};
         }
         return whole(cols, rows, twins);
     }
@@ -157,9 +161,9 @@ final class TabMap {
         float areaH = twins ? TWIN_H : MAP_H, cy = twins ? TWIN_CY : MAP_CY;
         int ms = 3;
         for (int c = MAP_ZOOM; c >= 3; c--) {
-            if ((cols * 8 + 1) * c <= MAP_W && (rows * 7 + 1) * c <= areaH) { ms = c; break; }
+            if ((cols * PITCH_X + 1) * c <= MAP_W && (rows * PITCH_Y + 1) * c <= areaH) { ms = c; break; }
         }
-        float mapW = (cols * 8 + 1) * ms, mapH = (rows * 7 + 1) * ms;
+        float mapW = (cols * PITCH_X + 1) * ms, mapH = (rows * PITCH_Y + 1) * ms;
         return new float[]{ms, (float) Math.floor(MAP_CX - mapW / 2), (float) Math.floor(cy - mapH / 2)};
     }
 
@@ -212,10 +216,9 @@ final class TabMap {
         }
         float[] lay = layout(cols, rows, twins, ui.mapFollow, centre);
         int ms = (int) lay[0];
-        // the game's rooms are 9 x 8 pixels with their outline included, a cell apart 8 x 7: neighbours
-        // share one outline pixel (a 2x2 room's picture is 17 x 15), so the group has one thin seam
-        // and no block is needed under the rooms
-        float mapW = (cols * 8 + 1) * ms, mapH = (rows * 7 + 1) * ms;
+        // the game's rooms have their outline included and neighbours share one outline pixel (a 2x2 room's
+        // picture is 35 x 31), so the group has one thin seam and no block is needed under the rooms
+        float mapW = (cols * PITCH_X + 1) * ms, mapH = (rows * PITCH_Y + 1) * ms;
         float ox = lay[1], oy = lay[2];
         // T83: rooms, ring and marks are cut at the parchment's own edge (its inside, up to the black outline: ParchmentMask)
         // and at the area's bottom (above the Time line), in the follow view and the whole floor alike; no rectangle on the
@@ -238,14 +241,14 @@ final class TabMap {
                 drawShape = MapMarks.mirrorShape(shape);
             }
             String look = isCurrent ? "c" : r.get("visited").bool() ? "v" : "u";
-            float rx = ox + x * 8 * ms, ry = oy + y * 7 * ms;
+            float rx = ox + x * PITCH_X * ms, ry = oy + y * PITCH_Y * ms;
             int fill = isCurrent ? Style.MAP_CURRENT : r.get("visited").bool() ? Style.MAP_VISITED : Style.MAP_UNSEEN;
-            p.spriteTinted("m-" + look + drawShape, rx, ry, ms, 1f, Style.MAP_OUTLINE, fill, Style.scale(fill, Style.MAP_SHADE));
+            p.spriteTinted("mr-" + look + drawShape, rx, ry, ms, 1f, Style.MAP_OUTLINE, fill, Style.scale(fill, Style.MAP_SHADE));
             String icon = icon(r.get("type").integer(), r.get("subtype").exists() ? r.get("subtype").integer() : 0, floor);
             // the game can flag an icon on a room only seen from next door: the mirror stays unknown until entered (T142)
             boolean found = !"mirrorroom".equals(icon) || isCurrent || r.get("visited").bool();
             boolean showIcon = found && icon != null && (r.get("display").integer() & 4) != 0;
-            // what's still lying in the room (the mod's `left`): marks on a 2x2 grid, or, when the room
+            // what's still lying in the room (the mod's `left`): marks inside the room, or, when the room
             // shows a type icon, the icon as ever plus one small badge
             if (r.get("left").exists() && MapMarks.draw(p, r.get("left"), showIcon ? "i-" + icon : null, rx, ry, ms, shape, mirrored)) continue;
             if (showIcon) {
@@ -262,44 +265,49 @@ final class TabMap {
         return new float[]{ox, oy, mapW, mapH};
     }
 
+    /** How far the ring reaches past the rooms' own outline, in game pixels. */
+    static final int RING = 3;
+
     /**
-     * The game's outline is two pixels wide round the outside of the whole group (one of them the rooms' own
-     * outline) and one between rooms. The pictures bring one: this adds the outer one, a ring a game pixel wide
-     * round everything drawn, grown by a plus-shaped step so outside corners step in and L shapes' inside
-     * corners stay square. Drawn under the rooms; the group's covered pixels are the union of its cells' boxes
-     * (9 x 8, a cell apart 8 x 7), which is exactly what the room pictures cover.
+     * The black border round the outside of the whole group: RING game pixels past the rooms' own outline, its
+     * outside corners stepped by two. A pixel is ring if it isn't a room pixel and a room pixel lies within
+     * dx, dy of it with |dx| <= 3, |dy| <= 3 and (|dx| <= 1 or |dy| <= 1). Drawn under the rooms; the group's
+     * covered pixels are the union of its cells' boxes (18 x 16, a cell apart 17 x 15), which is exactly what
+     * the room pictures cover.
      */
     static void ring(Painter p, List<Json.J> rooms, int width, int minX, int minY, int cols, int rows, boolean mirrored,
                      float ox, float oy, int ms) {
-        int w = cols * 8 + 1, h = rows * 7 + 1;
-        boolean[][] on = new boolean[h][w];
+        int w = cols * PITCH_X + 1 + 2 * RING, h = rows * PITCH_Y + 1 + 2 * RING; // with the ring's room on each side
+        boolean[][] on = new boolean[h][w], ring = new boolean[h][w];
+        List<int[]> boxes = new ArrayList<>(); // each cell's top-left in `on`
         for (Json.J r : rooms) {
             int shape = shape(r), idx = origin(r.get("index").integer(), shape);
             int sw = (shape >= 6 ? 2 : 1);
             int x = idx % width - minX, y = idx / width - minY;
             int drawShape = shape;
             if (mirrored) { x = cols - x - sw; drawShape = MapMarks.mirrorShape(shape); }
-            for (int[] c : CELLS[drawShape])
-                for (int py = (y + c[1]) * 7; py < (y + c[1]) * 7 + 8; py++)
-                    for (int px = (x + c[0]) * 8; px < (x + c[0]) * 8 + 9; px++) on[py][px] = true;
+            for (int[] c : CELLS[drawShape]) boxes.add(new int[]{(x + c[0]) * PITCH_X + RING, (y + c[1]) * PITCH_Y + RING});
         }
-        for (int py = -1; py <= h; py++) {
-            for (int px = -1; px <= w; ) {
-                if (!ringAt(on, px, py, w, h)) { px++; continue; }
+        for (int[] b : boxes) { // the box grown 3 across and 1 down, and 1 across and 3 down
+            fill(ring, b[0] - RING, b[1] - 1, CELL_W + 2 * RING, CELL_H + 2);
+            fill(ring, b[0] - 1, b[1] - RING, CELL_W + 2, CELL_H + 2 * RING);
+        }
+        for (int[] b : boxes) fill(on, b[0], b[1], CELL_W, CELL_H);
+        for (int py = 0; py < h; py++) {
+            for (int px = 0; px < w; ) {
+                if (!ring[py][px] || on[py][px]) { px++; continue; }
                 int e = px;
-                while (e <= w && ringAt(on, e, py, w, h)) e++;
-                p.rect(ox + px * ms, oy + py * ms, (e - px) * ms, ms, Style.MAP_OUTLINE);
+                while (e < w && ring[py][e] && !on[py][e]) e++;
+                p.rect(ox + (px - RING) * ms, oy + (py - RING) * ms, (e - px) * ms, ms, Style.MAP_OUTLINE);
                 px = e;
             }
         }
     }
 
-    private static boolean ringAt(boolean[][] on, int x, int y, int w, int h) {
-        if (cell(on, x, y, w, h)) return false;
-        return cell(on, x - 1, y, w, h) || cell(on, x + 1, y, w, h) || cell(on, x, y - 1, w, h) || cell(on, x, y + 1, w, h);
+    private static void fill(boolean[][] on, int x, int y, int w, int h) {
+        for (int py = y; py < y + h; py++)
+            for (int px = x; px < x + w; px++) on[py][px] = true;
     }
-
-    private static boolean cell(boolean[][] on, int x, int y, int w, int h) { return x >= 0 && y >= 0 && x < w && y < h && on[y][x]; }
 
     private static int shape(Json.J r) {
         int s = r.get("shape").integer(1);

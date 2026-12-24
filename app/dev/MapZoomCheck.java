@@ -27,14 +27,14 @@ public final class MapZoomCheck {
 
     static String str(float[] a) { return java.util.Arrays.toString(a); }
 
-    /** Today's full layout, as rooms() had it before the follow view. */
+    /** The whole-floor layout, worked out again: cells 17 x 15 apart (18 x 16 each), zooms 7 down to 3. */
     static float[] oldFull(int cols, int rows, boolean tw) {
         float areaH = tw ? TabMap.TWIN_H : TabMap.MAP_H, cy = tw ? TabMap.TWIN_CY : TabMap.MAP_CY;
         int ms = 3;
         for (int c = TabMap.MAP_ZOOM; c >= 3; c--) {
-            if ((cols * 8 + 1) * c <= TabMap.MAP_W && (rows * 7 + 1) * c <= areaH) { ms = c; break; }
+            if ((cols * 17 + 1) * c <= TabMap.MAP_W && (rows * 15 + 1) * c <= areaH) { ms = c; break; }
         }
-        float mapW = (cols * 8 + 1) * ms, mapH = (rows * 7 + 1) * ms;
+        float mapW = (cols * 17 + 1) * ms, mapH = (rows * 15 + 1) * ms;
         return new float[]{ms, (float) Math.floor(TabMap.MAP_CX - mapW / 2), (float) Math.floor(cy - mapH / 2)};
     }
 
@@ -79,9 +79,9 @@ public final class MapZoomCheck {
     }
 
     /** Page x of the middle of the room at cell (x, y) (a 1x1 room) in a follow layout of a floor. */
-    static float midX(float[] l, int x) { return l[1] + (x * 8 + 4.5f) * l[0]; }
+    static float midX(float[] l, int x) { return l[1] + (x * 17 + 9) * l[0]; }
 
-    static float midY(float[] l, int y) { return l[2] + (y * 7 + 4f) * l[0]; }
+    static float midY(float[] l, int y) { return l[2] + (y * 15 + 8) * l[0]; }
 
     public static void main(String[] args) {
         // (1) full view is today's layout, every size, both areas
@@ -90,10 +90,10 @@ public final class MapZoomCheck {
             for (int r = 1; r <= 13; r++)
                 for (int t = 0; t < 2; t++)
                     if (!same(TabMap.layout(c, r, t == 1, false, null), oldFull(c, r, t == 1))) allSame = false;
-        ok(allSame, "full view equals today's layout for 1..13 columns and rows, both areas");
+        ok(allSame, "full view is the fitting layout for 1..13 columns and rows, both areas");
         ok(same(TabMap.layout(13, 13, false, false, new float[]{3, 3}), oldFull(13, 13, false)), "full view ignores the centre");
 
-        // (2) follow: zoom 14 always, the current room's box centre exactly at (MAP_CX, area centre), every size, both areas
+        // (2) follow: zoom 7 always, the current room's box centre exactly at (MAP_CX, area centre), every size, both areas
         int sizes[][] = {{1, 1}, {3, 3}, {6, 5}, {13, 5}, {5, 13}, {13, 13}, {7, 9}};
         boolean centred = true, fixed = true;
         for (int[] sz : sizes)
@@ -101,15 +101,15 @@ public final class MapZoomCheck {
                 for (int x : new int[]{0, sz[0] / 2, sz[0] - 1})
                     for (int y : new int[]{0, sz[1] / 2, sz[1] - 1}) {
                         float[] l = at(sz[0], sz[1], t == 1, x, y);
-                        if (l[0] != 14) fixed = false;
+                        if (l[0] != 7) fixed = false;
                         if (midX(l, x) != TabMap.MAP_CX || midY(l, y) != (t == 1 ? TabMap.TWIN_CY : TabMap.MAP_CY)) centred = false;
                     }
-        ok(fixed, "follow is zoom 14 on every floor size");
+        ok(fixed, "follow is zoom 7 on every floor size");
         ok(centred, "follow: the room's middle is exactly (MAP_CX, area centre) on small, wide, tall and XL floors, both areas, at the edges and middle");
         ok(TabMap.MAP_CX == 620 && TabMap.MAP_CY == 540 && TabMap.MAP_W == 830 && TabMap.MAP_H == 740, "the T60 map area constants");
-        ok(same(at(13, 5, false, 6, 4), 14, -115, 92), "wide floor, column 6, bottom row: " + str(at(13, 5, false, 6, 4)));
-        ok(at(13, 5, false, 0, 4)[1] == 557 && at(13, 5, false, 12, 4)[1] == -787, "wide floor: columns 0 and 12 give ox=557 and -787, no clamp");
-        ok(same(at(1, 1, false, 0, 0), 14, 620 - 4.5f * 14, 540 - 4f * 14), "a one-room floor: its room is centred (" + str(at(1, 1, false, 0, 0)) + ")");
+        ok(same(at(13, 5, false, 6, 4), 7, -157, 64), "wide floor, column 6, bottom row: " + str(at(13, 5, false, 6, 4)));
+        ok(at(13, 5, false, 0, 4)[1] == 557 && at(13, 5, false, 12, 4)[1] == -871, "wide floor: columns 0 and 12 give ox=557 and -871, no clamp");
+        ok(same(at(1, 1, false, 0, 0), 7, 620 - 9 * 7, 540 - 8 * 7), "a one-room floor: its room is centred (" + str(at(1, 1, false, 0, 0)) + ")");
         ok(same(TabMap.layout(13, 5, false, true, null), TabMap.layout(13, 5, false, true, new float[]{6.5f, 2.5f})), "centre null: the box's middle");
         // leftovers_big at column 6: how many of its 21 rooms show
         Json.J big = state(13, 5 * 13 + 6, false, "", big());
@@ -122,8 +122,8 @@ public final class MapZoomCheck {
         for (Json.J r : rooms) {
             int shape = r.get("shape").integer(), idx = TabMap.origin(r.get("index").integer(), shape);
             int sw = shape >= 6 ? 2 : 1, sh = (shape == 4 || shape == 5 || shape >= 8) ? 2 : 1;
-            float x0 = lay[1] + (idx % 13 - bx[0]) * 8 * 14, y0 = lay[2] + (idx / 13 - bx[1]) * 7 * 14;
-            float x1 = x0 + (sw * 8 + 1) * 14, y1 = y0 + (sh * 7 + 1) * 14;
+            float x0 = lay[1] + (idx % 13 - bx[0]) * 17 * 7, y0 = lay[2] + (idx / 13 - bx[1]) * 15 * 7;
+            float x1 = x0 + (sw * 17 + 1) * 7, y1 = y0 + (sh * 15 + 1) * 7;
             if (x1 > TabMap.AX0 && x0 < TabMap.AX1 && y1 > ay0 && y0 < ay1) partly++;
             if (x0 >= TabMap.AX0 && x1 <= TabMap.AX1 && y0 >= ay0 && y1 <= ay1) whole++;
         }
@@ -138,7 +138,7 @@ public final class MapZoomCheck {
             float[] c = TabMap.centreOf(TabMap.roomOf(rs, 13, 5 * 13), 13, b[0], b[1], b[2], true);
             ok(c[0] == 12.5f, "mirrored: the room at the floor's left is centred at cell 12.5 (" + c[0] + ")");
             float[] ml = TabMap.layout(b[2], b[3], false, true, c);
-            ok(ml[1] + (12 * 8 + 4.5f) * ml[0] == TabMap.MAP_CX, "mirrored: it is at the middle of the area (ox=" + ml[1] + ")");
+            ok(ml[1] + (12 * 17 + 9) * ml[0] == TabMap.MAP_CX, "mirrored: it is at the middle of the area (ox=" + ml[1] + ")");
         }
 
         // (4) whole floor: the largest whole zoom that fits (also the largest per floor size, reported)
@@ -147,13 +147,13 @@ public final class MapZoomCheck {
             for (int r = 1; r <= 13; r++) {
                 float[] w = TabMap.layout(c, r, false, false, null);
                 int ms = (int) w[0];
-                boolean fits = (c * 8 + 1) * ms <= TabMap.MAP_W && (r * 7 + 1) * ms <= TabMap.MAP_H;
-                boolean bigger = ms < 14 && (c * 8 + 1) * (ms + 1) <= TabMap.MAP_W && (r * 7 + 1) * (ms + 1) <= TabMap.MAP_H;
+                boolean fits = (c * 17 + 1) * ms <= TabMap.MAP_W && (r * 15 + 1) * ms <= TabMap.MAP_H;
+                boolean bigger = ms < 7 && (c * 17 + 1) * (ms + 1) <= TabMap.MAP_W && (r * 15 + 1) * (ms + 1) <= TabMap.MAP_H;
                 if (ms > 3 && !fits || bigger) largest = false;
             }
         ok(largest, "whole floor: the zoom is the largest whole one that fits, for 1..13 columns and rows");
-        ok(same(TabMap.layout(13, 5, false, false, null), oldFull(13, 5, false)), "whole floor on a 13 x 5 floor is as the old full view");
-        ok((int) TabMap.layout(13, 5, false, false, null)[0] == 7 && (13 * 8 + 1) * 8 > TabMap.MAP_W, "a 13-wide floor fits at zoom 7; zoom 8 would be wider than the area");
+        ok(same(TabMap.layout(6, 6, false, false, null), oldFull(6, 6, false)) && (int) TabMap.layout(6, 6, false, false, null)[0] == 7, "a 6 x 6 floor fits at 7");
+        ok((int) TabMap.layout(13, 5, false, false, null)[0] == 3 && (13 * 17 + 1) * 4 > TabMap.MAP_W, "a 13-wide floor fits at zoom 3; zoom 4 would be wider than the area");
         StringBuilder tbl = new StringBuilder("info whole-floor zoom by size (columns x rows: zoom), normal area:");
         for (int[] sz : new int[][]{{1, 1}, {3, 3}, {5, 4}, {6, 5}, {7, 7}, {9, 9}, {13, 5}, {13, 7}, {13, 9}, {5, 13}, {13, 13}})
             tbl.append(' ').append(sz[0]).append('x').append(sz[1]).append(':').append((int) TabMap.layout(sz[0], sz[1], false, false, null)[0]);

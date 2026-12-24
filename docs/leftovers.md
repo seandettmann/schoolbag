@@ -95,23 +95,18 @@ Never recorded:
 
 ### 2.4 App (`core/TabMap.java`, `rooms()`)
 
-**Marks for a room**, in this order:
-1. One per entry in `items` (`p.picture("items", id, ...)`; blind uses `c_question`). `known: false` still shows the picture, as the Room tab does.
-2. One per kind present, in this order: machines, chests, trinkets, cards, pills, hearts, batteries, keys, bombs, coins.
+**Marks for a room**, in the game's own order (T145, Dec 24): hearts, items (blind uses `c_question`; `known: false` still shows the picture), trinkets, chests, cards, pills, keys, bombs, coins, batteries, beggars, machines (the machines that aren't beggars). T146 adds runes (after chests), poops (after bombs), and the ladder and portal (last). One mark a kind; counts are not drawn.
 
-Counts are not drawn.
+**Rooms** are the game's expanded-map art (`mr-*`, cut by `tools/artbundle/cut_maprooms.py`; docs/map-zoom.md). Insides, in game pixels from the box's top-left, ends exclusive, x then y: shape 1: 1-17, 1-15; 2: 1-17, 3-13; 3: 3-15, 1-15; 4: 1-17, 1-30; 5: 3-15, 1-30; 6: 1-34, 1-15; 7: 1-34, 3-13; 8: 1-34, 1-30. An L's cell (cx, cy): 17cx+1 to 17cx+17, 15cy+1 to 15cy+15.
 
-**Slots.** Split the room's box (`bw x bh`) into 2x2 quadrants: top-left, top-right, bottom-left, bottom-right. For L shapes, skip the quadrant missing from `CELLS[drawShape]` (after the mirror swap).
-
-**Layout** (0.4.5, T43, `MapMarks.place`; the first version of this section used the slots for every room):
-- No marks: unchanged. A room that shows a type icon: the icon as ever and one red badge (`Style.MAP_BADGE`) in its last corner; no grid.
-- The lit box of a room ends at column 8 (16 for a wide room), exclusive, so its centre is the bright fill's centre (the shade band along the left and top edge is not counted).
-- **One mark:** centred in the lit box at a type icon's size (62% of one cell: 4x at map zoom 6; in a 2x2 room 62% of the lit box, 6x). In an L, midway between its outer and inner corner: game pixel (12, 10.5) with the notch top-left, turned and mirrored for the others.
-- **2 or 3 marks in a 1x2, 2x1 or 2x2 room, or 2 in a 1x1 room:** the grid (columns by rows) with the biggest whole-number zoom, one game pixel between marks, centred in the lit box; of equal zooms the one with fewer cells. 3 in a 2x2 room is two over one, the third centred under them.
-- **3 in a 1x1 room:** two over one at the slot size, the third centred under them.
-- **An L with 2 or more:** the corner cell first (the one with both legs beside it), then the legs in reading order (top leg, then the left leg), each in its cell's slot; with 4 or more the last slot is the "+".
-- **Anything else** (4 or 6 marks in any other room): the 2x2 slots in reading order, a "+" in the last when they don't all fit (two light rects with a dark edge, about half the slot).
-- Sizing in a slot: fit each mark's visible bounds (`regionBounds` / `pictureBounds`) to 80% of `min(slotW, slotH)`; integer zoom when it's 1 or more, otherwise the float. Centre it in its slot. Nothing leaves the room's lit area.
+**Layout** (A1, T145, `MapMarks.place`; z is the map zoom, air = 1.2 z):
+- No marks: unchanged.
+- **A room that shows a type icon:** the icon full size on an 18 x 16 cell, centred, and one red badge (`Style.MAP_BADGE`) 2 pixels square, 1 pixel in from the inside's right and bottom (an L: its last cell); 1 pixel where 2 would touch the icon.
+- **One mark:** centred in the inside (an L: its corner cell's), `fitZoom(18z, 16z, w, h, 0.62)`; a 2x2 room: 62% of the inside. Never over a narrow room's outline.
+- **Two, or three in a 1x2, 2x1 or 2x2 room:** a grid inside the room less air on every side, air between marks, with the column count that makes marks biggest (three in a 2x2: two over one). All icons get one zoom (the biggest whole number for a 7 x 8 icon in a cell, 1 to 8); an item's picture is fitted to its own cell.
+- **Three or four in a 1x1 (and three in the narrow small rooms), four in any other room but an L:** the quarters of the inside, each mark in 80% of its quarter; three are two over one, the third centred.
+- **Two or more in an L:** the corner cell first, then the legs in reading order, one a cell, in 80% of it.
+- What doesn't fit (past four, or past three in an L) isn't drawn. There is no "+".
 
 **Icons:** `i-machine` (see below), `i-chest`, `i-trinket`, `i-card` (or `i-rune` if no card icon), `i-pill`, `i-heart`, `i-battery`, `i-key`, `i-bomb`, `i-coin`.
 - First step of T3: list the `i-*` names in the bundle's `regions.json` and map the kinds to the real names.

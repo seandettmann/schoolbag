@@ -31,7 +31,7 @@ public final class FloorFadeCheck {
         @Override public void group(float a) { stack.add(group); group *= a; }
         @Override public void endGroup() { group = stack.remove(stack.size() - 1); }
         @Override public void spritePart(String r, int sx, int sy, int sw, int sh, float x, float y, float z, float al) {
-            if (r.startsWith("m-")) roomAlpha.add(al * group);
+            if (r.startsWith("mr-")) roomAlpha.add(al * group);
             if (r.equals("map_question")) { hidden++; roomAlpha.add(-(al * group)); }
             super.spritePart(r, sx, sy, sw, sh, x, y, z, al * group);
         }

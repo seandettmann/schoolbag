@@ -612,7 +612,7 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 ## The game's own map rooms and icons (Sean, Dec 24 2026; research in the Project doc "Reference - Isaac's default HUD, and what Schoolbag should change (Dec 24)")
 Mock-ups, target still and scripts: art repo `tools/mockups/3dsplus/map-marks-hud-research-2026-12-24` (called ART-MOCK below). Order: T145, T146, T147; one commit each.
 
-### T145 App: the game's expanded-map rooms, and marks with air round them (A1) `open` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo, docs)
+### T145 App: the game's expanded-map rooms, and marks with air round them (A1) `built` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo, docs)
 - **Pick (Sean, Dec 24):** A1, "I don't want to draw the plus signs if Isaac doesn't do that by default". Target: `ART-MOCK/out/a1-final.png` (state from `scripts/state.py`, `mapzoom=full`). Reference code: `ART-MOCK/scripts/optc.py` (geometry `BIG`, mode `final`); the numbers below win if they disagree.
 - **Rooms:** draw the game's expanded-map art (`extraction/gfx/ui/minimap2.png/.anm2`: RoomVisited, RoomUnvisited, RoomCurrent, 12 frames each, frame = RoomShape - 1 in the order 1x1, IH, IV, 1x2, IIV, 2x1, IIH, 2x2, LTL, LTR, LBL, LBR) instead of `minimap1`'s. A cell is 18 x 16 px, cells 17 x 15 apart (one shared outline pixel). Tinted as now (same `MAP_*` colours and shade).
 - **Zoom:** follow view 7 (was 14 on 8 x 7 cells). Whole floor: the largest whole zoom from 7 down to 3 that fits the same map area. Everything else in `docs/map-zoom.md` stays (centring, Select, clip, mirroring, Jacob & Esau).

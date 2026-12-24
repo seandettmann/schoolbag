@@ -9,17 +9,16 @@ import java.util.Set;
 
 /**
  * Checks the marks on the Map tab's rooms (MapMarks, docs/leftovers.md section 2.4) off the
- * device, with no art bundle: the slot rectangles for every room shape (mirrored or not), what
- * fill() puts in them, the zoom, and that drawing a room's marks for every shape, zoom,
- * number of marks and look of the bundle puts every pixel inside one of the room's slots
- * (inside the room's box, and never in the cell an L shape lacks). It also draws a whole
- * Map tab with marks through Hud.draw, to see that rooms() calls it and breaks nothing.
+ * device, with no art bundle: where place() puts one to eight marks in every room shape (mirrored
+ * or not), the zooms, the order, the badge of a room with a type icon, that nothing is drawn past a
+ * room's inside, and the black ring round the floor. It also draws a whole Map tab with marks through
+ * Hud.draw, to see that rooms() calls it and breaks nothing.
  *
  * It can't show how the marks look: that is Render's job, with the art bundle.
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.MapMarksCheck [art bundle]
  *
- * Given the art bundle, it also checks every slot against the real room pictures' pixels.
+ * Given the art bundle, it also checks the insides and the marks against the real room pictures' pixels.
  */
 public final class MapMarksCheck {
     static int failures = 0, checks = 0;
@@ -51,7 +50,7 @@ public final class MapMarksCheck {
         @Override public int[] regionBounds(String r) {
             if (typeBounds != null && (r.equals("i-boss") || r.equals("i-shop") || r.equals("i-treasureroom"))) return typeBounds;
             if (r.equals("c_question")) return new int[]{3, 0, 10, 16};
-            if (r.startsWith("i-") && pickupIcons.contains(r)) return haveIcons ? new int[]{1, 1, 7, 6} : null;
+            if (r.startsWith("i-") && pickupIcons.contains(r)) return haveIcons ? new int[]{1, 1, 7, 8} : null;
             if (r.startsWith("i-")) return new int[]{1, 1, 8, 8}; // a room type's icon, or i-rune
             return null;
         }
@@ -95,17 +94,43 @@ public final class MapMarksCheck {
         @Override public void brightness(float f) {}
     }
 
-    /** How many game pixels TabMap.ring draws for a group of rooms (a JSON list of {index, shape}) on a floor 13 wide. */
-    static int ringPixels(String rooms, int cols, int rows, boolean mirrored) {
-        int[] total = {0};
+    /**
+     * The ring of a group of rooms ({index, shape} on a floor 13 wide), drawn at 1x: the pixels TabMap.ring paints against
+     * the ticket's own words, a pixel not in a room with a room pixel within |dx| <= 3, |dy| <= 3 and (|dx| <= 1 or |dy| <= 1).
+     * Returns how many pixels differ.
+     */
+    static int ringWrong(String rooms, int cols, int rows, boolean mirrored) {
+        Set<Long> painted = new HashSet<>(), room = new HashSet<>(), want = new HashSet<>();
         Rec p = new Rec(true) {
             @Override public void rect(float x, float y, float w, float h, int argb) {
-                if (argb == Style.MAP_OUTLINE) total[0] += Math.round(w) * Math.round(h);
+                if (argb == Style.MAP_OUTLINE)
+                    for (int i = 0; i < Math.round(w); i++) painted.add(key(Math.round(x) + i, Math.round(y)));
             }
         };
         TabMap.ring(p, Json.parse(rooms).items(), 13, 0, 0, cols, rows, mirrored, 0, 0, 1);
-        return total[0];
+        for (Json.J r : Json.parse(rooms).items()) {
+            int shape = r.get("shape").integer(), at = TabMap.origin(r.get("index").integer(), shape);
+            int x = at % 13, y = at / 13, drawn = shape;
+            if (mirrored) { x = cols - x - MapMarks.cellsW(shape); drawn = MapMarks.mirrorShape(shape); }
+            for (int[] c : TabMap.CELLS[drawn])
+                for (int py = 0; py < 16; py++)
+                    for (int px = 0; px < 18; px++) room.add(key((x + c[0]) * 17 + px, (y + c[1]) * 15 + py));
+        }
+        for (long k : room)
+            for (int dx = -3; dx <= 3; dx++)
+                for (int dy = -3; dy <= 3; dy++)
+                    if (Math.abs(dx) <= 1 || Math.abs(dy) <= 1) {
+                        long n = key((int) (k >> 32) + dx, (int) k + dy);
+                        if (!room.contains(n)) want.add(n);
+                    }
+        Set<Long> diff = new HashSet<>(want);
+        diff.removeAll(painted);
+        Set<Long> extra = new HashSet<>(painted);
+        extra.removeAll(want);
+        return diff.size() + extra.size() + (want.isEmpty() ? 1 : 0);
     }
+
+    static long key(int x, int y) { return ((long) x << 32) | (y & 0xFFFFFFFFL); }
 
     static boolean inside(float[] b, float[] s) {
         float e = 0.001f;
@@ -119,81 +144,6 @@ public final class MapMarksCheck {
         for (int k = 0; k < kinds; k++) sb.append(",\"").append(MapMarks.KINDS[k]).append("\":").append(k + 1);
         return Json.parse(sb.append("}").toString());
     }
-
-    /** With the art bundle: every slot of every shape lies on the room picture's lit pixels, not on its black outline. */
-    static void interiors(java.io.File art) throws Exception {
-        Json.J regions = Json.parse(new String(java.nio.file.Files.readAllBytes(new java.io.File(art, "regions.json").toPath()), "UTF-8"));
-        java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.File(art, "sheets/map.png"));
-        int rooms = 0;
-        for (String look : new String[]{"v", "u", "c"})
-            for (int shape = 1; shape <= 12; shape++)
-                for (boolean mirrored : new boolean[]{false, true}) {
-                    int drawn = mirrored ? MapMarks.mirrorShape(shape) : shape;
-                    Json.J r = regions.get("m-" + look + drawn);
-                    if (!r.exists()) { expect("room picture m-" + look + drawn, "missing", "there"); continue; }
-                    int ox = r.at(1).integer(), oy = r.at(2).integer(), w = r.at(3).integer(), h = r.at(4).integer();
-                    rooms++;
-                    for (float[] s : MapMarks.slots(0, 0, 1, shape, mirrored)) {
-                        int bad = 0;
-                        for (int y = (int) Math.floor(s[1]); y < Math.ceil(s[1] + s[3]); y++)
-                            for (int x = (int) Math.floor(s[0]); x < Math.ceil(s[0] + s[2]); x++) {
-                                // the lit fill's last pixel in a corner is cut (the picture's chamfer): a slot may end on it
-                                boolean corner = (x == (int) Math.floor(s[0]) || x == (int) Math.ceil(s[0] + s[2]) - 1) && (y == (int) Math.floor(s[1]) || y == (int) Math.ceil(s[1] + s[3]) - 1);
-                                int px = x < w && y < h ? img.getRGB(ox + x, oy + y) : 0;
-                                if (!corner && ((px >>> 24) == 0 || (px & 0xFF) == 0)) bad++; // see-through or the black outline
-                            }
-                        expect(String.format("m-%s%d (shape %d%s): slot %s on lit pixels", look, drawn, shape, mirrored ? " mirrored" : "", Arrays.toString(s)), bad, 0);
-                    }
-                }
-        expect("room pictures measured", rooms, 72);
-        // the marks themselves (a plain 7 x 6 icon and a big item picture), alone and in twos and threes, never lie on a room's black
-        // outline or its see-through corners (the four corner pixels of a mark's box may: the art there is mostly empty)
-        int marksOn = 0;
-        for (int shape = 1; shape <= 12; shape++)
-            for (boolean mirrored : new boolean[]{false, true}) {
-                int drawn = mirrored ? MapMarks.mirrorShape(shape) : shape;
-                Json.J r = regions.get("m-v" + drawn);
-                int ox = r.at(1).integer(), oy = r.at(2).integer(), w = r.at(3).integer(), h = r.at(4).integer();
-                for (int[] size : new int[][]{{1, 1, 7, 6}, {2, 3, 26, 22}})
-                    for (int count = 1; count <= 6; count++)
-                        for (int ms : new int[]{3, 4, 6, 9, 14}) {
-                            int[][] b = new int[count][];
-                            Arrays.fill(b, size);
-                            for (MapMarks.Put u : MapMarks.place(b, 0, 0, ms, shape, mirrored)) {
-                                if (u.mark < 0) continue;
-                                float bw = size[2] * u.z, bh = size[3] * u.z;
-                                int x0 = (int) Math.floor(u.x / ms), x1 = (int) Math.ceil((u.x + bw) / ms) - 1, y0 = (int) Math.floor(u.y / ms), y1 = (int) Math.ceil((u.y + bh) / ms) - 1;
-                                int bad = 0;
-                                for (int y = y0; y <= y1; y++)
-                                    for (int x = x0; x <= x1; x++) {
-                                        if ((x == x0 || x == x1) && (y == y0 || y == y1)) continue;
-                                        int px = x >= 0 && y >= 0 && x < w && y < h ? img.getRGB(ox + x, oy + y) : 0;
-                                        if ((px >>> 24) == 0 || (px & 0xFFFFFF) == 0) bad++;
-                                    }
-                                marksOn++;
-                                expect(String.format("shape %d%s, %d x %d marks, %d, ms %d: mark %d on lit pixels", shape, mirrored ? " mirrored" : "", size[2], size[3], count, ms, u.mark), bad, 0);
-                            }
-                        }
-            }
-        expect("marks measured on the room pictures", marksOn > 1000, true);
-        // a 1x1 room's badge, at any zoom, lies on lit pixels of the room (game pixels: ms 1)
-        for (String look : new String[]{"v", "u", "c"}) {
-            Json.J r = regions.get("m-" + look + "1");
-            int ox = r.at(1).integer(), oy = r.at(2).integer();
-            for (int ms = 3; ms <= 14; ms++)
-                for (int[] ib : new int[][]{{2, 2, 9, 8}, {3, 2, 7, 8}, {3, 3, 7, 6}, {2, 2, 9, 9}}) {
-                    float[] bd = MapMarks.badge(0, 0, ms, 1, false, MapMarks.iconRect(ib, 0, 0, ms, 1));
-                    int bad = 0;
-                    for (int y = (int) (bd[1] / ms); y < (bd[1] + bd[3]) / ms; y++)
-                        for (int x = (int) (bd[0] / ms); x < (bd[0] + bd[2]) / ms; x++) {
-                            int px = img.getRGB(ox + x, oy + y);
-                            if ((px >>> 24) == 0 || (px & 0xFFFFFF) == 0) bad++;
-                        }
-                    expect("badge of a 1x1 room (m-" + look + "1, ms " + ms + ") on lit pixels", bad, 0);
-                }
-        }
-    }
-
 
     /** The art bundle's real pixels behind Rec: the bounds of regions and item pictures, read from the sheets. */
     static final class Art extends Rec {
@@ -251,143 +201,134 @@ public final class MapMarksCheck {
         }
     }
 
-    /** The pixels of a room picture (m-v<drawn>) that are neither see-through nor the black outline: the space between the outlines. */
-    static boolean between(java.awt.image.BufferedImage img, int ox, int oy, int w, int h, int x, int y) {
-        if (x < 0 || y < 0 || x >= w || y >= h) return false;
-        int px = img.getRGB(ox + x, oy + y);
+    /** The room picture mr-<look><drawn> on its sheet: {image, x, y, w, h}. */
+    static Object[] picture(Art art, String look, int drawn) throws Exception {
+        Json.J r = art.regions.get("mr-" + look + drawn);
+        if (!r.exists()) return null;
+        return new Object[]{art.image("sheets/" + r.at(0).str()), r.at(1).integer(), r.at(2).integer(), r.at(3).integer(), r.at(4).integer()};
+    }
+
+    /** Whether the picture's pixel x, y is neither see-through nor the black outline: the space inside the outlines. */
+    static boolean lit(Object[] pic, int x, int y) {
+        if (x < 0 || y < 0 || x >= (Integer) pic[3] || y >= (Integer) pic[4]) return false;
+        int px = ((java.awt.image.BufferedImage) pic[0]).getRGB((Integer) pic[1] + x, (Integer) pic[2] + y);
         return (px >>> 24) != 0 && (px & 0xFFFFFF) != 0;
     }
 
-    /**
-     * The point the marks of a room drawn as `drawn` are meant to be centred on, measured on the real room picture: the
-     * middle of the space between its black outlines (the grey shade band counts, as does the bright fill), in game pixels
-     * from the room's top-left. A plain room (1 to 8): the middle of the box those pixels span. An L (9 to 12): midway
-     * between the far corner of that space and its inner corner by the notch. Also {x0, x1, y0, y1} of the space (ends exclusive).
-     */
-    static float[] interiorCentre(Art art, int drawn) throws Exception {
-        Json.J rj = art.regions.get("m-v" + drawn);
-        java.awt.image.BufferedImage img = art.image("sheets/" + rj.at(0).str());
-        int ox = rj.at(1).integer(), oy = rj.at(2).integer(), w = rj.at(3).integer(), h = rj.at(4).integer();
-        int x0 = w, y0 = h, x1 = -1, y1 = -1;
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-                if (between(img, ox, oy, w, h, x, y)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
-        if (drawn <= 8) return new float[]{(x0 + x1) / 2f, (y0 + y1) / 2f, x0, x1, y0, y1};
-        int nx = drawn == 10 || drawn == 12 ? 1 : 0, ny = drawn == 11 || drawn == 12 ? 1 : 0; // the notch's cell
-        int sx = 8 * nx + 3, sy = 7 * ny + 3; // a column and a row through the notch's cell
-        int ix = nx == 0 ? w : 0, iy = ny == 0 ? h : 0;
-        for (int x = 0; x < w; x++) if (between(img, ox, oy, w, h, x, sy)) { if (nx == 0) ix = Math.min(ix, x); else ix = Math.max(ix, x + 1); }
-        for (int y = 0; y < h; y++) if (between(img, ox, oy, w, h, sx, y)) { if (ny == 0) iy = Math.min(iy, y); else iy = Math.max(iy, y + 1); }
-        float ex = nx == 0 ? x1 : x0, ey = ny == 0 ? y1 : y0;
-        return new float[]{(ex + ix) / 2f, (ey + iy) / 2f, x0, x1, y0, y1};
+    /** The box {x from, x to, y from, y to} (ends exclusive) of the lit pixels inside the given window of a picture. */
+    static String litBox(Object[] pic, int wx0, int wx1, int wy0, int wy1) {
+        int x0 = 99, y0 = 99, x1 = -1, y1 = -1;
+        for (int y = wy0; y < wy1; y++)
+            for (int x = wx0; x < wx1; x++)
+                if (lit(pic, x, y)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+        return Arrays.toString(new int[]{x0, x1, y0, y1});
     }
 
-    /** The space between the outlines of one cell of a room drawn as `drawn` (cell cx, cy), measured: {x from, x to, y from, y to}, ends exclusive. */
-    static int[] cellInterior(Art art, int drawn, int cx, int cy) throws Exception {
-        Json.J rj = art.regions.get("m-v" + drawn);
-        java.awt.image.BufferedImage img = art.image("sheets/" + rj.at(0).str());
-        int ox = rj.at(1).integer(), oy = rj.at(2).integer(), w = rj.at(3).integer(), h = rj.at(4).integer();
-        int x0 = w, y0 = h, x1 = -1, y1 = -1;
-        for (int y = 7 * cy; y < 7 * cy + 7; y++)
-            for (int x = 8 * cx; x < 8 * cx + 8; x++)
-                if (between(img, ox, oy, w, h, x, y)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
-        return new int[]{x0, x1, y0, y1};
+    static boolean[] pictures(List<MapMarks.Mark> marks) {
+        boolean[] out = new boolean[marks.size()];
+        for (int i = 0; i < out.length; i++) out[i] = marks.get(i).isPicture();
+        return out;
+    }
+
+    /** The smallest distance, in screen points, from a placed mark to the edges of the inside {x, y, w, h}. */
+    static float gap(MapMarks.Put u, int[] b, float[] in) {
+        return Math.min(Math.min(u.x - in[0], u.y - in[1]), Math.min(in[0] + in[2] - u.x - b[2] * u.z, in[1] + in[3] - u.y - b[3] * u.z));
     }
 
     /**
-     * With the art bundle: where each mark's visible pixels really lie (measured on the real sheets, every item
-     * picture and every kind of minimap icon, every room shape mirrored or not, at the map's zoom steps) against
-     * the point the rules give it (Put.cx, cy: the space between the outlines' centre, a grid cell's, a slot's, an L's elbow),
-     * never more than half a game pixel off; and a lone mark's visible centre against the middle of the space between the room
-     * picture's black outlines, measured on that picture (shade band included), also within half a game pixel. And the slots
-     * themselves against that picture: a plain or 2x2 room's slots are centred on it, each cell's slot of an L on its cell's
-     * space between the outlines, and an L's lone-mark point on its measured elbow.
+     * With the art bundle: the insides the layout uses are the room pictures' own; every mark of one to six (icons
+     * and item pictures, every shape, mirrored or not, at the map's zooms) lies on the pictures' lit pixels; a lone
+     * item or icon's visible pixels are centred in the inside; and a 1x1 room's badge is on lit pixels.
      */
-    static void centres(java.io.File dir) throws Exception {
+    static void art(java.io.File dir) throws Exception {
         Art art = new Art(dir);
+        int pictures = 0;
+        for (String look : new String[]{"v", "u", "c"})
+            for (int shape = 1; shape <= 12; shape++) {
+                Object[] pic = picture(art, look, shape);
+                if (pic == null) { expect("room picture mr-" + look + shape, "missing", "there"); continue; }
+                pictures++;
+                if (shape <= 8) {
+                    int[] in = MapMarks.INSIDE[shape];
+                    expect("mr-" + look + shape + ": the inside is the picture's lit box", litBox(pic, 0, (Integer) pic[3], 0, (Integer) pic[4]), Arrays.toString(in));
+                } else {
+                    for (int[] c : TabMap.CELLS[shape]) {
+                        int[] in = MapMarks.cellInside(c[0], c[1]);
+                        boolean all = true;
+                        for (int y = in[2]; y < in[3]; y++)
+                            for (int x = in[0]; x < in[1]; x++) {
+                                boolean corner = (x == in[0] || x == in[1] - 1) && (y == in[2] || y == in[3] - 1);
+                                all &= corner || lit(pic, x, y);
+                            }
+                        expect("mr-" + look + shape + ": the cell " + c[0] + "," + c[1] + " is lit inside", all, true);
+                    }
+                }
+            }
+        expect("room pictures measured", pictures, 36);
+
         List<Json.J> lefts = new ArrayList<>();
-        for (int id = 1; id <= 732; id++)
-            if (art.pictureBounds("items", id) != null) lefts.add(Json.parse("{\"items\":[{\"id\":" + id + "}]}"));
         for (String k : MapMarks.KINDS) lefts.add(Json.parse("{\"" + k + "\":1}"));
+        lefts.add(Json.parse("{\"beggars\":1,\"machines\":1}"));
         lefts.add(Json.parse("{\"items\":[{\"blind\":true}]}"));
-        int measured = 0, lone = 0;
-        double worst = 0, worstLone = 0;
+        for (int id : new int[]{4, 105, 118, 169, 245}) lefts.add(Json.parse("{\"items\":[{\"id\":" + id + "}]}"));
+        List<MapMarks.Mark> pool = new ArrayList<>();
+        for (Json.J l : lefts) pool.addAll(MapMarks.marks(art, l));
+        int marksOn = 0;
         for (int shape = 1; shape <= 12; shape++)
             for (boolean mirrored : new boolean[]{false, true}) {
-                float[] target = interiorCentre(art, mirrored ? MapMarks.mirrorShape(shape) : shape);
-                for (int ms : new int[]{3, 4, 6, 7, 9, 10, 14})
-                    for (Json.J l : lefts) {
-                        List<MapMarks.Mark> marks = MapMarks.marks(art, l);
-                        // alone, and with a neighbour or two of other sizes (a grid, two over one, an L's slots)
-                        for (int extra = 0; extra < 3; extra++) {
-                            if (extra > 0 && lefts.indexOf(l) % 25 != 0) continue;
-                            List<MapMarks.Mark> all = new ArrayList<>(marks);
-                            for (int e = 0; e < extra; e++) all.addAll(MapMarks.marks(art, Json.parse(e == 0 ? "{\"chests\":1}" : "{\"items\":[{\"id\":118}]}")));
-                            for (MapMarks.Put u : MapMarks.place(MapMarks.boundsOf(all), 40, 30, ms, shape, mirrored)) {
-                                if (u.mark < 0) continue;
-                                MapMarks.Mark m = all.get(u.mark);
-                                Rec r = new Rec(true);
-                                m.draw(r, u.x, u.y, u.z);
-                                float[] box = r.boxes.get(0);
-                                int[] v = art.drawnVisible(m);
-                                double cx = box[0] + (v[0] + v[2] / 2.0) * u.z, cy = box[1] + (v[1] + v[3] / 2.0) * u.z;
-                                double off = Math.max(Math.abs(cx - u.cx), Math.abs(cy - u.cy)) / ms;
-                                worst = Math.max(worst, off);
-                                measured++;
-                                if (off > 0.5)
-                                    expect(String.format("shape %d%s ms %d, %d marks, mark %d (%s): visible pixels %.2f game pixels off the rule's point", shape, mirrored ? " mirrored" : "", ms, all.size(), u.mark,
-                                            m.region != null ? m.region : "item " + m.item, off), true, false);
-                                if (all.size() == 1) { // a lone mark: against the middle between the room picture's outlines
-                                    double o2 = Math.max(Math.abs(cx - (40 + target[0] * ms)), Math.abs(cy - (30 + target[1] * ms))) / ms;
-                                    worstLone = Math.max(worstLone, o2);
-                                    lone++;
-                                    if (o2 > 0.5)
-                                        expect(String.format("shape %d%s ms %d, lone mark (%s): visible centre %.2f game pixels off the middle between the outlines", shape, mirrored ? " mirrored" : "", ms,
-                                                m.region != null ? m.region : "item " + m.item, o2), true, false);
+                Object[] pic = picture(art, "v", mirrored ? MapMarks.mirrorShape(shape) : shape);
+                for (int count = 1; count <= 6; count++)
+                    for (int ms : new int[]{3, 4, 5, 6, 7})
+                        for (int from = 0; from < pool.size(); from++) {
+                            List<MapMarks.Mark> marks = new ArrayList<>();
+                            for (int i = 0; i < count; i++) marks.add(pool.get((from + i) % pool.size()));
+                            for (MapMarks.Put u : MapMarks.place(MapMarks.boundsOf(marks), pictures(marks), 0, 0, ms, shape, mirrored)) {
+                                int[] b = marks.get(u.mark).b;
+                                int x0 = (int) Math.floor(u.x / ms), x1 = (int) Math.ceil((u.x + b[2] * u.z) / ms) - 1;
+                                int y0 = (int) Math.floor(u.y / ms), y1 = (int) Math.ceil((u.y + b[3] * u.z) / ms) - 1;
+                                int bad = 0;
+                                for (int y = y0; y <= y1; y++)
+                                    for (int x = x0; x <= x1; x++) if (!lit(pic, x, y)) bad++;
+                                marksOn++;
+                                if (bad != 0) expect(String.format("shape %d%s, %d marks, ms %d, mark %d of set %d: on lit pixels", shape, mirrored ? " mirrored" : "", count, ms, u.mark, from), bad, 0);
+                                if (count == 1) {
+                                    int[] in = shape >= 9 ? MapMarks.cellInside(MapMarks.lCells(mirrored ? MapMarks.mirrorShape(shape) : shape).get(0)[0],
+                                            MapMarks.lCells(mirrored ? MapMarks.mirrorShape(shape) : shape).get(0)[1]) : MapMarks.INSIDE[shape];
+                                    int[] v = art.drawnVisible(marks.get(u.mark));
+                                    double cx = u.x + (v[0] + v[2] / 2.0) * u.z, cy = u.y + (v[1] + v[3] / 2.0) * u.z;
+                                    boolean centred = Math.abs(cx - (in[0] + in[1]) / 2.0 * ms) <= ms / 2.0 && Math.abs(cy - (in[2] + in[3]) / 2.0 * ms) <= ms / 2.0;
+                                    if (!centred) expect("shape " + shape + " ms " + ms + " lone mark " + from + ": centred in the inside", false, true);
                                 }
                             }
                         }
-                    }
             }
-        expect("marks measured on the real art", measured > 50000, true);
-        expect("lone marks measured against the room pictures", lone > 20000, true);
-        expect("worst visible-pixel offset from the rule's point is under half a game pixel", worst <= 0.5, true);
-        expect("worst lone mark's offset from the middle between the outlines is under half a game pixel", worstLone <= 0.5, true);
-        System.out.printf("worst offsets: %.3f game pixels from the rule's point (%d marks), %.3f from the middle between the outlines (%d lone marks)%n", worst, measured, worstLone, lone);
-        // the layout's own points against the room pictures
-        for (int shape = 1; shape <= 12; shape++)
-            for (boolean mirrored : new boolean[]{false, true}) {
-                int drawn = mirrored ? MapMarks.mirrorShape(shape) : shape;
-                String what = "shape " + shape + (mirrored ? " mirrored" : "");
-                float[] t = interiorCentre(art, drawn);
-                MapMarks.Put u = MapMarks.place(new int[][]{{1, 1, 7, 6}}, 0, 0, 1, shape, mirrored).get(0);
-                expect(String.format("%s: the lone mark's point (%.2f, %.2f) at the middle between the outlines (%.2f, %.2f)", what, u.cx, u.cy, t[0], t[1]),
-                        Math.abs(u.cx - t[0]) < 0.001 && Math.abs(u.cy - t[1]) < 0.001, true);
-                if (shape <= 8) {
-                    int[] lit = MapMarks.INTERIOR[shape];
-                    expect(what + ": the interior box is the space between the outlines", Arrays.toString(new float[]{lit[0], lit[1], lit[2], lit[3]}), Arrays.toString(new float[]{t[2], t[3], t[4], t[5]}));
-                    float[][] sl = MapMarks.slots(0, 0, 1, shape, mirrored);
-                    float lx = 99, hx = -1, ly = 99, hy = -1;
-                    for (float[] q : sl) { lx = Math.min(lx, q[0]); hx = Math.max(hx, q[0] + q[2]); ly = Math.min(ly, q[1]); hy = Math.max(hy, q[1] + q[3]); }
-                    expect(what + ": the slots' middle is the middle between the outlines", Math.abs((lx + hx) / 2 - t[0]) < 0.001 && Math.abs((ly + hy) / 2 - t[1]) < 0.001, true);
-                }
-                if (shape >= 8) { // each cell's slot is flush to the outline on every side that has one: the pixel beyond it is black, or lies in a neighbouring cell
-                    Json.J rj = art.regions.get("m-v" + drawn);
-                    java.awt.image.BufferedImage img = art.image("sheets/" + rj.at(0).str());
-                    int ox = rj.at(1).integer(), oy = rj.at(2).integer(), w = rj.at(3).integer(), h = rj.at(4).integer();
-                    for (float[] q : MapMarks.slots(0, 0, 1, shape, mirrored)) {
-                        int cx = q[0] >= 8 ? 1 : 0, cy = q[1] >= 7 ? 1 : 0, x0 = (int) q[0], x1 = (int) (q[0] + q[2]), y0 = (int) q[1], y1 = (int) (q[1] + q[3]);
-                        int[][] sides = {{x0 - 1, (y0 + y1) / 2, -1, 0}, {x1, (y0 + y1) / 2, 1, 0}, {(x0 + x1) / 2, y0 - 1, 0, -1}, {(x0 + x1) / 2, y1, 0, 1}};
-                        for (int[] sd : sides) {
-                            boolean black = !between(img, ox, oy, w, h, sd[0], sd[1]), neighbour = false;
-                            for (int[] c : TabMap.CELLS[drawn]) if (c[0] == cx + sd[2] && c[1] == cy + sd[3]) neighbour = true;
-                            expect(what + ": slot " + Arrays.toString(q) + " is flush to the outline on its side " + Arrays.toString(sd), black || neighbour, true);
-                            expect(what + ": slot " + Arrays.toString(q) + " side " + Arrays.toString(sd) + " starts on pixels between the outlines", between(img, ox, oy, w, h, sd[0] - sd[2], sd[1] - sd[3]), true);
-                        }
-                    }
-                }
+        expect("marks measured on the room pictures", marksOn > 5000, true);
+        // the Dec 24 complaint: nothing near the outline. Every icon the map draws, one to four to a 1x1 room, at zoom 7
+        float least = 999;
+        float[] in = MapMarks.box(0, 0, 7, MapMarks.INSIDE[1]);
+        List<MapMarks.Mark> icons = new ArrayList<>();
+        for (MapMarks.Mark m : pool) if (!m.isPicture()) icons.add(m);
+        for (int count = 1; count <= 4; count++)
+            for (int from = 0; from < icons.size(); from++) {
+                List<MapMarks.Mark> marks = new ArrayList<>();
+                for (int i = 0; i < count; i++) marks.add(icons.get((from + i) % icons.size()));
+                for (MapMarks.Put u : MapMarks.place(MapMarks.boundsOf(marks), pictures(marks), 0, 0, 7, 1, false))
+                    least = Math.min(least, gap(u, marks.get(u.mark).b, in));
             }
+        expect("1x1 room, zoom 7, 1 to 4 of the bundle's icons: none nearer than 6 points to the outline (nearest " + least + ")", least >= 6, true);
+        for (String look : new String[]{"v", "u", "c"}) {
+            Object[] pic = picture(art, look, 1);
+            for (int ms = 3; ms <= 7; ms++)
+                for (int[] ib : new int[][]{{2, 2, 9, 8}, {3, 2, 7, 8}, {3, 3, 7, 6}, {2, 2, 9, 9}}) {
+                    float[] bd = MapMarks.badge(0, 0, ms, 1, false, MapMarks.iconRect(ib, 0, 0, ms, 1));
+                    int bad = 0;
+                    for (int y = (int) (bd[1] / ms); y < (bd[1] + bd[3]) / ms; y++)
+                        for (int x = (int) (bd[0] / ms); x < (bd[0] + bd[2]) / ms; x++) if (!lit(pic, x, y)) bad++;
+                    expect("badge of a 1x1 room (mr-" + look + "1, ms " + ms + ") on lit pixels", bad, 0);
+                }
+        }
     }
+
 
     /**
      * Basement II as the Thor sent it (Dec 5 2026): the L missing its top-left (index 59, shape 9)
@@ -414,7 +355,7 @@ public final class MapMarksCheck {
         int[][] iconBounds = {{2, 2, 9, 8}, {3, 2, 7, 8}, {3, 3, 7, 6}};
         for (int n = 0; n < 3; n++)
             for (int shape = 1; shape <= 12; shape++)
-                for (int ms = 3; ms <= 14; ms++)
+                for (int ms = 3; ms <= 7; ms++)
                     for (boolean mirrored : new boolean[]{false, true}) {
                         final int[] ib = iconBounds[n];
                         Rec plain = new Rec(true), with = new Rec(true);
@@ -429,95 +370,87 @@ public final class MapMarksCheck {
                         expect(what + ": icon identical to the room without leftovers", Arrays.toString(with.boxes.get(0)), Arrays.toString(plain.boxes.get(0)));
                         expect(what + ": icon then exactly one badge", with.calls.toString(), "[part " + icons[n] + ", badge]");
                         float[] bd = with.boxes.get(1);
-                        float[] lit = null;
-                        for (float[] s : MapMarks.slots(rx, ry, ms, shape, mirrored)) if (inside(bd, s)) lit = s;
-                        if (lit == null && shape == 1) lit = new float[0]; // the lit pixel past the slot, checked on the art below
-                        expect(what + ": badge inside a lit slot of the room", lit != null, true);
-                        expect(what + ": badge 1 or 2 game pixels, under a third of a cell", bd[2] == bd[3] && (bd[2] == ms || bd[2] == 2 * ms) && bd[2] <= 3 * ms, true);
+                        expect(what + ": badge inside the room's outline", inRoom(bd, rx, ry, ms, shape, mirrored), true);
+                        expect(what + ": badge 1 or 2 game pixels", bd[2] == bd[3] && (bd[2] == ms || bd[2] == 2 * ms), true);
                         boolean hit = bd[0] < ir[0] + ir[2] && bd[0] + bd[2] > ir[0] && bd[1] < ir[1] + ir[3] && bd[1] + bd[3] > ir[1];
-                        if (shape != 2 && shape != 3) expect(what + ": badge clear of the icon", hit, false); // thin rooms: the icon itself fills the lit part
+                        expect(what + ": badge clear of the icon", hit, false);
                     }
         // a room with leftovers and no icon keeps the marks layout (a type icon that isn't showing is none)
         Rec ord = new Rec(true);
         MapMarks.draw(ord, Json.parse("{\"chests\":1,\"coins\":3}"), null, 100, 100, 14, 1, false);
-        expect("no icon, two marks: two slots as before", ord.calls.toString(), "[part i-chest, part i-coin]");
-        expect("  the first in the top-left slot", ord.boxes.get(0)[0] < 100 + 63 && ord.boxes.get(0)[1] < 100 + 63, true);
+        expect("no icon, two marks: both drawn", ord.calls.toString(), "[part i-chest, part i-coin]");
+        expect("  the first on the left", ord.boxes.get(0)[0] < ord.boxes.get(1)[0], true);
     }
 
-    /** Whether box b (screen) lies in the lit area of a room drawn as `shape` (mirrored when the map is): the lit box, or an L's lit cells and the corner between them. */
-    static boolean litArea(float[] b, float rx, float ry, int ms, int shape, boolean mirrored, int n) {
-        if (shape <= 8) {
-            int[] lit = MapMarks.INTERIOR[shape];
-            return inside(b, new float[]{rx + lit[0] * ms, ry + lit[2] * ms, (lit[1] - lit[0]) * ms, (lit[3] - lit[2]) * ms});
-        }
-        for (float[] s : MapMarks.slots(rx, ry, ms, shape, mirrored)) if (inside(b, s)) return true;
-        if (n != 1) return false;
-        // a lone mark sits between the cells, midway between the corners: inside the L's box (outline excluded) and clear of its notch
-        int d = mirrored ? MapMarks.mirrorShape(shape) : shape;
-        float nx = d == 10 || d == 12 ? 8 : 0, ny = d == 11 || d == 12 ? 7 : 0; // the notch cell's top-left
-        float[] notch = {rx + nx * ms, ry + ny * ms, 9 * ms, 8 * ms};
-        boolean clear = b[0] + b[2] <= notch[0] + 0.001f || b[0] >= notch[0] + notch[2] - 0.001f || b[1] + b[3] <= notch[1] + 0.001f || b[1] >= notch[1] + notch[3] - 0.001f;
-        return clear && inside(b, new float[]{rx + ms, ry + ms, 15 * ms, 13 * ms}); // the shade band along the edges is lit too
+    /** Whether box b (screen points) lies inside the room's black outline: the inside, or an L's cells. */
+    static boolean inRoom(float[] b, float rx, float ry, int ms, int shape, boolean mirrored) {
+        if (shape <= 8) return inside(b, MapMarks.box(rx, ry, ms, MapMarks.INSIDE[shape]));
+        for (int[] c : TabMap.CELLS[mirrored ? MapMarks.mirrorShape(shape) : shape])
+            if (inside(b, MapMarks.box(rx, ry, ms, MapMarks.cellInside(c[0], c[1])))) return true;
+        return false;
     }
 
-    /** The numbers Sean's picks name (T43), with the marks of a plain pickup icon (7 x 6 pixels), at map zoom 6. */
+    static List<MapMarks.Put> icons(int count, int ms, int shape, boolean mirrored) {
+        int[][] b = new int[count][];
+        Arrays.fill(b, new int[]{1, 1, 7, 8});
+        return MapMarks.place(b, new boolean[count], 0, 0, ms, shape, mirrored);
+    }
+
+    /** The numbers Sean's pick names (A1, T145), with plain 7 x 8 icons at zoom 7. */
     static void placements() {
-        int ms = 6;
-        int[][] icon = {{1, 1, 7, 6}};
-        // one mark: centred between the outlines, at a type icon's size (4x at map zoom 6), a 2x2 room's 62% of its lit area (6x)
-        float[][] one = {{1, 4.5f, 4f, 4}, {4, 4.5f, 7.5f, 4}, {6, 8.5f, 4f, 4}, {8, 8.5f, 7.5f, 6}};
-        for (float[] o : one) {
-            MapMarks.Put u = MapMarks.place(icon, 0, 0, ms, (int) o[0], false).get(0);
-            expect("one mark, shape " + (int) o[0] + ": centre at game pixel " + o[1] + ", " + o[2], u.cx == o[1] * ms && u.cy == o[2] * ms, true);
-            expect("  zoom " + (int) o[3], u.z, o[3]);
-            expect("  drawn within a pixel of that centre", Math.abs(u.x + 7 * u.z / 2 - u.cx) <= 1 && Math.abs(u.y + 6 * u.z / 2 - u.cy) <= 1, true);
+        int ms = 7;
+        expect("one mark, 1x1: the middle of the inside", icons(1, ms, 1, false).get(0).cx == 9 * ms && icons(1, ms, 1, false).get(0).cy == 8 * ms, true);
+        expect("  8x", icons(1, ms, 1, false).get(0).z, 8f);
+        float[][] middles = {{2, 9, 8}, {3, 9, 8}, {4, 9, 15.5f}, {5, 9, 15.5f}, {6, 17.5f, 8}, {7, 17.5f, 8}};
+        for (float[] m : middles) {
+            MapMarks.Put u = icons(1, ms, (int) m[0], false).get(0);
+            expect("one mark, shape " + (int) m[0] + ": the middle of its inside", u.cx == m[1] * ms && u.cy == m[2] * ms, true);
         }
-        // the L's lone mark: midway between the outer and the inner corner of the space between the outlines (12.5, 11 for the notch top-left), turned and mirrored
-        float[][] lone = {{9, 12.5f, 11f}, {10, 4.5f, 11f}, {11, 12.5f, 4f}, {12, 4.5f, 4f}};
-        for (float[] o : lone) {
-            float[] m = MapMarks.elbowMid((int) o[0]);
-            expect("L " + (int) o[0] + ": the lone mark at game pixel " + o[1] + ", " + o[2], m[0] == o[1] && m[1] == o[2], true);
-            MapMarks.Put u = MapMarks.place(icon, 0, 0, ms, (int) o[0], false).get(0);
-            expect("  placed there at 4x", u.cx == o[1] * ms && u.cy == o[2] * ms && u.z == 4, true);
-            MapMarks.Put mirror = MapMarks.place(icon, 0, 0, ms, (int) o[0], true).get(0);
-            float[] mm = MapMarks.elbowMid(MapMarks.mirrorShape((int) o[0]));
-            expect("  mirrored: the point of the shape it is drawn as", mirror.cx == mm[0] * ms && mirror.cy == mm[1] * ms, true);
+        MapMarks.Put big = icons(1, ms, 8, false).get(0);
+        expect("one mark, 2x2: 62% of the inside (29 px high: 15x for 8)", big.z == 15 && big.cx == 17.5f * ms && big.cy == 15.5f * ms, true);
+        int[][] corner = {{9, 1, 1}, {10, 0, 1}, {11, 1, 0}, {12, 0, 0}};
+        for (int[] c : corner) {
+            List<MapMarks.Put> one = icons(1, ms, c[0], false), three = icons(3, ms, c[0], false), five = icons(5, ms, c[0], false);
+            float cx = (17 * c[1] + 9) * ms, cy = (15 * c[2] + 8) * ms;
+            expect("L " + c[0] + ": one mark in the corner cell's inside", one.get(0).cx == cx && one.get(0).cy == cy, true);
+            expect("  three: the corner cell first", three.get(0).cx == cx && three.get(0).cy == cy, true);
+            expect("  then the legs in reading order", three.get(1).cy < three.get(2).cy || (three.get(1).cy == three.get(2).cy && three.get(1).cx < three.get(2).cx), true);
+            expect("  0.8 of the cell (14 px high: 9x for 8)", three.get(0).z, 9f);
+            expect("  five marks draw three", five.size(), 3);
+            MapMarks.Put mirrored = icons(1, ms, c[0], true).get(0), other = icons(1, ms, MapMarks.mirrorShape(c[0]), false).get(0);
+            expect("  mirrored: as the shape it is drawn as", mirrored.cx == other.cx && mirrored.cy == other.cy, true);
         }
-        // 2 or 3 in a grid: the biggest whole-number zoom with a game pixel between, centred in the lit area
-        expect("two in a 1x1 room: side by side at 2x", MapMarks.place(new int[][]{icon[0], icon[0]}, 0, 0, ms, 1, false).get(0).z, 2f);
-        List<MapMarks.Put> two = MapMarks.place(new int[][]{icon[0], icon[0]}, 0, 0, ms, 1, false);
-        expect("  side by side: the same row, a game pixel between", two.get(0).y == two.get(1).y && two.get(1).x - (two.get(0).x + 14) == ms, true);
-        expect("  centred between the outlines (game pixels 1 to 8)", (two.get(0).x + two.get(1).x + 14) / 2 == 4.5f * ms, true);
-        List<MapMarks.Put> tall = MapMarks.place(new int[][]{icon[0], icon[0], icon[0]}, 0, 0, ms, 4, false);
-        expect("three in a tall room: a column", tall.get(0).x == tall.get(1).x && tall.get(1).x == tall.get(2).x, true);
-        expect("  a game pixel between", tall.get(1).y - (tall.get(0).y + 6 * tall.get(0).z) == ms, true);
-        List<MapMarks.Put> wide = MapMarks.place(new int[][]{icon[0], icon[0], icon[0]}, 0, 0, ms, 6, false);
-        expect("three in a wide room: a row", wide.get(0).y == wide.get(1).y && wide.get(1).y == wide.get(2).y, true);
-        expect("  a game pixel between", wide.get(1).x - (wide.get(0).x + 7 * wide.get(0).z) == ms, true);
-        List<MapMarks.Put> big = MapMarks.place(new int[][]{icon[0], icon[0], icon[0]}, 0, 0, ms, 8, false);
-        expect("three in a 2x2 room: two over one", big.get(0).y == big.get(1).y && big.get(2).y > big.get(0).y, true);
-        expect("  the third centred under the pair", Math.abs(big.get(2).cx - (big.get(0).cx + big.get(1).cx) / 2) < 0.01, true);
-        List<MapMarks.Put> three = MapMarks.place(new int[][]{icon[0], icon[0], icon[0]}, 0, 0, ms, 1, false);
-        expect("three in a 1x1 room: two over one, centred", three.get(0).y == three.get(1).y && three.get(2).y > three.get(0).y
-                && Math.abs(three.get(2).cx - (three.get(0).cx + three.get(1).cx) / 2) < 0.01 && three.get(2).cx == 4.5f * ms, true);
-        // three marks of different sizes in a 2x2 room are still two over one, the third centred under them, at any zoom, mirrored or not
-        int[][] unequal = {{0, 0, 12, 9}, {0, 0, 7, 8}, {0, 0, 9, 12}};
-        for (int z : new int[]{3, 6, 14})
-            for (boolean mir : new boolean[]{false, true}) {
-                List<MapMarks.Put> u3 = MapMarks.place(unequal, 0, 0, z, 8, mir);
-                String w = "unequal marks in a 2x2 room, ms " + z + (mir ? " mirrored" : "");
-                expect(w + ": two over one", u3.size() == 3 && u3.get(0).cy == u3.get(1).cy && u3.get(2).cy > u3.get(0).cy && u3.get(0).cx < u3.get(1).cx, true);
-                expect(w + ": the third centred under the pair", Math.abs(u3.get(2).cx - (u3.get(0).cx + u3.get(1).cx) / 2) < 0.01, true);
-                expect(w + ": centred in the lit box", Math.abs((u3.get(0).cx + u3.get(1).cx) / 2 - 8.5f * z) < 0.01, true);
-            }
-        // an L with two or more: the corner cell first, then the legs, top leg first
-        int[][] elbow = {{9, 1, 1}, {10, 0, 1}, {11, 1, 0}, {12, 0, 0}}; // drawn shape, the corner cell
-        for (int[] e : elbow) {
-            List<MapMarks.Put> l3 = MapMarks.place(new int[][]{icon[0], icon[0], icon[0]}, 0, 0, ms, e[0], false);
-            expect("L " + e[0] + ": the first mark in the corner cell", l3.get(0).cx == (8 * e[1] + 4.5f) * ms && l3.get(0).cy == (7 * e[2] + 4) * ms, true);
-            expect("  then the leg above or beside first in reading order", l3.get(1).cy < l3.get(2).cy || (l3.get(1).cy == l3.get(2).cy && l3.get(1).cx < l3.get(2).cx), true);
-            List<MapMarks.Put> l4 = MapMarks.place(new int[][]{icon[0], icon[0], icon[0], icon[0]}, 0, 0, ms, e[0], false);
-            expect("  with four: corner, a leg, then the plus", l4.size() == 3 && l4.get(0).mark == 0 && l4.get(1).mark == 1 && l4.get(2).mark == -1, true);
+        List<MapMarks.Put> two = icons(2, ms, 1, false);
+        expect("two in a 1x1: side by side at 6x", two.get(0).z == 6 && two.get(1).z == 6 && two.get(0).cy == two.get(1).cy && two.get(0).cx < two.get(1).cx, true);
+        expect("  centred in the room", Math.abs((two.get(0).cx + two.get(1).cx) / 2 - 9 * ms) < 0.01, true);
+        float air = 1.2f * ms;
+        expect("  air between their cells", Math.abs(two.get(1).slot[0] - (two.get(0).slot[0] + two.get(0).slot[2]) - air) < 0.01, true);
+        expect("  air from the outline", Math.abs(two.get(0).slot[0] - (ms + air)) < 0.01, true);
+        List<MapMarks.Put> tall = icons(3, ms, 4, false), wide = icons(3, ms, 6, false), square = icons(3, ms, 8, false);
+        expect("three in a tall room: a column", tall.get(0).cx == tall.get(1).cx && tall.get(1).cx == tall.get(2).cx && tall.get(0).z == 7, true);
+        expect("three in a wide room: a row", wide.get(0).cy == wide.get(1).cy && wide.get(1).cy == wide.get(2).cy && wide.get(0).z == 8, true);
+        expect("three in a 2x2: two over one, the third centred", square.get(0).cy == square.get(1).cy && square.get(2).cy > square.get(0).cy
+                && Math.abs(square.get(2).cx - (square.get(0).cx + square.get(1).cx) / 2) < 0.01 && square.get(0).z == 8, true);
+        for (int shape = 1; shape <= 3; shape++) {
+            List<MapMarks.Put> three = icons(3, ms, shape, false);
+            expect("three in a small room " + shape + ": two over one, the third centred", three.get(0).cy == three.get(1).cy && three.get(2).cy > three.get(0).cy
+                    && Math.abs(three.get(2).cx - (three.get(0).cx + three.get(1).cx) / 2) < 0.01, true);
+        }
+        List<MapMarks.Put> four = icons(4, ms, 1, false);
+        expect("four in a 1x1: the quarters of the inside", four.get(0).cx == 5 * ms && four.get(0).cy == 4.5f * ms && four.get(3).cx == 13 * ms && four.get(3).cy == 11.5f * ms, true);
+        expect("  0.8 of a quarter (7 px high: 4x for 8)", four.get(0).z, 4f);
+        expect("four in a 2x2 room: its quarters too", icons(4, ms, 8, false).get(0).cx == (1 + 33 / 4f) * ms, true);
+
+        // a coin beside an item: the coin at the icon zoom, the picture fitted to its own cell
+        List<MapMarks.Put> pair = MapMarks.place(new int[][]{{0, 0, 26, 22}, {1, 1, 5, 6}}, new boolean[]{true, false}, 0, 0, ms, 1, false);
+        expect("a coin beside an item is at the icon zoom", pair.get(1).z, two.get(0).z);
+        expect("  the picture fits its cell", pair.get(0).z == 1 && 26 * pair.get(0).z <= pair.get(0).slot[2], true);
+
+        // nothing within 6 points of the outline in a 1x1 at zoom 7
+        for (int count = 1; count <= 4; count++) {
+            float least = 999;
+            for (MapMarks.Put u : icons(count, 7, 1, false)) least = Math.min(least, gap(u, new int[]{1, 1, 7, 8}, MapMarks.box(0, 0, 7, MapMarks.INSIDE[1])));
+            expect(count + " icons in a 1x1 at zoom 7: at least 6 points from the outline (" + least + ")", least >= 6, true);
         }
     }
 
@@ -593,62 +526,16 @@ public final class MapMarksCheck {
         for (int[] f : new int[][]{{2, 0}, {2, 1}, {3, 4}, {4, 5}, {6, 4}, {8, 5}})
             expect("type 1 sub 34, stage " + f[0] + " type " + f[1] + ": no icon",
                     String.valueOf(TabMap.icon(1, 34, floor(f[0], f[1]))), "null");
-        // ---- slots: where a room's marks can go (between the outlines: x 1 to 7, y 1 to 6 of a 1x1 room, shade band included, so the box's centre is the middle between the outlines)
-        expect("1x1 room, ms 14: four slots inside the interior", str(MapMarks.slots(100, 200, 14, 1, false)),
-                str(new float[][]{{114, 214, 49, 42}, {163, 214, 49, 42}, {114, 256, 49, 42}, {163, 256, 49, 42}}));
-        expect("1x1 room, mirrored: the same", str(MapMarks.slots(100, 200, 14, 1, true)), str(MapMarks.slots(100, 200, 14, 1, false)));
-        expect("2x2 room, ms 6: each in its own cell's lit part", str(MapMarks.slots(0, 0, 6, 8, false)),
-                str(new float[][]{{6, 6, 42, 36}, {54, 6, 42, 36}, {6, 48, 42, 36}, {54, 48, 42, 36}}));
-        expect("1x2 (tall) room: four slots of its box", MapMarks.slots(0, 0, 4, 4, false).length, 4);
-        expect("2x1 (wide) room: four slots", MapMarks.slots(0, 0, 4, 6, false).length, 4);
-        // L shapes lack a quadrant: 9 no top-left, 10 no top-right, 11 no bottom-left, 12 no bottom-right
-        expect("shape 9 has no top-left slot", str(MapMarks.slots(0, 0, 4, 9, false)),
-                str(new float[][]{{36, 4, 28, 24}, {4, 32, 28, 24}, {36, 32, 28, 24}}));
-        expect("shape 10 has no top-right slot", str(MapMarks.slots(0, 0, 4, 10, false)),
-                str(new float[][]{{4, 4, 28, 24}, {4, 32, 28, 24}, {36, 32, 28, 24}}));
-        expect("shape 11 has no bottom-left slot", str(MapMarks.slots(0, 0, 4, 11, false)),
-                str(new float[][]{{4, 4, 28, 24}, {36, 4, 28, 24}, {36, 32, 28, 24}}));
-        expect("shape 12 has no bottom-right slot", str(MapMarks.slots(0, 0, 4, 12, false)),
-                str(new float[][]{{4, 4, 28, 24}, {36, 4, 28, 24}, {4, 32, 28, 24}}));
-        expect("mirrored shape 9 draws as 10: its empty quadrant moves to the top-right",
-                str(MapMarks.slots(0, 0, 4, 9, true)), str(MapMarks.slots(0, 0, 4, 10, false)));
-        expect("mirrored shape 12 draws as 11", str(MapMarks.slots(0, 0, 4, 12, true)), str(MapMarks.slots(0, 0, 4, 11, false)));
-        for (int s = 1; s <= 12; s++) {
-            int cells = TabMap.CELLS[s].length;
-            expect("shape " + s + ": a slot for every cell of an L, else four", MapMarks.slots(0, 0, 3, s, false).length, s >= 9 ? cells : 4);
-        }
-
-        // ---- fill: what goes in the slots
-        expect("icon and one mark: icon first", Arrays.toString(MapMarks.fill(4, true, 1)), "[-2, 0, -1, -1]");
-        expect("no icon, five marks: three and a plus", Arrays.toString(MapMarks.fill(4, false, 5)), "[0, 1, 2, -3]");
-        expect("no icon, four marks: all four", Arrays.toString(MapMarks.fill(4, false, 4)), "[0, 1, 2, 3]");
-        expect("icon and three marks: all four", Arrays.toString(MapMarks.fill(4, true, 3)), "[-2, 0, 1, 2]");
-        expect("icon and four marks: icon, two, a plus", Arrays.toString(MapMarks.fill(4, true, 4)), "[-2, 0, 1, -3]");
-        expect("L shape, icon and two marks", Arrays.toString(MapMarks.fill(3, true, 2)), "[-2, 0, 1]");
-        expect("L shape, icon and three marks", Arrays.toString(MapMarks.fill(3, true, 3)), "[-2, 0, -3]");
-        expect("L shape, no icon, one mark", Arrays.toString(MapMarks.fill(3, false, 1)), "[0, -1, -1]");
-
         // ---- zoom
         expect("fits at 3x when 80% of the slot allows", MapMarks.fitZoom(56, 63, 7, 6, 0.8f), 6f);
         expect("a whole number from 1 up", MapMarks.fitZoom(12, 12, 7, 6, 0.8f), 1f);
         expect("a fraction below 1", Math.abs(MapMarks.fitZoom(12, 12, 26, 22, 0.8f) - 9.6f / 26) < 1e-5, true);
 
-        // ---- the box between the outlines ends at column 8 (16, or 7 in the narrow rooms): its centre is the middle between the outlines
-        for (int sh = 1; sh <= 8; sh++) {
-            int[] lit = MapMarks.INTERIOR[sh];
-            expect("shape " + sh + ": the box ends one column past the last lit one (7 or 15)", lit[1], MapMarks.cellsW(sh) == 2 ? 16 : sh == 3 || sh == 5 ? 7 : 8);
-        }
-        for (int sh = 9; sh <= 12; sh++) {
-            float[][] sl = MapMarks.slots(0, 0, 1, sh, false);
-            for (float[] r : sl) expect("shape " + sh + ": each cell's slot ends at column 8 or 16, rows 1 to 6 of the cell, 7 x 6",
-                    (r[0] + r[2] == 8 || r[0] + r[2] == 16) && (r[1] == 1 || r[1] == 8) && r[3] == 6 && r[2] == 7, true);
-        }
-
         // ---- drawing: where every mark goes, for every shape, zoom, count and bundle
         int drawn = 0;
         for (boolean icons : new boolean[]{true, false})
             for (int shape = 1; shape <= 12; shape++)
-                for (int ms : new int[]{3, 4, 6, 9, 14})
+                for (int ms : new int[]{3, 4, 5, 6, 7})
                     for (boolean mirrored : new boolean[]{false, true})
                         for (boolean typeIcon : new boolean[]{false, true})
                             for (int items = 0; items <= 8; items += (items < 3 ? 1 : 5))
@@ -660,85 +547,88 @@ public final class MapMarksCheck {
                                     int n = items + kinds;
                                     if (n == 0) { expect("nothing left: not drawn and nothing drawn", did || !p.boxes.isEmpty(), false); continue; }
                                     drawn++;
+                                    String what = String.format("shape %d ms %d mirror %b icons %b items %d kinds %d", shape, ms, mirrored, icons, items, kinds);
                                     if (typeIcon) { // the icon as drawn with nothing left, plus one badge
                                         float[] ir = MapMarks.iconRect(new int[]{1, 1, 8, 8}, rx, ry, ms, shape);
-                                        expect(String.format("shape %d ms %d mirror %b n %d: icon and one badge", shape, ms, mirrored, n),
-                                                p.calls.toString(), "[part i-treasureroom, badge]");
+                                        expect(what + ": icon and one badge", p.calls.toString(), "[part i-treasureroom, badge]");
                                         expect("  icon unmoved", Arrays.toString(p.boxes.get(0)), Arrays.toString(new float[]{ir[0], ir[1], ir[2], ir[3]}));
                                         continue;
                                     }
-                                    String what = String.format("shape %d ms %d mirror %b icons %b items %d kinds %d", shape, ms, mirrored, icons, items, kinds);
-                                    List<MapMarks.Put> puts = MapMarks.place(MapMarks.boundsOf(MapMarks.marks(p, l)), rx, ry, ms, shape, mirrored);
-                                    float[][] slots = MapMarks.slots(rx, ry, ms, shape, mirrored);
-                                    int at = 0, shown = 0;
-                                    for (MapMarks.Put u : puts) {
-                                        if (!icons) { shown += u.mark < 0 ? 0 : 1; continue; } // plain marks drawn in code are many boxes: checked with the bundle's icons
-                                        if (u.mark < 0) { at += 4; continue; } // the "+" draws four boxes
+                                    List<MapMarks.Mark> marks = MapMarks.marks(p, l);
+                                    List<MapMarks.Put> puts = MapMarks.place(MapMarks.boundsOf(marks), pictures(marks), rx, ry, ms, shape, mirrored);
+                                    expect(what + ": marks shown", puts.size(), Math.min(marks.size(), shape >= 9 ? 3 : 4));
+                                    expect(what + ": no plus", p.calls.contains("plus"), false);
+                                    Set<String> used = new HashSet<>();
+                                    int at = 0;
+                                    for (int i = 0; i < puts.size(); i++) {
+                                        MapMarks.Put u = puts.get(i);
+                                        expect(what + ": marks in their order", u.mark, i);
+                                        used.add(Arrays.toString(u.slot));
+                                        if (!icons) continue; // plain marks drawn in code are many boxes: checked with the bundle's icons
                                         float[] b = p.boxes.get(at++);
-                                        shown++;
-                                        // the mark is drawn where place() says, its centre within one screen pixel of the slot's
-                                        expect(what + ": mark " + u.mark + " centred in its slot (box " + Arrays.toString(b) + ")",
-                                                Math.abs(b[0] + b[2] / 2 - u.cx) <= 1 && Math.abs(b[1] + b[3] / 2 - u.cy) <= 1, true);
-                                        expect(what + ": mark " + u.mark + " inside the room's lit area", litArea(b, rx, ry, ms, shape, mirrored, n), true);
+                                        expect(what + ": mark " + u.mark + " centred where place() says", Math.abs(b[0] + b[2] / 2 - u.cx) <= 1 && Math.abs(b[1] + b[3] / 2 - u.cy) <= 1, true);
+                                        expect(what + ": mark " + u.mark + " inside the room's outline", inRoom(b, rx, ry, ms, shape, mirrored), true);
                                     }
-                                    boolean single = n == 1, grid = !single && shape <= 8 && (n == 2 || (n == 3 && shape >= 4));
-                                    int cap = slots.length, want = single || grid ? n : n <= cap ? n : cap - 1;
-                                    expect(what + ": marks shown", shown, want);
-                                    expect(what + ": a plus exactly when the slots run out", puts.size() - shown, !single && !grid && n > cap ? 1 : 0);
-                                    if (!single && !grid) {
-                                        // slot layouts: each mark in a slot of its own (the third mark of a 1x1 room is centred under the first two)
-                                        Set<String> used = new HashSet<>();
-                                        for (MapMarks.Put u : puts) used.add(Arrays.toString(u.slot));
-                                        expect(what + ": one mark to a slot", used.size(), puts.size());
-                                    }
+                                    expect(what + ": one mark to a space", used.size(), puts.size());
                                 }
         expect("drawn rooms checked", drawn > 1000, true);
 
         placements();
 
-        // the single mark takes today's icon size, centred; a type icon forces the grid
         Rec one = new Rec(true);
-        MapMarks.draw(one, Json.parse("{\"coins\":3}"), null, 100, 100, 14, 1, false);
-        expect("one mark, no icon, 1x1 room: centred between the outlines (game pixel 4.5, 4) at 62% of the room (7 px wide -> 9x)",
-                Arrays.toString(one.boxes.get(0)), Arrays.toString(new float[]{100 + (float) Math.floor(63 - 63 / 2f), 100 + (float) Math.floor(56 - 54 / 2f), 63, 54}));
+        MapMarks.draw(one, Json.parse("{\"coins\":3}"), null, 100, 100, 7, 1, false);
+        expect("one mark, no icon, 1x1 room at zoom 7: centred, 7 x 8 at 8x",
+                Arrays.toString(one.boxes.get(0)), Arrays.toString(new float[]{100 + 63 - 28, 100 + 56 - 32, 56, 64}));
         Rec withIcon = new Rec(true);
-        MapMarks.draw(withIcon, Json.parse("{\"items\":[{\"id\":118}]}"), "i-treasureroom", 100, 100, 14, 1, false);
+        MapMarks.draw(withIcon, Json.parse("{\"items\":[{\"id\":118}]}"), "i-treasureroom", 100, 100, 7, 1, false);
         expect("treasure icon and an item: the icon and one badge, no item picture", withIcon.calls.toString(), "[part i-treasureroom, badge]");
+        Json.J many = Json.parse("{\"chests\":1,\"coins\":3,\"keys\":1,\"hearts\":2,\"bombs\":1}");
         Rec five = new Rec(true);
-        MapMarks.draw(five, Json.parse("{\"chests\":1,\"coins\":3,\"keys\":1,\"hearts\":2,\"bombs\":1}"), null, 100, 100, 14, 1, false);
-        expect("five kinds: three marks and a plus (two ink bars)", five.calls.toString(), "[part i-chest, part i-heart, part i-key, plus, plus, plus, plus]");
+        MapMarks.draw(five, many, null, 100, 100, 7, 1, false);
+        expect("five kinds in a 1x1: the first four in the game's order, no plus", five.calls.toString(), "[part i-heart, part i-chest, part i-key, part i-bomb]");
+        Rec fiveL = new Rec(true);
+        MapMarks.draw(fiveL, many, null, 100, 100, 7, 9, false);
+        expect("five kinds in an L: three", fiveL.calls.toString(), "[part i-heart, part i-chest, part i-key]");
+        Rec order = new Rec(true);
+        List<MapMarks.Mark> all = MapMarks.marks(order, Json.parse("{\"machines\":2,\"beggars\":1,\"batteries\":1,\"coins\":1,\"bombs\":1,\"keys\":1,"
+                + "\"pills\":1,\"cards\":1,\"chests\":1,\"trinkets\":1,\"items\":[{\"id\":118}],\"hearts\":1}"));
+        List<String> names = new ArrayList<>();
+        for (MapMarks.Mark m : all) names.add(m.region != null ? m.region : "item");
+        expect("the game's order", names.toString(), "[i-heart, item, i-trinket, i-chest, i-card, i-pill, i-key, i-bomb, i-coin, i-battery, i-beggar, i-slot]");
         Rec noArt = new Rec(false);
-        MapMarks.draw(noArt, Json.parse("{\"machines\":1}"), null, 100, 100, 14, 1, false);
+        MapMarks.draw(noArt, Json.parse("{\"machines\":1}"), null, 100, 100, 7, 1, false);
         expect("a kind the bundle has no icon for: a plain mark drawn in code, no sprite", noArt.calls.stream().allMatch(c -> c.equals("ink")) && !noArt.calls.isEmpty(), true);
         Rec slotArt = new Rec(true);
-        MapMarks.draw(slotArt, Json.parse("{\"machines\":1}"), null, 100, 100, 14, 1, false);
+        MapMarks.draw(slotArt, Json.parse("{\"machines\":1}"), null, 100, 100, 7, 1, false);
         expect("machines are the minimap's slot machine", slotArt.calls.toString(), "[part i-slot]");
         Rec beggar = new Rec(true);
-        MapMarks.draw(beggar, Json.parse("{\"machines\":1,\"beggars\":1}"), null, 100, 100, 14, 1, false);
+        MapMarks.draw(beggar, Json.parse("{\"machines\":1,\"beggars\":1}"), null, 100, 100, 7, 1, false);
         expect("a beggar alone is the beggar face, no slot machine", beggar.calls.toString(), "[part i-beggar]");
         Rec both = new Rec(true);
-        MapMarks.draw(both, Json.parse("{\"machines\":2,\"beggars\":1}"), null, 100, 100, 14, 1, false);
-        expect("a machine and a beggar show both", both.calls.toString(), "[part i-slot, part i-beggar]");
+        MapMarks.draw(both, Json.parse("{\"machines\":2,\"beggars\":1}"), null, 100, 100, 7, 1, false);
+        expect("a machine and a beggar show both, the beggar first", both.calls.toString(), "[part i-beggar, part i-slot]");
         Rec blind = new Rec(true);
-        MapMarks.draw(blind, Json.parse("{\"items\":[{\"blind\":true}]}"), null, 100, 100, 14, 1, false);
+        MapMarks.draw(blind, Json.parse("{\"items\":[{\"blind\":true}]}"), null, 100, 100, 7, 1, false);
         expect("a blind item is the question mark", blind.calls.toString(), "[part c_question]");
         Rec unknown = new Rec(true);
-        MapMarks.draw(unknown, Json.parse("{\"items\":[{\"id\":33,\"known\":false}]}"), null, 100, 100, 14, 1, false);
+        MapMarks.draw(unknown, Json.parse("{\"items\":[{\"id\":33,\"known\":false}]}"), null, 100, 100, 7, 1, false);
         expect("an item the save doesn't know still shows its picture", unknown.calls.toString(), "[picture items/33]");
         Rec noPicture = new Rec(true);
-        MapMarks.draw(noPicture, Json.parse("{\"items\":[{\"id\":9999}]}"), null, 100, 100, 14, 1, false);
+        MapMarks.draw(noPicture, Json.parse("{\"items\":[{\"id\":9999}]}"), null, 100, 100, 7, 1, false);
         expect("an item without a picture is the question mark", noPicture.calls.toString(), "[part c_question]");
         expect("an empty left draws nothing", MapMarks.draw(new Rec(true), Json.parse("{}"), "i-shop", 0, 0, 3, 1, false), false);
 
         specialRooms();
 
-        // ---- the ring round the whole group (T42): one game pixel round everything drawn, outside corners stepped
-        expect("ring: a 1x1 room has 2 x (9 + 8) pixels round it (no corners)", ringPixels("[{\"index\":0,\"shape\":1}]", 1, 1, false), 34);
-        expect("ring: a 2x1 room, 2 x (17 + 8)", ringPixels("[{\"index\":0,\"shape\":6}]", 2, 1, false), 50);
-        expect("ring: two rooms side by side share the seam: 2 x (17 + 8)", ringPixels("[{\"index\":0,\"shape\":1},{\"index\":1,\"shape\":1}]", 2, 1, false), 50);
-        // an L is as long round as its 2 x 2 box (2 x (17 + 15) = 64), and its inside corner's pixel is one pixel for two edges
-        expect("ring: an L with its notch top-left: 64 less the inside corner's shared pixel", ringPixels("[{\"index\":1,\"shape\":9}]", 2, 2, false), 63);
-        expect("ring: the same L mirrored", ringPixels("[{\"index\":0,\"shape\":10}]", 2, 2, true), 63);
+        // ---- the ring round the whole group (T42, T145): 3 pixels past the rooms' own outline, outside corners stepped by two
+        expect("ring: a 1x1 room", ringWrong("[{\"index\":0,\"shape\":1}]", 1, 1, false), 0);
+        expect("ring: two rooms side by side", ringWrong("[{\"index\":0,\"shape\":1},{\"index\":1,\"shape\":1}]", 2, 1, false), 0);
+        for (int shape = 1; shape <= 12; shape++)
+            for (boolean mirrored : new boolean[]{false, true}) {
+                int idx = shape == 9 ? 1 : 0;
+                expect("ring: shape " + shape + " mirrored " + mirrored,
+                        ringWrong("[{\"index\":" + idx + ",\"shape\":" + shape + "}]", MapMarks.cellsW(shape), MapMarks.cellsH(shape), mirrored), 0);
+            }
 
         // ---- Tint: a room picture's black, light and shade tones become the outline, fill and shade (T42)
         int[] sprite = {0xFF000000, 0xFF404040, 0xFF646464, 0, 0xFF1D1D1C, 0xFF2A2923};
@@ -777,7 +667,7 @@ public final class MapMarksCheck {
         overlaps();
         mirroredIcons();
 
-        if (a.length > 0) { interiors(new java.io.File(a[0])); centres(new java.io.File(a[0])); }
+        if (a.length > 0) art(new java.io.File(a[0]));
         System.out.println(checks + " checks, " + failures + " failed");
         if (failures > 0) System.exit(1);
     }
