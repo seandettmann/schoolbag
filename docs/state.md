@@ -19,13 +19,12 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - `tools/check.sh` runs every check (CI too). A push publishes nothing; test APKs come from the App workflow's `prerelease` task.
 
 ## Verified
-- T143: `tools/check.sh app` passed (33) with art; playing, paused and Jacob & Esau stills looked at. CI: see the App run on the push.
+- T143: `tools/check.sh app` passed (33) with art; playing, paused and Jacob & Esau stills looked at. App CI green on 4cf449a. Not seen on the Thor.
 - 4fa81f6 (T142): `tools/check.sh app` passed (33) with art, App CI green, stills in art `mirror-icon-entered-2026-12-24`. Not seen on the Thor.
 - Mod 0.7.16: `tools/check.sh mod` passed (24) and `check_workshop.py` passed; Mod CI green on affc0cb.
 - 3d4e37e (T141): `tools/check.sh all` passed (57), App and Mod CI green, test.150 published, mod 0.7.15 uploaded. Not seen on the Thor.
 - 3bdf595 (T136, T137): `tools/check.sh all` passed (54), App and Mod CI green, mod upload and prerelease succeeded.
 - 2952d25 (T135): `tools/check.sh app` passed (31), CI green. Not seen on the Thor.
-- bb9e79e (T116, T130): `tools/check.sh app` passed (31) on the rerun, CI green, stills in art `mirror-icon-2026-12-22`. Not seen on the Thor.
 
 ## Open problems
 - On the Items tab the curse or goal name can cover the scroll-down arrow (not new; Sean told, no ticket).
@@ -34,9 +33,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 
 ## Next
-- Sean: T143 needs a new test build (`/prerelease`), then its Thor test.
 - Sean: say when to upload mod 0.7.16; then its floor test in `thor-queue.md`.
-- Sean: T142 needs a new test build (`/prerelease`), then its Thor test.
+- Sean: T142 and T143 need a new test build (`/prerelease`), then their Thor tests.
 - Sean: T141 tests in `thor-queue.md` with test.150 and mod 0.7.15 (timing early or late, tap, restart).
 - 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
 - `main.lua` has room for 23 more main-chunk locals; leave as is (Sean, Dec 22), full split after 1.0.
