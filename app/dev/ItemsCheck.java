@@ -46,12 +46,16 @@ public final class ItemsCheck {
             for (Json.J line : w.lines(id)) {
                 List<String> rows = TabItems.wrapDesc(p, Face.SMALL, TabItems.DESC_SIZE, TabItems.DESC_TRACK, line.str(), width);
                 for (String r : rows) if (TabItems.spacedWidth(p, Face.SMALL, TabItems.DESC_SIZE, TabItems.DESC_TRACK, r) > width) over++;
-                if (!String.join("", rows).replace(" ", "").equals(line.str().replace(" ", ""))) lost++;
+                // added hyphens aside; a row of symbols is trimmed on purpose
+                if (!line.str().startsWith(">") && !String.join("", rows).replace(" ", "").replace("-", "").equals(line.str().replace(" ", "").replace("-", ""))) lost++;
             }
         }
         ok(over == 0 && lost == 0, "item descriptions fit the panel (" + over + " rows too wide, " + lost + " lines changed)");
         List<String> rows = TabItems.wrapDesc(p, Face.SMALL, TabItems.DESC_SIZE, TabItems.DESC_TRACK, "unlimited-range", width);
         ok(rows.size() > 1 && rows.get(0).equals("unlimited-"), "a hyphenated word breaks after its hyphen: " + rows);
+        rows = TabItems.wrapDesc(p, Face.SMALL, TabItems.DESC_SIZE, TabItems.DESC_TRACK, "counterparts", width);
+        ok(rows.size() == 2 && rows.get(0).endsWith("-") && rows.get(1).length() >= 3 && (rows.get(0) + rows.get(1)).replace("-", "").equals("counterparts"),
+                "another long word breaks with a hyphen, three or more letters carried: " + rows);
     }
 
     private static void sizes() {

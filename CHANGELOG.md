@@ -10,9 +10,13 @@ Needs the Schoolbag mod 0.7.17 (Workshop).
 
 ### App
 
+#### Changed
+
+- An item's panel shows its pools as icons on one line, without their names, leaving more room for the description.
+
 #### Fixed
 
-- A long word in an item's description now wraps onto the next line instead of being cut off.
+- A long word in an item's description now breaks with a hyphen instead of being cut off.
 
 ### Mod 0.7.17
 

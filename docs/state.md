@@ -3,7 +3,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.6 released Dec 24 (749257e). 0.7.7 is on `main`, not released.
 - Mod: 0.7.17 uploaded to the Workshop Dec 24 (public, 85347a7).
-- 0.7.7 / 0.7.17: web pages can't reach the mod's server, the save report hides account and user names, long description words wrap. `tools/check.sh all` run with art; verifier passed; never on a device.
+- 0.7.7 / 0.7.17: web pages can't reach the mod's server, the save report hides account and user names, long description words break with a hyphen, item pools are icons only (Sean picked A, no titles). `tools/check.sh all` run with art; verifier passed; never on a device.
 
 ## Just changed (all Dec 24, released, none seen on the Thor)
 - Workshop thumbnail (Sean picked I: backpack and charge bar, `draw_preview.py`) and a shorter description are on `main`; live with the 0.7.16 upload. Checked: `check_workshop.py` and Mod CI passed (76ad30c).

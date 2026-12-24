@@ -43,7 +43,7 @@ final class TabItems {
     static final float ARROW_DIM = 0.35f;
     static final float ICON_X = 832, ICON_Y = 196;                   // the panel's 4x item sits in the corner, clear of "My Stuff!"
     static final float NAME_TOP = 325, NAME_SIZE = 78, NAME_LEAD = 61;   // the name in the big face, wrapping to two lines
-    static final float POOL_SIZE = 34, POOL_TRACK = 2, DESC_SIZE = 56, DESC_TRACK = 0.8f, DESC_LEAD = 45, DESC_GAP = 12, DESC_BOTTOM = 895, POOL_STEP = 47;
+    static final float DESC_SIZE = 56, DESC_TRACK = 0.8f, DESC_LEAD = 45, DESC_GAP = 12, DESC_BOTTOM = 895, POOL_STEP = 47;
     static final float TITLE_TRACK = 4.1f, NAME_TRACK = 2.5f;        // letter spacing of the big face (px)
     static final float FADE = 0.4f;                                  // the items that are not the selected one, while the panel is open
     static final int SCROLL_STEP = 90;                               // two lines of the description
@@ -68,23 +68,6 @@ final class TabItems {
         float w = spacedWidth(p, Face.TITLE, TITLE_SIZE, TITLE_TRACK, "My Stuff!");
         return Math.round(TITLE_CX - w / 2) + w;
     }
-    /** The English name beside a pool's icon (the game's string tables have no room names). */
-    static String poolName(String region) {
-        switch (region) {
-            case "pool_treasure": return "Treasure";
-            case "pool_shop": return "Shop";
-            case "pool_boss": return "Boss";
-            case "pool_devil": return "Devil";
-            case "pool_angel": return "Angel";
-            case "pool_secret": return "Secret";
-            case "pool_library": return "Library";
-            case "pool_curse": return "Curse";
-            case "pool_planetarium": return "Planetarium";
-            case "pool_ultraSecret": return "Ultra Secret";
-            default: return region.startsWith("pool_") ? region.substring(5) : region;
-        }
-    }
-
     private static void title(Hud h) {
         float w = spacedWidth(h.p(), Face.TITLE, TITLE_SIZE, TITLE_TRACK, "My Stuff!");
         spaced(h, Face.TITLE, TITLE_SIZE, TITLE_TRACK, TITLE_SIZE, "My Stuff!", Math.round(TITLE_CX - w / 2), TITLE_TOP);
@@ -225,7 +208,7 @@ final class TabItems {
         });
     }
 
-    /** The detail panel (right of the divider): the item at 4x in the top corner, its name in the big face, its pools and the description. */
+    /** The detail panel (right of the divider): the item at 4x in the top corner, its name in the big face, its pool icons and the description. */
     private static void panel(Hud h, Cell c) {
         Painter p = h.p();
         Ui ui = h.ui();
@@ -240,12 +223,15 @@ final class TabItems {
         float k = widest > width - 3 ? (width - 3) / widest : 1;
         for (String l : nameLines) { spaced(h, Face.TITLE, NAME_SIZE * k, NAME_TRACK * k, NAME_LEAD, l, x + 3, y + (1 - k) * 14); y += NAME_LEAD; }
         y += 1;
+        // the pools as their icons alone, on one line (a second only if they don't fit)
+        float ix = x + 3;
         for (String region : GameData.itemPools(p, c.id)) {
             int[] sz = p.size(region);
-            p.sprite(region, x, y + (POOL_STEP - 14 - sz[1] * 3) / 2f, 3, 1f);
-            spaced(h, Face.SMALL, POOL_SIZE, POOL_TRACK, 40, poolName(region), x + 50, y + (POOL_STEP - 14 - 40) / 2f);
-            y += POOL_STEP;
+            if (ix + sz[0] * 3 > x + width) { ix = x + 3; y += POOL_STEP; }
+            p.sprite(region, ix, y + (POOL_STEP - 14 - sz[1] * 3) / 2f, 3, 1f);
+            ix += sz[0] * 3 + 12;
         }
+        if (ix > x + 3) y += POOL_STEP;
         y += 29;
         // the description, scrolled by swipes over this half, with a bar at the edge when it is longer than the room
         List<String> lines = new ArrayList<>();
@@ -302,7 +288,8 @@ final class TabItems {
 
     /**
      * wrapSpaced, except that a word too wide for a line of its own is broken instead of clipped: after a
-     * hyphen where it has one, else between letters. Names don't use this; they shrink to fit.
+     * hyphen where it has one, else between letters with a hyphen added and at least three carried over.
+     * A run of symbols (Teleport 2.0's ">>>>") is only trimmed. Names don't use this; they shrink to fit.
      */
     static List<String> wrapDesc(Painter p, Face f, float size, float track, String text, float width) {
         List<String> out = new ArrayList<>();
@@ -315,9 +302,13 @@ final class TabItems {
                 String t = cur.isEmpty() ? part : cur + join + part;
                 if (!cur.isEmpty() && spacedWidth(p, f, size, track, t) > width) { out.add(cur); cur = part; } else cur = t;
                 while (cur.length() > 1 && spacedWidth(p, f, size, track, cur) > width) {
-                    int n = cur.length() - 1;
-                    while (n > 1 && spacedWidth(p, f, size, track, cur.substring(0, n)) > width) n--;
-                    out.add(cur.substring(0, n));
+                    if (cur.codePoints().noneMatch(Character::isLetterOrDigit)) {
+                        while (cur.length() > 1 && spacedWidth(p, f, size, track, cur) > width) cur = cur.substring(0, cur.length() - 1);
+                        break;
+                    }
+                    int n = Math.max(1, cur.length() - 3);
+                    while (n > 1 && spacedWidth(p, f, size, track, cur.substring(0, n) + hyphen(cur, n)) > width) n--;
+                    out.add(cur.substring(0, n) + hyphen(cur, n));
                     cur = cur.substring(n);
                 }
                 join = "";
@@ -325,6 +316,16 @@ final class TabItems {
         }
         out.add(cur);
         return out;
+    }
+
+    /** "-" for a break between two letters of an alphabet that hyphenates (not Chinese, Japanese or Korean). */
+    private static String hyphen(String s, int at) {
+        for (int i = at - 1; i <= at; i++) {
+            char c = s.charAt(i);
+            Character.UnicodeScript u = Character.UnicodeScript.of(c);
+            if (!Character.isLetter(c) || u != Character.UnicodeScript.LATIN && u != Character.UnicodeScript.CYRILLIC) return "";
+        }
+        return "-";
     }
 
     static void spaced(Hud h, Face f, float size, float track, float lineHeight, String s, float x, float top) {
