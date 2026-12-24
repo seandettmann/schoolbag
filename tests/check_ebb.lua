@@ -157,7 +157,7 @@ local function frames(n)
 end
 local function request(path)
   local c = assert(socket.connect("127.0.0.1", 8089))
-  c:send("GET " .. path .. " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+  c:send("GET " .. path .. " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
   local saved = calls
   frames(1)
   c:settimeout(2)
@@ -221,7 +221,7 @@ check(texels == 0 and W.saved == nil, "its start-up check (OnGameStart) never ra
 local s = state()
 DIAG = json.encode(s.bossBars or {}) .. " logs: " .. table.concat(logs, " | ")
 check(s.bossBars and s.bossBars.mode == "ebb" and s.bossBars.error == nil, "mode ebb by default")
-check(s.mod.version == "0.7.16", "mod version 0.7.16")
+check(s.mod.version == "0.7.17", "mod version 0.7.17")
 
 print("a boss, the HUD hidden")
 W.bosses = { { type = 888, hp = 30, max = 60 } }

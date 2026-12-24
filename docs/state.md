@@ -1,8 +1,9 @@
 # State (Dec 24 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.7.6 released Dec 24 (749257e), with everything below. The next app change raises `versionName` and adds a CHANGELOG section.
-- Mod: 0.7.16 uploaded to the Workshop Dec 24 (public).
+- App: 0.7.6 released Dec 24 (749257e). 0.7.7 is on `main` once pushed, not released.
+- Mod: 0.7.16 on the Workshop (public). 0.7.17 built, not uploaded.
+- 0.7.7 / 0.7.17: web pages can't reach the mod's server, the save report hides account and user names, long description words wrap. `tools/check.sh all` run with art; verifier passed; never on a device.
 
 ## Just changed (all Dec 24, released, none seen on the Thor)
 - Workshop thumbnail (Sean picked I: backpack and charge bar, `draw_preview.py`) and a shorter description are on `main`; live with the 0.7.16 upload. Checked: `check_workshop.py` and Mod CI passed (76ad30c).
@@ -25,7 +26,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: the pickups' animation names ("HUD", "HUDSmall"), the order of two trinkets and the tiny ones' fading come from code and other mods; a picture that won't load is left out, the name still shows.
 - **HUD gaps** (project doc "Reference - Isaac's default HUD, and what Schoolbag should change (Dec 24)", section 8), no tickets yet: pocket actives (nine Tainted characters) and the Bag of Crafting are sent but never drawn (needs mock-ups); The Forgotten's second heart row; Tainted Magdalene's fading hearts; keyholes, red rooms and other map looks; actives that change picture.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden: Thor check queued.
-- On the Items tab the curse or goal name can cover the scroll-down arrow (Sean told, no ticket). The item panel cuts off a word too long for its line: Technology's "unlimited-range" shows as "unlimited-ran" (seen in a Render, Dec 24, no ticket).
+- On the Items tab the curse or goal name can cover the scroll-down arrow (Sean told, no ticket).
 - T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one.
 - SpotCheck's 10 ms timing limit fails now and then off CI, then passes on reruns.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.

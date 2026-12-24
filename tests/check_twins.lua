@@ -87,7 +87,7 @@ end
 local lastBody = ""
 local function request(path)
   local c = assert(socket.connect("127.0.0.1", 8089))
-  c:send("GET " .. path .. " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+  c:send("GET " .. path .. " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
   local saved = calls
   frames(1)
   c:settimeout(2)

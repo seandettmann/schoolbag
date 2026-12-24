@@ -38,6 +38,22 @@ public final class ItemsCheck {
         if (bad != 0) System.exit(1);
     }
 
+    /** No word of any description is wider than the panel once wrapped, and nothing is lost in breaking one. */
+    private static void descriptions(Painter p, Words w) {
+        float width = TabItems.PANEL_X1 - TabItems.PANEL_X - 22;
+        int over = 0, lost = 0;
+        for (int id = 1; id < 800; id++) {
+            for (Json.J line : w.lines(id)) {
+                List<String> rows = TabItems.wrapDesc(p, Face.SMALL, TabItems.DESC_SIZE, TabItems.DESC_TRACK, line.str(), width);
+                for (String r : rows) if (TabItems.spacedWidth(p, Face.SMALL, TabItems.DESC_SIZE, TabItems.DESC_TRACK, r) > width) over++;
+                if (!String.join("", rows).replace(" ", "").equals(line.str().replace(" ", ""))) lost++;
+            }
+        }
+        ok(over == 0 && lost == 0, "item descriptions fit the panel (" + over + " rows too wide, " + lost + " lines changed)");
+        List<String> rows = TabItems.wrapDesc(p, Face.SMALL, TabItems.DESC_SIZE, TabItems.DESC_TRACK, "unlimited-range", width);
+        ok(rows.size() > 1 && rows.get(0).equals("unlimited-"), "a hyphenated word breaks after its hyphen: " + rows);
+    }
+
     private static void sizes() {
         ok(TabItems.perPage(false, false) == 20 && TabItems.perPage(false, true) == 15 && TabItems.perPage(true, false) == 12 && TabItems.perPage(true, true) == 12,
                 "a page: 20 at 5 x 4, 15 at 5 x 3 with a transformation shelf, 12 at 3 x 4 beside a panel");
@@ -69,6 +85,7 @@ public final class ItemsCheck {
     private static void drawn(File art, String stateFile) throws Exception {
         Json.J items = Json.parse(new String(Files.readAllBytes(new File(art, "data/items.json").toPath()), "UTF-8"));
         Words w = new Words(new HashMap<String, String>(), items);
+        descriptions(new LineCheck.Sizes(art), w);
         Json.J state = withItems(stateFile, 45);
         Ui ui = new Ui();
         ui.firstDone = true;

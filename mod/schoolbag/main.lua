@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.16"
+local VERSION = "0.7.17"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -47,7 +47,9 @@ end)
 
 -- An error message without the folders in front of the file name.
 local function shortErr(e)
-  return (tostring(e):gsub("^.-([%w_%-]+%.lua:%d+:)", "%1"))
+  -- no Steam account number or Windows user name: these strings reach /state and /watch's copied report
+  return (tostring(e):gsub("^.-([%w_%-]+%.lua:%d+:)", "%1")
+    :gsub("([Uu]serdata[\\/])%d+", "%1*"):gsub("([Uu]sers[\\/])[^\\/]+", "%1*"))
 end
 
 -- Game calls that didn't answer, for /watch. Often fine: not every call exists
@@ -1346,7 +1348,7 @@ function collection.search(env, slot, cloud, docs, remembered, try)
           found = found or at(dir .. "\\" .. nm .. tail)
         end
       end
-      if names then listed[#listed + 1] = #mine > 0 and table.concat(mine, ", ") or "none" end
+      if names then listed[#listed + 1] = #mine > 0 and (#mine .. " found") or "none" end
       if found then break end
     end
     collection.listing = "userdata listing: " .. (#listed > 0 and table.concat(listed, "; ") or "none (no popen)")
@@ -1409,9 +1411,21 @@ end
 
 SchoolbagCollection = collection -- for tests, and for a look from the debug console
 
+-- A path as it may leave the mod: no Steam account number, no Windows user name.
+function collection.scrub(s)
+  if not s then return nil end
+  s = s:gsub("([Uu]serdata[\\/])%d+", "%1*"):gsub("([Uu]sers[\\/])[^\\/]+", "%1*")
+  return s
+end
+
 function collection.report()
-  return { status = collection.status, slot = collection.slot, cloud = collection.cloud,
-    path = collection.path, items = collection.count, tried = collection.tried }
+  local tried = nil
+  if collection.tried then
+    tried = {}
+    for i, t in ipairs(collection.tried) do tried[i] = collection.scrub(t) end
+  end
+  return { status = collection.scrub(collection.status), slot = collection.slot, cloud = collection.cloud,
+    path = collection.scrub(collection.path), items = collection.count, tried = tried }
 end
 
 local function pedestalIsBlind(pickup, curses)
@@ -2492,6 +2506,22 @@ local function startServer(quiet)
   end
 end
 
+-- Whether a request comes from a web page other than /watch. A browser on the
+-- device can reach this port from any site, so: no CORS header, and these are
+-- turned away (a rebound host name, another origin, a cross-site fetch). The app
+-- and other non-browser clients send none of this. head is lower-cased.
+function net.foreign(head)
+  local host = head:match("\r\nhost:[ \t]*([^\r\n]-)[ \t]*\r\n") or head:match("\r\nhost:[ \t]*([^\r\n]-)[ \t]*$")
+  if host then
+    local name = host:gsub(":%d*$", "")
+    if name ~= "127.0.0.1" and name ~= "localhost" then return true end
+  end
+  local origin = head:match("\r\norigin:[ \t]*([^%s]+)")
+  if origin and origin ~= "http://" .. (host or "") then return true end
+  local site = head:match("\r\nsec%-fetch%-site:[ \t]*([%a%-]+)")
+  return site ~= nil and site ~= "same-origin" and site ~= "none"
+end
+
 -- Only listen during a run. On the menus the game runs no mod code to answer,
 -- so a request would wait forever; with nothing listening, the app and /watch
 -- get a quick "no answer" instead.
@@ -2553,7 +2583,8 @@ function net.nextRequest(c)
   if #c.buf < headEnd + 3 + length then return nil end
   local body = length > 0 and c.buf:sub(headEnd + 4, headEnd + 3 + length) or nil
   c.buf = c.buf:sub(headEnd + 4 + length)
-  return { method = method, path = path, body = body, length = length, close = close }
+  return { method = method, path = path, body = body, length = length, close = close,
+    foreign = net.foreign(lower) }
 end
 
 -- The head of an answer, up to its length and after it, is the same every time
@@ -2569,7 +2600,7 @@ function net.head(status, contentType, close)
   if not head then
     head = {
       "HTTP/1.1 " .. status .. "\r\nContent-Type: " .. contentType .. "\r\nContent-Length: ",
-      "\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nConnection: "
+      "\r\nCache-Control: no-store\r\nConnection: "
         .. (close and "close" or "keep-alive") .. "\r\n\r\n",
     }
     byType[key] = head
@@ -2819,6 +2850,10 @@ local function handle(c, req)
   local method, path, body, close = req.method, req.path, req.body, req.close
   if req.tooBig then
     respond(c, "413 Payload Too Large", "text/plain", "too big", true)
+    return
+  end
+  if req.foreign then
+    respond(c, "403 Forbidden", "text/plain", "forbidden", true)
     return
   end
   local query = path:match("%?(.*)$") or ""

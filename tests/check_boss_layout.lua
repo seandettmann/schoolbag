@@ -156,7 +156,7 @@ end
 -- one frame with the app reading, so the game's HUD is hidden
 local function frame()
   local c = assert(socket.connect("127.0.0.1", 8089))
-  c:send("GET /state HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+  c:send("GET /state HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
   frames(1)
   c:settimeout(2)
   c:receive("*a")

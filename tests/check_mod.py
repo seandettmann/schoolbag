@@ -80,7 +80,7 @@ try:
     step("start")
     s, h = state()
     check(s["protocol"] == 1 and s["mod"]["name"] == "Schoolbag", "protocol and mod name")
-    check(h.get("Access-Control-Allow-Origin") == "*", "CORS header")
+    check(h.get("Access-Control-Allow-Origin") is None, "no CORS header")
     check(isinstance(s.get("session"), str) and len(s["session"]) == 16, f"the state carries this launch's session id: {s.get('session')}")
     first_session = s.get("session")
     check(get("/health")[0] == 200 and get("/health")[2] == "ok", "/health answers ok")
@@ -203,6 +203,23 @@ try:
     s, _ = state()
     check(s["map"].get("mirrored") is True, "map.mirrored is true in the mirror world")
     step("unmirror")
+
+    print("web pages are turned away")
+    def ask(path, headers, data=None):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(BASE + path, data=data, headers=headers), timeout=3) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+    for what, headers in (("another origin", {"Origin": "https://example.com"}), ("a null origin", {"Origin": "null"}),
+                          ("a rebound host name", {"Host": "example.com:8089"}),
+                          ("a cross-site fetch", {"Sec-Fetch-Site": "cross-site"}),
+                          ("another local port", {"Sec-Fetch-Site": "same-site"})):
+        check(ask("/state", headers) == 403, f"{what}: 403")
+    check(ask("/strings", {"Origin": "https://example.com", "Content-Type": "text/plain"}, b"{}") == 403,
+          "a web page can't send words")
+    check(ask("/state", {"Host": "localhost:8089", "Sec-Fetch-Site": "same-origin"}) == 200, "/watch's own reads work")
+    check(ask("/watch", {"Sec-Fetch-Site": "none"}) == 200, "/watch typed into the address bar opens")
 
     print("the /watch test page")
     status, headers, body = get("/watch")

@@ -118,7 +118,7 @@ for _ = 1, 4 do update() render() end
 local PATH = sc.keep and "/state?hud=keep" or "/state"
 local function connect()
   local c = assert(socket.connect("127.0.0.1", 8089))
-  c:send("GET " .. PATH .. " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+  c:send("GET " .. PATH .. " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
   return c
 end
 local function finish(c) c:settimeout(2) c:receive("*a") c:close() end

@@ -92,7 +92,7 @@ disk[STEAM .. "userdata\\12345\\250900\\remote\\rep+persistentgamedata1.dat"] = 
 fresh()
 local tried = table.concat(C.tried, "\n")
 check(C.status == "save not found" and not tried:find("notes.txt", 1, true) and not tried:find("67890x", 1, true), "non-numeric names are ignored")
-check(C.tried[#C.tried] == "userdata listing: 12345", "the listing line says what it saw: " .. tostring(C.tried[#C.tried]))
+check(C.tried[#C.tried] == "userdata listing: 1 found", "the listing line says what it saw, without the account: " .. tostring(C.tried[#C.tried]))
 check(tried:find("userdata\\0\\250900", 1, true), "id 0 is a last guess")
 C.list = function() return nil end
 fresh()
@@ -131,7 +131,7 @@ local function frames(n)
 end
 local function state()
   local c = assert(socket.connect("127.0.0.1", 8089))
-  c:send("GET /state HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+  c:send("GET /state HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
   frames(1)
   c:settimeout(2)
   local reply = c:receive("*a") or ""
@@ -259,7 +259,7 @@ do
   accounts[X86 .. "userdata"] = { "12345" }
   disk[X86 .. "userdata\\12345" .. tail] = SAVE
   load()
-  check(C.status == "read" and #calls == 1 and lastLine() == "userdata listing: 12345", "(c) listing needed, and it ran")
+  check(C.status == "read" and #calls == 1 and lastLine() == "userdata listing: 1 found", "(c) listing needed, and it ran")
   load()
   check(C.status == "read" and #calls == 0 and lastLine() == "userdata listing: not needed", "(c) none on a second load")
   reloadMod()
@@ -311,5 +311,15 @@ do
 end
 
 if SchoolbagServer then SchoolbagServer:close() end
+local tail = "\\250900\\remote\\rep+persistentgamedata1.dat"
+local X86 = "C:\\Program Files (x86)\\Steam\\"
+-- what leaves the mod (/state, /watch and its copied report) names no account and no Windows user
+C.status, C.path = "C:\\users\\Sam Doe\\Documents\\x.dat: bad", X86 .. "userdata\\12345" .. tail
+C.tried = { C.path, "C:\\Users\\Sam Doe\\AppData\\GSE Saves" .. tail, "Z:/Steam/userdata/987/250900" }
+local r = C.report()
+local out = table.concat({ r.status, r.path, table.concat(r.tried, "|") }, "|")
+check(not out:find("12345", 1, true) and not out:find("987", 1, true) and not out:find("Sam", 1, true), "the report hides them: " .. out)
+check(r.path:find("userdata\\*\\250900", 1, true) ~= nil and C.path:find("12345", 1, true) ~= nil, "and only the report: the mod keeps the real path")
+
 print(failures == 0 and "ALL PASSED" or (failures .. " FAILED"))
 os.exit(failures == 0 and 0 or 1)

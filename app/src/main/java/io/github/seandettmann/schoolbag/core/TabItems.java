@@ -254,7 +254,7 @@ final class TabItems {
         List<String> rows = new ArrayList<>();
         List<Boolean> gap = new ArrayList<>();
         for (String line : lines) {
-            List<String> wrapped = wrapSpaced(p, Face.SMALL, DESC_SIZE, DESC_TRACK, line, width - 22);
+            List<String> wrapped = wrapDesc(p, Face.SMALL, DESC_SIZE, DESC_TRACK, line, width - 22);
             for (int i = 0; i < wrapped.size(); i++) { rows.add(wrapped.get(i)); gap.add(i == wrapped.size() - 1); }
         }
         float total = 0;
@@ -295,6 +295,33 @@ final class TabItems {
         for (String word : text.split(" ")) {
             String t = cur.isEmpty() ? word : cur + " " + word;
             if (!cur.isEmpty() && spacedWidth(p, f, size, track, t) > width) { out.add(cur); cur = word; } else cur = t;
+        }
+        out.add(cur);
+        return out;
+    }
+
+    /**
+     * wrapSpaced, except that a word too wide for a line of its own is broken instead of clipped: after a
+     * hyphen where it has one, else between letters. Names don't use this; they shrink to fit.
+     */
+    static List<String> wrapDesc(Painter p, Face f, float size, float track, String text, float width) {
+        List<String> out = new ArrayList<>();
+        String cur = "";
+        for (String word : text.split(" ")) {
+            boolean wide = spacedWidth(p, f, size, track, word) > width;
+            String[] parts = wide ? word.split("(?<=-)") : new String[] {word};
+            String join = " ";
+            for (String part : parts) {
+                String t = cur.isEmpty() ? part : cur + join + part;
+                if (!cur.isEmpty() && spacedWidth(p, f, size, track, t) > width) { out.add(cur); cur = part; } else cur = t;
+                while (cur.length() > 1 && spacedWidth(p, f, size, track, cur) > width) {
+                    int n = cur.length() - 1;
+                    while (n > 1 && spacedWidth(p, f, size, track, cur.substring(0, n)) > width) n--;
+                    out.add(cur.substring(0, n));
+                    cur = cur.substring(n);
+                }
+                join = "";
+            }
         }
         out.add(cur);
         return out;

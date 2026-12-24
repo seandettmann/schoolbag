@@ -4,6 +4,23 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.7.7
+
+Needs the Schoolbag mod 0.7.17 (Workshop).
+
+### App
+
+#### Fixed
+
+- A long word in an item's description now wraps onto the next line instead of being cut off.
+
+### Mod 0.7.17
+
+#### Fixed
+
+- Web pages opened on the same device can no longer read or change the mod's data.
+- The mod's test page and its copied report no longer show your Steam account number or Windows user name.
+
 ## 0.7.6
 
 Released December 24, 2026.
