@@ -3,7 +3,13 @@
     <name>Schoolbag</name>
     <directory>schoolbag</directory>
     <id>3846036075</id>
-    <description>The mod half of Schoolbag, a dual-screen companion for The Binding of Isaac: Repentance+ on handhelds like the AYN Thor. This mod doesn't change the game. It shares your run (health, items, map, room, stats) with the Schoolbag app on the same device over a local-only connection. Hold Select and X for a second on the pause screen to restart the run, like holding R on a keyboard. Boss health bars use Enhanced Boss Bars by wofsauge. Needs the --luadebug launch option. Get the app and setup steps: https://github.com/seandettmann/schoolbag</description>
+    <description>Your Isaac HUD on the second screen, laid out like the New 3DS version: the map on its parchment, with items and notes a tap away.
+
+Schoolbag is a dual-screen companion for The Binding of Isaac: Repentance+ on handhelds like the AYN Thor. This is the mod half. Get the free app and setup steps at https://github.com/seandettmann/schoolbag
+
+While the app is open, the game's HUD is hidden, so the main screen is mostly just the game. It doesn't change gameplay.
+
+Add --luadebug to your launch options. Boss health bars use Enhanced Boss Bars by wofsauge.</description>
     <version>0.7.16</version>
     <visibility>Public</visibility>
 </metadata>

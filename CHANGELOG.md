@@ -57,6 +57,7 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 - Two or more boss bars draw at half width, two to a row, stacked upward.
 - Each boss body now has one health bar instead of one per segment, and it never refills when a segment dies.
+- The Workshop page has a new picture and a shorter description.
 - The mod now tells the app which of the game's icons fits what's left in each room.
 - Donation, restock, dressing table and confessional machines, crawlspaces, portals and poop pickups are now sent for the map.
 
