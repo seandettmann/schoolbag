@@ -630,7 +630,7 @@ end
 -- but also boss intros and floor changes. The app only uses it to poll more slowly.
 -- `pauseScreen` (T89) is the pause menu as best the mod can tell: `pauseMenu` unless the
 -- pause began with the game's own doing (a trapdoor or beam, a new floor, a boss room's intro).
-local signals = { pausedFrames = 0, mapAt = 0, mapHeld = false, PAUSE_MENU = 45, heartsDrawn = false,
+local signals = { pausedFrames = 0, mapAt = 0, mapHeld = false, PAUSE_MENU = 45, heartsDrawn = false, twinRowDrawn = false,
   LEVEL_GAP = 120, BOSS_GAP = 90, renderN = 0, roomAt = -1e9, levelAt = -1e9, roomBoss = false,
   leaving = false, byGame = false }
 do
@@ -2420,6 +2420,7 @@ local function buildState()
   }
   if not run.inRun then return s end
   if SchoolbagHudHidden and signals.heartsDrawn then s.mod.heartsOnTop = true end -- the app draws no hearts of its own (H1)
+  if SchoolbagHudHidden and signals.twinRowDrawn then s.mod.twinItemsOnTop = true end -- nor the twins' rows (T148)
 
   local level = game:GetLevel()
   local curses = level:GetCurses()
@@ -3651,7 +3652,8 @@ signals.bossBarsInfo = bossBars.info -- for the state, which is built earlier in
 -- While the game's HUD is hidden, a Jacob & Esau run still gets the two corners
 -- the game would have drawn on the main screen: Jacob's active item, charge bar
 -- and hearts at the top left, Esau's at the bottom right, mirrored (decided Nov 28
--- 2026; the app's bottom screen shows the rest). Everything is the game's own art,
+-- 2026), with each one's trinkets and pocket items in a row under his hearts
+-- (T148), faded as the game fades them. Everything is the game's own art,
 -- loaded at runtime: the heart and bar sheets through animation files (ours, for
 -- the bars and for the item pictures; see tools/make_bars_anm2.py), so the mod
 -- ships no art. With the HUD showing, none of this draws.
@@ -3667,10 +3669,14 @@ local PLAYER_ESAU = enum(PlayerType, "PLAYER_ESAU", 20)
 -- from the screen's top-left too, and drawn from the bottom-right corner.
 local TW_W, TW_H, TW_OFFSET = 426.67, 240, 10
 local TW = {
-  jacob = { item = { 24, 17 }, bar = { 58, 19 }, heart = { 60, 22 }, step = 12,
-            small = { 23, 14 }, sbar = { 22, 15 } },
-  esau = { item = { 375, 195 }, bar = { 375, 197 }, heart = { 356, 199 }, step = -12,
-           small = { 391, 192 }, sbar = { 410, 193 } },
+  jacob = { item = { 24, 17 }, bar = { 58, 19 }, heart = { 62, 22 }, step = 12,
+            small = { 23, 14 }, sbar = { 22, 15 },
+            -- the row under the hearts (T148): the trinket by the bar, then the further one;
+            -- the first pocket item's middle with no, one and two trinkets
+            trinket = { { 60.5, 43 }, { 76.5, 43 } }, pocket = { { 67, 53 }, { 80, 53 }, { 96, 53 } } },
+  esau = { item = { 375, 195 }, bar = { 375, 197 }, heart = { 353, 199 }, step = -12,
+           small = { 391, 192 }, sbar = { 410, 193 },
+           trinket = { { 351.2, 218 }, { 335.2, 218 } }, pocket = { { 360.7, 228 }, { 344.7, 228 }, { 328.7, 228 } } },
 }
 -- how far each corner moves for each step of the HUD Offset menu (0 to 10; the API gives 0 to 1), away from its corner
 local TW_OFFSET_UNIT = { jacob = { 2, 1.2 }, esau = { -1.6, -0.6 } }
@@ -3749,6 +3755,8 @@ local function twinArtLoad()
     bar = loadSprite("gfx/ui/schoolbag_bar.anm2"),
     small = loadSprite("gfx/ui/schoolbag_bar_small.anm2"),
     items = {},
+    trinkets = {},
+    pickups = {},
   }
   twinArt.font = loadFont(LINE_FONTS)
   return twinArt
@@ -3756,11 +3764,11 @@ end
 
 local zero2 = nil
 
--- A collectible's picture: our item file with the item's own image swapped in.
-local function itemSprite(art, id)
-  local s = art.items[id]
+-- Our item file with a collectible's or trinket's own image swapped in.
+local function configSprite(cache, id, getConfig)
+  local s = cache[id]
   if s ~= nil then return s or nil end
-  local cfg = try(function() return Isaac.GetItemConfig():GetCollectible(id) end)
+  local cfg = try(getConfig, id)
   local file = cfg and try(function() return cfg.GfxFileName end)
   s = file and file ~= "" and loadSprite("gfx/ui/schoolbag_item.anm2") or nil
   if s then
@@ -3768,40 +3776,46 @@ local function itemSprite(art, id)
       s = nil
     end
   end
-  art.items[id] = s or false
+  cache[id] = s or false
   return s
 end
+
+local function collectibleConfig(id) return Isaac.GetItemConfig():GetCollectible(id) end
+local function trinketConfig(id) return Isaac.GetItemConfig():GetTrinket(id) end
 
 -- Shared by every draw below (P5): one white colour and one white KColor, shapes
 -- of a single Vector reused where a position doesn't change. The game copies a
 -- sprite's Color and Scale when they are assigned, so sharing them is safe.
 local WHITE, WHITE_K, OUTLINE = nil, nil, nil
+local FADED, FADED_K = nil, nil
 local SCALE_ONE, SCALE_HALF = nil, nil
 local function sharedArt()
   if WHITE then return end
   WHITE, WHITE_K = Color(1, 1, 1, 1, 0, 0, 0), KColor(1, 1, 1, 1)
   OUTLINE = Color(0, 0, 0, 1, 1, 1, 1)
+  FADED, FADED_K = Color(1, 1, 1, 0.25, 0, 0, 0), KColor(1, 1, 1, 0.25)
   SCALE_ONE, SCALE_HALF = Vector(1, 1), Vector(0.5, 0.5)
   zero2 = zero2 or Vector(0, 0)
 end
 
-local function drawItem(art, active, pos, half, outline)
-  local s = itemSprite(art, active.id)
+local function drawItem(art, active, pos, half, outline, faded)
+  local s = configSprite(art.items, active.id, collectibleConfig)
   if not s then return end
   s.Scale = half and SCALE_HALF or SCALE_ONE
-  local full = active.maxCharge > 0 and active.charge >= active.maxCharge
+  local full = not faded and active.maxCharge > 0 and active.charge >= active.maxCharge
   if full then -- the game's white outline: the picture in white a point out all round
     s.Color = OUTLINE
     for i = 1, #outline do s:Render(outline[i], zero2, zero2) end
   end
-  s.Color = WHITE
+  s.Color = faded and FADED or WHITE
   s:Render(pos, zero2, zero2)
 end
 
 -- The charge bar, filled to charge / maxCharge, with its notches. Always drawn for
 -- an active that takes charges, empty at 0. pos is the middle of the bar's top.
-local function drawBar(s, h, active, pos)
+local function drawBar(s, h, active, pos, faded)
   if not s or active.maxCharge <= 0 then return end
+  s.Color = faded and FADED or WHITE
   s:SetFrame("Empty", 0)
   s:Render(pos, zero2, zero2)
   local cur = math.min(active.maxCharge, math.max(0, active.charge))
@@ -3893,6 +3907,13 @@ local function buildCorner(p, prev)
   end
   c.h, c.kinds = h, kinds
   c.lives = p:GetExtraLives()
+  -- the row (T148): trinkets and pocket items, a pocket active left out
+  c.trinkets = try(trinketsInfo, p) or {}
+  c.pockets = try(pocketsInfo, p) or {}
+  local first = c.pockets[1]
+  if first then
+    if first.kind == "pill" and not first.identified then c.name = "???" else c.name = readable(first.name) end
+  end
   return c
 end
 
@@ -3915,13 +3936,15 @@ end
 local function cornerSpots(art, side, c, sw, sh, sx, sy)
   local sp = cornerSpotsOf[side]
   local n = #c.row
-  if sp and sp.sw == sw and sp.sh == sh and sp.sx == sx and sp.sy == sy and sp.n == n and sp.lives == c.lives then return sp end
+  local nt = math.min(2, #c.trinkets)
+  if sp and sp.sw == sw and sp.sh == sh and sp.sx == sx and sp.sy == sy and sp.n == n and sp.lives == c.lives
+    and sp.nt == nt then return sp end
   local L = TW[side]
   local function at(pt) -- a measured point, on this screen with this HUD Offset
     if side == "jacob" then return pt[1] + sx, pt[2] + sy end
     return sw + (pt[1] - TW_W) + sx, sh + (pt[2] - TW_H) + sy
   end
-  sp = { sw = sw, sh = sh, sx = sx, sy = sy, n = n, lives = c.lives, hearts = {} }
+  sp = { sw = sw, sh = sh, sx = sx, sy = sy, n = n, lives = c.lives, nt = nt, hearts = {}, trinkets = {}, pockets = {} }
   local function outlineAround(x, y)
     local list = {}
     for dy = -1, 1 do
@@ -3937,6 +3960,11 @@ local function cornerSpots(art, side, c, sw, sh, sx, sy)
   x, y = at(L.small)
   sp.small, sp.soutline = Vector(x, y), outlineAround(x, y)
   sp.sbar = Vector(at(L.sbar))
+  for i = 1, 2 do sp.trinkets[i] = Vector(at(L.trinket[i])) end
+  x, y = at(L.pocket[nt + 1])
+  sp.pocketX, sp.pocketY = x, y
+  sp.pockets[1] = Vector(x, y)
+  for k = 1, 3 do sp.pockets[k + 1] = Vector(x + 4 * k - 2, y + 6) end -- the tiny ones, over its lower right
   -- hearts, then shields after them; the first heart's frame is 16 x 16, 12 points apart
   local hx, hy = at(L.heart)
   for i = 1, n do
@@ -3954,23 +3982,153 @@ local function cornerSpots(art, side, c, sw, sh, sx, sy)
   return sp
 end
 
+-- The pickups' own animation files (entities2.xml: type 5, variant 300 by the
+-- card's PickupSubtype, variant 70 by the pill colour). The game has no call that
+-- gives these names, so they are listed; a file or animation that won't load just
+-- isn't drawn.
+local CARD_FILES = { [0] = "005.301_Tarot Card", "005.301_Tarot Card", "005.302_Suit Card", "005.303_Rune1",
+  "005.304_Rune2", "005.305_EmergencyContact", "005.306_DiceShard", "005.307_BlackRune", "005.308_Magic Card",
+  "005.309_Card Against Humanity", "005.310_Credit Card", "005.311_Holy Card", "005.312_Chance Card",
+  "005.313_Rune Shard", "005.300.14_Reverse Tarot Card", "005.300.15_Cracked Key", "005.300.16_Treasure Card",
+  "005.300.17_Unus Card" }
+for i, who in ipairs({ "isaac", "magdalene", "cain", "judas", "blue baby", "eve", "samson", "azazel", "lazarus", "eden",
+    "the lost", "lilith", "the keeper", "apollyon", "the forgotten", "bethany", "jacob" }) do
+  CARD_FILES[17 + i] = "005.300." .. (17 + i) .. "_soul of " .. who
+end
+local PILL_COLOURS = { "Blue-Blue", "White-Blue", "Orange-Orange", "White-White", "Dots-Red", "Pink-Red",
+  "Blue-Cadetblue", "Yellow-Orange", "Dots-White", "White-Azure", "Black-Yellow", "White-Black", "White-Yellow",
+  "Gold-Gold" }
+local LAST_CARD = 97 -- the last frame of CardFronts; modded cards come after it
+
+local function cardFrontBlank(id) -- no face in CardFronts: runes, the Cracked Key, soul stones
+  return (id >= 32 and id <= 41) or id == 55 or id == 78 or id >= 81
+end
+
+-- A sprite standing at (anim, frame), or nothing if the file or the animation isn't there.
+local function pictureAt(path, anim, frame)
+  local s = loadSprite(path)
+  if s and try(function() s:SetFrame(anim, frame) return s:GetAnimation() == anim end) == true then return s end
+end
+
+local function cardSubtype(id) return Isaac.GetItemConfig():GetCard(id).PickupSubtype end
+
+-- A pocket item's picture: the first one's ("HUD", or a card's face), or the tiny one.
+local function pocketSprite(art, e, small)
+  local card = e.kind == "card"
+  local id = card and e.id or e.color + (e.horse and K.HORSE_PILL or 0)
+  local key = (card and "c" or "p") .. id .. (small and "s" or "")
+  local s = art.pickups[key]
+  if s ~= nil then return s or nil end
+  if card and not small and not cardFrontBlank(id) then
+    if id <= LAST_CARD then s = pictureAt("gfx/ui/ui_cardspills.anm2", "CardFronts", id) end
+  else
+    local file
+    if card then
+      local sub = try(cardSubtype, id)
+      file = sub and CARD_FILES[sub]
+    else
+      local colour = PILL_COLOURS[e.color]
+      if colour then file = string.format("005.%03d_%sPill %s", 70 + e.color, e.horse and "Horse " or "", colour) end
+    end
+    if file then s = pictureAt("gfx/" .. file .. ".anm2", small and "HUDSmall" or "HUD", 0) end
+  end
+  art.pickups[key] = s or false
+  return s
+end
+
+local function nameWidth(font, text)
+  return try(function() return font:GetStringWidthUTF8(text) end) or try(function() return font:GetStringWidth(text) end) or 0
+end
+
+local function drawName(font, text, x, y, color)
+  if not pcall(function() font:DrawStringScaledUTF8(text, x, y, 0.5, 0.5, color, 0, false) end) then
+    pcall(function() font:DrawStringScaled(text, x, y, 0.5, 0.5, color, 0, false) end)
+  end
+end
+
+-- The row under a twin's hearts (T148). With two trinkets the second slot's is by
+-- the bar and the first slot's further out; a lone one is by the bar either way.
+-- Only the first pocket item is named; the others are tiny, over its corner.
+local function drawRow(art, side, c, sp, faded)
+  local nt = sp.nt
+  for i = 1, nt do
+    local s = configSprite(art.trinkets, c.trinkets[nt + 1 - i].id, trinketConfig)
+    if s then
+      s.Scale, s.Color = SCALE_HALF, WHITE
+      s:Render(sp.trinkets[i], zero2, zero2)
+    end
+  end
+  for i = 1, math.min(4, #c.pockets) do
+    local s = pocketSprite(art, c.pockets[i], i > 1)
+    if s then
+      s.Scale, s.Color = SCALE_HALF, faded and FADED or WHITE
+      s:Render(sp.pockets[i], zero2, zero2)
+    end
+    if i == 1 and c.name and art.font then
+      local x = sp.pocketX + 6
+      if side == "esau" then
+        c.nameWidth = c.nameWidth or nameWidth(art.font, c.name)
+        x = sp.pocketX - 5.5 - c.nameWidth / 2
+      end
+      drawName(art.font, c.name, x, sp.pocketY - 5, faded and FADED_K or WHITE_K)
+    end
+  end
+end
+
+-- Whether Drop is held for a twin, as the game's own HUD would take it.
+local ACTION_DROP = enum(ButtonAction, "ACTION_DROP", 11)
+local function dropHeld(p)
+  return not game:IsPaused() and p.ControlsEnabled == true and p.ControlsCooldown == 0
+    and Input.IsActionPressed(ACTION_DROP, p.ControllerIndex) == true
+end
+
+local function betterControls() return tonumber(Options.JacobEsauControls) == 1 end
+
+-- What is faded now (Options > Jacob+Esau Controls), by side: the actives and
+-- bars, and the pocket item with its name. Classic fades both pocket items, and
+-- with Drop held both actives instead; Better fades all of Esau's, or with Drop
+-- held all of Jacob's.
+local fadedActive, fadedPocket = {}, {}
+local function readFades(m)
+  local held = false
+  for _, c in ipairs({ m.jacob or false, m.esau or false }) do
+    if c then
+      local ok, v = pcall(dropHeld, c.p)
+      held = held or (ok and v == true)
+    end
+  end
+  local ok, better = pcall(betterControls)
+  if ok and better then
+    fadedActive.jacob, fadedActive.esau = held, not held
+    fadedPocket.jacob, fadedPocket.esau = held, not held
+  else
+    fadedActive.jacob, fadedActive.esau = held, held
+    fadedPocket.jacob, fadedPocket.esau = not held, not held
+  end
+end
+
+local rowOff = false
 local function drawCorner(art, side, c)
   local sw, sh = Isaac.GetScreenWidth(), Isaac.GetScreenHeight()
   local sx, sy = hudShift(side)
   local sp = cornerSpots(art, side, c, sw, sh, sx, sy)
   if c.main then
-    drawItem(art, c.main, sp.item, false, sp.outline)
-    drawBar(art.bar, 32, c.main, sp.bar)
+    drawItem(art, c.main, sp.item, false, sp.outline, fadedActive[side])
+    drawBar(art.bar, 32, c.main, sp.bar, fadedActive[side])
   end
   if c.second then
-    drawItem(art, c.second, sp.small, true, sp.soutline)
-    drawBar(art.small, 16, c.second, sp.sbar)
+    drawItem(art, c.second, sp.small, true, sp.soutline, fadedActive[side])
+    drawBar(art.small, 16, c.second, sp.sbar, fadedActive[side])
   end
   local flip = side == "esau"
   local row = c.row
   for i = 1, #row do drawHeart(art.hearts, row[i], sp.hearts[i], flip) end
   -- extra lives, beside the first row's end
   if sp.text then art.font:DrawString(sp.text, sp.textX, sp.textY, WHITE_K, 0, false) end
+  if not rowOff then
+    local ok, err = pcall(drawRow, art, side, c, sp, fadedPocket[side])
+    if not ok then rowOff = true logOnce("couldn't draw the Jacob & Esau trinkets and pocket items: " .. shortErr(err)) end
+  end
 end
 
 -- Single-player hearts on the top screen (H1, H3). While the mod hides the game's
@@ -4130,6 +4288,7 @@ end
 
 local twinsOff = false
 local function drawTwinCorners()
+  signals.twinRowDrawn = false
   -- no hiddenByPause(): these are the HUD the game would draw, so they stay up (and
   -- follow HUD Offset, read every frame) while the game is paused, pause menu included
   if twinsOff then return end
@@ -4143,8 +4302,10 @@ local function drawTwinCorners()
   local art = twinArtLoad()
   if not art.hearts then return end
   sharedArt()
+  readFades(m)
   if m.jacob then drawCorner(art, "jacob", m.jacob) end
   if m.esau then drawCorner(art, "esau", m.esau) end
+  signals.twinRowDrawn = not rowOff
 end
 
 -- A new run starts from nothing: forget what was read and where the fade stood.
@@ -4152,7 +4313,8 @@ local function forgetDrawn()
   topModel, cornersModel, ghostFade, ghostFadeAt, cornerSpotsOf = nil, nil, 0, nil, {}
 end
 
-return { draw = drawTwinCorners, heartRow = heartRow, off = function() twinsOff = true end, reset = forgetDrawn,
+return { draw = drawTwinCorners, heartRow = heartRow,
+  off = function() twinsOff = true signals.twinRowDrawn = false end, reset = forgetDrawn,
   hearts = drawTopHearts, heartsOff = function() heartsTopOff = true signals.heartsDrawn = false end }
 end)()
 

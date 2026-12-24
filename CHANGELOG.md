@@ -39,8 +39,14 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 ### Mod 0.7.16
 
+#### Added
+
+- With the game's HUD hidden, Jacob and Esau's trinkets, pocket items and item names now show on the top screen.
+- Their actives, pocket items and names fade as in the game, following its Jacob and Esau control setting and Drop.
+
 #### Fixed
 
+- Esau's hearts no longer touch his charge bar.
 - The devil and angel chances show 0% on floors where no deal can open, such as the first floor or Sheol.
 - In the Void, the map no longer gives away which big room holds Delirium.
 

@@ -615,7 +615,7 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 ## Jacob & Esau: trinkets and pocket items on the top screen (Sean, Dec 24 2026)
 Research, sources and measurements: Project doc "Requirements - Jacob & Esau", section "Trinkets and pocket items on the top screen (Dec 24)". Stills and scripts: art repo `tools/mockups/3dsplus/twins-top-trinkets-pockets-2026-12-24` (ART-MOCK below). Order: T148, then T149; one commit each.
 
-### T148 Mod: the twins' trinkets and pocket items, the game's fading, and wider heart spacing `open` (builder, Sonnet medium; mod, tests, protocol, docs)
+### T148 Mod: the twins' trinkets and pocket items, the game's fading, and wider heart spacing `built` (builder, Sonnet medium; mod, tests, protocol, docs)
 - **Picks (Sean, Dec 24):** same as the game (Repentance+), fading included; hearts 3 points from the charge bars. Target: `ART-MOCK/out/top-target-normal.png` and `top-target-drop-held.png`, and `second-items.png` for two of each (numbers in `scripts/target.py` and `second.py`; the numbers here win).
 - **Where:** the `twins` block of `mod/schoolbag/main.lua`, drawn with the corners: only while the game's HUD is hidden, paused or not, moved by the same `hudShift`. No new main-chunk locals. Points below are for HUD Offset 10 on the 426.67 x 240 view, as `TW` has them.
 - **Hearts:** `TW.jacob.heart` {62, 22} (was 60), `TW.esau.heart` {353, 199} (was 356, which touched his bar). Shields and "xN" follow them. Nothing else in the corners moves.

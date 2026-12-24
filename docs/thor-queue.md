@@ -73,3 +73,6 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 ## What hiding the game's HUD loses (any build)
 - [ ] With Schoolbag running, use a fortune teller machine until it gives a fortune: does its message show on the top screen?
 - [ ] With Schoolbag running, start Boss Rush: does the wave count show on the top screen?
+
+## Jacob & Esau's trinkets and pocket items (needs mod 0.7.16 uploaded)
+- [ ] T148: compare with the game's own HUD, in both "Jacob+Esau Controls" settings, with and without Drop: one and two trinkets (order), two pocket items (the tiny one), a pill (unknown "???" and known, its picture), a rune or soul stone (its picture), names in place, hearts clear of the bars, HUD Offset 0 and 10.
