@@ -604,3 +604,5 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **Removed:** the About page's T138/T139 lines (About as before T138), `mod.loadedAt` and `mod.loadSend` (mod 0.7.15). The datagram send stays (bind before `sendto`), now in `docs/protocol.md` as a feature. The app works with mod 0.7.14.
 - **Acceptance:** `tools/check.sh all` passes (`LaunchFadeCheck` covers hold, delay, progress, fallback, tap, run, restart, ignored in a run); `Render launch=<ms>` stills match mock-up B. No mod upload or build.
 
+
+- T142 Map: mirror-room icon only once the room is entered `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)

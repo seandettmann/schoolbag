@@ -242,7 +242,9 @@ final class TabMap {
             int fill = isCurrent ? Style.MAP_CURRENT : r.get("visited").bool() ? Style.MAP_VISITED : Style.MAP_UNSEEN;
             p.spriteTinted("m-" + look + drawShape, rx, ry, ms, 1f, Style.MAP_OUTLINE, fill, Style.scale(fill, Style.MAP_SHADE));
             String icon = icon(r.get("type").integer(), r.get("subtype").exists() ? r.get("subtype").integer() : 0, floor);
-            boolean showIcon = icon != null && (r.get("display").integer() & 4) != 0;
+            // the game can flag an icon on a room only seen from next door: the mirror stays unknown until entered (T142)
+            boolean found = !"mirrorroom".equals(icon) || isCurrent || r.get("visited").bool();
+            boolean showIcon = found && icon != null && (r.get("display").integer() & 4) != 0;
             // what's still lying in the room (the mod's `left`): marks on a 2x2 grid, or, when the room
             // shows a type icon, the icon as ever plus one small badge
             if (r.get("left").exists() && MapMarks.draw(p, r.get("left"), showIcon ? "i-" + icon : null, rx, ry, ms, shape, mirrored)) continue;

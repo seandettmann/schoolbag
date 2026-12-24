@@ -22,6 +22,10 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 - The temporary start-up timing line on About is gone.
 
+#### Fixed
+
+- The mirror room's icon stays off the map until you have been in that room.
+
 ### Mod 0.7.16
 
 #### Fixed

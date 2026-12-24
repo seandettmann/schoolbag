@@ -1169,3 +1169,8 @@ The mod pushes state over UDP at game over and on exit (`inRun: false`), so the 
 - Sean, Thor, Dec 22: the room layout flips in the mirror world, but the game also mirrors each icon; Schoolbag drew them unflipped. Pure bug fix, no mock-up.
 - **Change:** when `map.mirrored`, every icon on the Map's rooms (type icons, item pictures and pickup marks) is drawn flipped left for right in place. Header, tab and everything outside the map unchanged. A fading old map keeps its own state.
 
+
+### T142 Map: mirror-room icon only once entered `built; Thor test pending` (main chat; app only)
+- **Report (Sean, Dec 24):** the mirror icon showed on the Map before the room was entered.
+- **Cause:** T116 drew it on the `display & 4` flag alone, which can be set on a room only seen from next door (inferred from the code; no capture of the flags).
+- **Change:** `TabMap.java` also needs the room visited or current. `MapMarksCheck` covers both.

@@ -537,6 +537,20 @@ public final class MapMarksCheck {
             expect("item picture, blind item and pickup marks, mirrored " + mirrored, marks.flips.toString(),
                     "[picture items/118" + f + ", c_question" + f + ", i-coin" + f + "]");
         }
+        // T142: the mirror room's icon waits until the room has been entered
+        for (boolean visited : new boolean[]{false, true}) {
+            Ui u = new Ui();
+            u.tab = "map";
+            u.firstDone = true;
+            Json.J s = Json.parse("{\"inRun\":true,\"players\":[{\"type\":0,\"name\":\"Isaac\",\"health\":{\"hidden\":true},\"trinkets\":[],\"pockets\":[],\"actives\":[],\"items\":[]}],"
+                    + "\"run\":{},\"floor\":{\"stage\":2,\"stageType\":4},\"death\":{\"gameOver\":false},\"room\":{\"pedestals\":[]},"
+                    + "\"map\":{\"hidden\":false,\"mirrored\":false,\"width\":13,\"current\":45,\"rooms\":["
+                    + "{\"index\":45,\"shape\":1,\"type\":1,\"visited\":true,\"clear\":true,\"display\":5},"
+                    + "{\"index\":46,\"shape\":1,\"type\":1,\"subtype\":34,\"visited\":" + visited + ",\"clear\":false,\"display\":5}]}}");
+            Rec rec = new Rec(true);
+            Hud.draw(rec, s, u, new Words(new HashMap<>(), Json.J.NONE), 1000);
+            expect("mirror icon on the Map, room entered " + visited, rec.flips.contains("i-mirrorroom"), visited);
+        }
         // the whole tab, and a floor change from the mirror world: the old map stays flipped, the new one isn't
         Ui ui = new Ui();
         ui.tab = "map";

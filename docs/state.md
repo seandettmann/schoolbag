@@ -6,6 +6,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.15 uploaded to the Workshop Dec 23 (public). `main` has 0.7.16, not uploaded. Latest test build v0.7.6-test.150 (3d4e37e).
 
 ## Just changed
+- T142 (Dec 24, app only, not pushed): the mirror room's Map icon shows only once that room has been entered. Not seen on the Thor.
 - Mod 0.7.16 (Dec 24, pushed, not uploaded): devil and angel 0% where no deal can open (first floor unless XL, Corpse II, Ascent, after Womb II, Ultra Greed). Corpse II and Ascent are inferred. Not seen in game.
 - T141 (Dec 23, pushed): launch fade synced to Isaac's title screen (mock-up B, 2 min fallback); T138/T139 diagnostics removed (mod 0.7.15, uploaded). Stills identical to the mock-up. HudView and MainActivity only compile in CI. T140 (mod 0.7.14) made the datagram send work.
 - T137 (Dec 22, pushed 3bdf595, mod 0.7.11 uploaded): banner description drawn once, 1 point higher. Not seen on the Thor.
@@ -29,7 +30,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Open problems
 - On the Items tab the curse or goal name can cover the scroll-down arrow (not new; Sean told, no ticket).
 - T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one (T141's restart fade is ignored then too).
-- SpotCheck's 10 ms timing limit fails now and then off CI, then passes on reruns.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 
 ## Next
