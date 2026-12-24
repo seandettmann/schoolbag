@@ -10,6 +10,7 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T85 (with T111): does Notes' "Next goal" still say it can't read your save's marks? If so, copy `/watch`.
 
 ## In a run
+- [ ] Mod 0.7.16: on Basement I, Notes shows devil and angel 0%, matching the game's Found HUD; Basement II shows chances again; Sheol, Cathedral or Blue Womb show 0%.
 - [ ] T135 (new test build): Notes shows the chances and stat marks over Next goal; a stat item shows its change, then the marks; Jacob & Esau side by side; nothing left of the trinkets; Settings has no Stats row.
 - [ ] T128 (new test build): hold the time line; the readings update; white on black; they scroll; Copy state pastes; Close; the controller still drives the game while it is open.
 - [ ] T118: the passive icons don't move when you pick up or use a card.

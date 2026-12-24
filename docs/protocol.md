@@ -449,7 +449,10 @@ has been seen, walked into or dealt with, The Eucharist, Book of Virtues, Act
 of Contrition, Rosary Bead, the key pieces, the shop's donation machine, this
 floor's beggars and its angel bonus (`Level:GetAngelRoomChance`: confessionals,
 sacrifice room blessings). `devil + angel` is the deal chance, give or take
-rounding. If the game won't answer one of those calls, `angel` is left out
+rounding. Both are 0 on floors where no deal can open, though the game still
+gives a chance (mod 0.7.16): the first floor (not XL, Downpour or Dross),
+Corpse II, the Ascent, everything after Womb II, and Greed mode's last floor.
+If the game won't answer one of those calls, `angel` is left out
 and `devil` is the whole deal chance (and it's listed in `problems`).
 
 Tainted Lazarus: The Eucharist, Book of Virtues or Act of Contrition held only

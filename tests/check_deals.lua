@@ -20,6 +20,7 @@ local KEY1, KEY2, EUCHARIST, VIRTUES, CONTRITION, ROSARY = 238, 239, 499, 584, 6
 local function reset()
   W.flags, W.levelFlags, W.angelBonus, W.deals, W.donated = {}, {}, 0, 0, 0
   W.dealChance, W.breakAngel = nil, nil
+  W.stage, W.stageType, W.curses, W.greed, W.ascent = 2, 0, 0, false, false
   W.items = { [45] = 1, [105] = 1 }
   W.trinkets = { [0] = 0, [1] = 0 }
 end
@@ -108,6 +109,39 @@ expect(0.5, 0.5, "a deal chance over 100% counts as 100%")
 
 reset() W.dealChance = 0
 expect(0, 0, "no deal chance: both 0")
+
+-- the first floor: no deal can open there, whatever the game says
+reset() W.stage = 1
+expect(0, 0, "Basement I: both 0")
+
+reset() W.stage, W.curses = 1, 2
+expect(0.333, 0, "Basement XL: its second boss can open a deal")
+
+reset() W.stage, W.stageType = 1, 4
+expect(0.333, 0, "Downpour I comes after a floor: left as the game says")
+
+reset() W.stage, W.greed = 1, true
+expect(0.333, 0, "Greed mode's first floor: left as the game says")
+
+-- floors after the first where no deal can open
+for _, f in ipairs({
+  { "Blue Womb", 9 }, { "Sheol", 10 }, { "Chest", 11, 1 }, { "The Void", 12 }, { "Home", 13 },
+  { "Corpse II", 8, 4 }, { "Corpse XL", 7, 4, 2 }, { "the Ascent", 3, 0, 0, ascent = true },
+  { "Ultra Greed", 7, greed = true },
+}) do
+  reset() W.stage, W.stageType, W.curses = f[2], f[3] or 0, f[4] or 0
+  W.greed, W.ascent = f.greed == true, f.ascent == true
+  expect(0, 0, f[1] .. ": both 0")
+end
+
+-- and the floors beside them, where one can
+for _, f in ipairs({
+  { "Womb II", 8 }, { "Corpse I", 7, 4 }, { "Mausoleum II", 6, 4 }, { "Womb XL", 7, 0, 2 },
+  { "Greed's Shop floor", 6, greed = true },
+}) do
+  reset() W.stage, W.stageType, W.curses, W.greed = f[2], f[3] or 0, f[4] or 0, f.greed == true
+  expect(0.333, 0, f[1] .. ": as the game says")
+end
 
 -- co-op: anyone's items count
 reset() W.flags[SPAWNED] = true W.flags[VISITED] = true

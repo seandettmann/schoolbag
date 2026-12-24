@@ -1,11 +1,12 @@
-# State (Dec 23 2026)
+# State (Dec 24 2026)
 
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.5 released Dec 23 (f559932), with T128's live readings and T138's About line in it. `main` is `versionName` 0.7.6, not released.
-- Mod: 0.7.15 uploaded to the Workshop Dec 23 (public). Latest test build v0.7.6-test.150 (3d4e37e).
+- Mod: 0.7.15 uploaded to the Workshop Dec 23 (public). `main` has 0.7.16, not uploaded. Latest test build v0.7.6-test.150 (3d4e37e).
 
 ## Just changed
+- Mod 0.7.16 (Dec 24, pushed, not uploaded): devil and angel 0% where no deal can open (first floor unless XL, Corpse II, Ascent, after Womb II, Ultra Greed). Corpse II and Ascent are inferred. Not seen in game.
 - T141 (Dec 23, pushed): launch fade synced to Isaac's title screen (mock-up B, 2 min fallback); T138/T139 diagnostics removed (mod 0.7.15, uploaded). Stills identical to the mock-up. HudView and MainActivity only compile in CI. T140 (mod 0.7.14) made the datagram send work.
 - T137 (Dec 22, pushed 3bdf595, mod 0.7.11 uploaded): banner description drawn once, 1 point higher. Not seen on the Thor.
 - T136 (Dec 22, pushed, in test.143): pickup counters 7x digits, 3.5x icons; lighter number shadow; no second sheet in the wall art. Not seen on the Thor.
@@ -20,6 +21,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - `tools/check.sh` runs every check (CI too). A push publishes nothing; test APKs come from the App workflow's `prerelease` task.
 
 ## Verified
+- Mod 0.7.16: `tools/check.sh mod` passed (24) and `check_workshop.py` passed, before the push.
 - 3d4e37e (T141): `tools/check.sh all` passed (57), App and Mod CI green, test.150 published, mod 0.7.15 uploaded. Not seen on the Thor.
 - 3bdf595 (T136, T137): `tools/check.sh all` passed (54), App and Mod CI green, mod upload and prerelease succeeded.
 - 2952d25 (T135): `tools/check.sh app` passed (31), CI green. Not seen on the Thor.
@@ -33,6 +35,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 
 ## Next
+- Sean: say when to upload mod 0.7.16; then its floor test in `thor-queue.md`.
 - Sean: T141 tests in `thor-queue.md` with test.150 and mod 0.7.15 (timing early or late, tap, restart).
 - 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
 - `main.lua` has room for 23 more main-chunk locals; leave as is (Sean, Dec 22), full split after 1.0.

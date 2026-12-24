@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.15"
+local VERSION = "0.7.16"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -2057,8 +2057,22 @@ end
 
 local function chancesInfo(level)
   local c = {}
+  -- Floors where no deal can open, though the game's API still gives a chance:
+  -- the first (unless XL, whose second boss can), Corpse II (Mother), the
+  -- Ascent, everything after Womb II, and Greed mode's last (Ultra Greed).
+  local function noDeals()
+    local stage = level:GetStage()
+    if game:IsGreedMode() then return stage >= 7 end
+    if stage >= 9 or level:IsAscent() then return true end
+    local stageType = level:GetStageType()
+    local alt = stageType == K.STAGE_ALT_A or stageType == K.STAGE_ALT_B
+    local xl = level:GetCurses() & K.CURSE_LABYRINTH ~= 0
+    if alt then return stage == 8 or (stage == 7 and xl) end
+    return stage == 1 and not xl
+  end
   local deal = try(function() return game:GetRoom():GetDevilRoomChance() end)
   if deal then
+    if try(noDeals) then deal = 0 end
     deal = math.max(0, math.min(1, deal))
     local ok, share = pcall(dealShare, level)
     if ok then

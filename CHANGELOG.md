@@ -22,6 +22,12 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 - The temporary start-up timing line on About is gone.
 
+### Mod 0.7.16
+
+#### Fixed
+
+- The devil and angel chances show 0% on floors where no deal can open, such as the first floor or Sheol.
+
 ### Mod 0.7.15
 
 #### Removed
