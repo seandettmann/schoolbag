@@ -641,3 +641,14 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - If a case breaks the invariant and the picks don't settle the fix, don't invent a new look: report it. Also report the tallest stack reached (rows, points from the bottom).
 - **Docs:** CHANGELOG 0.7.6, `### Mod 0.7.16`: plain bullets (Changed: one bar per boss body; Fixed: bars no longer cover hearts). `docs/thor-queue.md`: Turdlet phase 2, two Larry Jr.s (kill segments, watch a split), a multi-boss room.
 - **Acceptance:** `tools/check.sh mod` passes, the new cases included; `python3 tests/check_workshop.py` passes; commit and push to `main`, mod CI green. No Workshop upload, no app build.
+
+## Giga bomb with finer steps (Sean, Dec 24 2026)
+
+### T152 App: the giga bomb icon has finer steps `built` (mechanical, Sonnet low; tools/artbundle, art repo, docs)
+- **Pick (Sean, Dec 24):** mock-up A, art repo `tools/mockups/3dsplus/giga-bomb-refine-2026-12-24` (ART-MOCK). Same size, place, colours and skull; only the blocky steps are refined. The other pickup icons stay as they are.
+- **`tools/artbundle/cut_pickups3ds.py`:** `pk3_giga` stays the last cell of `pickups_thin.png` (region unchanged) but is drawn by a new function instead of `thin()`. Port `bomb(17, 16.5, 10.6, 6, 6, sku, x0, y0)` with its `disc` and `outline` helpers from ART-MOCK/scripts/g.py and draw.py; the skull (`sku`) is the skin (112) and dark (37) pixels within the skin pixels' box of `thin(pk_giga)`. Update the docstrings.
+- **Art repo:** run the changed `add_thin` on `art/`. Only `art/sheets/pickups_thin.png` may differ (restore `regions.json` if only formatting did), and its pixels must equal ART-MOCK/out/pickups_thin_A.png. In ART-MOCK/README.md change "Picked: not yet." to "Picked: A (Sean, Dec 24), T152."; in `pickup-icons-uniform-2026-12-24/README.md` change it to "Picked: neither (Sean kept the current icons)."
+- **No Java change.**
+- **Docs:** CHANGELOG 0.7.6, App, Changed: "The giga bomb icon has a smoother, rounder edge." `docs/thor-queue.md`, In a run: "T152 (new test build): with giga bombs, the icon's edge looks round and clear of its number."
+- **Acceptance:** `tools/check.sh app` passes; the pixel match above. One local commit in each repo; no push.
+

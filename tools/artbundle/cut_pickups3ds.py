@@ -9,7 +9,8 @@ Adds to the bundle (replacing what an earlier run added):
     data/pickupfont.fnt         the font's binary BMFont file, copied as it is (core/BitmapFont reads it)
     sheets/pickups_thin.png     160 x 32: the PC art's Tainted ??? poop, Bethany soul heart, Tainted Bethany blood heart (health.png) and giga bomb (hudpickups.png), doubled to the 3DS icons' size with
                                 the outline thinned to one pixel of that size, so their outline is as thick as the 3DS icons' (pk3_poop, pk3_soul, pk3_blood, pk3_goldbomb, pk3_giga: 32 x 32 cells; see add_thin). pk3_goldbomb is the exception: the 3DS sheet's
-                                regular bomb (pk3_bomb) recoloured gold (see gold)
+                                regular bomb (pk3_bomb) recoloured gold (see gold);
+                                pk3_giga is redrawn with finer steps, keeping the thinned art's skull (see giga)
     regions.json                pk3_coin, pk3_key, pk3_goldkey, pk3_bomb (32 x 32 cells of the 3DS sheet, the icon in the middle, outlined; the 3DS art is twice the PC's size);
                                 pk_goldbomb and pk_giga (the PC sheet's golden bomb and giga bomb, which the 3DS sheet
                                 lacks; sheets/hudpickups.png is already in the bundle); pickupfont (the whole page)
@@ -58,8 +59,54 @@ def gold(im):
     return out
 
 
+def disc(d, cx, cy, r, col):
+    for y in range(32):
+        for x in range(32):
+            if (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r:
+                d[x, y] = col
+
+
+def outline(im):
+    """A one-pixel outline on the clear pixels beside (not at a corner of) a filled one."""
+    w, h = im.size
+    s = im.load()
+    out = im.copy()
+    d = out.load()
+    for y in range(h):
+        for x in range(w):
+            if s[x, y][3] == 0 and any(0 <= x + a < w and 0 <= y + b < h and s[x + a, y + b][3] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                d[x, y] = (8, 0, 0, 255)
+    return out
+
+
+def giga(cell):
+    """The giga bomb (thin()'s 32 x 32 cell) redrawn with finer steps: the same size, place and colours, with the skull copied from the thinned art."""
+    from PIL import Image
+    body, low, skin = (54, 54, 54, 255), (37, 37, 37, 255), (112, 112, 112, 255)
+    old = cell.load()
+    pts = [(x, y) for y in range(32) for x in range(32) if old[x, y] == skin]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    im = Image.new('RGBA', (32, 32))
+    d = im.load()
+    cx, cy, r = 17, 16.5, 10.6
+    disc(d, cx, cy, r, body)
+    for y in range(32):
+        for x in range(32):
+            if d[x, y][3] and (x + .5 - cx) ** 2 + (y + .5 - (cy - 4.5)) ** 2 > (r + .3) ** 2:
+                d[x, y] = low
+    for j, row in enumerate((".bbbb.", "bbbbbb", "bbbbbb", "bbbbll", ".bbll.", "..ll..")):
+        for i, ch in enumerate(row):
+            if ch != '.':
+                d[6 + i, 6 + j] = body if ch == 'b' else low
+    for y in range(min(ys), max(ys) + 1):
+        for x in range(min(xs), max(xs) + 1):
+            if old[x, y] in (skin, low):
+                d[x, y] = old[x, y]
+    return outline(im)
+
+
 def add_thin(bundle):
-    """pk3_poop, pk3_soul, pk3_blood (health.png: p-poop, p-soul, p-blood) and pk3_giga (hudpickups.png: pk_giga) and pk3_goldbomb (pk3_bomb recoloured) on one new sheet."""
+    """pk3_poop, pk3_soul, pk3_blood (health.png: p-poop, p-soul, p-blood), pk3_goldbomb (pk3_bomb recoloured) and pk3_giga (hudpickups.png: pk_giga, redrawn) on one new sheet."""
     from PIL import Image
     rpath = os.path.join(bundle, 'regions.json')
     regions = json.load(open(rpath))
@@ -69,7 +116,8 @@ def add_thin(bundle):
         f, x, y, w, h = regions[old]
         src = Image.open(os.path.join(bundle, 'sheets', f)).convert('RGBA')
         cell = src.crop((x, y, x + w, y + h))
-        sheet.paste(gold(cell) if new == 'pk3_goldbomb' else thin(cell), (i * 32, 0))
+        icon = gold(cell) if new == 'pk3_goldbomb' else giga(thin(cell)) if new == 'pk3_giga' else thin(cell)
+        sheet.paste(icon, (i * 32, 0))
         regions[new] = ['pickups_thin.png', i * 32, 0, 32, 32]
     sheet.save(os.path.join(bundle, 'sheets', 'pickups_thin.png'))
     json.dump(regions, open(rpath, 'w'))
