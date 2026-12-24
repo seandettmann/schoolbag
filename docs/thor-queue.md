@@ -76,3 +76,4 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 
 ## Jacob & Esau's trinkets and pocket items (needs mod 0.7.16 uploaded)
 - [ ] T148: compare with the game's own HUD, in both "Jacob+Esau Controls" settings, with and without Drop: one and two trinkets (order), two pocket items (the tiny one), a pill (unknown "???" and known, its picture), a rune or soul stone (its picture), names in place, hearts clear of the bars, HUD Offset 0 and 10.
+- [ ] T149 (needs a new test build too): playing as Jacob and Esau with the game's HUD hidden, the bottom screen has no trinkets, pocket items or names on any tab, paused too; with the HUD shown (or an older mod) the two rows are there.

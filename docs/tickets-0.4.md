@@ -644,7 +644,7 @@ Research, sources and measurements: Project doc "Requirements - Jacob & Esau", s
 - **Version:** goes into mod 0.7.16 (not uploaded yet). CHANGELOG 0.7.16: Added (trinkets, pocket items and names on the top screen for Jacob & Esau; they fade as in the game), Fixed (Esau's hearts no longer touch his charge bar).
 - **Acceptance:** `tools/check.sh mod` passes. `tests/check_twins.lua` updated for the heart spots and extended: no, one and two trinkets for each twin; card, reversed card, rune, soul stone, known and unknown pill, no pocket item; a second card and a second pill; both control settings with and without Drop; no outline while faded; HUD Offset 0 and 10; another screen size; nothing drawn with the game's HUD showing; a missing picture; the flag on and off. Single-player hearts and co-op unchanged. A line in `docs/thor-queue.md`: both control settings, Drop, two trinkets (and their order), two pocket items, a pill and a rune, HUD Offset; compare with the game's own HUD. Commit locally; no push, no Workshop upload.
 
-### T149 App: the twins' header rows go `open` (builder, Sonnet medium; app, app/dev, docs; after T148)
+### T149 App: the twins' header rows go `built` (builder, Sonnet medium; app, app/dev, docs; after T148)
 - **Pick (Sean, Dec 24):** the bottom screen shows no trinkets, pocket items or names for Jacob & Esau, a second pocket item included: the mod draws them all on the top screen (T148). Target: `ART-MOCK/out/bottom-none.png`.
 - **When `mod.twinItemsOnTop` is true:** no header rows (`Hud.headerTwins`, `twinRow`) for Jacob & Esau on any tab, playing or paused. Nothing else moves or grows into the space.
 - **Older mods** (no flag, or false): today's rows stay exactly as they are.

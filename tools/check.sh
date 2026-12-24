@@ -81,6 +81,7 @@ app_checks() {
     for c in Items Notes NextGoal Backdrops Stats FloorFade RunFade Challenge GameOver Stack Tabs; do
         java_check "${c}Check" "$art" "$normal"
     done
+    java_check TwinRowsCheck "$art" "$hearts"
     java_check InkCheck "$art" "$hearts"
     java_check LaunchFadeCheck "$art" "$hearts"
     java_check SwapCheck "$art" "$normal"

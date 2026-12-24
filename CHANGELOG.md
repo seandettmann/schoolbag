@@ -28,6 +28,7 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 - With no word from Isaac it fades in after two minutes, or at once with a tap.
 - If Isaac restarts while you're between runs, the screen goes back to black and fades in again.
 - In the mirror world, its mirror icon sits last among the passive icons instead of at the top right.
+- While the mod shows Jacob and Esau's trinkets, pocket items and names on the top screen, the bottom screen no longer does.
 
 #### Removed
 

@@ -714,13 +714,16 @@ public final class Hud {
 
     // A row per twin in the header's left part, where anyone else's active and hearts go (the mod
     // draws those up top for the twins): his head, his trinkets at 3x, his pocket items (the next
-    // dimmed, to the left of the one in use, as on the Map strip) and the first one's name.
+    // dimmed, to the left of the one in use, as on the Map strip) and the first one's name. Only for
+    // mods that don't draw these up top themselves (T149).
     static final float ROW_Y = 47, ROW_STEP = 85, ROW_HEAD_X = 22, ROW_TRINKET_X = 94;
     // how far a row's name may reach: the second row stops short of the tabs, the first of the floor's line
     static final float ROW_END_1 = 640, ROW_END_2 = 600;
     static final float HEAD_ZOOM = 2;
 
     private void headerTwins(Json.J s) {
+        // T149: while the mod draws the twins' trinkets, pocket items and names on the top screen there are no rows here
+        if (s.get("mod").get("twinItemsOnTop").bool()) { headerRight(s, HEARTS_X + 24); return; }
         float left = 0;
         for (int k = 0; k < 2; k++) {
             float end = twinRow(twins[k], k == 0 ? "head_jacob" : "head_esau", ROW_Y + k * ROW_STEP, k == 0 ? ROW_END_1 : ROW_END_2);
@@ -773,7 +776,7 @@ public final class Hud {
 
     // ---- trinkets (T63) ----
 
-    /** The trinkets in the left column (the twins' are in their header rows). */
+    /** The trinkets in the left column (the twins' are in their header rows, or on the top screen). */
     private void trinkets(Json.J player) {
         java.util.List<Integer> ids = new ArrayList<>();
         if (twins == null) for (Json.J t : player.get("trinkets").items()) ids.add(t.get("id").integer());
@@ -889,7 +892,7 @@ public final class Hud {
         return new Switch.Pose(c[0], c[1], art.z, POCKET2_TILT);
     }
 
-    /** The primary pocket item at 9x with its title, and the secondary tilted under it. Not for the twins (their rows are in the header). */
+    /** The primary pocket item at 9x with its title, and the secondary tilted under it. Not for the twins (theirs are in the header rows, or on the top screen). */
     private void pocketColumn(Json.J player) {
         List<Json.J> pk = player.get("pockets").items();
         if (pk.isEmpty()) return;   // empty: nothing drawn (T50 has not decided)
