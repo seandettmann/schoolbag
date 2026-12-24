@@ -4,7 +4,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Versions
 - App: latest public release 0.7.1; `main` is `versionName` 0.7.5, unreleased.
-- Mod: 0.7.12 uploaded to the Workshop Dec 22 (item public since Dec 23; 0.7.12 not yet loaded on the Thor). Latest test build v0.7.5-test.145 (8181a6f).
+- Mod: 0.7.12 uploaded to the Workshop Dec 22, again Dec 23 with the app link in its description (item public since Dec 23; 0.7.12 not yet loaded on the Thor). Latest test build v0.7.5-test.145 (8181a6f).
 
 ## Just changed
 - T138 (Dec 22, pushed, in test.145): temporary startup probe; mod 0.7.12 (uploaded) sends one datagram to 8090 at load, About shows when it came. Thor test in `thor-queue.md`.
@@ -35,6 +35,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Tickets were checked against code and CHANGELOG (Dec 21); shipped and superseded ones are archived.
 
 ## Next
-- Thor testing from `thor-queue.md` with test.145 and mod 0.7.12. The next `/modupload` also puts the app link in the Workshop description (`metadata.xml`, Dec 23).
+- Thor testing from `thor-queue.md` with test.145 and mod 0.7.12.
 - 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
 - `main.lua` has room for 23 more main-chunk locals; leave as is (Sean, Dec 22), full split after 1.0.
