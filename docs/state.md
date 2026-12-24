@@ -11,9 +11,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148 (mod, protocol `mod.twinItemsOnTop`) draws Jacob & Esau's trinkets, pocket items and names on the top screen, faded as the game does, hearts 3 points from the bars; T149 (app) drops their rows from the bottom screen when that flag is there. Sources and picks: project doc "Requirements - Jacob & Esau".
 - T145 (app): the Map draws the game's expanded-map rooms (zoom 7, was 14 on the small ones); marks clear of the outlines, in the game's order; no "+" (four a room at most, three in an L).
 - T146 (mod, app, protocol `left.icons`): all 55 of the game's leftover icons, crawlspaces and portals included. Older mods fall back to the counts. A donation, restock or dressing-table machine alone puts no red badge on a special room.
-- T147 (mod): the Void's big boss rooms go out as one cell, and `subtype` (the boss id) only for room types 1 and 11.
 - T144 (mod, app): beggars apart from machines; T146 gives each kind its own face.
-- T143, T142 (app): the mirror world's icon is the last passive icon; the mirror room's icon waits until it has been entered.
+- T143, T142 (app): the mirror world's icon is the last passive icon; the mirror room's icon waits until it has been entered. T147 (mod): the Void's big boss rooms go out as one cell, and `subtype` (the boss id) only for room types 1 and 11.
 - Mod 0.7.16 also: devil and angel 0% where no deal can open. Corpse II and the Ascent are inferred.
 
 ## Verified
