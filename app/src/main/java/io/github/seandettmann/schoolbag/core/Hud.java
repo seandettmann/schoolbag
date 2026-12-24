@@ -609,7 +609,7 @@ public final class Hud {
     }
 
     /**
-     * The header's one line, right-aligned: the mirror world, then Greed's mode
+     * The header's one line, right-aligned: Greed's mode
      * and wave. The mode's name is cut short before it reaches left.
      */
     private void headerRight(Json.J s, float left) {
@@ -617,7 +617,6 @@ public final class Hud {
         int difficulty = run.get("difficulty").integer();
         boolean greed = difficulty >= 2;
         List<Object[]> items = new ArrayList<>();
-        if (s.get("map").get("mirrored").bool()) items.add(new Object[]{"icon3", "i-mirrorroom"});
         if (greed) {
             int wave = floor.get("greedWave").integer(), waves = floor.get("greedWaves").integer();
             items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", g.greed});

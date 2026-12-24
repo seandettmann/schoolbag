@@ -1174,3 +1174,11 @@ The mod pushes state over UDP at game over and on exit (`inRun: false`), so the 
 - **Report (Sean, Dec 24):** the mirror icon showed on the Map before the room was entered.
 - **Cause:** T116 drew it on the `display & 4` flag alone, which can be set on a room only seen from next door (inferred from the code; no capture of the flags).
 - **Change:** `TabMap.java` also needs the room visited or current. `MapMarksCheck` covers both.
+
+### T143 App: the mirror world's icon joins the passive run icons `built; Thor test pending` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo, docs)
+- **Report (Sean, Dec 24):** the small mirror icon alone at the top right should be a passive run icon.
+- **Pick (Sean, Dec 24):** art `tools/mockups/3dsplus/mirror-passive-icon-2026-12-24/out/pa_mirror.png` (16 x 16, oval mirror, heavier outline, centred, drop shadow). Use these exact pixels; don't redraw. Stills of earlier rounds there show rejected art.
+- **Art first:** copy it to the art repo's `art/sheets/pa_mirror.png`, add `pa_mirror: ["pa_mirror.png", 0, 0, 16, 16]` to `art/regions.json`, push, before the app change. `tools/artbundle/cut_passive.py` drops every `pa_` region when rerun, so it must add this one back when the sheet is in the bundle.
+- **Change:** `PassiveIcons.names` adds `pa_mirror` when `map.mirrored`, last of all, after the curses and any challenge destination (Sean, Dec 24; the mock-ups show it before the curses, which is out of date) (update its comment). Remove the `i-mirrorroom` item in `Hud.headerRight` (one player and Jacob & Esau). No tap action. Sizing, pause re-flow and fades as for the other icons.
+- **Unchanged:** the mirror room's Map icon (`i-mirrorroom`), the flipped map icons, the mod and protocol.
+- **Accept:** `PassiveCheck` covers the order with mirrored true and false; `tools/check.sh app` passes with art; a mirrored still shows the icon in the passive group and nothing top right; CHANGELOG bullet under the unreleased app version (0.7.6); a Thor line in `docs/thor-queue.md` (enter and leave the mirror world, pause there).

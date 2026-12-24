@@ -177,6 +177,11 @@ public final class PassiveCheck {
         ok(PassiveIcons.names(Json.parse("{\"run\":{\"difficulty\":3},\"floor\":{\"curses\":0}}")).toString().equals("[pa_greedier]"), "an older mod (no passives): the difficulty alone");
         for (String n : PassiveIcons.names(Json.parse("{\"run\":{\"difficulty\":1},\"floor\":{\"curses\":255},\"passives\":{\"achievementsOff\":true,\"maps\":{\"treasure\":true,\"blue\":true,\"compass\":true,\"mind\":true}}}")))
             ok(p.size(n) != null && p.size(n)[0] == 16 && p.size(n)[1] == 16, n + " is a 16 x 16 region");
+        // T143: the mirror world's icon comes last of all, after the curses and a challenge's destination
+        String mir = "{\"run\":{\"difficulty\":1},\"floor\":{\"curses\":65},\"passives\":{\"maps\":{\"restock\":true}},\"map\":{\"mirrored\":";
+        ok(PassiveIcons.names(Json.parse(mir + "true}}"), "goal_mom").toString().equals("[pa_hard, pa_restock, pa_darkness, pa_blind, pa_mom, pa_mirror]"), "mirrored: pa_mirror last, after curses and destination");
+        ok(PassiveIcons.names(Json.parse(mir + "false}}"), "goal_mom").toString().equals("[pa_hard, pa_restock, pa_darkness, pa_blind, pa_mom]"), "not mirrored: no pa_mirror");
+        ok(p.size("pa_mirror") != null && p.size("pa_mirror")[0] == 16 && p.size("pa_mirror")[1] == 16, "pa_mirror is a 16 x 16 region");
         // The Mind's icon replaces treasure, blue and compass; Restock draws alongside, after the map group
         String H = "{\"run\":{\"difficulty\":0},\"floor\":{\"curses\":0},\"passives\":{\"maps\":";
         ok(PassiveIcons.names(Json.parse(H + "{\"mind\":true}}}")).toString().equals("[pa_mind]"), "The Mind alone: pa_mind");

@@ -17,6 +17,8 @@ Which frame is which icon: the destination frames and the curses' order are the 
 anm2 does not name the Idle frames or the map icons, so those are identified from the sheet (see the report of T94).
 Idle frames 6 (gold bomb), 9 (a chest), 10 (a flag) and 16 (poop) and the icons frame 3 (a red pentagram) are not used.
 
+pa_mirror (16 x 16, T143) is not cut here: it is added back when sheets/pa_mirror.png is already in the bundle.
+
 Game art: the output goes in the private art repo, never here.
 """
 import argparse, json, os, shutil, sys
@@ -72,6 +74,9 @@ def add(ui, bundle):
         im = Image.open(os.path.join(sheets, sheet)).convert('RGBA').crop((x, y, x + w, y + h))
         assert im.getchannel('A').getbbox() is not None, 'empty icon ' + n
         regions['pa_' + n] = [sheet, x, y, w, h]
+    # T143: our own mirror-world icon, not cut from the game; its sheet is kept in the bundle
+    if os.path.exists(os.path.join(sheets, 'pa_mirror.png')):
+        regions['pa_mirror'] = ['pa_mirror.png', 0, 0, 16, 16]
     json.dump(regions, open(rpath, 'w'))
     print('passive icons:', len(new), 'regions')
 

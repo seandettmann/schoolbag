@@ -17,6 +17,7 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 - When opened, the screen stays black with blank parchment until Isaac is nearly at its title screen, then fades in.
 - With no word from Isaac it fades in after two minutes, or at once with a tap.
 - If Isaac restarts while you're between runs, the screen goes back to black and fades in again.
+- In the mirror world, its mirror icon sits last among the passive icons instead of at the top right.
 
 #### Removed
 

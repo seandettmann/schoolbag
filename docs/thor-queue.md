@@ -25,6 +25,7 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.
 - [ ] T142 (needs a new test build): on Downpour II or Dross II, the mirror room next door has no icon on the Map; once you enter it, the icon shows, before and after going through the mirror.
+- [ ] T143 (needs a new test build): enter the mirror world: the oval mirror icon is last among the passive icons, nothing at the top right; pause there (it re-flows with the others); leave: it goes.
 - [ ] T130 (same build): in the mirror world the Map's icons are flipped like the game's minimap (challenge sword, "?").
 - [ ] T117: a boss challenge room shows the bloody sword; an ordinary one doesn't.
 - [ ] H3, T113: hearts under Curse of the Unknown, and the white-fire ghost form.

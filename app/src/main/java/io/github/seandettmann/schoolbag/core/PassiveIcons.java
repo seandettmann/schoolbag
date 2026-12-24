@@ -21,14 +21,14 @@ public final class PassiveIcons {
     /**
      * The bundle's region names (pa_*) of what the state shows, in order: run status (hard, greed, greedier from run.difficulty;
      * noach from passives.achievementsOff), mapping (treasuremap, bluemap, compass from passives.maps; The Mind's icon alone replaces those three when held, as in the game's minimap), restock (a shop effect, not a map icon: it always draws), curses, then
-     * the destination of a challenge run (T99). An absent field draws nothing (an older mod); daily and destinations are not sent
+     * the destination of a challenge run (T99), then the mirror world (map.mirrored, T143). An absent field draws nothing (an older mod); daily and destinations are not sent
      * by the mod.
      */
     public static List<String> names(Json.J s) { return names(s, null); }
 
     /**
      * The same, with the challenge's goal region (GameData.challengeGoal: goal_mom, goal_heart...) or null for a normal run: its
-     * destination icon (pa_mom, pa_momsheart...) comes last.
+     * destination icon (pa_mom, pa_momsheart...) follows the curses; in the mirror world pa_mirror comes after everything.
      */
     public static List<String> names(Json.J s, String goal) {
         List<String> out = new ArrayList<>();
@@ -47,6 +47,7 @@ public final class PassiveIcons {
         for (int i = 0; i < CURSES.length; i++) if ((curses & (1 << i)) != 0) out.add("pa_" + CURSES[i]);
         String dest = destination(goal);
         if (dest != null) out.add(dest);
+        if (s.get("map").get("mirrored").bool()) out.add("pa_mirror");
         return out;
     }
 

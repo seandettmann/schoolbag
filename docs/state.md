@@ -5,6 +5,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.15 uploaded to the Workshop Dec 23 (public). `main` has 0.7.16, not uploaded. Latest test build v0.7.6-test.150 (3d4e37e).
 
 ## Just changed
+- T143 (Dec 24, app only, pushed): the mirror world's icon is the last passive icon (our own `pa_mirror`, in the art repo), not at the top right. Stills in art `mirror-passive-icon-2026-12-24/out/built`. Not seen on the Thor.
 - T142 (Dec 24, app only, pushed 4fa81f6): the mirror room's Map icon shows only once that room has been entered. Not seen on the Thor.
 - Mod 0.7.16 (Dec 24, pushed, not uploaded): devil and angel 0% where no deal can open (first floor unless XL, Corpse II, Ascent, after Womb II, Ultra Greed). Corpse II and Ascent are inferred. Not seen in game.
 - T141 (Dec 23, pushed): launch fade synced to Isaac's title screen (mock-up B, 2 min fallback); T138/T139 diagnostics removed (mod 0.7.15, uploaded). Stills identical to the mock-up. HudView and MainActivity only compile in CI. T140 (mod 0.7.14) made the datagram send work.
@@ -18,6 +19,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - `tools/check.sh` runs every check (CI too). A push publishes nothing; test APKs come from the App workflow's `prerelease` task.
 
 ## Verified
+- T143: `tools/check.sh app` passed (33) with art; playing, paused and Jacob & Esau stills looked at. CI: see the App run on the push.
 - 4fa81f6 (T142): `tools/check.sh app` passed (33) with art, App CI green, stills in art `mirror-icon-entered-2026-12-24`. Not seen on the Thor.
 - Mod 0.7.16: `tools/check.sh mod` passed (24) and `check_workshop.py` passed; Mod CI green on affc0cb.
 - 3d4e37e (T141): `tools/check.sh all` passed (57), App and Mod CI green, test.150 published, mod 0.7.15 uploaded. Not seen on the Thor.
@@ -32,7 +34,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 
 ## Next
-- T143 (mirror icon into the passive icons): picked and ticketed Dec 24, not built.
+- Sean: T143 needs a new test build (`/prerelease`), then its Thor test.
 - Sean: say when to upload mod 0.7.16; then its floor test in `thor-queue.md`.
 - Sean: T142 needs a new test build (`/prerelease`), then its Thor test.
 - Sean: T141 tests in `thor-queue.md` with test.150 and mod 0.7.15 (timing early or late, tap, restart).
