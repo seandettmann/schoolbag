@@ -23,7 +23,6 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 - The map uses the game's bigger expanded-map rooms, so the rooms have more space inside their outlines.
 - Marks on the map keep clear of room edges and follow the game's order, hearts first.
-- A shop's donation or restock machine alone no longer puts a red dot on its icon.
 - The plus sign on the map is gone; a full room simply leaves out what doesn't fit.
 - When opened, the screen stays black with blank parchment until Isaac is nearly at its title screen, then fades in.
 - With no word from Isaac it fades in after two minutes, or at once with a tap.
