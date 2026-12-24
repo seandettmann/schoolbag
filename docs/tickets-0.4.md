@@ -611,3 +611,40 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - T145 App: the game's expanded-map rooms, marks clear of the outlines, no "+" (A1) `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 - T146 Mod and app: all 55 of the game's leftover icons (`left.icons`) `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 - T147 Mod: the Void's boss rooms sent as one cell, no boss ids `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
+
+## Jacob & Esau: trinkets and pocket items on the top screen (Sean, Dec 24 2026)
+Research, sources and measurements: Project doc "Requirements - Jacob & Esau", section "Trinkets and pocket items on the top screen (Dec 24)". Stills and scripts: art repo `tools/mockups/3dsplus/twins-top-trinkets-pockets-2026-12-24` (ART-MOCK below). Order: T148, then T149; one commit each.
+
+### T148 Mod: the twins' trinkets and pocket items, the game's fading, and wider heart spacing `open` (builder, Sonnet medium; mod, tests, protocol, docs)
+- **Picks (Sean, Dec 24):** same as the game (Repentance+), fading included; hearts 3 points from the charge bars. Target: `ART-MOCK/out/top-target-normal.png` and `top-target-drop-held.png` (numbers in `scripts/target.py`; the numbers here win).
+- **Where:** the `twins` block of `mod/schoolbag/main.lua`, drawn with the corners: only while the game's HUD is hidden, paused or not, moved by the same `hudShift`. No new main-chunk locals. Points below are for HUD Offset 10 on the 426.67 x 240 view, as `TW` has them.
+- **Hearts:** `TW.jacob.heart` {62, 22} (was 60), `TW.esau.heart` {353, 199} (was 356, which touched his bar). Shields and "xN" follow them. Nothing else in the corners moves.
+- **The row**, at a fixed height however many heart rows there are, everything at half size:
+
+| | Jacob | Esau |
+|---|---|---|
+| Trinket 1, top-left of its 16 x 16 frame | (60.5, 43) | (351.2, 218) |
+| Trinket 2 | (76.5, 43) | (335.2, 218) |
+| First pocket item's middle, no trinket | (67, 53) | (360.7, 228) |
+| ... one trinket / two | (80, 53) / (96, 53) | (344.7, 228) / (328.7, 228) |
+
+  These are the game's spots moved 2 points with the hearts, away from the bar. A lone trinket takes the first place whichever slot it is in. Pictures aren't mirrored for Esau.
+- **Name** of the first pocket item: `font/pftempestasevencondensed.fnt`, `DrawStringScaled` at 0.5, white, drawn once (the font has its own outline), line top 5 above the pocket's middle. Jacob: starts 6 right of the middle. Esau: ends 5.5 left of it (`GetStringWidth` / 2). Text from `readable()`; "???" for a pill not yet identified. Only the first pocket item is drawn up top.
+- **Pictures**, all the game's own files, loaded once and kept:
+  - trinkets: `GetTrinket(id).GfxFileName` through `schoolbag_item.anm2`, as `itemSprite` does for actives;
+  - cards: the game's `gfx/ui/ui_cardspills.anm2`, animation "CardFronts", frame = card id (pivot at the middle). The Cracked Key (78), runes (32 to 41, 55) and soul stones (81 to 97) are blank there;
+  - those and pills: the pickup's own animation file (`entities2.xml`: type 5, variant 300 with the card's `PickupSubtype`, or variant 70 with the pill colour), animation "HUD" if it has one. Check the names in the art repo's `extraction/`. If the pickup files aren't there, say so in the report and draw the name alone when a picture won't load; never an error.
+- **Fading**, 25% opacity, from `Options.JacobEsauControls` (missing or not 1 = Classic; it may be a number or a string):
+  - Classic: both pocket items and names faded; with Drop held, both twins' actives and bars faded instead, and the pocket items bright.
+  - Better (1): Esau's active, bar, pocket item and name faded; with Drop held, Jacob's instead.
+  - The second (Schoolbag) active and its bar fade with the main one. A faded active is drawn without its white full-charge outline. Hearts, shields, lives and trinkets never fade.
+  - Drop counts as held when the game isn't paused, `ControlsEnabled` is true, `ControlsCooldown` is 0 and `ACTION_DROP` is pressed on that twin's `ControllerIndex`. Read every render frame, in `pcall`; nothing else new is read per frame (trinkets and pockets go in the per-update model, P5).
+- **Protocol (additive, stays 1):** `mod.twinItemsOnTop = true`, set beside `mod.heartsOnTop`, only while the mod is drawing this row. Document it in `docs/protocol.md`.
+- **Version:** goes into mod 0.7.16 (not uploaded yet). CHANGELOG 0.7.16: Added (trinkets, pocket items and names on the top screen for Jacob & Esau; they fade as in the game), Fixed (Esau's hearts no longer touch his charge bar).
+- **Acceptance:** `tools/check.sh mod` passes. `tests/check_twins.lua` updated for the heart spots and extended: no, one and two trinkets for each twin; card, reversed card, rune, soul stone, known and unknown pill, no pocket item; both control settings with and without Drop; no outline while faded; HUD Offset 0 and 10; another screen size; nothing drawn with the game's HUD showing; a missing picture; the flag on and off. Single-player hearts and co-op unchanged. A line in `docs/thor-queue.md`: both control settings, Drop, two trinkets, a pill and a rune, HUD Offset. Commit locally; no push, no Workshop upload.
+
+### T149 App: the twins' header rows go; second pocket items beside their heads `needs decision` (A or B; builder, Sonnet medium; app, app/dev, docs; after T148)
+- **Waiting on Sean:** `ART-MOCK/out/bottom-options.png`. A: right column, where one player's pocket items are. B: left corner, where one player's active is. Drawing code: `ART-MOCK/scripts/patch_bottom.py`.
+- **When `mod.twinItemsOnTop` is true:** no header rows for Jacob & Esau on any tab. A twin holding two pocket items shows the second one at 4x, tilted as one player's is, beside his head at 3x. Jacob's first; with only Esau's, his takes the first place. Nothing shows otherwise.
+- **Older mods** (no flag): today's rows stay.
+- **Acceptance:** `tools/check.sh app` passes, with a check for both, one and no second items, a pill as the second item, the flag missing, and clear space from the parchment and the passive icons, playing and paused. `Render` stills match the pick, saved to ART-MOCK and pushed. CHANGELOG 0.7.6, App, Changed. Commit locally; no push, no release.
