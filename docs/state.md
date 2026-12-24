@@ -3,10 +3,10 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.5 released Dec 23 (f559932), with T128's live readings and T138's About line in it. `main` is `versionName` 0.7.6, not released.
-- Mod: 0.7.14 uploaded to the Workshop Dec 23 (public); 0.7.15 on main, not uploaded. Latest test build v0.7.6-test.148 (62af682), before T141.
+- Mod: 0.7.15 uploaded to the Workshop Dec 23 (public). Latest test build v0.7.6-test.150 (3d4e37e).
 
 ## Just changed
-- T141 (Dec 23, pushed): launch fade synced to Isaac's title screen (mock-up B, 2 min fallback); T138/T139 diagnostics removed (mod 0.7.15, not uploaded). Stills identical to the mock-up. HudView and MainActivity only compile in CI. T140 (mod 0.7.14) made the datagram send work.
+- T141 (Dec 23, pushed): launch fade synced to Isaac's title screen (mock-up B, 2 min fallback); T138/T139 diagnostics removed (mod 0.7.15, uploaded). Stills identical to the mock-up. HudView and MainActivity only compile in CI. T140 (mod 0.7.14) made the datagram send work.
 - T137 (Dec 22, pushed 3bdf595, mod 0.7.11 uploaded): banner description drawn once, 1 point higher. Not seen on the Thor.
 - T136 (Dec 22, pushed, in test.143): pickup counters 7x digits, 3.5x icons; lighter number shadow; no second sheet in the wall art. Not seen on the Thor.
 - T135 (Dec 22, app only, pushed 2952d25): all nine stats on the Notes tab over Next goal (24 px lower); Settings > Stats and the left-column stack removed. Stills match the picks (art `notes-stats-2026-12-22/out/built`). Settings keeps its row positions with three rows. Art (`pausescreen.png`) is pushed. Not seen on the Thor.
