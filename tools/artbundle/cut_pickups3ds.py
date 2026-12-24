@@ -7,8 +7,9 @@ Adds to the bundle (replacing what an earlier run added):
     sheets/pickupfont.png       the pickup font's page (PFTempestaSevenCondensed_0.png, 512 x 256): white fill, black
                                 outline and grey shadow baked into every glyph
     data/pickupfont.fnt         the font's binary BMFont file, copied as it is (core/BitmapFont reads it)
-    sheets/pickups_thin.png     160 x 32: the PC art's Tainted ??? poop, Bethany soul heart, Tainted Bethany blood heart (health.png), golden bomb and giga bomb (hudpickups.png), doubled to the 3DS icons' size with
-                                the outline thinned to one pixel of that size, so their outline is as thick as the 3DS icons' (pk3_poop, pk3_soul, pk3_blood, pk3_goldbomb, pk3_giga: 32 x 32 cells; see add_thin)
+    sheets/pickups_thin.png     160 x 32: the PC art's Tainted ??? poop, Bethany soul heart, Tainted Bethany blood heart (health.png) and giga bomb (hudpickups.png), doubled to the 3DS icons' size with
+                                the outline thinned to one pixel of that size, so their outline is as thick as the 3DS icons' (pk3_poop, pk3_soul, pk3_blood, pk3_goldbomb, pk3_giga: 32 x 32 cells; see add_thin). pk3_goldbomb is the exception: the 3DS sheet's
+                                regular bomb (pk3_bomb) recoloured gold (see gold)
     regions.json                pk3_coin, pk3_key, pk3_goldkey, pk3_bomb (32 x 32 cells of the 3DS sheet, the icon in the middle, outlined; the 3DS art is twice the PC's size);
                                 pk_goldbomb and pk_giga (the PC sheet's golden bomb and giga bomb, which the 3DS sheet
                                 lacks; sheets/hudpickups.png is already in the bundle); pickupfont (the whole page)
@@ -49,17 +50,26 @@ def thin(im):
     return big
 
 
+def gold(im):
+    """The 3DS regular bomb (RGBA) recoloured as the golden bomb: greys to golds, the outline as it is, clear pixels 0,0,0,0."""
+    colours = {(67, 67, 67): (206, 200, 90), (51, 51, 51): (144, 104, 24), (99, 99, 99): (175, 152, 57), (151, 151, 151): (255, 255, 255)}
+    out = im.convert('RGBA')
+    out.putdata([colours.get(c[:3], c[:3]) + (c[3],) if c[3] else (0, 0, 0, 0) for c in out.getdata()])
+    return out
+
+
 def add_thin(bundle):
-    """pk3_poop, pk3_soul, pk3_blood (health.png: p-poop, p-soul, p-blood) and pk3_goldbomb, pk3_giga (hudpickups.png: pk_goldbomb, pk_giga) on one new sheet."""
+    """pk3_poop, pk3_soul, pk3_blood (health.png: p-poop, p-soul, p-blood) and pk3_giga (hudpickups.png: pk_giga) and pk3_goldbomb (pk3_bomb recoloured) on one new sheet."""
     from PIL import Image
     rpath = os.path.join(bundle, 'regions.json')
     regions = json.load(open(rpath))
-    names = (('pk3_poop', 'p-poop'), ('pk3_soul', 'p-soul'), ('pk3_blood', 'p-blood'), ('pk3_goldbomb', 'pk_goldbomb'), ('pk3_giga', 'pk_giga'))
+    names = (('pk3_poop', 'p-poop'), ('pk3_soul', 'p-soul'), ('pk3_blood', 'p-blood'), ('pk3_goldbomb', 'pk3_bomb'), ('pk3_giga', 'pk_giga'))
     sheet = Image.new('RGBA', (32 * len(names), 32), (0, 0, 0, 0))
     for i, (new, old) in enumerate(names):
         f, x, y, w, h = regions[old]
         src = Image.open(os.path.join(bundle, 'sheets', f)).convert('RGBA')
-        sheet.paste(thin(src.crop((x, y, x + w, y + h))), (i * 32, 0))
+        cell = src.crop((x, y, x + w, y + h))
+        sheet.paste(gold(cell) if new == 'pk3_goldbomb' else thin(cell), (i * 32, 0))
         regions[new] = ['pickups_thin.png', i * 32, 0, 32, 32]
     sheet.save(os.path.join(bundle, 'sheets', 'pickups_thin.png'))
     json.dump(regions, open(rpath, 'w'))

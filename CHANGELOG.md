@@ -21,6 +21,7 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 #### Changed
 
+- The golden bomb icon now matches the regular bomb's size and style.
 - The map uses the game's bigger expanded-map rooms, so the rooms have more space inside their outlines.
 - Marks on the map keep clear of room edges and follow the game's order, hearts first.
 - The plus sign on the map is gone; a full room simply leaves out what doesn't fit.

@@ -792,18 +792,18 @@ public final class Hud {
     /** Cells' top-left: x from the screen's left edge, y from the row's middle. The digits' outline runs from 38.5 above that middle to
      *  24.5 below it: the coin meets both edges, the bomb and key the lower one, and
      *  the key stands one digit pixel above the upper one, as on the New 3DS (Sean, Dec 22). */
-    static final float PK3_ZOOM = 3.5f, PK3_GOLDBOMB_ZOOM = 4.375f, PK3_GIGA_ZOOM = 3f;
+    static final float PK3_ZOOM = 3.5f, PK3_GIGA_ZOOM = 3f;
     static final java.util.Map<String, float[]> PK3_AT = new java.util.HashMap<>();
     static {
         PK3_AT.put("pk3_coin", new float[]{-11, -66.5f});
         PK3_AT.put("pk3_bomb", new float[]{-12.5f, -66.5f});
         PK3_AT.put("pk3_key", new float[]{-11, -66.5f});
         PK3_AT.put("pk3_goldkey", new float[]{-11, -66.5f});
-        // the PC art's poop, hearts, golden bomb and giga bomb, redrawn for the 3DS size (tools/artbundle/cut_pickups3ds.py add_thin)
+        // the golden bomb is the regular bomb recoloured; the PC art's poop, hearts and giga bomb are redrawn for the 3DS size (tools/artbundle/cut_pickups3ds.py add_thin)
         PK3_AT.put("pk3_soul", new float[]{-15, -63});
         PK3_AT.put("pk3_blood", new float[]{-15, -63});
         PK3_AT.put("pk3_poop", new float[]{-11, -63});
-        PK3_AT.put("pk3_goldbomb", new float[]{-34, -85});
+        PK3_AT.put("pk3_goldbomb", new float[]{-12.5f, -66.5f});
         PK3_AT.put("pk3_giga", new float[]{-10.5f, -63});
     }
 
@@ -824,7 +824,7 @@ public final class Hud {
         rows.add(new Object[]{"pk3_coin", two(pk.get("coins").integer()), PK3_ZOOM});
         if (type == 25) rows.add(new Object[]{"pk3_poop", two(pk.get("poopMana").integer()), PK3_ZOOM});   // Tainted ???
         else if (pk.get("gigaBombs").integer() > 0) rows.add(new Object[]{"pk3_giga", two(pk.get("gigaBombs").integer()), PK3_GIGA_ZOOM});
-        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk3_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), pk.get("goldenBomb").bool() ? PK3_GOLDBOMB_ZOOM : PK3_ZOOM});
+        else rows.add(new Object[]{pk.get("goldenBomb").bool() ? "pk3_goldbomb" : "pk3_bomb", two(pk.get("bombs").integer()), PK3_ZOOM});
         rows.add(new Object[]{pk.get("goldenKey").bool() ? "pk3_goldkey" : "pk3_key", two(pk.get("keys").integer()), PK3_ZOOM});
         // the game sends both charges for everyone; only the Bethanys use them
         if (type == 18) rows.add(new Object[]{"pk3_soul", two(pk.get("soulCharge").integer()), PK3_ZOOM});

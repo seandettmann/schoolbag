@@ -613,3 +613,13 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - T147 Mod: the Void's boss rooms sent as one cell, no boss ids `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 - T148 Mod: Jacob & Esau's trinkets, pocket items and names on the top screen, the game's fading, wider heart spacing (`mod.twinItemsOnTop`) `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 - T149 App: no header rows for the twins while the mod draws those up top `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
+
+## Golden bomb icon (Sean, Dec 24 2026)
+
+### T150 App: the golden bomb is the 3DS bomb in gold (mechanical, Sonnet low; app, tools/artbundle, art repo, docs) — built
+- **Pick (Sean, Dec 24):** mock-up B, art repo `tools/mockups/3dsplus/golden-bomb-size-2026-12-24` (ART-MOCK): the 3DS sheet's regular bomb recoloured, in the regular bomb's size and place. Why: the PC sprite is enlarged, so its pixels are 8.75 px beside the other icons' 3.5, and its body is 70 px wide beside the bomb's 59.5.
+- **`tools/artbundle/cut_pickups3ds.py`:** `pk3_goldbomb` stays cell 3 of `pickups_thin.png` (region unchanged), but is now `pk3_bomb`'s cell of `hudpickups3ds.png` recoloured (RGB, alpha kept): 67,67,67 to 206,200,90; 51,51,51 to 144,104,24; 99,99,99 to 175,152,57; 151,151,151 to 255,255,255; the outline 8,0,0 as it is; clear pixels 0,0,0,0. The other four cells don't change. Update the docstrings that say it comes from the PC sheet.
+- **Art repo:** run the changed `add_thin` on `art/`. Only `art/sheets/pickups_thin.png` may differ (restore `regions.json` if only its formatting did), and its pixels equal ART-MOCK/out/pickups_thin_B.png.
+- **`core/Hud.java`:** `PK3_GOLDBOMB_ZOOM` goes; the golden bomb draws at `PK3_ZOOM`, `PK3_AT` {-12.5, -66.5} (the regular bomb's). Fix the comment above the PC-art entries. Giga bomb, poop and hearts stay as they are.
+- **Docs:** CHANGELOG 0.7.6, App, Changed: "The golden bomb icon now matches the regular bomb's size and style." `docs/thor-queue.md`, In a run: a T150 line (new test build): with a golden bomb, the icon matches the regular bomb's size and place.
+- **Acceptance:** `tools/check.sh app` passes; `Render <art> ART-MOCK/scripts/gold.json out.png map` equals ART-MOCK/out/B.png pixel for pixel, and `plain.json` equals out/plain.png. One local commit in each repo; no push.
