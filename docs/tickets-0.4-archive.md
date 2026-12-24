@@ -1182,3 +1182,62 @@ The mod pushes state over UDP at game over and on exit (`inRun: false`), so the 
 - **Change:** `PassiveIcons.names` adds `pa_mirror` when `map.mirrored`, last of all, after the curses and any challenge destination (Sean, Dec 24; the mock-ups show it before the curses, which is out of date) (update its comment). Remove the `i-mirrorroom` item in `Hud.headerRight` (one player and Jacob & Esau). No tap action. Sizing, pause re-flow and fades as for the other icons.
 - **Unchanged:** the mirror room's Map icon (`i-mirrorroom`), the flipped map icons, the mod and protocol.
 - **Accept:** `PassiveCheck` covers the order with mirrored true and false; `tools/check.sh app` passes with art; a mirrored still shows the icon in the passive group and nothing top right; CHANGELOG bullet under the unreleased app version (0.7.6); a Thor line in `docs/thor-queue.md` (enter and leave the mirror world, pause there).
+
+## The game's own map rooms and icons (Sean, Dec 24 2026; research in the Project doc "Reference - Isaac's default HUD, and what Schoolbag should change (Dec 24)")
+Mock-ups, target still and scripts: art repo `tools/mockups/3dsplus/map-marks-hud-research-2026-12-24` (called ART-MOCK below). Order: T145, T146, T147; one commit each.
+
+### T145 App: the game's expanded-map rooms, and marks with air round them (A1) `built`, pushed b5359e9 (Dec 24) (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo, docs)
+- **Pick (Sean, Dec 24):** A1, "I don't want to draw the plus signs if Isaac doesn't do that by default". Target: `ART-MOCK/out/a1-final.png` (state from `scripts/state.py`, `mapzoom=full`). Reference code: `ART-MOCK/scripts/optc.py` (geometry `BIG`, mode `final`); the numbers below win if they disagree.
+- **Rooms:** draw the game's expanded-map art (`extraction/gfx/ui/minimap2.png/.anm2`: RoomVisited, RoomUnvisited, RoomCurrent, 12 frames each, frame = RoomShape - 1 in the order 1x1, IH, IV, 1x2, IIV, 2x1, IIH, 2x2, LTL, LTR, LBL, LBR) instead of `minimap1`'s. A cell is 18 x 16 px, cells 17 x 15 apart (one shared outline pixel). Tinted as now (same `MAP_*` colours and shade).
+- **Zoom:** follow view 7 (was 14 on 8 x 7 cells). Whole floor: the largest whole zoom from 7 down to 3 that fits the same map area. Everything else in `docs/map-zoom.md` stays (centring, Select, clip, mirroring, Jacob & Esau).
+- **Ring:** 3 px outside the rooms' own outline (28 screen points in all at zoom 7, as now), outside corners stepped by 2 px: a pixel is ring if a room pixel is within dx, dy where |dx| <= 3, |dy| <= 3 and (|dx| <= 1 or |dy| <= 1).
+- **Insides** (px from the box's top-left, ends exclusive, x then y): 1: 1-17, 1-15. 2: 1-17, 3-13. 3: 3-15, 1-15. 4: 1-17, 1-30. 5: 3-15, 1-30. 6: 1-34, 1-15. 7: 1-34, 3-13. 8: 1-34, 1-30. An L's cell c: 17cx+1 to 17cx+17, 15cy+1 to 15cy+15.
+- **Marks:** z is the map zoom, air = 1.2 z.
+  - One: centred in the inside (in an L, in its corner cell's inside), sized by `fitZoom(18z, 16z, w, h, 0.62)`; in a 2x2, 0.62 of the inside. Never over a narrow room's outline.
+  - Two (not in an L), or three in a 1x2, 2x1 or 2x2: the grid inside the room less `air` on every side, `air` between marks; the column count that makes the marks biggest (three in a 2x2 always two over one). **Icons all get one zoom** (biggest whole number for a 7 x 8 icon in a cell, at most 8, at least 1); **an item's picture is fitted to its own cell**, so a coin beside an item is no longer tiny.
+  - Three or four in a 1x1, and four in any other room but an L: the 2x2 quarters of the inside, each mark in 0.8 of its quarter; three are two over one, the third centred.
+  - Two or more in an L: the corner cell first, then the legs in reading order, one a cell, 0.8 of the cell.
+- **No "+".** What doesn't fit (past four, or past three in an L) isn't drawn. Remove the plus code.
+- **Order** (decides who is drawn and where): the game's own: hearts, items, trinkets, chests, runes, cards, pills, keys, bombs, poops, coins, batteries, beggars, machines, ladder, portal (runes, poops, ladder and portal arrive with T146).
+- **Special rooms keep the Dec 6 rule:** the type icon full size (`iconRect`'s rule on an 18 x 16 cell) and centred, with one red badge when something is left: 2 px square, 1 px in from the inside's right and bottom (an L: its last cell); 1 px where 2 would touch the icon.
+- **Art:** a `tools/artbundle/` cut script in the style of the others writes the new sheet and regions into the art repo's `art/` (additive; keep `m-*`). Push the art repo before committing the app.
+- **Acceptance:** `MapMarksCheck`, `MapZoomCheck`, `MapClipCheck` updated to the new numbers and passing, with cases for: no mark nearer than 6 screen points to the outline at zoom 7 in a 1x1 with 1 to 4 icon marks; a coin beside an item at the icon zoom; five kinds in a 1x1 draw four and in an L three, no plus; the mirrored L shapes. The `Render` still of `state.py`'s floor looks like the target (icon by icon). `docs/leftovers.md` 2.4 and `docs/map-zoom.md` updated. CHANGELOG 0.7.6 App.
+
+### T146 Mod and app: every one of the game's 55 leftover icons `built`, pushed b5359e9 (Dec 24) (builder, Sonnet medium; mod, app, protocol, art repo, tests, docs) (after T145)
+- **Sean, Dec 24:** "We need to be using all 55." They are on `ART-MOCK/out/icons.png`; each is checked against two sources (`scripts/verify_icons.py`). Today the bundle holds only frame 0 of each, so hearts show as half hearts, chests as spiked chests, every machine as Mom's Dressing Table (a mirror) and every beggar as the plain one.
+- **Protocol (additive, stays 1):** `map.rooms[].left.icons`, an object `{ group: frame }` with each group that has something left and the frame of the game's icon for its best one. **The best is always the highest frame number.** Counts (`machines`, `beggars`, `chests`...) stay exactly as they are, for older apps.
+
+| Group (`icons` key) | Game animation | What gives which frame |
+|---|---|---|
+| `hearts` | IconHeart | HeartSubType 2 = 0; 1, 5, 9 = 1; 12 = 2; 8 = 3; 10 = 4; 3 = 5; 6 = 6; 11 = 7; 7 = 8; 4 = 9 |
+| `trinkets` | IconTrinket | 0 |
+| `chests` | IconChest | variant 52, 54 = 0; 51 = 1; sack 69 subtype 1 = 2, 2 = 3 (others 2); 50, 55, 58 = 4; 360 = 5; 56 = 6; 53 = 7; 60 = 8; 57 = 9 |
+| `runes` | IconRune | 0: runes and soul stones (the mod's `isRune`) |
+| `cards` | IconCard | 0: every other card |
+| `pills` | IconPill | gold (colour 14, horse flag masked) = 1; else 0 |
+| `keys` | IconKey | subtype 2 = 1; 4 = 2; else 0 |
+| `bombs` | IconBomb | subtype 4 = 1; else 0 (troll bombs still left out) |
+| `poops` | IconPoop | variant 42 = 0 (no count; new) |
+| `coins` | IconCoin | subtype 2, 6 = 1; 3 = 2; 7 = 3; else 0 |
+| `batteries` | IconBattery | subtype 4 = 1; else 0 |
+| `beggars` | IconBeggar | slot variant 4, 6 = 0; 18 = 1; 5, 15 = 2; 7 = 3; 9 = 4; 13 = 5 |
+| `slots` | IconSlot | variant 12 = 0; 8, 11 = 1; 1 = 2; 2 = 3; 3 = 4; 16 = 5; 10 = 6; 17 = 7; 19 = 8 |
+| `ladder` | IconLadder | 0: a crawlspace (grid entity GRID_STAIRS, 18) |
+| `portal` | IconPortal | 0: effect 1000.161, subtype 980 |
+
+  The 55th, `IconItem` (the star), is for an item the app has no picture for (a modded one), instead of today's "?". Blind items keep the "?".
+- **Mod:** in `L.scan`, with the same filters as the counts (priced, taken, dead, husks). Variants 8, 10, 11, 12, 17, 19 count for `icons.slots` only, never for `machines`; for 8 and 11 "CoinJam", "CoinJam2", "CoinJam3" and "CoinJam4" are husks too. A room with only icons still sends `left`.
+  - **Spoiler rule:** a mimic chest (54) looks like a plain chest until it is touched, and the game's map only learns a room's contents when the player leaves. So for the room the player is in, count a mimic as frame 4; once they have left, frame 0.
+  - **Cost:** no per-update grid scan. Look for the ladder and the portal on entering a room and then every 30 updates. The signature, the save and the load carry `icons` (load keeps only known groups with whole frames in range; 0 is valid, so `whole()` won't do).
+  - `/watch`'s `left:` line shows the icons.
+- **App:** draw from `left.icons` when it is there, in T145's order, one mark a group; items as now. Without it (mod 0.7.15 and older) use the counts with frame 1 for hearts, 4 for chests, 2 for machines, 0 for the rest.
+  - **Badge on special rooms:** not for a donation, restock or dressing-table machine alone (`slots` 0, 1 or 6 with nothing else in `icons`, `items` or the counts), or every shop would always have one.
+- **Art:** all 55 frames as regions, cut from `minimap_icons.anm2`'s own frame rectangles (additive; old names stay).
+- **Acceptance:** `check_leftovers.lua` covers every row of the table, best-of-group, mimic in and out of the room, save and load, a room with only a donation machine or a ladder; `schema.py`, `mock_server.py`, `docs/protocol.md`, `docs/leftovers.md` updated; `MapMarksCheck` proves all 55 regions exist, match the game's frames' pixels where the extraction is there, and that each is reachable from a `left`; stills that between them show all 55 on the map. `tools/check.sh all` passes. CHANGELOG 0.7.6 App and Mod 0.7.16.
+
+### T147 Mod: the Void doesn't give away Delirium `built`, pushed b5359e9 (Dec 24) (builder, Sonnet medium; mod, tests, protocol, docs) (after T146)
+- **Why:** the game's map draws Delirium's 2x2 room as 1x1; we send its real shape. MinimapAPI draws every Void boss room as 1x1, on the cell its door is on.
+- **Change, in `mapInfo`:** on stage 12 outside Greed, a boss room (type 5) of any shape but 1 goes out as shape 1. Its `index` is the cell of the room that touches another room: a neighbour that is itself on the map first, then any room, cells and neighbours in reading order, else its own first cell. Mind the 13-wide grid's edges. Always, also once entered.
+- `map.current` and `room.index` use the index that was sent for that room. `left` still finds its record (kept by the real index).
+- **Boss ids:** `rooms[].subtype` is a boss room's boss id, which the game hides. Send `subtype` only for types 1 and 11, the two the app reads.
+- **Acceptance:** a Lua test with a 2x2, a 2x1 and a 1x2 Void boss room with neighbours on different sides, at a grid edge, current and not; other floors unchanged; no boss room's `subtype` anywhere in the state. `docs/protocol.md` map table and spoiler rules. CHANGELOG Mod 0.7.16. `tools/check.sh mod` passes.

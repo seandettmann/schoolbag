@@ -69,3 +69,7 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T146: leave behind a slot machine, a blood donation machine, a beggar that isn't the plain one and a soul heart: each has its own icon. A shop with only a donation or restock machine has no red dot. A crawlspace shows its ladder.
 - [ ] T146: a mimic chest looks like a plain chest while you're in its room and after leaving shows as the game's map does; compare.
 - [ ] T147: in the Void, every boss room is one small room on the Map (compare with the game's map), Delirium's too, also after entering it.
+
+## What hiding the game's HUD loses (any build)
+- [ ] With Schoolbag running, use a fortune teller machine until it gives a fortune: does its message show on the top screen?
+- [ ] With Schoolbag running, start Boss Rush: does the wave count show on the top screen?

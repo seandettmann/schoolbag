@@ -1,39 +1,32 @@
 # State (Dec 24 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.7.5 released Dec 23 (f559932), with T128's live readings and T138's About line in it. `main` is `versionName` 0.7.6, not released.
-- Mod: 0.7.15 uploaded to the Workshop Dec 23 (public). `main` has 0.7.16, not uploaded. Latest test build v0.7.6-test.150 (3d4e37e).
+- App: 0.7.5 released Dec 23 (f559932). `main` is `versionName` 0.7.6, not released. Latest test build v0.7.6-test.150 (3d4e37e), which has nothing from Dec 24 below.
+- Mod: 0.7.15 uploaded to the Workshop Dec 23 (public). `main` has 0.7.16, not uploaded.
 
-## Just changed
-- T145 to T147 (Dec 24, committed, not pushed): the Map uses the game's expanded-map rooms with marks clear of the outlines and no "+"; all 55 leftover icons (`left.icons`); Void boss rooms sent as 1x1, no boss id. Art (`mr-*`, `ic-*`) pushed; stills in art `map-marks-hud-research-2026-12-24/out/built`. Not seen on the Thor.
-- T144 (Dec 24, mod, app, protocol `left.beggars`): unpaid beggars show the game's beggar face on the Map, machines keep the slot machine. Still in art `beggar-icon-2026-12-24`. Not seen on the Thor or in game.
-- T143 (Dec 24, app only, pushed): the mirror world's icon is the last passive icon (our own `pa_mirror`, in the art repo), not at the top right. Stills in art `mirror-passive-icon-2026-12-24/out/built`. Not seen on the Thor.
-- T142 (Dec 24, app only, pushed 4fa81f6): the mirror room's Map icon shows only once that room has been entered. Not seen on the Thor.
-- Mod 0.7.16 (Dec 24, pushed, not uploaded): devil and angel 0% where no deal can open (first floor unless XL, Corpse II, Ascent, after Womb II, Ultra Greed). Corpse II and Ascent are inferred. Not seen in game.
-- T141 (Dec 23, pushed): launch fade synced to Isaac's title screen (mock-up B, 2 min fallback); T138/T139 diagnostics removed (mod 0.7.15, uploaded). Stills identical to the mock-up. HudView and MainActivity only compile in CI. T140 (mod 0.7.14) made the datagram send work.
-- T136 (Dec 22, pushed, in test.143): pickup counters 7x digits, 3.5x icons; lighter number shadow; no second sheet in the wall art. Not seen on the Thor.
-- T134 (Dec 22, app only, pushed): transformations moved from Notes to a shelf on My Stuff! with a tap panel; page centred; Jacob & Esau side by side; the item panel icon is 4x in the top corner (Sean's pick). Check app passed (31); the long-description stills are pixel-identical to the pick (art `items-transformations-2026-12-22`). Not seen on the Thor.
-- T116, T130 (Dec 22, app only, pushed): the mirror room shows its icon on the Map, and the Map's icons flip in the mirror world. In test.143.
-- T128 (Dec 22): holding the time line shows `/watch`'s live text (WebView, `LiveView.java`); T122's page removed. In test.137; the view shows on the Thor (Sean's photos). T129 removes it after Sean's tests.
-- `tools/check.sh` runs every check (CI too). A push publishes nothing; test APKs come from the App workflow's `prerelease` task.
+## Just changed (all Dec 24, pushed, none seen on the Thor)
+- T145 (app): the Map draws the game's expanded-map rooms (zoom 7, was 14 on the small ones); marks clear of the outlines, in the game's order; no "+" (four a room at most, three in an L).
+- T146 (mod, app, protocol `left.icons`): all 55 of the game's leftover icons, crawlspaces and portals included. Older mods fall back to the counts. A donation, restock or dressing-table machine alone puts no red badge on a special room.
+- T147 (mod): the Void's big boss rooms go out as one cell, and `subtype` (the boss id) only for room types 1 and 11.
+- T144 (mod, app): beggars apart from machines; T146 gives each kind its own face.
+- T143, T142 (app): the mirror world's icon is the last passive icon; the mirror room's icon waits until it has been entered.
+- Mod 0.7.16 also: devil and angel 0% where no deal can open. Corpse II and the Ascent are inferred.
 
 ## Verified
-- T145 to T147: `tools/check.sh all` passed (57) with art; stills looked at.
-- T144: `tools/check.sh all` with art: 56 passed, SpotCheck over its 10 ms limit (known off CI); still looked at.
-- T143: `tools/check.sh app` passed (33) with art; playing, paused and Jacob & Esau stills looked at. App CI green on 4cf449a. Not seen on the Thor.
-- 4fa81f6 (T142): `tools/check.sh app` passed (33) with art, App CI green, stills in art `mirror-icon-entered-2026-12-24`. Not seen on the Thor.
-- Mod 0.7.16: `tools/check.sh mod` passed (24) and `check_workshop.py` passed; Mod CI green on affc0cb.
-- 3d4e37e (T141): `tools/check.sh all` passed (57), App and Mod CI green, test.150 published, mod 0.7.15 uploaded. Not seen on the Thor.
+- b5359e9 (T145 to T147): `tools/check.sh all` passed (57) with art, `check_workshop.py` passed, App and Mod CI green; stills looked at (art `map-marks-hud-research-2026-12-24/out/built`), the test floor matching Sean's pick.
+- The 55 icon labels were checked against MinimapAPI's and REPENTOGON's tables, not in a running game.
 
 ## Open problems
-- On the Items tab the curse or goal name can cover the scroll-down arrow (not new; Sean told, no ticket).
-- T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one (T141's restart fade is ignored then too).
+- **HUD gaps** (project doc "Reference - Isaac's default HUD, and what Schoolbag should change (Dec 24)", section 8), no tickets yet: pocket actives (nine Tainted characters) and the Bag of Crafting are sent but never drawn (needs mock-ups); The Forgotten's second heart row; Tainted Magdalene's fading hearts; keyholes, red rooms and other map looks; actives that change picture.
+- Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden: Thor check queued.
+- CHANGELOG 0.7.6 says "Released December 23, 2026" and "Needs the Schoolbag mod 0.7.14": fix both at release (its icons need 0.7.16).
+- On the Items tab the curse or goal name can cover the scroll-down arrow (Sean told, no ticket).
+- T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one.
 - SpotCheck's 10 ms timing limit fails now and then off CI, then passes on reruns.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 
 ## Next
-- Sean: `/push` T145 to T147; say when to upload mod 0.7.16; then its tests in `thor-queue.md`.
-- Sean: T142 to T144 need a new test build (`/prerelease`), then their Thor tests.
-- Sean: T141 tests in `thor-queue.md` with test.150 and mod 0.7.15 (timing early or late, tap, restart).
-- 1.0 audit (Dec 21): nine changes proposed before 1.0, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md` (stills and scripts: art `audit-1.0-2026-12-21`).
-- `main.lua` has room for 23 more main-chunk locals; leave as is (Sean, Dec 22), full split after 1.0.
+- Sean: `/prerelease` for a test build with T142 to T147, and say when to upload mod 0.7.16 (it reaches every player); then the tests in `thor-queue.md`.
+- Sean: T141's launch-fade tests (test.150 is enough). T129 removes the live-readings page after his tests.
+- 1.0 audit (Dec 21): nine changes proposed, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md`.
+- `main.lua`: leave as is until after 1.0 (Sean, Dec 22). `tools/check.sh mod` watches the room for locals.
