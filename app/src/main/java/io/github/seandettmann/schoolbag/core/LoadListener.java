@@ -6,8 +6,8 @@ import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 
 /**
- * T138, temporary test support (remove it or replace it with the real feature): waits on loopback for the one
- * datagram the mod sends as the game loads it, on a thread of its own. Anything else is ignored. If the port is
+ * T141: waits on loopback for the one datagram the mod sends as the game loads it, on a thread of its own, for the
+ * launch fade ({@link LaunchFade}). Anything else is ignored. If the port is
  * taken (an app window still closing, say) it tries again every second.
  */
 public final class LoadListener extends Thread {

@@ -53,5 +53,10 @@ Before testing: mod 0.7.12 loaded (untick and re-tick it in GameNative's Manage 
 
 - T137 (mod 0.7.11): pick up an item or trinket; the description has a thin outline like the game's, not a black block.
 
-## Startup signal (T138 to T140; needs mod 0.7.14 uploaded; app stays test.148)
-- [ ] One launch with `--luadebug`: open Schoolbag, launch Isaac, resume or start a run, quit to the menu, open About. It should show "Isaac loaded N s after opening" and "Early send: sent". Send all the lines at the bottom.
+## Launch fade (T141; needs a new test build; mod 0.7.14 or 0.7.15)
+- [ ] With `--luadebug`: open Schoolbag, then launch Isaac and press nothing. Black and blank parchment; about when the title screen appears the wall fades in, then the drawing and icons. Note whether it was early or late, by how much (with and without skipping the intro).
+- [ ] Open Schoolbag with Isaac not running and wait: it fades in at 2 minutes. Open it again (close first) and tap the black: fades at once, and the tap does nothing else.
+- [ ] Open Schoolbag with Isaac already at the menu: black until a tap or 2 minutes; during a run, the run fades in from black.
+- [ ] With Schoolbag open on the between-runs page, close and relaunch Isaac: back to black, then the fade again.
+- [ ] The controller still goes back to the game after opening, during the black.
+- [ ] About has no start-up lines at the bottom.

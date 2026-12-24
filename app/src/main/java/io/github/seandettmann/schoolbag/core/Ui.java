@@ -75,6 +75,19 @@ public final class Ui {
     public final Ink ink = new Ink();
     /** F2: the run start and run end transition between the welcome pages and the HUD. */
     public final RunFade runFade = new RunFade();
+    /** T141: the launch fade (black and the parchment until Isaac is nearly at its title screen). */
+    public final LaunchFade launch = new LaunchFade();
+
+    /**
+     * T141: the mod's loading message has come (the game has just started). Outside a run the screen goes back to black
+     * and fades in again; in a run, or with one loading, it is ignored. True if it was taken.
+     */
+    public boolean isaacLoaded(Json.J state, long now) {
+        if (runFade.loading || state != null && state.get("inRun").bool()) return false;
+        launch.heard(now);
+        runFade.reset();
+        return true;
+    }
     // Settings > Backgrounds (docs/backgrounds-settings.md): one setting, three values
     /** The wall behind the page: "pale" (the menu wall, flat), "dirt" (flat dark brown) or "dynamic" (the dark per-floor and special-room looks; the default). */
     public String bgMode = Backdrops.DYNAMIC;
@@ -199,19 +212,6 @@ public final class Ui {
     public long wakeAt = Long.MAX_VALUE;
 
     public void wake(long at) { if (at < wakeAt) wakeAt = at; }
-
-    /**
-     * T138, temporary: how long after the app opened the mod's loading message came (ms; -1: none yet), and when
-     * it came (System time, ms). The latest one only, kept in memory.
-     */
-    public long loadedAfterMs = -1, loadedAt;
-
-    /**
-     * T139, temporary: when the app opened (System time, ms), and the latest the mod's state said about its own
-     * load: mod.loadedAt (System time, s; 0: not said) and mod.loadSend (null: not said). Kept after a run ends.
-     */
-    public long appStartedAt, modLoadedAt;
-    public String modLoadSend;
 
     // what the About page shows about speed, filled in by the app
     public int viewW, viewH;

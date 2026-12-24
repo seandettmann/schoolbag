@@ -8,25 +8,31 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 23, 2026.
 
-Needs the Schoolbag mod 0.7.10 (Workshop).
+Needs the Schoolbag mod 0.7.14 (Workshop).
 
 ### App
 
-#### Added
+#### Changed
 
-- About also shows when the mod loaded and whether its early message was sent, temporary lines for testing start-up.
+- When opened, the screen stays black with blank parchment until Isaac is nearly at its title screen, then fades in.
+- With no word from Isaac it fades in after two minutes, or at once with a tap.
+- If Isaac restarts while you're between runs, the screen goes back to black and fades in again.
+
+#### Removed
+
+- The temporary start-up timing line on About is gone.
+
+### Mod 0.7.15
+
+#### Removed
+
+- The mod no longer collects temporary start-up timing readings.
 
 ### Mod 0.7.14
 
 #### Fixed
 
-- The mod's early message to the app, sent as the game loads it, is no longer refused.
-
-### Mod 0.7.13
-
-#### Added
-
-- The mod reports when the game loaded it and whether its early message to the app was sent, to test start-up timing.
+- The mod's message to the app, sent as the game loads it, is no longer refused.
 
 ## 0.7.5
 

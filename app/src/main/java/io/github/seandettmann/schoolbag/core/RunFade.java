@@ -57,6 +57,12 @@ public final class RunFade {
     /** Forget everything: the next call is the first. */
     public void reset() { side = false; moving = false; t = 0; release = -1; to = false; at = -1; live = false; ready = false; held = null; loading = false; bare = false; }
 
+    /**
+     * T141: a run arrives while the launch fade holds: carry on as a run start already at its black hold, so the way
+     * back begins as soon as the data is in.
+     */
+    public void fromBlack(long now) { side = false; moving = true; t = OUT_MS; release = -1; to = false; at = now; held = null; }
+
     /** Whether the silence since lastAnswer is long enough that the run has ended (HudView.silence). */
     public static boolean graceOver(long now, long lastAnswer) { return now - lastAnswer > GRACE; }
 

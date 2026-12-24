@@ -1,7 +1,5 @@
 package io.github.seandettmann.schoolbag.core;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -565,7 +563,7 @@ final class Pages {
     }
 
     /** The "Measure performance" row on About: its text top, and the Stop Watch's size, gap and box (points). */
-    static final float LINK_TOP = 828, LINK_ZOOM = 3, LINK_ICON_W = 96, LINK_GAP = 18;
+    static final float LINK_TOP = 892, LINK_ZOOM = 3, LINK_ICON_W = 96, LINK_GAP = 18;
     static final String LINK_TEXT = "Measure performance";
 
     private static void about(Hud h) {
@@ -581,13 +579,13 @@ final class Pages {
         centred(h, Face.SMALL, 48, 1, connected ? "Connected to the mod" : "Not connected to the mod", y, connected ? Style.PLUS : Style.MINUS);
         y += 54;
         centred(h, Face.SMALL, 32, 0, connected ? (ui.frameMs >= 16 ? "Mod answering · drawing slowly" : "Mod answering · drawing smoothly") : "See Help", y, Style.INK_2);
-        y += 40;
+        y += 74;
         String[] credits = {
                 "An unofficial, fan-made dual-screen companion. Game art and words © Edmund McMillen and Nicalis.",
                 "Inspired by isaac-hud and the Eden Duo emulator’s Isaac companion.",
                 "Boss bars: Enhanced Boss Bars by wofsauge (MIT), sprites by Blind and Ferry.",
                 "Made with AI, using Claude by Anthropic."};
-        for (String c : credits) y = paragraph(h, Face.SMALL, 32, 0, c, y, PAGE_W, 36, Style.INK_1) + 2;
+        for (String c : credits) y = paragraph(h, Face.SMALL, 32, 0, c, y, PAGE_W, 36, Style.INK_1) + 6;
         // the link row: the Stop Watch at 3x, then the words, the pair centred on TAB_CX
         float tw = TabItems.spacedWidth(p, Face.SMALL, 48, 1, LINK_TEXT);
         float x0 = TAB_CX - (LINK_ICON_W + LINK_GAP + tw) / 2f;
@@ -597,35 +595,6 @@ final class Pages {
         TabItems.spaced(h, Face.SMALL, 48, 1, 48, LINK_TEXT, x0 + LINK_ICON_W + LINK_GAP, LINK_TOP, Style.INK_1);
         float rw = Math.max(150, LINK_ICON_W + LINK_GAP + tw + 40);
         ui.hit(TAB_CX - rw / 2f, LINK_TOP + 24 - 50, rw, 100, () -> open(ui, "perf"));
-        // T138, temporary test line: the seconds since the mod's message tick while About shows
-        centred(h, Face.SMALL, 32, 0, loadLine(ui, h.now()), LOAD_TOP, Style.INK_2);
-        // T139, temporary: under it, what the mod said about its own load, once a state has said it
-        float ly = LOAD_TOP;
-        for (String line : modLoadLines(p, ui)) centred(h, Face.SMALL, 32, 0, line, ly += LOAD_LEAD, Style.INK_2);
-        if (ui.loadedAfterMs >= 0) ui.wake(ui.loadedAt + (Math.max(0, h.now() - ui.loadedAt) / 1000 + 1) * 1000);
-    }
-
-    static final float LOAD_TOP = 902, LOAD_LEAD = 30, LOAD_W = 680;
-
-    static String loadLine(Ui ui, long now) {
-        if (ui.loadedAfterMs < 0) return "Isaac loading: not heard yet";
-        return "Isaac loaded " + ui.loadedAfterMs / 1000 + " s after opening · " + Math.max(0, now - ui.loadedAt) / 1000 + " s ago";
-    }
-
-    /** T139, temporary: "Mod loaded N s after opening" and "Early send: <result>", each only once known; fitted to LOAD_W. */
-    static List<String> modLoadLines(Painter p, Ui ui) {
-        List<String> out = new ArrayList<>();
-        if (ui.modLoadedAt > 0) {
-            long s = ui.modLoadedAt - ui.appStartedAt / 1000;   // whole seconds, as the mod's clock gives them
-            out.add("Mod loaded " + Math.abs(s) + " s " + (s < 0 ? "before" : "after") + " opening");
-        }
-        if (ui.modLoadSend != null) {
-            String line = "Early send: " + ui.modLoadSend, cut = line;
-            for (int n = line.length() - 1; n > 0 && TabItems.spacedWidth(p, Face.SMALL, 32, 0, cut) > LOAD_W; n--)
-                cut = line.substring(0, n) + "...";
-            out.add(cut);
-        }
-        return out;
     }
 
     // ---- the Performance page ----

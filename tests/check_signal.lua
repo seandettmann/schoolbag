@@ -1,6 +1,5 @@
--- T138: loading the mod sends one "schoolbag loading <version>" datagram to the app's port, once, and does
--- nothing at all when LuaSocket can't be loaded or has no UDP. T139: the state's mod.loadedAt and mod.loadSend
--- say when it loaded and how the send went, and the socket is closed by the next load, not at once.
+-- T141: loading the mod sends one "schoolbag loading <version>" datagram to the app's port, once, and does
+-- nothing at all when LuaSocket can't be loaded, has no UDP or fails. The socket is closed by the next load, not at once.
 -- Usage (from the repo root): lua5.3 tests/check_signal.lua   (needs LuaSocket)
 local socket = require("socket")
 local failures = 0
@@ -49,9 +48,8 @@ fire(ModCallbacks.MC_POST_GAME_STARTED, false)
 for _ = 1, 30 do fire(ModCallbacks.MC_POST_RENDER) end
 check(app:receive() == nil, "and no more while frames render and a run starts")
 
-local function reported() return SchoolbagBuildState().mod end
-local m = reported()
-check(m.loadSend == "sent" and math.abs(m.loadedAt - os.time()) <= 2, "the state says it was sent, and when")
+local m = SchoolbagBuildState().mod
+check(m.loadedAt == nil and m.loadSend == nil, "the state says nothing about the load")
 local old = SchoolbagLoad.sock
 check(old and old:getsockname() ~= nil, "the socket is still open")
 dofile("mod/schoolbag/main.lua") -- as `luamod` does: the globals stay
@@ -61,8 +59,7 @@ check(app:receive() == "schoolbag loading " .. version and app:receive() == nil,
 -- with udp4(), that one is used
 local used = false
 socket.udp4 = function() used = true return unboundUdp() end
-check(load() and used and app:receive() == "schoolbag loading " .. version and SchoolbagLoad.send == "sent",
-  "udp4() is used when there is one")
+check(load() and used and app:receive() == "schoolbag loading " .. version, "udp4() is used when there is one")
 
 package.loaded.socket = nil
 package.preload.socket = function() error("sockets are not allowed without --luadebug") end
@@ -74,13 +71,12 @@ package.preload.socket = function() return {} end
 check(load(), "with a LuaSocket that has no UDP the mod still loads")
 check(app:receive() == nil, "and sends nothing")
 
--- each failure, as the string the state reports (read from SchoolbagLoad: these fakes can't serve the app)
-local function result(preload)
+-- every other failure is silent too
+local function fails(what, preload)
   SchoolbagLoad = nil
   package.loaded.socket = nil
   package.preload.socket = preload
-  check(load(), "the mod loads")
-  return SchoolbagLoad.send
+  check(load() and app:receive() == nil, what .. ": the mod loads and nothing is sent")
 end
 local function udp(sendto, setsockname)
   return function()
@@ -90,18 +86,10 @@ local function udp(sendto, setsockname)
     end }
   end
 end
-local r = result(function() error("sockets are not allowed without --luadebug") end)
-check(r:find("^no socket: ") and #r <= 80 and not r:find("\n"), "require failure: " .. r)
-r = result(function() return {} end)
-check(r == "no udp", "no udp: " .. r)
-r = result(function() return { udp = function() return nil, "too many open files" end } end)
-check(r == "no udp: too many open files", "udp() failing: " .. r)
-r = result(udp(function() return 1 end, function() return nil, "permission denied" end))
-check(r == "bind: permission denied", "binding failing: " .. r)
-r = result(udp(function() return nil, "Network is unreachable" end))
-check(r == "sendto: Network is unreachable", "sendto failing: " .. r)
-r = result(udp(function() error("boom") end))
-check(r:find("^error: ") and r:find("boom"), "sendto erroring: " .. r)
+fails("udp() failing", function() return { udp = function() return nil, "too many open files" end } end)
+fails("binding failing", udp(function() error("sent unbound") end, function() return nil, "permission denied" end))
+fails("sendto failing", udp(function() return nil, "Network is unreachable" end))
+fails("sendto erroring", udp(function() error("boom") end))
 
 app:close()
 os.exit(failures == 0 and 0 or 1)

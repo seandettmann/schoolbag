@@ -56,9 +56,7 @@ import java.util.Map;
  *                     out = in ^ (1 / gamma) on each channel, as the app does (T26); 1.0 or none changes nothing
  *   gkms=<ms>         T97: with pause=1, how long ago the pause menu came up (default 300: fully faded in; 100 is mid-fade)
  *   easefrom=<n>,<ms> T97: the pocket items were only the first n of them until <ms> ago (the passive icon area's top is mid-ease)
- *   loaded=<n>,<m>    T138: About's line, the mod's loading message <n> s after opening, <m> s ago (none: not heard yet)
- *   modload=<n>       T139: About's "Mod loaded" line, the mod's load <n> s after opening (negative: before)
- *   modsend=<text>    T139: About's "Early send" line
+ *   launch=<ms>       T141: the launch fade <ms> after it began (negative: the black hold); use with no run (-)
  *   pause=1           T88: the game's pause menu up (state.pauseMenu), the Settings icon shown above Map (tab "settings" is the Settings tab)
  *   runlang=1         T88: the Settings tab's language list
  *   change=<key>:<n>,...  T135: those stats just went up by n (down if negative), so their change shows: speed:0.1, planetarium:0.03
@@ -132,16 +130,11 @@ public final class Render {
         ui.appVersion = "0.1.0";
         ui.openedAt = now;
         ui.firstDone = true;
-        if (opt.containsKey("loaded")) {
-            String[] k = opt.get("loaded").split(",");
-            ui.loadedAfterMs = Long.parseLong(k[0]) * 1000;
-            ui.loadedAt = now - Long.parseLong(k[1]) * 1000;
+        if (opt.containsKey("launch")) {
+            long ms = Long.parseLong(opt.get("launch"));
+            ui.launch.start(now);
+            if (ms >= 0) ui.launch.tap(now - ms);
         }
-        if (opt.containsKey("modload")) {
-            ui.appStartedAt = 1_000_000_000_000L;
-            ui.modLoadedAt = ui.appStartedAt / 1000 + Long.parseLong(opt.get("modload"));
-        }
-        ui.modLoadSend = opt.get("modsend");
         // Settings > Backgrounds: bg=pale|dirt|dynamic (the default); backdrop=0 is the old name for pale
         if (opt.containsKey("hidehud")) ui.hideHud = !"0".equals(opt.get("hidehud"));
         ui.bgMode = "0".equals(opt.get("backdrop")) ? "pale" : opt.getOrDefault("bg", "dynamic");

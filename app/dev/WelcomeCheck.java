@@ -254,27 +254,6 @@ public final class WelcomeCheck {
           ui.tap(Pages.TAB_CX + Pages.TAB_LANG_DX, Pages.TAB_LANG_TOP + 20);
           expect("pages: choosing a language sets it", ui.language, "en");
           expect("pages: ...and returns to Settings", ui.settings, "main"); }
-        // T138: About's loading line, woken at each whole second since the message
-        { Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "about"; ui.wakeAt = Long.MAX_VALUE;
-          long at = t += 2000;
-          Hud.draw(p, null, ui, w, at);
-          expect("load: not heard yet", Pages.loadLine(ui, at), "Isaac loading: not heard yet");
-          ui.loadedAfterMs = 74_600; ui.loadedAt = at;
-          expect("load: heard", Pages.loadLine(ui, at + 12_900), "Isaac loaded 74 s after opening · 12 s ago");
-          ui.wakeAt = Long.MAX_VALUE;
-          Hud.draw(p, null, ui, w, at + 1_300);
-          expect("load: About wakes at the next whole second", ui.wakeAt, at + 2_000);
-          // T139: the mod's own load lines, nothing until a state says them
-          expect("mod load: nothing before a state", Pages.modLoadLines(p, ui).toString(), "[]");
-          ui.appStartedAt = 1_000_000_500L; ui.modLoadedAt = 1_000_012; ui.modLoadSend = "sent";
-          expect("mod load: both lines", Pages.modLoadLines(p, ui).toString(), "[Mod loaded 12 s after opening, Early send: sent]");
-          ui.modLoadedAt = 999_990;
-          expect("mod load: before opening", Pages.modLoadLines(p, ui).get(0), "Mod loaded 10 s before opening");
-          ui.modLoadedAt = 1_000_000;
-          expect("mod load: the same second", Pages.modLoadLines(p, ui).get(0), "Mod loaded 0 s after opening");
-          ui.modLoadSend = "no socket: module 'socket' not found: no field package.preload['socket'] and much more";
-          String cut = Pages.modLoadLines(p, ui).get(1);
-          expect("mod load: a long error is cut to fit", cut.endsWith("...") && io.github.seandettmann.schoolbag.core.TabItems.spacedWidth(p, io.github.seandettmann.schoolbag.core.Face.SMALL, 32, 0, cut) <= Pages.LOAD_W, true); }
         // Help's steps: the first two are done once the app has read the mod
         Ui h = new Ui();
         expect("pages: Help before the mod is read: Not yet, Not yet, Done", java.util.Arrays.toString(Pages.stepsDone(h)), "[false, false, true]");

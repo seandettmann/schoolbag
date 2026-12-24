@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.14"
+local VERSION = "0.7.15"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -25,34 +25,20 @@ local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
 local json = require("json")
 local game = Game()
 
--- T138/T139, temporary test support (remove it or replace it with the real feature): one UDP datagram to the app as
--- the game loads the mod, so the app can tell how long Isaac took to get here. Without --luadebug, or on any
--- failure, nothing happens. When it loaded and how the send went stay in SchoolbagLoad, which the state reports
--- as mod.loadedAt and mod.loadSend. The socket stays open, in case closing it at once drops the datagram; a
--- reload (luamod) closes the old one first. In a function of its own: no main-chunk locals.
+-- T141: one UDP datagram to the app as the game loads the mod, so the app can time its launch fade to the title
+-- screen. Without --luadebug, or on any failure, nothing happens. The socket stays open, in case closing it at once
+-- drops the datagram; a reload (luamod) closes the old one first. In a function of its own: no main-chunk locals.
 pcall(function()
   local old = SchoolbagLoad and SchoolbagLoad.sock
   SchoolbagLoad = {}
   if old then pcall(function() old:close() end) end
-  pcall(function() SchoolbagLoad.at = os.time() end)
-  local ok, result = pcall(function()
-    local got, socket = pcall(require, "socket")
-    if not got then return "no socket: " .. tostring(socket) end
-    if type(socket) ~= "table" or not (socket.udp4 or socket.udp) then return "no udp" end
-    local u, why = (socket.udp4 or socket.udp)()
-    if not u then return "no udp: " .. tostring(why) end
-    SchoolbagLoad.sock = u
-    u:settimeout(0)
-    -- bound first: the game's socket.udp() has no OS socket until then, and sendto says "refused" (T140)
-    local bound, unbound = u:setsockname(HOST, 0)
-    if not bound then return "bind: " .. tostring(unbound) end
-    local sent, err = u:sendto("schoolbag loading " .. VERSION, HOST, 8090)
-    if not sent then return "sendto: " .. tostring(err) end
-    return "sent"
-  end)
-  if not ok then result = "error: " .. tostring(result) end
-  -- short: the first line, without the folders in front of a file name
-  SchoolbagLoad.send = result:match("^[^\r\n]*"):gsub("[^%s:]*[/\\]([%w_%-]+%.lua:%d+:)", "%1"):sub(1, 80)
+  local socket = require("socket")
+  local u = (socket.udp4 or socket.udp)()
+  SchoolbagLoad.sock = u
+  u:settimeout(0)
+  -- bound first: the game's socket.udp() has no OS socket until then, and sendto says "refused" (T140)
+  assert(u:setsockname(HOST, 0))
+  u:sendto("schoolbag loading " .. VERSION, HOST, 8090)
 end)
 
 ------------------------------------------------------------------------------
@@ -2215,8 +2201,7 @@ end
 local function buildState()
   local s = {
     protocol = PROTOCOL,
-    mod = { name = "Schoolbag", version = VERSION, saysExit = true,
-      loadedAt = SchoolbagLoad and SchoolbagLoad.at, loadSend = SchoolbagLoad and SchoolbagLoad.send }, -- T139, temporary
+    mod = { name = "Schoolbag", version = VERSION, saysExit = true },
     session = signals.session, -- W2: this game launch's id (new every launch)
     inRun = run.inRun,
     loading = signals.loading, -- a run is being set up (left out otherwise)

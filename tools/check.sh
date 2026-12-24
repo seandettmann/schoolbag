@@ -82,6 +82,7 @@ app_checks() {
         java_check "${c}Check" "$art" "$normal"
     done
     java_check InkCheck "$art" "$hearts"
+    java_check LaunchFadeCheck "$art" "$hearts"
     java_check SwapCheck "$art" "$normal"
     java_check MapClipCheck "$art" "$tmp/mapclip"
 }

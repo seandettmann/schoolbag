@@ -8,7 +8,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 /**
- * T138: the loading listener on a free loopback port takes the mod's message, ignores anything else, and frees
+ * T141: the loading listener on a free loopback port takes the mod's message, ignores anything else, and frees
  * the port when finished.
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.LoadCheck

@@ -596,3 +596,11 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **Also (mock-ups only):** launch fade, black and blank parchment to pale wall to drawing and icons; two GIFs in art `launch-fade-2026-12-23`, awaiting Sean's pick. No app change.
 - **Acceptance:** `tools/check.sh all` passes; the mod test's socket refuses `sendto` before binding. No upload or build.
 
+### T141 App: launch fade synced to Isaac's title screen; startup diagnostics removed `built` (Dec 23, pushed; Thor test in docs/thor-queue.md) (builder, Sonnet medium; app, mod, tests, docs)
+- **Picks (Sean, Dec 23):** mock-up B (art `launch-fade-2026-12-23`), 2 minute fallback.
+- **Fresh launch (activity created, not resumed):** #000000 and the blank parchment only. 8 s after the mod's datagram (port 8090), the pale wall fades in over 1500 ms, then the drawing and right-column icons over 600 ms. No datagram: the same fade 2 minutes after launch. A tap during the black starts it at once and does nothing else; no icon taps until the contents are in. Run start and end transitions unchanged.
+- **A run state or the run-loading signal during the hold:** straight into the normal run behaviour (from the black). A later datagram outside a run (Isaac restarted): fade out with the run transition's timings, then black, 8 s, the same fade. Ignored in a run.
+- **No redraws while holding** beyond the wake at the deadline. Controller hand-back unchanged.
+- **Removed:** the About page's T138/T139 lines (About as before T138), `mod.loadedAt` and `mod.loadSend` (mod 0.7.15). The datagram send stays (bind before `sendto`), now in `docs/protocol.md` as a feature. The app works with mod 0.7.14.
+- **Acceptance:** `tools/check.sh all` passes (`LaunchFadeCheck` covers hold, delay, progress, fallback, tap, run, restart, ignored in a run); `Render launch=<ms>` stills match mock-up B. No mod upload or build.
+

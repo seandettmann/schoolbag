@@ -103,6 +103,13 @@ public final class Hud {
     private void frame(Json.J s) {
         boolean live = live(s, ui);
         RunFade rf = ui.runFade;
+        LaunchFade lf = ui.launch;
+        lf.track(now);
+        if (lf.active() && (rf.loading || s != null && s.get("inRun").bool())) {   // T141: a run: the normal behaviour, from the black
+            if (lf.frontAlpha(now) == 0f && (live || rf.loading)) rf.fromBlack(now);
+            lf.stop();
+        }
+        if (lf.active()) { launch(); return; }
         rf.track(live ? s : null, now);   // F2: before the floor, which the transition keeps (the held run's) while the HUD fades out
         ui.ink.inRun = live; ui.ink.page = ui.tab; ui.ink.settled = rf.settled();   // W2: which layer a touch draws on, and whether it may
         Json.J show = live ? s : rf.held();   // the run on screen: the live one, or the one fading out
@@ -153,6 +160,23 @@ public final class Hud {
         ui.hits.clear();
         ui.timeArea = null;
         ui.wake(rf.wakeAt(now));
+    }
+
+    /** T141: the launch fade: the black, the pale wall over it, the parchment never faded, then the page's contents. No taps. */
+    private void launch() {
+        LaunchFade lf = ui.launch;
+        ui.closeInfo();
+        ui.ink.inRun = false; ui.ink.page = ui.tab; ui.ink.settled = false;
+        p.rect(-12, -12, W + 24, H + 24, Style.BLACK);
+        float wall = lf.wallAlpha(now), front = lf.frontAlpha(now);
+        if (wall > 0f) Pages.wall(this, wall);
+        sheet(p);
+        if (front > 0f) {
+            sheetDone = true;
+            try { Pages.contents(this, front); } finally { sheetDone = false; }
+        }
+        ui.hits.clear();
+        ui.wake(lf.wakeAt(now));
     }
 
     /** The HUD of a live run (or of the run fading out). */

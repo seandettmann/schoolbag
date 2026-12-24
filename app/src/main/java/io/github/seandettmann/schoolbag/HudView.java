@@ -135,11 +135,6 @@ final class HudView extends View implements Poller.Listener {
 
     private void apply(Json.J s, String sig, String raw, String transport, float readMs) {
         long now = System.currentTimeMillis();
-        // T139, temporary: what the mod says about its load, from any state that has it
-        long modAt = s.get("mod").get("loadedAt").lng();
-        String modSend = s.get("mod").get("loadSend").str(null);
-        if (modAt > 0 && modAt != ui.modLoadedAt) { ui.modLoadedAt = modAt; invalidate(); }
-        if (modSend != null && !modSend.equals(ui.modLoadSend)) { ui.modLoadSend = modSend; invalidate(); }
         if (s.get("loading").bool()) {   // a run is being set up: to black, and wait for it
             if (!live() && !ui.runFade.loading) {
                 ui.runFade.loading = true;
@@ -206,7 +201,12 @@ final class HudView extends View implements Poller.Listener {
             awakeUntil = now + AWAKE_AFTER;
             if (!awake) { awake = true; setKeepScreenOn(true); }
         }
-        if (redraw) invalidate();
+        if (redraw && !(ui.launch.holding() && !inRun)) invalidate();   // T141: the black hold shows nothing of the state
+    }
+
+    /** T141: the mod's loading message: the game has just started. */
+    void isaacLoaded() {
+        if (ui.isaacLoaded(state, System.currentTimeMillis())) invalidate();
     }
 
     private void silence() {
@@ -400,7 +400,7 @@ final class HudView extends View implements Poller.Listener {
     private void schedule(long now) {
         long next = ui.wakeAt;                                        // an animation
         if (fade.fading(now)) next = Math.min(next, now + 33);        // one room's floor fading into another's
-        next = Math.min(next, (now / SHIFT_EVERY + 1) * SHIFT_EVERY); // the next pixel shift
+        if (!ui.launch.holding()) next = Math.min(next, (now / SHIFT_EVERY + 1) * SHIFT_EVERY); // the next pixel shift (T141: none while holding, two minutes at most)
         if (awake) next = Math.min(next, awakeUntil);                 // the screen allowed to sleep
         removeCallbacks(tick);
         postDelayed(tick, Math.max(1, next - now));
@@ -439,7 +439,22 @@ final class HudView extends View implements Poller.Listener {
 
     // ---- touch ----
 
+    private boolean launchTouch;   // T141: the touch began during the launch fade: it does nothing but end the black hold
+
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) launchTouch = ui.launch.active();
+        if (launchTouch) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                downX = e.getX();
+                downY = e.getY();
+                downAt = e.getEventTime();
+            } else if (e.getActionMasked() == MotionEvent.ACTION_UP
+                    && Math.hypot(e.getX() - downX, e.getY() - downY) < TAP_SLOP && e.getEventTime() - downAt < TAP_TIME) {
+                ui.launch.tap(System.currentTimeMillis());
+                invalidate();
+            }
+            return true;
+        }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX();
