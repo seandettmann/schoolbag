@@ -616,7 +616,7 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 
 ## Golden bomb icon (Sean, Dec 24 2026)
 
-### T150 App: the golden bomb is the 3DS bomb in gold (mechanical, Sonnet low; app, tools/artbundle, art repo, docs) — built
+### T150 App: the golden bomb is the 3DS bomb in gold `built` (Dec 24, pushed; Thor test in docs/thor-queue.md) (mechanical, Sonnet low; app, tools/artbundle, art repo, docs)
 - **Pick (Sean, Dec 24):** mock-up B, art repo `tools/mockups/3dsplus/golden-bomb-size-2026-12-24` (ART-MOCK): the 3DS sheet's regular bomb recoloured, in the regular bomb's size and place. Why: the PC sprite is enlarged, so its pixels are 8.75 px beside the other icons' 3.5, and its body is 70 px wide beside the bomb's 59.5.
 - **`tools/artbundle/cut_pickups3ds.py`:** `pk3_goldbomb` stays cell 3 of `pickups_thin.png` (region unchanged), but is now `pk3_bomb`'s cell of `hudpickups3ds.png` recoloured (RGB, alpha kept): 67,67,67 to 206,200,90; 51,51,51 to 144,104,24; 99,99,99 to 175,152,57; 151,151,151 to 255,255,255; the outline 8,0,0 as it is; clear pixels 0,0,0,0. The other four cells don't change. Update the docstrings that say it comes from the PC sheet.
 - **Art repo:** run the changed `add_thin` on `art/`. Only `art/sheets/pickups_thin.png` may differ (restore `regions.json` if only its formatting did), and its pixels equal ART-MOCK/out/pickups_thin_B.png.
