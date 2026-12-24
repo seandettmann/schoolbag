@@ -163,13 +163,9 @@ Good to know:
 
 ## Status
 
-**The latest public release is app 0.7.1** (Dec 19 2026). It works with the
+**The latest public release is app 0.7.5** (Dec 23 2026). It works with the
 0.7.x mod, which is public on the
 [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3846036075).
-
-Some of what this page describes is newer than 0.7.1 and is only in test
-builds so far, such as the stats on the Notes tab and the transformations
-under your items. They're listed under 0.7.5 in [`CHANGELOG.md`](CHANGELOG.md).
 
 The mod is tested against a stand-in for the game's API (see `tests/`) before
 each upload. Testing on a real Thor is still under way, and the newest
