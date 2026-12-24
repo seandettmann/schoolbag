@@ -1,5 +1,4 @@
 # State (Dec 24 2026)
-
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.5 released Dec 23 (f559932), with T128's live readings and T138's About line in it. `main` is `versionName` 0.7.6, not released.
@@ -30,6 +29,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Open problems
 - On the Items tab the curse or goal name can cover the scroll-down arrow (not new; Sean told, no ticket).
 - T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one (T141's restart fade is ignored then too).
+- SpotCheck's 10 ms timing limit fails now and then off CI, then passes on reruns.
 - T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed.
 
 ## Next
