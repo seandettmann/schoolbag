@@ -130,7 +130,7 @@ local function frames(n)
 end
 local function read(words) -- GET /state, as the app does (or, with words, hand the mod the game's own wording)
   local c = assert(socket.connect("127.0.0.1", 8089))
-  c:send((words and "POST /strings" or "GET /state") .. " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n"
+  c:send((words and "POST /strings" or "GET /state") .. " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n"
     .. (words and "Content-Type: application/json\r\nContent-Length: " .. #words .. "\r\n" or "") .. "\r\n" .. (words or ""))
   c:settimeout(0)
   local got = ""
