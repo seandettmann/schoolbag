@@ -661,7 +661,7 @@ Mock-ups, target still and scripts: art repo `tools/mockups/3dsplus/map-marks-hu
 - **Art:** all 55 frames as regions, cut from `minimap_icons.anm2`'s own frame rectangles (additive; old names stay).
 - **Acceptance:** `check_leftovers.lua` covers every row of the table, best-of-group, mimic in and out of the room, save and load, a room with only a donation machine or a ladder; `schema.py`, `mock_server.py`, `docs/protocol.md`, `docs/leftovers.md` updated; `MapMarksCheck` proves all 55 regions exist, match the game's frames' pixels where the extraction is there, and that each is reachable from a `left`; stills that between them show all 55 on the map. `tools/check.sh all` passes. CHANGELOG 0.7.6 App and Mod 0.7.16.
 
-### T147 Mod: the Void doesn't give away Delirium `open` (builder, Sonnet medium; mod, tests, protocol, docs) (after T146)
+### T147 Mod: the Void doesn't give away Delirium `built` (builder, Sonnet medium; mod, tests, protocol, docs) (after T146)
 - **Why:** the game's map draws Delirium's 2x2 room as 1x1; we send its real shape. MinimapAPI draws every Void boss room as 1x1, on the cell its door is on.
 - **Change, in `mapInfo`:** on stage 12 outside Greed, a boss room (type 5) of any shape but 1 goes out as shape 1. Its `index` is the cell of the room that touches another room: a neighbour that is itself on the map first, then any room, cells and neighbours in reading order, else its own first cell. Mind the 13-wide grid's edges. Always, also once entered.
 - `map.current` and `room.index` use the index that was sent for that room. `left` still finds its record (kept by the real index).

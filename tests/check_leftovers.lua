@@ -632,6 +632,99 @@ end
 W.dupRooms = nil
 fresh()
 
+print("the Void doesn't give Delirium away (T147)")
+-- index = y * 13 + x. `rooms` are the floor's; the player stands in `current`
+local function at(x, y) return y * 13 + x end
+local function voidFloor(rooms, current, stage)
+  W.stage, W.floorRooms = stage or 12, rooms
+  W.descIndex, W.roomIndex = current or at(6, 6), current or at(6, 6)
+  W.roomType = 1
+  for _, r in ipairs(rooms) do if r.index == current then W.roomType = r.type or 1 end end
+  fire(ModCallbacks.MC_POST_NEW_LEVEL)
+  fire(ModCallbacks.MC_POST_NEW_ROOM)
+  update()
+  frames(130)
+  local st = state()
+  local byIndex, boss = {}, {}
+  for _, r in ipairs(st.map.rooms) do
+    byIndex[r.index] = r
+    if r.type == 5 then boss[#boss + 1] = r end
+  end
+  return st, byIndex, boss
+end
+local start = { index = at(6, 6), display = 5 }
+-- one big boss room of `shape` whose box is at x, y, with the given neighbours; the cell it goes out as
+local function sentAs(shape, x, y, neighbours, current)
+  local rooms = { start, { index = at(x, y), shape = shape, type = 5, subtype = 70, display = 5 } }
+  for _, n in ipairs(neighbours) do rooms[#rooms + 1] = { index = at(n[1], n[2]), display = n[3] or 5 } end
+  local st, _, boss = voidFloor(rooms, current)
+  return boss[1] and boss[1].index, boss[1], st
+end
+for _, case in ipairs({
+  -- shape, box x y, neighbours, the cell wanted (x, y), what it is
+  { 8, 2, 2, { { 2, 1 } }, 2, 2, "2x2, neighbour above its left" },
+  { 8, 2, 2, { { 4, 2 } }, 3, 2, "2x2, neighbour right of its top" },
+  { 8, 2, 2, { { 1, 3 } }, 2, 3, "2x2, neighbour left of its bottom" },
+  { 8, 2, 2, { { 3, 4 } }, 3, 3, "2x2, neighbour below its right" },
+  { 8, 2, 2, { { 3, 4 }, { 1, 3 } }, 2, 3, "2x2, two neighbours: cells in reading order" },
+  { 8, 2, 2, { { 3, 1, 0 }, { 3, 4 } }, 3, 3, "2x2, a neighbour on the map comes first" },
+  { 8, 2, 2, { { 3, 4, 0 } }, 3, 3, "2x2, only a neighbour not on the map" },
+  { 8, 2, 2, {}, 2, 2, "2x2, no neighbour: its first cell" },
+  { 6, 2, 2, { { 4, 2 } }, 3, 2, "2x1, neighbour right" },
+  { 6, 2, 2, { { 2, 3 } }, 2, 2, "2x1, neighbour below its left" },
+  { 4, 2, 2, { { 2, 4 } }, 2, 3, "1x2, neighbour below" },
+  { 4, 2, 2, { { 1, 2 } }, 2, 2, "1x2, neighbour left of its top" },
+  { 8, 0, 0, { { 2, 1 } }, 1, 1, "2x2 in the top-left corner of the grid" },
+  { 8, 11, 11, { { 10, 12 } }, 11, 12, "2x2 in the bottom-right corner of the grid" },
+  { 6, 11, 3, { { 0, 4 } }, 11, 3, "2x1 at the right edge: the next row's first column is no neighbour" },
+  { 4, 0, 3, { { 12, 3 } }, 0, 3, "1x2 at the left edge: the row above's last column is no neighbour" },
+}) do
+  for _, inside in ipairs({ false, true }) do
+    local current = inside and at(case[2], case[3]) or nil
+    local got, r, st = sentAs(case[1], case[2], case[3], case[4], current)
+    local want = at(case[5], case[6])
+    local ok = got == want and r.shape == 1 and r.subtype == nil
+    if inside then ok = ok and st.map.current == want and st.room.index == want end
+    check(ok, case[7] .. (inside and " (the player in it)" or "") .. ": " .. tostring(got) .. " wanted " .. want
+      .. (inside and (", current " .. tostring(st.map.current) .. ", room " .. tostring(st.room.index)) or ""))
+  end
+end
+-- an L: its SafeGridIndex is its top-right cell
+local rooms = { start, { index = at(3, 2), shape = 9, type = 5, display = 5 }, { index = at(1, 3), display = 5 } }
+local _, _, boss = voidFloor(rooms)
+check(boss[1] and boss[1].index == at(2, 3) and boss[1].shape == 1, "an L boss room goes out as one of its own cells")
+-- what's left in the room is still found by its real index
+rooms = { start, { index = at(2, 2), shape = 8, type = 5, display = 5 }, { index = at(4, 3), display = 5 } }
+voidFloor(rooms, at(2, 2))
+spawn(30, 1)
+update()
+local _, byIndex = voidFloor(rooms, at(2, 2))
+check(byIndex[at(3, 3)] and byIndex[at(3, 3)].left and byIndex[at(3, 3)].left.keys == 1, "its left goes with it")
+clear()
+-- everything else is as it was
+local other = { start,
+  { index = at(2, 2), shape = 8, type = 5, subtype = 70, display = 5 },
+  { index = at(4, 6), shape = 8, type = 1, subtype = 34, display = 5 },
+  { index = at(8, 8), type = 11, subtype = 1, display = 5 },
+  { index = at(9, 9), type = 4, subtype = 3, display = 5 },
+  { index = at(10, 10), type = 5, subtype = 19, display = 5 } }
+_, byIndex = voidFloor(other)
+check(byIndex[at(4, 6)].shape == 8 and byIndex[at(4, 6)].subtype == 34 and byIndex[at(8, 8)].subtype == 1,
+  "in the Void a big normal room keeps its shape, and types 1 and 11 their subtype")
+check(byIndex[at(9, 9)].subtype == nil and byIndex[at(10, 10)].subtype == nil and byIndex[at(10, 10)].shape == 1,
+  "no other type sends a subtype, a boss room's never")
+for _, stage in ipairs({ 6, 10, 11 }) do
+  local st, rooms2 = voidFloor(other, at(2, 2), stage)
+  local r = rooms2[at(2, 2)]
+  check(r and r.shape == 8 and r.subtype == nil and st.map.current == at(2, 2) and st.room.index == at(2, 2),
+    "stage " .. stage .. ": a boss room keeps its shape and index, and still no subtype")
+end
+W.greed = true
+_, byIndex = voidFloor(other)
+check(byIndex[at(2, 2)] and byIndex[at(2, 2)].shape == 8, "Greed's stage 12 is left alone")
+W.greed, W.floorRooms, W.roomType, W.stage = false, nil, 4, 2
+W.descIndex, W.roomIndex = 45, 45
+
 print("no problems")
 s = state()
 check(#s.problems == 0, "none: " .. table.concat(s.problems, "; "))

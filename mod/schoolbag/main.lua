@@ -1035,10 +1035,65 @@ function fast.mapDesc(level, d)
   return d
 end
 
+-- The Void: the game's map draws Delirium's big room as 1x1, so sending a boss room's real shape would give
+-- him away. Every boss room there of another shape goes out as one cell of itself (T147, docs/protocol.md): the
+-- first that touches a room on the map, else the first that touches any room, else its own first cell.
+;(function()
+  local SHAPE_CELLS = { -- each RoomShape's cells from its box's top-left, in reading order
+    { { 0, 0 } }, { { 0, 0 } }, { { 0, 0 } }, { { 0, 0 }, { 0, 1 } }, { { 0, 0 }, { 0, 1 } },
+    { { 0, 0 }, { 1, 0 } }, { { 0, 0 }, { 1, 0 } }, { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } },
+    { { 1, 0 }, { 0, 1 }, { 1, 1 } }, { { 0, 0 }, { 0, 1 }, { 1, 1 } }, { { 0, 0 }, { 1, 0 }, { 1, 1 } },
+    { { 0, 0 }, { 1, 0 }, { 0, 1 } } }
+  local SIDES = { { 0, -1 }, { -1, 0 }, { 1, 0 }, { 0, 1 } } -- the neighbours of a cell, in reading order
+  local VOID, WIDTH = 12, 13
+
+  -- a room's cells as grid indices (SafeGridIndex is the box's top-left, but for the L without one)
+  local function cellsOf(d)
+    local shape = d.Data and d.Data.Shape or 1
+    local origin = d.SafeGridIndex - (shape == 9 and 1 or 0)
+    local out = {}
+    for _, c in ipairs(SHAPE_CELLS[shape] or SHAPE_CELLS[1]) do out[#out + 1] = origin + c[1] + c[2] * WIDTH end
+    return out
+  end
+
+  -- { [SafeGridIndex] = the cell sent in its place } for the floor's big boss rooms; nil on other floors
+  function fast.voidCells(level, currentIndex)
+    if try(function() return level:GetStage() end) ~= VOID or try(function() return game:IsGreedMode() end) then
+      return nil
+    end
+    local rooms = level:GetRooms()
+    local at, big, seen = {}, {}, {} -- cell -> { room = its SafeGridIndex, onMap }
+    for i = 0, rooms.Size - 1 do
+      local d = rooms:Get(i)
+      if d and d.GridIndex >= 0 and not seen[d.SafeGridIndex] then
+        seen[d.SafeGridIndex] = true
+        local shown = (fast.mapDesc(level, d).DisplayFlags or 0) ~= 0 or d.SafeGridIndex == currentIndex
+        for _, cell in ipairs(cellsOf(d)) do at[cell] = { room = d.SafeGridIndex, onMap = shown } end
+        if d.Data and d.Data.Type == K.ROOM_BOSS and d.Data.Shape ~= 1 then big[#big + 1] = d end
+      end
+    end
+    local function touching(d, onMapOnly)
+      for _, cell in ipairs(cellsOf(d)) do
+        for _, side in ipairs(SIDES) do
+          local x, y = cell % WIDTH + side[1], cell // WIDTH + side[2]
+          local other = x >= 0 and x < WIDTH and y >= 0 and y < WIDTH and at[y * WIDTH + x]
+          if other and other.room ~= d.SafeGridIndex and (other.onMap or not onMapOnly) then return cell end
+        end
+      end
+    end
+    local out = {}
+    for _, d in ipairs(big) do
+      out[d.SafeGridIndex] = touching(d, true) or touching(d, false) or cellsOf(d)[1]
+    end
+    return out
+  end
+end)()
+
 local function mapInfo(level, curses, leftFor)
   local current = level:GetCurrentRoomDesc()
   local currentIndex = current and current.SafeGridIndex or level:GetCurrentRoomIndex()
-  local m = { width = 13, current = currentIndex, rooms = {} }
+  local void = fast.voidCells(level, currentIndex) or {}
+  local m = { width = 13, current = void[currentIndex] or currentIndex, rooms = {} }
   -- the mirror world (Downpour II / Dross II): the app flips the map, as the game does
   m.mirrored = try(function() return game:GetRoom():IsMirrorWorld() end) == true
   if curses & K.CURSE_LOST ~= 0 then
@@ -1058,12 +1113,15 @@ local function mapInfo(level, curses, leftFor)
       local isCurrent = d0.SafeGridIndex == currentIndex
       -- only what the game itself shows on the minimap (no spoilers)
       if display ~= 0 or isCurrent then
-        local subtype = try(function() return d0.Data and d0.Data.Subtype or 0 end) or 0
+        local kind = d0.Data and d0.Data.Type or 1
+        -- only the two the app reads: a boss room's subtype is its boss, which the game hides
+        local subtype = (kind == 1 or kind == 11) and try(function() return d0.Data.Subtype end) or 0
+        local cell = void[d0.SafeGridIndex] -- a big boss room of the Void, sent as one cell
         m.rooms[#m.rooms + 1] = {
-          index = d0.SafeGridIndex,
+          index = cell or d0.SafeGridIndex,
           subtype = subtype ~= 0 and subtype or nil, -- challenge room: 1 = boss challenge (T117)
-          shape = d0.Data and d0.Data.Shape or 1,
-          type = d0.Data and d0.Data.Type or 1,
+          shape = cell and 1 or d0.Data and d0.Data.Shape or 1,
+          type = kind,
           visited = (d.VisitedCount or 0) > 0,
           clear = d.Clear == true,
           display = display,
@@ -1364,6 +1422,12 @@ end
 local function roomInfo(level, curses)
   local room = game:GetRoom()
   local r = { index = level:GetCurrentRoomIndex(), type = room:GetType(), pedestals = {} }
+  -- in a big boss room of the Void, the cell the map sends for it
+  local desc = try(function() return level:GetCurrentRoomDesc() end)
+  if r.type == K.ROOM_BOSS and desc then
+    local void = fast.voidCells(level, desc.SafeGridIndex)
+    r.index = void and void[desc.SafeGridIndex] or r.index
+  end
   local found = Isaac.FindByType(K.ENTITY_PICKUP, K.COLLECTIBLE, -1, false, false)
   local list = {}
   for _, e in ipairs(found) do

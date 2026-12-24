@@ -218,6 +218,10 @@ The mod never sends what the game is hiding from the player:
 - **Map:** only rooms the game itself shows on the minimap are sent (rooms with
   display flags 0 are left out). Under Curse of the Lost the list is empty and
   `map.hidden` is true.
+- **The Void's Delirium:** the game's map draws his 2×2 room as 1×1, so on
+  stage 12 outside Greed every boss room of another shape than 1 is sent as one
+  1×1 cell of itself (see `rooms[].index`). No boss room's `subtype` (its boss
+  id) is sent, on any floor.
 - **Leftovers (`rooms[].left`):** only for rooms the player was in, and only
   attached to rooms the map already sends. Blind items are sent as
   `{"blind": true}` without `id` (and kept without one in the mod's save).
@@ -331,11 +335,11 @@ Not sent, because the game's Lua API offers no way to read them: `daily` and `de
 | `hiddenReason` | `"lost"` when hidden by the curse. |
 | `mirrored` | `true` in the mirror world (Downpour II / Dross II). The app flips the map left to right, as the game does. |
 | `width` | Grid width (13). Room `index` = `y * width + x`. |
-| `current` | Grid index of the room the player is in. |
-| `rooms[].index` | The room's grid index: the box's top-left cell for big rooms, except the L missing its top-left (shape 9), whose index is its top-right cell, as the game gives it (seen Dec 5 2026). |
+| `current` | Grid index of the room the player is in (for a Void boss room sent as one cell, that cell; `room.index` too). |
+| `rooms[].index` | The room's grid index: the box's top-left cell for big rooms, except the L missing its top-left (shape 9), whose index is its top-right cell, as the game gives it (seen Dec 5 2026). (mod 0.7.16) On stage 12 outside Greed, a boss room of any shape but 1 goes out as shape 1, and its index is the cell of the room that touches another room: a neighbour that is itself on the map first, then any room (cells and neighbours in reading order), else its own first cell. Also once entered. |
 | `rooms[].shape` | `RoomShape` number (1 = 1×1, 8 = 2×2, 9–12 = L shapes…). |
 | `rooms[].type` | `RoomType` number (1 normal, 2 shop, 4 treasure, 5 boss…). |
-| `rooms[].subtype` | (mod 0.7.5) `RoomDescriptorData.Subtype`; for a challenge room (type 11) 1 means the boss challenge; for a normal room (type 1) on Downpour or Dross 34 means the room with the mirror (the app shows its icon only once that room has been entered). Left out when 0. |
+| `rooms[].subtype` | (mod 0.7.5) `RoomDescriptorData.Subtype`, sent only for types 1 and 11, the two the app reads (mod 0.7.16; a boss room's is its boss id, which the game hides): for a challenge room (type 11) 1 means the boss challenge; for a normal room (type 1) on Downpour or Dross 34 means the room with the mirror (the app shows its icon only once that room has been entered). Left out when 0. |
 | `rooms[].display` | The game's minimap flags: 1 shown, 2 shadow, 4 icon shown. |
 | `rooms[].left` | (mod 0.4.0) What is still lying in the room, as the player last saw it. Only on rooms already in `rooms` that the player has stood in and that have something left; left out otherwise. A room's record only changes while the player is in it, so rooms the player left show what they left behind. Records are kept per floor and per dimension (the mirror world has its own; only the current dimension's are sent), and are wiped when the floor changes. Never sent for off-map rooms (devil, angel, crawlspace, black market) or under Curse of the Lost. See below. |
 

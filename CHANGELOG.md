@@ -43,6 +43,7 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 #### Fixed
 
 - The devil and angel chances show 0% on floors where no deal can open, such as the first floor or Sheol.
+- In the Void, the map no longer gives away which big room holds Delirium.
 
 #### Changed
 

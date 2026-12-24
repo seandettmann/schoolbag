@@ -62,4 +62,10 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] With Schoolbag open on the between-runs page, close and relaunch Isaac: back to black, then the fade again.
 - [ ] The controller still goes back to the game after opening, during the black.
 - [ ] About has no start-up lines at the bottom.
-- [ ] T144 (needs a new test build and mod 0.7.16 uploaded): leave a beggar and a slot machine unpaid in one room, then walk away: the Map shows the pink face and the slot icon there.
+- [ ] T144 (needs a new test build and mod 0.7.16 uploaded): leave a beggar and a slot machine unpaid in one room, then walk away: the Map shows the beggar's face and the slot icon there.
+
+## Map rooms and icons (needs a new test build and mod 0.7.16 uploaded)
+- [ ] T145: the Map's rooms are the game's bigger ones; follow and whole floor (Select) both read well, also on a 13-wide floor (rooms are small there); no mark touches an outline; no "+".
+- [ ] T146: leave behind a slot machine, a blood donation machine, a beggar that isn't the plain one and a soul heart: each has its own icon. A shop with only a donation or restock machine has no red dot. A crawlspace shows its ladder.
+- [ ] T146: a mimic chest looks like a plain chest while you're in its room and after leaving shows as the game's map does; compare.
+- [ ] T147: in the Void, every boss room is one small room on the Map (compare with the game's map), Delirium's too, also after entering it.
