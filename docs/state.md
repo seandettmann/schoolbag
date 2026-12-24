@@ -1,8 +1,8 @@
 # State (Dec 24 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.7.6 released Dec 24 (749257e). 0.7.7 is on `main` once pushed, not released.
-- Mod: 0.7.16 on the Workshop (public). 0.7.17 built, not uploaded.
+- App: 0.7.6 released Dec 24 (749257e). 0.7.7 is on `main`, not released.
+- Mod: 0.7.17 uploaded to the Workshop Dec 24 (public, 85347a7).
 - 0.7.7 / 0.7.17: web pages can't reach the mod's server, the save report hides account and user names, long description words wrap. `tools/check.sh all` run with art; verifier passed; never on a device.
 
 ## Just changed (all Dec 24, released, none seen on the Thor)
@@ -20,7 +20,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T150 (ed68d8e): `tools/check.sh app` passed (34), App CI green; the still equals mock-up B pixel for pixel and the regular bomb is unchanged.
 - T148, T149: `tools/check.sh all` passed (58) and `check_workshop.py` passed, App and Mod CI green (5d41934); app stills looked at, an older mod's screens pixel-identical. The mod's drawing is checked by position in `check_twins.lua` only, never seen.
 - b5359e9 (T145 to T147): `tools/check.sh all` passed (57) with art, `check_workshop.py` passed, App and Mod CI green; stills looked at (art `map-marks-hud-research-2026-12-24/out/built`), the test floor matching Sean's pick.
-- The 55 icon labels were checked against MinimapAPI's and REPENTOGON's tables, not in a running game.
 
 ## Open problems
 - T148: the pickups' animation names ("HUD", "HUDSmall"), the order of two trinkets and the tiny ones' fading come from code and other mods; a picture that won't load is left out, the name still shows.
