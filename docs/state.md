@@ -1,9 +1,9 @@
 # State (Dec 24 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.7.6 released Dec 24 (749257e). 0.7.7 is on `main`, not released.
+- App: 0.7.7 released Dec 24 (3f6cf50). The next app change raises `versionName` and adds a CHANGELOG section.
 - Mod: 0.7.17 uploaded to the Workshop Dec 24 (public, 85347a7).
-- 0.7.7 / 0.7.17: web pages can't reach the mod's server, the save report hides account and user names, long description words break with a hyphen, item pools are icons only (Sean picked A, no titles). `tools/check.sh all` run with art; verifier passed; never on a device.
+- 0.7.7 / 0.7.17: web pages can't reach the mod's server, the save report hides account and user names, long description words break with a hyphen, item pools are icons only (Sean picked A, no titles). Both released; never on a device.
 
 ## Just changed (all Dec 24, released, none seen on the Thor)
 - Workshop thumbnail (Sean picked I: backpack and charge bar, `draw_preview.py`) and a shorter description are on `main`; live with the 0.7.16 upload. Checked: `check_workshop.py` and Mod CI passed (76ad30c).
@@ -33,7 +33,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Next
 - 0.8.0 (Sean, Dec 24, not started): draw and erase updates, Tainted character HUD parity. Then 1.0. `ROADMAP.md` has both.
 - README and `ROADMAP.md` rewritten (Dec 24). The README's pictures are assets of the latest release, drawn by the `readme.yml` workflow; `/release` and `/modupload` now include the docs pass.
-- Sean: update the app and re-tick the mod, then the tests in `thor-queue.md` (the "needs a new test build" ones work on 0.7.6).
+- Sean: update the app to 0.7.7 and re-tick the mod, then the tests in `thor-queue.md` (the "needs a new test build" ones work on 0.7.6).
 - Sean: T141's launch-fade tests (0.7.6 is enough). T129 removes the live-readings page after his tests.
 - 1.0 audit (Dec 21): nine changes proposed, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md`.
 - `main.lua`: leave as is until after 1.0 (Sean, Dec 22). `tools/check.sh mod` watches the room for locals.
