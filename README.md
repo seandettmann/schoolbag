@@ -6,9 +6,11 @@ Schoolbag, a dual-screen companion for The Binding of Isaac: Repentance+,
 comes in two pieces:
 
 - **The mod** (`mod/schoolbag`) runs inside the game and sends your run to
-  the app. It never changes the game. Get it from the Steam Workshop.
+  the app. It never changes the game. Get it from the
+  [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3846036075).
 - **The app** (`app/`) shows your HUD on the bottom screen of an Android
-  handheld like the AYN Thor. Get it from GitHub Releases, through
+  handheld like the AYN Thor. Get it from
+  [GitHub Releases](https://github.com/seandettmann/schoolbag/releases), through
   Obtainium.
 
 ## How it works
@@ -129,13 +131,15 @@ the floor name. The boss health bar is drawn too.
 
 ## Installing
 
-1. **Mod:** subscribe to Schoolbag on the Steam Workshop. On the Thor,
-   GameNative installs and syncs it.
+1. **Mod:** subscribe to Schoolbag on the
+   [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3846036075).
+   On the Thor, GameNative installs and syncs it.
 2. **Launch option:** add `--luadebug`. In GameNative, it goes in the game
    container's Exec Arguments; in Steam on a PC, right-click the game →
    Properties → Launch Options. Without it, the mod only shows "Schoolbag is
    offline" at the top of the screen.
-3. **App:** download the APK from this repo's GitHub Releases and install it,
+3. **App:** download the APK from this repo's
+   [GitHub Releases](https://github.com/seandettmann/schoolbag/releases) and install it,
    or add the repo to Obtainium, which also tells you when there's an update.
 4. **Bottom screen:** in Cocoon, make Schoolbag Isaac's companion app, so it
    opens down here with the game.
@@ -152,23 +156,25 @@ Good to know:
   hidden when Schoolbag needs it back.
 - Opening the app doesn't take the controller away from the game. If the
   app ever says **"Tap the top screen to play"**, tap the top screen once.
-- Keep the app and the mod on the same middle number (0.5.x with 0.5.x).
+- Keep the app and the mod on the same middle number (0.7.x with 0.7.x).
   With an older mod, the app still works, but the Map has no marks (before mod
   0.4.0), the app draws the hearts itself (before 0.5.0) and the Notes tab
   can't read your save's marks (before 0.5.0).
 
 ## Status
 
-**The latest public release is app 0.5.0** (Dec 12 2026), working with mod
-0.5.0 on the Steam Workshop: the New 3DS-style layout, two active templates,
-the Notes tab with a Next goal, fades between floors and runs, and hearts on
-the top screen (see [`CHANGELOG.md`](CHANGELOG.md)). These have had limited
-testing on a real Thor so far (checklist:
-[`docs/thor-checklist-0.5.0.md`](docs/thor-checklist-0.5.0.md)).
-If something looks wrong, please report it.
+**The latest public release is app 0.7.1** (Dec 19 2026). It works with the
+0.7.x mod, which is public on the
+[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3846036075).
 
-The mod is tested against a stand-in for the game's API (see `tests/`), and
-was tested in the real game on the Thor up to 0.3.1.
+Some of what this page describes is newer than 0.7.1 and is only in test
+builds so far, such as the stats on the Notes tab and the transformations
+under your items. They're listed under 0.7.5 in [`CHANGELOG.md`](CHANGELOG.md).
+
+The mod is tested against a stand-in for the game's API (see `tests/`) before
+each upload. Testing on a real Thor is still under way, and the newest
+features haven't all been checked there yet. If something looks wrong, please
+[open an issue](https://github.com/seandettmann/schoolbag/issues).
 
 What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
 
