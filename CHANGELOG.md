@@ -12,6 +12,10 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 ### App
 
+#### Added
+
+- Beggars not yet paid off show as a pink face on the map, apart from slot machines.
+
 #### Changed
 
 - When opened, the screen stays black with blank parchment until Isaac is nearly at its title screen, then fades in.
@@ -32,6 +36,10 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 #### Fixed
 
 - The devil and angel chances show 0% on floors where no deal can open, such as the first floor or Sheol.
+
+#### Changed
+
+- The mod now tells the app which unpaid machines on the map are beggars.
 
 ### Mod 0.7.15
 

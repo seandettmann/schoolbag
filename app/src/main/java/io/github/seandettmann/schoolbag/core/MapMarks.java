@@ -114,16 +114,31 @@ final class MapMarks {
             }
         }
         for (int k = 0; k < KINDS.length; k++) {
-            if (left.get(KINDS[k]).integer() <= 0) continue;
-            Mark m = null;
-            for (String r : REGIONS[k]) {
-                int[] rb = m == null ? p.regionBounds(r) : null;
-                if (rb != null) m = new Mark(r, -1, null, rb);
+            int n = left.get(KINDS[k]).integer();
+            if (n <= 0) continue;
+            if (k == 0) {
+                // `beggars` is the part of `machines` that are beggars: the game's beggar face for those,
+                // the slot machine for the rest. A bundle without the face keeps the slot machine for both.
+                int beggars = left.get("beggars").integer();
+                int[] bb = beggars > 0 ? p.regionBounds("i-beggar") : null;
+                if (bb != null) {
+                    if (n > beggars) out.add(kind(p, k));
+                    out.add(new Mark("i-beggar", -1, null, bb));
+                    continue;
+                }
             }
-            if (m == null) m = new Mark(null, -1, GLYPHS[k], new int[]{0, 0, GLYPHS[k][0].length(), GLYPHS[k].length});
-            out.add(m);
+            out.add(kind(p, k));
         }
         return out;
+    }
+
+    /** The mark of kind k: its first region the bundle has, else the plain glyph. */
+    private static Mark kind(Painter p, int k) {
+        for (String r : REGIONS[k]) {
+            int[] rb = p.regionBounds(r);
+            if (rb != null) return new Mark(r, -1, null, rb);
+        }
+        return new Mark(null, -1, GLYPHS[k], new int[]{0, 0, GLYPHS[k][0].length(), GLYPHS[k].length});
     }
 
     /** A room's width and height in cells (RoomShape 1 to 12). */

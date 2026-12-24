@@ -42,7 +42,7 @@ public final class MapMarksCheck {
         final List<float[]> boxes = new ArrayList<>();   // {x, y, w, h} of everything the marks draw
         final List<String> calls = new ArrayList<>();
         final Set<String> pickupIcons = new HashSet<>(Arrays.asList(
-                "i-slot", "i-chest", "i-trinket", "i-card", "i-pill", "i-heart", "i-battery", "i-key", "i-bomb", "i-coin"));
+                "i-slot", "i-beggar", "i-chest", "i-trinket", "i-card", "i-pill", "i-heart", "i-battery", "i-key", "i-bomb", "i-coin"));
 
         int[] typeBounds; // bounds of the room-type icons i-boss, i-shop and i-treasureroom, when set
 
@@ -713,6 +713,12 @@ public final class MapMarksCheck {
         Rec slotArt = new Rec(true);
         MapMarks.draw(slotArt, Json.parse("{\"machines\":1}"), null, 100, 100, 14, 1, false);
         expect("machines are the minimap's slot machine", slotArt.calls.toString(), "[part i-slot]");
+        Rec beggar = new Rec(true);
+        MapMarks.draw(beggar, Json.parse("{\"machines\":1,\"beggars\":1}"), null, 100, 100, 14, 1, false);
+        expect("a beggar alone is the beggar face, no slot machine", beggar.calls.toString(), "[part i-beggar]");
+        Rec both = new Rec(true);
+        MapMarks.draw(both, Json.parse("{\"machines\":2,\"beggars\":1}"), null, 100, 100, 14, 1, false);
+        expect("a machine and a beggar show both", both.calls.toString(), "[part i-slot, part i-beggar]");
         Rec blind = new Rec(true);
         MapMarks.draw(blind, Json.parse("{\"items\":[{\"blind\":true}]}"), null, 100, 100, 14, 1, false);
         expect("a blind item is the question mark", blind.calls.toString(), "[part c_question]");

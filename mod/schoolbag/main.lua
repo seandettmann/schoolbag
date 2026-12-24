@@ -1433,11 +1433,14 @@ end
   -- restock and greed donation machines, Mom's dressing table, the confessional or Isaac)
   local MACHINES = {}
   for _, v in ipairs({ 1, 2, 3, 4, 5, 6, 7, 9, 13, 15, 16, 18 }) do MACHINES[v] = true end
+  -- those of them that are beggars (the shell and hell games too): counted in machines, and again as beggars
+  local BEGGARS = {}
+  for _, v in ipairs({ 4, 5, 6, 7, 9, 13, 15, 18 }) do BEGGARS[v] = true end
   -- If a broken machine stays in the room as a husk instead of being removed,
   -- these sprite animations are what it would be playing. NOT VERIFIED on the
   -- device (docs/leftovers.md 2.1): a name that never shows up does no harm.
   local HUSK = { Broken = true, Death = true, Disappear = true, Teleport = true }
-  local ORDER = { "machines", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins" }
+  local ORDER = { "machines", "beggars", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins" }
 
   L.records, L.sigs = {}, {}
   L.key, L.dim, L.stamp, L.dirty = nil, 0, nil, false
@@ -1607,6 +1610,7 @@ end
       end
       if live then
         counts.machines = math.min((counts.machines or 0) + 1, MAX_COUNT)
+        if BEGGARS[e.Variant] then counts.beggars = math.min((counts.beggars or 0) + 1, MAX_COUNT) end
         any = true
       end
     end
@@ -2534,7 +2538,7 @@ function lines(s) {
   }).join(" ") || "no items"));
   var left = (((s.map || {}).rooms) || []).filter(function (x) { return x.left; }).map(function (x) {
     var l = x.left, t = (l.items || []).map(function (i) { return i.blind ? "?" : "#" + i.id; });
-    ["machines", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins"].forEach(function (k) {
+    ["machines", "beggars", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins"].forEach(function (k) {
       if (l[k]) t.push(k + l[k]);
     });
     return x.index + ": " + t.join(" ");

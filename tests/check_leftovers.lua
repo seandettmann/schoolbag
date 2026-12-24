@@ -133,10 +133,10 @@ W.slots = { { Variant = 1 }, { Variant = 4 }, { Variant = 8 }, { Variant = 10 },
   { Variant = 14 }, { Variant = 17 }, { Variant = 9, removed = true }, { Variant = 18, dead = true } }
 W.pickups = {}
 update()
-check(show(left(45)) == '{"machines":2}', "slot machines and beggars count, donation/restock/greed machines and the others don't: " .. show(left(45)))
+check(show(left(45)) == '{"beggars":1,"machines":2}', "slot machines and beggars count, donation/restock/greed machines and the others don't: " .. show(left(45)))
 W.slots = { { Variant = 1, anim = "Broken" }, { Variant = 4, anim = "Teleport" }, { Variant = 6, anim = "Idle" } }
 update()
-check(show(left(45)) == '{"machines":1}', "a machine that stays as a broken husk isn't counted")
+check(show(left(45)) == '{"beggars":1,"machines":1}', "a machine that stays as a broken husk isn't counted")
 W.slots = {}
 update()
 check(left(45) == nil, "after everything is removed, left is gone")
@@ -162,7 +162,7 @@ local function mixedRoom(breakMethods)
 end
 print("the scan's fast path and fallback agree")
 local fastRec = mixedRoom(false)
-check(fastRec == '{"chests":1,"coins":2,"items":[{"id":33},{"id":118}],"keys":1,"machines":2,"trinkets":1}',
+check(fastRec == '{"beggars":1,"chests":1,"coins":2,"items":[{"id":33},{"id":118}],"keys":1,"machines":2,"trinkets":1}',
   "a room of mixed pickups is recorded as before: " .. fastRec)
 local slowRec = mixedRoom(true)
 check(slowRec == fastRec, "the fallback path records the same: " .. slowRec)
@@ -370,7 +370,7 @@ enter(45, {})
 print("the /watch line")
 local function expectLine(rooms)
   local parts = {}
-  local order = { "machines", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins" }
+  local order = { "machines", "beggars", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins" }
   for _, r in ipairs(rooms) do
     if r.left then
       local t = {}

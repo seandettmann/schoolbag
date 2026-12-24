@@ -62,3 +62,4 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] With Schoolbag open on the between-runs page, close and relaunch Isaac: back to black, then the fade again.
 - [ ] The controller still goes back to the game after opening, during the black.
 - [ ] About has no start-up lines at the bottom.
+- [ ] T144 (needs a new test build and mod 0.7.16 uploaded): leave a beggar and a slot machine unpaid in one room, then walk away: the Map shows the pink face and the slot icon there.

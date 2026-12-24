@@ -606,4 +606,5 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 
 
 - T142 Map: mirror-room icon only once the room is entered `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
+- T144 Map: beggars get the game's beggar face, apart from slot machines `built` (Dec 24, main chat; mod, app, protocol `left.beggars`), Thor test in docs/thor-queue.md
 - T143 App: the mirror world's icon joins the passive run icons `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
