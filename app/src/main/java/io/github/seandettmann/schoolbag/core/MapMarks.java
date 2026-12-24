@@ -6,7 +6,8 @@ import java.util.List;
 /**
  * The marks on the Map tab's rooms: what the mod's map.rooms[].left says is
  * still lying in a room (docs/leftovers.md). Pedestal items are drawn as their
- * own pictures, everything else as one small icon per kind (no counts).
+ * own pictures, everything else as one small icon per group (no counts): the game's own minimap icon of the
+ * group's best thing (`left.icons`, mod 0.7.16; an older mod sends counts only and gets one icon a kind).
  *
  * A room that shows a type icon never gets marks: its icon is drawn as ever, full size and
  * centred, and one small badge (badge()) in its last corner says something is left. Any other room
@@ -21,33 +22,32 @@ import java.util.List;
 final class MapMarks {
     private MapMarks() {}
 
-    /** The counted kinds, in the order their marks are drawn: the game's own (the items come after the first, hearts). */
-    static final String[] KINDS = {"hearts", "trinkets", "chests", "cards", "pills", "keys", "bombs", "coins", "batteries", "machines"};
-
     /**
-     * The art bundle's regions to try for each kind (first one it has), from the
-     * game's minimap icons. The names are the spec's; they weren't checked against
-     * regions.json when this was written (the bundle is private). A kind with none of
-     * them in the bundle gets a plain mark drawn in code (GLYPHS). Checked against the art
-     * bundle's regions.json (Dec 4): every name here is in it; machines are the minimap's
-     * slot machine, i-slot.
+     * The mark groups, in the order their marks are drawn: the game's own (the items come after the first,
+     * hearts). Each is the key in `left.icons`; its icons are the bundle's ic-<anim>-<frame>.
      */
-    static final String[][] REGIONS = {
-            {"i-heart"}, {"i-trinket"}, {"i-chest"}, {"i-card", "i-rune"}, {"i-pill"},
-            {"i-key"}, {"i-bomb"}, {"i-coin"}, {"i-battery"}, {"i-slot"}};
+    static final String[] GROUPS = {"hearts", "trinkets", "chests", "runes", "cards", "pills", "keys", "bombs", "poops",
+            "coins", "batteries", "beggars", "slots", "ladder", "portal"};
+    static final String[] ANIMS = {"heart", "trinket", "chest", "rune", "card", "pill", "key", "bomb", "poop",
+            "coin", "battery", "beggar", "slot", "ladder", "portal"};
+    /** Without `left.icons` (mod 0.7.15 and older): the count each group goes by (null: none), and the frame drawn for it. */
+    static final String[] COUNTS = {"hearts", "trinkets", "chests", null, "cards", "pills", "keys", "bombs", null,
+            "coins", "batteries", "beggars", "machines", null, null};
+    static final int[] FRAMES = {1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0};
 
-    /** Plain marks drawn in code in the ink colour ('#' is a pixel), for kinds the bundle has no icon for. */
-    static final String[][] GLYPHS = {
-            {".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."},               // heart
-            {"..#..", ".###.", "#####", ".###.", "..#.."},                                      // trinket
-            {".#####.", "#######", "#.....#", "#######", "#..#..#", "#######"},               // chest
-            {"#####", "#...#", "#.#.#", "#...#", "#.#.#", "#...#", "#####"},                  // card
-            {".##.##.", "###.###", "###.###", ".##.##."},                                      // pill
-            {"###....", "#.#####", "###.#.#"},                                                // key
-            {"....##", "...#..", ".####.", "######", "######", "######", ".####."},          // bomb
-            {".###.", "#####", "#####", "#####", ".###."},                                    // coin
-            {".##.", "####", "####", "####", "####", "####"},                                 // battery
-            {"######", "#....#", "#.##.#", "#....#", "#....#", "#.##.#", "######"}};          // machine: a coin slot and a tray
+    /** Plain marks drawn in code in the ink colour ('#' is a pixel), for a bundle without the icons. */
+    private static final String[] HEART = {".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."},
+            TRINKET = {"..#..", ".###.", "#####", ".###.", "..#.."},
+            CHEST = {".#####.", "#######", "#.....#", "#######", "#..#..#", "#######"},
+            CARD = {"#####", "#...#", "#.#.#", "#...#", "#.#.#", "#...#", "#####"},
+            PILL = {".##.##.", "###.###", "###.###", ".##.##."},
+            KEY = {"###....", "#.#####", "###.#.#"},
+            BOMB = {"....##", "...#..", ".####.", "######", "######", "######", ".####."},
+            COIN = {".###.", "#####", "#####", "#####", ".###."},
+            BATTERY = {".##.", "####", "####", "####", "####", "####"},
+            MACHINE = {"######", "#....#", "#.##.#", "#....#", "#....#", "#.##.#", "######"}; // a coin slot and a tray
+    static final String[][] GLYPHS = {HEART, TRINKET, CHEST, CARD, CARD, PILL, KEY, BOMB, COIN, COIN, BATTERY,
+            MACHINE, MACHINE, TRINKET, TRINKET};
 
     /** What a mark is drawn from: a bundle region, an item's picture, or a plain glyph. */
     static final class Mark {
@@ -97,25 +97,20 @@ final class MapMarks {
         new Mark(region, -1, null, b).draw(p, ir[0], ir[1], ir[4], mirrored);
     }
 
-    /** The marks of a room's `left`, in drawing order: KINDS', with the items after the hearts and the beggars before the machines. */
+    /** The marks of a room's `left`, in drawing order: GROUPS', with the items after the hearts. */
     static List<Mark> marks(Painter p, Json.J left) {
         List<Mark> out = new ArrayList<>();
-        for (int k = 0; k < KINDS.length; k++) {
-            if (k == 1) items(p, left, out);
-            int n = left.get(KINDS[k]).integer();
-            if (n <= 0) continue;
-            if (KINDS[k].equals("machines")) {
-                // `beggars` is the part of `machines` that are beggars: the game's beggar face for those,
-                // the slot machine for the rest. A bundle without the face keeps the slot machine for both.
-                int beggars = left.get("beggars").integer();
-                int[] bb = beggars > 0 ? p.regionBounds("i-beggar") : null;
-                if (bb != null) {
-                    out.add(new Mark("i-beggar", -1, null, bb));
-                    if (n > beggars) out.add(kind(p, k));
-                    continue;
-                }
+        Json.J icons = left.get("icons");
+        for (int g = 0; g < GROUPS.length; g++) {
+            if (g == 1) items(p, left, out);
+            if (icons.exists()) {
+                Json.J frame = icons.get(GROUPS[g]);
+                if (frame.exists()) out.add(groupMark(p, g, frame.integer()));
+            } else if (COUNTS[g] != null) {
+                int n = left.get(COUNTS[g]).integer();
+                if (GROUPS[g].equals("slots")) n -= left.get("beggars").integer(); // `beggars` are part of `machines`
+                if (n > 0) out.add(groupMark(p, g, FRAMES[g]));
             }
-            out.add(kind(p, k));
         }
         return out;
     }
@@ -123,23 +118,39 @@ final class MapMarks {
     private static void items(Painter p, Json.J left, List<Mark> out) {
         for (Json.J it : left.get("items").items()) {
             int id = it.get("id").integer(-1);
-            int[] pb = it.get("blind").bool() || id < 0 ? null : p.pictureBounds("items", id);
+            boolean blind = it.get("blind").bool();
+            int[] pb = blind || id < 0 ? null : p.pictureBounds("items", id);
             if (pb != null) {
                 out.add(new Mark(null, id, null, pb));
-            } else { // blind (or a picture the bundle lacks): the game's question mark
-                int[] qb = p.regionBounds("c_question");
-                if (qb != null) out.add(new Mark("c_question", -1, null, qb));
+                continue;
             }
+            // a blind item is the game's question mark; one the app has no picture for (a modded one) its minimap star
+            String r = blind || p.regionBounds("ic-item-0") == null ? "c_question" : "ic-item-0";
+            int[] rb = p.regionBounds(r);
+            if (rb != null) out.add(new Mark(r, -1, null, rb));
         }
     }
 
-    /** The mark of kind k: its first region the bundle has, else the plain glyph. */
-    private static Mark kind(Painter p, int k) {
-        for (String r : REGIONS[k]) {
+    /** The mark of group g at `frame`: the bundle's icon (the group's usual frame for one it hasn't), else the plain glyph. */
+    private static Mark groupMark(Painter p, int g, int frame) {
+        for (int f : new int[]{frame, FRAMES[g]}) {
+            String r = "ic-" + ANIMS[g] + "-" + f;
             int[] rb = p.regionBounds(r);
             if (rb != null) return new Mark(r, -1, null, rb);
         }
-        return new Mark(null, -1, GLYPHS[k], new int[]{0, 0, GLYPHS[k][0].length(), GLYPHS[k].length});
+        return new Mark(null, -1, GLYPHS[g], new int[]{0, 0, GLYPHS[g][0].length(), GLYPHS[g].length});
+    }
+
+    /**
+     * Whether all a room holds is a donation, restock or dressing-table machine (`slots` 1, 6 or 0): every shop
+     * has one, so it gets no badge on a room with a type icon.
+     */
+    static boolean quiet(Json.J left) {
+        Json.J icons = left.get("icons"), slots = icons.get("slots");
+        if (!slots.exists() || icons.map().size() != 1 || !left.get("items").items().isEmpty()) return false;
+        for (String count : COUNTS) if (count != null && left.get(count).integer() > 0) return false;
+        int f = slots.integer();
+        return f == 0 || f == 1 || f == 6;
     }
 
     /** A room's width and height in cells (RoomShape 1 to 12). */
@@ -205,6 +216,7 @@ final class MapMarks {
             // and one small badge in the room's last corner says there is something
             float[] ir = iconRect(ib, rx, ry, ms, shape);
             icon(p, icon, ib, ir, mirrored);
+            if (quiet(left)) return true;
             float[] bd = badge(rx, ry, ms, shape, mirrored, ir);
             p.rect(bd[0], bd[1], bd[2], bd[3], Style.MAP_BADGE); // red: white vanishes on the light fills, and a dark one runs into the outline beside it
             return true;

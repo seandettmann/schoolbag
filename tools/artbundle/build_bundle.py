@@ -18,7 +18,7 @@ scribbles sheet by cut_scribbles.py and the intro sheet by cut_intro.py;
 folding those scripts in here, so the whole bundle comes from one extraction,
 is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
-data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, the Map tab's rooms from cut_maprooms.py, and the two twins' heads from
+data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, the Map tab's rooms from cut_maprooms.py and its leftover icons from cut_mapicons.py, and the two twins' heads from
 cut_twins.py (given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), the floor decals from cut_decals.py (given --backdrop and --grid, after the backdrops), and the loading-screen drawings (docs/loading-drawings.md) from
 cut_drawings.py, and the wall doodles from cut_walldoodles.py, and data/unlocks.json from cut_unlocks.py (given --marks), all run at the end (each can also add to a
 bundle on its own).
@@ -226,6 +226,9 @@ def main():
     # the Map tab's rooms (the game's expanded-map art)
     import cut_maprooms
     cut_maprooms.add(a.ui, out)
+    # all of its leftover icons
+    import cut_mapicons
+    cut_mapicons.add(a.ui, out)
     # the passive run icons (T94: pa_<name> from hudpickups and mapitemicons)
     import cut_passive
     cut_passive.add(a.ui, out)

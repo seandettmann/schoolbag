@@ -1442,8 +1442,57 @@ end
   local HUSK = { Broken = true, Death = true, Disappear = true, Teleport = true }
   local ORDER = { "machines", "beggars", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins" }
 
+  -- Which of the game's minimap icons stands for what is left (map.rooms[].left.icons):
+  -- { group = frame } of the icon's animation, the best thing's being the highest frame.
+  local GROUPS = { "hearts", "trinkets", "chests", "runes", "cards", "pills", "keys", "bombs", "poops", "coins",
+    "batteries", "beggars", "slots", "ladder", "portal" }
+  local TOP = { hearts = 9, trinkets = 0, chests = 9, runes = 0, cards = 0, pills = 1, keys = 2, bombs = 1,
+    poops = 0, coins = 3, batteries = 1, beggars = 5, slots = 8, ladder = 0, portal = 0 }
+  local POOP = enum(PickupVariant, "PICKUP_POOP", 42)
+  local MIMIC, PLAIN_CHEST = 54, 4
+  -- by pickup SubType; a subtype not listed takes the group's `other`
+  local BY_SUBTYPE = {
+    hearts = { [2] = 0, [1] = 1, [5] = 1, [9] = 1, [12] = 2, [8] = 3, [10] = 4, [3] = 5, [6] = 6, [11] = 7,
+      [7] = 8, [4] = 9, other = 1 },
+    keys = { [2] = 1, [4] = 2, other = 0 },
+    bombs = { [4] = 1, other = 0 },
+    coins = { [2] = 1, [6] = 1, [3] = 2, [7] = 3, other = 0 },
+    batteries = { [4] = 1, other = 0 },
+  }
+  local CHEST_FRAME = { [52] = 0, [MIMIC] = 0, [51] = 1, [50] = 4, [55] = 4, [58] = 4, [360] = 5, [56] = 6,
+    [53] = 7, [60] = 8, [57] = 9 }
+  -- slot variants: beggars, and the machines (the ones that never pay off too, which are no `machines`)
+  local BEGGAR_FRAME = { [4] = 0, [6] = 0, [18] = 1, [5] = 2, [15] = 2, [7] = 3, [9] = 4, [13] = 5 }
+  local SLOT_FRAME = { [12] = 0, [8] = 1, [11] = 1, [1] = 2, [2] = 3, [3] = 4, [16] = 5, [10] = 6, [17] = 7, [19] = 8 }
+  -- a jammed donation machine stays in the room
+  local JAMMED = { CoinJam = true, CoinJam2 = true, CoinJam3 = true, CoinJam4 = true }
+  for k in pairs(HUSK) do JAMMED[k] = true end
+  local GRID_STAIRS = enum(GridEntityType, "GRID_STAIRS", 18) -- a crawlspace
+  local EFFECT, PORTAL, PORTAL_SUB = K.ENTITY_EFFECT, 161, 980
+  local LOOK_EVERY = 30 -- updates between looks for a ladder or portal
+
+  -- the icon group and frame of a pickup that's left
+  local function iconOf(kind, variant, subtype)
+    if variant == POOP then return "poops", 0 end
+    if kind == "chests" then
+      if variant == GRAB_BAG then return kind, subtype == 2 and 3 or 2 end
+      return kind, CHEST_FRAME[variant] or PLAIN_CHEST
+    end
+    if kind == "cards" then return isRune(subtype) and "runes" or "cards", 0 end
+    if kind == "pills" then return kind, (subtype & (K.HORSE_PILL - 1)) == PILL_GOLD and 1 or 0 end
+    local t = BY_SUBTYPE[kind]
+    if t then return kind, t[subtype] or t.other end
+    return kind, 0
+  end
+
+  local function best(icons, group, frame)
+    if not icons[group] or frame > icons[group] then icons[group] = frame end
+  end
+
   L.records, L.sigs = {}, {}
   L.key, L.dim, L.stamp, L.dirty = nil, 0, nil, false
+  -- the ladder and portal of the current room, looked for now and then (`wait` updates to the next look)
+  L.ladder, L.portal, L.wait = false, false, 0
 
   local function dimKey(dim, index)
     return dim .. ":" .. (math.tointeger(index) or index)
@@ -1482,6 +1531,7 @@ end
   end
 
   function L.newRoom()
+    L.ladder, L.portal, L.wait = false, false, 0
     if not L.stamp then L.stamp = L.stampNow() end
     local level = game:GetLevel()
     local desc = level:GetCurrentRoomDesc()
@@ -1504,6 +1554,10 @@ end
     for _, k in ipairs(ORDER) do
       if rec.counts[k] then t[#t + 1] = k .. rec.counts[k] end
     end
+    for _, g in ipairs(GROUPS) do
+      if rec.icons[g] then t[#t + 1] = g .. "=" .. rec.icons[g] end
+    end
+    if rec.mimic then t[#t + 1] = "mimic" end
     return table.concat(t, ",")
   end
 
@@ -1552,18 +1606,46 @@ end
     local p = call(e, "ToPickup")
     return (p and num(p.Price) == 0 and not taken(e)) and true or false
   end
-  local function slotFast(e)
+  local function slotFast(e, husks)
     if e:Exists() == false or e:IsDead() == true then return false end
     local spr = e:GetSprite()
     if spr:IsPlaying("Collect") == true then return false end
     local anim = spr:GetAnimation()
-    return not (anim and HUSK[anim])
+    return not (anim and husks[anim])
   end
-  local function slotSlow(e)
+  local function slotSlow(e, husks)
     if taken(e) then return false end
     local spr = call(e, "GetSprite")
     local anim = spr and call(spr, "GetAnimation")
-    return not (anim and HUSK[anim])
+    return not (anim and husks[anim])
+  end
+
+  -- A crawlspace's stairs (a grid entity) and a portal: neither is a pickup, and a
+  -- grid scan is too much for every update.
+  local function hasLadder()
+    local room = game:GetRoom()
+    for i = 0, room:GetGridSize() - 1 do
+      local grid = room:GetGridEntity(i)
+      if grid and grid:GetType() == GRID_STAIRS then return true end
+    end
+    return false
+  end
+  local function hasPortal()
+    for _, e in ipairs(Isaac.FindByType(EFFECT, PORTAL, PORTAL_SUB, false, false)) do
+      if call(e, "Exists") ~= false then return true end
+    end
+    return false
+  end
+  function L.look()
+    if L.wait > 0 then
+      L.wait = L.wait - 1
+      return
+    end
+    L.wait = LOOK_EVERY - 1
+    local ok, v = pcall(hasLadder)
+    L.ladder = ok and v
+    ok, v = pcall(hasPortal)
+    L.portal = ok and v
   end
 
   -- the pedestals' order is the one roomInfo uses: rows of 40 units, then x
@@ -1578,7 +1660,8 @@ end
     if not key then return end
     local level = game:GetLevel()
     local curses = level:GetCurses()
-    local items, counts, any = {}, {}, false
+    local items, counts, icons, mimic, any = {}, {}, {}, nil, false
+    L.look()
     for _, e in ipairs(Isaac.FindByType(PICKUP, -1, -1, false, false)) do
       local v = e.Variant
       local k = KIND[v]
@@ -1592,32 +1675,40 @@ end
               blind = pedestalIsBlind(p, curses) or nil }
           end
         end
-      elseif k and not (v == BOMB and TROLL[e.SubType]) and (v == GRAB_BAG or k ~= "chests" or e.SubType ~= 0) then
+      elseif (k or v == POOP) and not (v == BOMB and TROLL[e.SubType]) and (v == GRAB_BAG or k ~= "chests" or e.SubType ~= 0) then
         local ok, free = pcall(freeFast, e)
         if not ok then free = freeSlow(e) end
         if free then
-          counts[k] = math.min((counts[k] or 0) + 1, MAX_COUNT)
+          if k then counts[k] = math.min((counts[k] or 0) + 1, MAX_COUNT) end
+          best(icons, iconOf(k, v, e.SubType))
+          if v == MIMIC then mimic = true end
           any = true
         end
       end
     end
     for _, e in ipairs(Isaac.FindByType(SLOT, -1, -1, false, false)) do
+      local v = e.Variant
       local live = false
-      if MACHINES[e.Variant] then
+      if BEGGAR_FRAME[v] or SLOT_FRAME[v] then
+        local husks = (v == 8 or v == 11) and JAMMED or HUSK
         local ok
-        ok, live = pcall(slotFast, e)
-        if not ok then live = slotSlow(e) end
+        ok, live = pcall(slotFast, e, husks)
+        if not ok then live = slotSlow(e, husks) end
       end
       if live then
-        counts.machines = math.min((counts.machines or 0) + 1, MAX_COUNT)
-        if BEGGARS[e.Variant] then counts.beggars = math.min((counts.beggars or 0) + 1, MAX_COUNT) end
+        if MACHINES[v] then counts.machines = math.min((counts.machines or 0) + 1, MAX_COUNT) end
+        if BEGGARS[v] then counts.beggars = math.min((counts.beggars or 0) + 1, MAX_COUNT) end
+        if BEGGAR_FRAME[v] then best(icons, "beggars", BEGGAR_FRAME[v]) end
+        if SLOT_FRAME[v] then best(icons, "slots", SLOT_FRAME[v]) end
         any = true
       end
     end
+    if L.ladder then icons.ladder, any = 0, true end
+    if L.portal then icons.portal, any = 0, true end
     if #items > 1 then table.sort(items, byRow) end
     local rec = nil
     if #items > 0 or any then
-      rec = { items = {}, counts = counts }
+      rec = { items = {}, counts = counts, icons = icons, mimic = mimic }
       for i = 1, math.min(#items, MAX_ITEMS) do
         local it = items[i]
         -- a blind item is stored without its ID, even in the save
@@ -1658,6 +1749,14 @@ end
       local n = rec.counts[k]
       if n and n > 0 then out[k] = math.min(n, MAX_COUNT) end
     end
+    if next(rec.icons) ~= nil then
+      local icons = {}
+      for g, f in pairs(rec.icons) do icons[g] = f end
+      -- a mimic looks like a plain chest until it's touched, and the game's map
+      -- only learns what a room holds when the player leaves it
+      if rec.mimic and dimKey(L.dim, index) == L.key then best(icons, "chests", PLAIN_CHEST) end
+      out.icons = icons
+    end
     return next(out) ~= nil and out or nil
   end
 
@@ -1678,7 +1777,7 @@ end
     local records, sigs = {}, {}
     for key, r in pairs(t.rooms) do
       if type(key) == "string" and key:match("^%d:%d+$") and type(r) == "table" then
-        local rec = { items = {}, counts = {} }
+        local rec = { items = {}, counts = {}, icons = {}, mimic = r.mimic == true or nil }
         if type(r.items) == "table" then
           for _, it in ipairs(r.items) do
             if #rec.items >= MAX_ITEMS then break end
@@ -1698,8 +1797,16 @@ end
             if n then rec.counts[k] = math.min(n, MAX_COUNT) end
           end
         end
+        if type(r.icons) == "table" then
+          for _, g in ipairs(GROUPS) do
+            local f = r.icons[g]
+            if type(f) == "number" and f >= 0 and f <= TOP[g] and f == math.floor(f) then
+              rec.icons[g] = math.floor(f)
+            end
+          end
+        end
         local sig = signature(rec)
-        if sig ~= "" and (#rec.items > 0 or next(rec.counts) ~= nil) then
+        if sig ~= "" and (#rec.items > 0 or next(rec.counts) ~= nil or next(rec.icons) ~= nil) then
           records[key], sigs[key] = rec, sig
         end
       end
@@ -2541,6 +2648,9 @@ function lines(s) {
     ["machines", "beggars", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins"].forEach(function (k) {
       if (l[k]) t.push(k + l[k]);
     });
+    var icons = ["hearts", "trinkets", "chests", "runes", "cards", "pills", "keys", "bombs", "poops", "coins", "batteries", "beggars", "slots", "ladder", "portal"]
+      .filter(function (k) { return l.icons && l.icons[k] != null; }).map(function (k) { return k + "=" + l.icons[k]; });
+    if (icons.length) t.push("icons " + icons.join(","));
     return x.index + ": " + t.join(" ");
   });
   out.push("left: " + (left.join(" \u00b7 ") || "none"));

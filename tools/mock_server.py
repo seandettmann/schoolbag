@@ -66,11 +66,23 @@ def at(x, y, width=13):
     return y * width + x
 
 
+# the icons the mod sends for each count (map.rooms[].left.icons), for the mock rooms
+MOCK_ICONS = {"hearts": ("hearts", 1), "trinkets": ("trinkets", 0), "chests": ("chests", 4), "cards": ("cards", 0),
+              "pills": ("pills", 0), "keys": ("keys", 0), "bombs": ("bombs", 0), "coins": ("coins", 0),
+              "batteries": ("batteries", 0), "machines": ("slots", 2)}
+
+
+def with_icons(left):
+    """`left` with the `icons` mod 0.7.16 sends along with its counts."""
+    icons = {group: frame for count, (group, frame) in MOCK_ICONS.items() if left.get(count)}
+    return dict(left, icons=icons) if icons else left
+
+
 def put_left(m, x, y, left):
     """Set `left` (what's still lying there, mod 0.4.0) on the room whose top-left cell is x, y."""
     for r in m["rooms"]:
         if r["index"] == at(x, y, m["width"]):
-            r["left"] = left
+            r["left"] = with_icons(left)
             return
     raise KeyError((x, y))
 
@@ -100,7 +112,7 @@ def big_map():
         # the game's index for the L missing its top-left is its top-right cell
         r = {"index": at(x + 1 if shape == 9 else x, y), "shape": shape, "type": type_, "visited": visited, "clear": visited, "display": display}
         if left:
-            r["left"] = left
+            r["left"] = with_icons(left)
         rooms.append(r)
 
     kinds = ["machines", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins"]

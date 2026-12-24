@@ -629,7 +629,7 @@ Mock-ups, target still and scripts: art repo `tools/mockups/3dsplus/map-marks-hu
 - **Art:** a `tools/artbundle/` cut script in the style of the others writes the new sheet and regions into the art repo's `art/` (additive; keep `m-*`). Push the art repo before committing the app.
 - **Acceptance:** `MapMarksCheck`, `MapZoomCheck`, `MapClipCheck` updated to the new numbers and passing, with cases for: no mark nearer than 6 screen points to the outline at zoom 7 in a 1x1 with 1 to 4 icon marks; a coin beside an item at the icon zoom; five kinds in a 1x1 draw four and in an L three, no plus; the mirrored L shapes. The `Render` still of `state.py`'s floor looks like the target (icon by icon). `docs/leftovers.md` 2.4 and `docs/map-zoom.md` updated. CHANGELOG 0.7.6 App.
 
-### T146 Mod and app: every one of the game's 55 leftover icons `open` (builder, Sonnet medium; mod, app, protocol, art repo, tests, docs) (after T145)
+### T146 Mod and app: every one of the game's 55 leftover icons `built` (builder, Sonnet medium; mod, app, protocol, art repo, tests, docs) (after T145)
 - **Sean, Dec 24:** "We need to be using all 55." They are on `ART-MOCK/out/icons.png`; each is checked against two sources (`scripts/verify_icons.py`). Today the bundle holds only frame 0 of each, so hearts show as half hearts, chests as spiked chests, every machine as Mom's Dressing Table (a mirror) and every beggar as the plain one.
 - **Protocol (additive, stays 1):** `map.rooms[].left.icons`, an object `{ group: frame }` with each group that has something left and the frame of the game's icon for its best one. **The best is always the highest frame number.** Counts (`machines`, `beggars`, `chests`...) stay exactly as they are, for older apps.
 

@@ -147,6 +147,8 @@ W = {
   pickups = {},   -- { Variant, SubType, Position = {X, Y}, hash }; optional Price, group (OptionsPickupIndex),
                   -- blind, collecting (sprite on "Collect"), removed (Exists() is false)
   slots = {},     -- slot machines and beggars: { Variant, Position = {X, Y}, anim, removed, dead }
+  -- W.ladder: the room has a crawlspace's stairs (grid entity 18); W.portal: it has a portal (effect 1000.161.980);
+  -- W.gridLooks counts the grid reads
   -- Leftovers tests: W.dimension is the dimension the player is in (GetRoomByIdx(idx, d) answers a
   -- different room descriptor per dimension), W.descIndex the current room's SafeGridIndex (45 when
   -- unset), W.display[idx] the minimap flags of a stub room, W.ascent / W.placementSeed the floor's
@@ -231,6 +233,11 @@ local level = {
 
 local room = {
   GetType = function() return W.roomType end,
+  GetGridSize = function() return 135 end,
+  GetGridEntity = function(_, i)
+    W.gridLooks = (W.gridLooks or 0) + 1
+    if i == 67 and W.ladder then return { GetType = function() return 18 end } end
+  end,
   GetBackdropType = function()
     if W.breakBackdrop then error("GetBackdropType is gone in this game version") end
     return W.backdrop or 1
@@ -384,8 +391,12 @@ Isaac = {
   GetPlayer = function(i) if i == 0 then return player end return (W.extra or {})[i] end,
   FirstPlayer = function() return player end,
   GetItemConfig = function() return itemConfig end,
-  FindByType = function(t, v)
+  FindByType = function(t, v, sub)
     local out = {}
+    if t == 1000 then -- ENTITY_EFFECT
+      if W.portal and v == 161 and sub == 980 then out[1] = { Variant = 161, SubType = 980 } end
+      return out
+    end
     if t == EntityType.ENTITY_KNIFE then
       for _, k in ipairs(W.knives) do
         if v == nil or v == -1 or k.Variant == v then out[#out + 1] = k end

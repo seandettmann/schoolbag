@@ -97,7 +97,7 @@ spawn(50, 0)                 -- an open chest
 spawn(60, 1)                 -- a closed locked chest
 spawn(10, 1, { Price = 3 })  -- a heart for sale
 update()
-check(show(left(45)) == '{"chests":1,"coins":3,"items":[{"id":118}],"keys":1}',
+check(show(left(45)) == '{"chests":1,"coins":3,"icons":{"chests":8,"coins":0,"keys":0},"items":[{"id":118}],"keys":1}',
   "left is the item, 3 coins, a key and a chest: " .. show(left(45)))
 check(room(45).visited == true and room(45).type == 4, "the map's other fields are as before")
 
@@ -117,7 +117,7 @@ spawn(390, 1) -- Mom's chest
 spawn(42, 0)
 update()
 check(left(45).coins == 4 and left(45).chests == 1 and next(left(45)) ~= nil and not left(45).poop,
-  "removed, dead, poop, trophy, big and Mom's chests aren't counted: " .. show(left(45)))
+  "removed, dead, trophy, big and Mom's chests aren't counted, poop has no count: " .. show(left(45)))
 for _, e in ipairs({ collecting, gone, dead }) do remove(e) end
 -- every kind, and a grab bag
 clear()
@@ -126,17 +126,17 @@ spawn(54, 1); spawn(69, 1); spawn(350, 7); spawn(300, 5); spawn(70, 3); spawn(10
 spawn(90, 1); spawn(30, 2); spawn(40, 1); spawn(20, 2)
 W.slots = { { Variant = 1, Position = { X = 300, Y = 300 } } }
 update()
-check(show(left(45)) == '{"batteries":1,"bombs":1,"cards":1,"chests":2,"coins":1,"hearts":1,"items":[{"id":33}],"keys":1,"machines":1,"pills":1,"trinkets":1}',
+check(show(left(45)) == '{"batteries":1,"bombs":1,"cards":1,"chests":2,"coins":1,"hearts":1,"icons":{"batteries":0,"bombs":0,"cards":0,"chests":4,"coins":1,"hearts":5,"keys":1,"pills":0,"slots":2,"trinkets":0},"items":[{"id":33}],"keys":1,"machines":1,"pills":1,"trinkets":1}',
   "every kind is counted, grab bags with the chests: " .. show(left(45)))
 -- slot machines and beggars
 W.slots = { { Variant = 1 }, { Variant = 4 }, { Variant = 8 }, { Variant = 10 }, { Variant = 11 }, { Variant = 12 },
   { Variant = 14 }, { Variant = 17 }, { Variant = 9, removed = true }, { Variant = 18, dead = true } }
 W.pickups = {}
 update()
-check(show(left(45)) == '{"beggars":1,"machines":2}', "slot machines and beggars count, donation/restock/greed machines and the others don't: " .. show(left(45)))
+check(show(left(45)) == '{"beggars":1,"icons":{"beggars":0,"slots":7},"machines":2}', "slot machines and beggars count, donation/restock/greed machines and the others don't (icons only): " .. show(left(45)))
 W.slots = { { Variant = 1, anim = "Broken" }, { Variant = 4, anim = "Teleport" }, { Variant = 6, anim = "Idle" } }
 update()
-check(show(left(45)) == '{"beggars":1,"machines":1}', "a machine that stays as a broken husk isn't counted")
+check(show(left(45)) == '{"beggars":1,"icons":{"beggars":0},"machines":1}', "a machine that stays as a broken husk isn't counted: " .. show(left(45)))
 W.slots = {}
 update()
 check(left(45) == nil, "after everything is removed, left is gone")
@@ -162,7 +162,7 @@ local function mixedRoom(breakMethods)
 end
 print("the scan's fast path and fallback agree")
 local fastRec = mixedRoom(false)
-check(fastRec == '{"beggars":1,"chests":1,"coins":2,"items":[{"id":33},{"id":118}],"keys":1,"machines":2,"trinkets":1}',
+check(fastRec == '{"beggars":1,"chests":1,"coins":2,"icons":{"beggars":0,"chests":4,"coins":1,"keys":0,"slots":2,"trinkets":0},"items":[{"id":33},{"id":118}],"keys":1,"machines":2,"trinkets":1}',
   "a room of mixed pickups is recorded as before: " .. fastRec)
 local slowRec = mixedRoom(true)
 check(slowRec == fastRec, "the fallback path records the same: " .. slowRec)
@@ -181,7 +181,7 @@ check(show(left(45)) == before and before:find('"id":118'), "room 45's record st
 check(left(58) == nil, "room 58 has nothing yet")
 local keyPickup = spawn(30, 1)
 update()
-check(show(left(58)) == '{"keys":1}', "room 58 is live")
+check(show(left(58)) == '{"icons":{"keys":0},"keys":1}', "room 58 is live")
 remove(keyPickup)
 update()
 check(left(58) == nil and show(left(45)) == before, "taking the key empties 58 and leaves 45 alone")
@@ -259,19 +259,19 @@ print("dimensions")
 clear()
 spawn(40, 1)
 update()
-check(show(left(45)) == '{"bombs":1}', "dimension 0, room 45: a bomb")
+check(show(left(45)) == '{"bombs":1,"icons":{"bombs":0}}', "dimension 0, room 45: a bomb")
 W.dimension = 1
 enter(45, {})
 check(left(45) == nil, "dimension 1's room 45 doesn't show dimension 0's record")
 spawn(50, 1)
 update()
-check(show(left(45)) == '{"chests":1}', "and has its own")
+check(show(left(45)) == '{"chests":1,"icons":{"chests":4}}', "and has its own")
 W.dimension = 0
 enter(45, { { Variant = 40, SubType = 1, Position = { X = 1, Y = 1 }, hash = 1 } })
-check(show(left(45)) == '{"bombs":1}', "back in dimension 0, only its own record shows: " .. show(left(45)))
+check(show(left(45)) == '{"bombs":1,"icons":{"bombs":0}}', "back in dimension 0, only its own record shows: " .. show(left(45)))
 W.dimension = 1
 enter(45, { { Variant = 50, SubType = 1, Position = { X = 1, Y = 1 }, hash = 1 } })
-check(show(left(45)) == '{"chests":1}', "and the reverse: dimension 1 shows only its own")
+check(show(left(45)) == '{"chests":1,"icons":{"chests":4}}', "and the reverse: dimension 1 shows only its own")
 W.dimension = 0
 enter(45, { { Variant = 40, SubType = 1, Position = { X = 1, Y = 1 }, hash = 1 } })
 
@@ -349,6 +349,12 @@ W.saved = json.encode(junk)
 fire(ModCallbacks.MC_POST_GAME_STARTED, true)
 update()
 check(show(left(45)) == '{"items":[{"id":118}],"keys":2}', "junk in the save is dropped: " .. show(left(45)))
+junk.left.rooms = { ["0:45"] = { items = {}, counts = {}, icons = { hearts = 9, coins = 0, keys = 3, bombs = -1,
+  chests = 1.5, slots = "2", bogus = 1 }, mimic = "yes" } }
+W.saved = json.encode(junk)
+fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+update()
+check(show(left(45)) == '{"icons":{"coins":0,"hearts":9}}', "only known icon groups with whole frames in range are loaded, 0 among them: " .. show(left(45)))
 junk.left = "text"
 W.saved = json.encode(junk)
 fire(ModCallbacks.MC_POST_GAME_STARTED, true)
@@ -376,6 +382,12 @@ local function expectLine(rooms)
       local t = {}
       for _, it in ipairs(r.left.items or {}) do t[#t + 1] = it.blind and "?" or ("#" .. it.id) end
       for _, k in ipairs(order) do if r.left[k] then t[#t + 1] = k .. r.left[k] end end
+      local icons = {}
+      for _, k in ipairs({ "hearts", "trinkets", "chests", "runes", "cards", "pills", "keys", "bombs", "poops", "coins",
+        "batteries", "beggars", "slots", "ladder", "portal" }) do
+        if r.left.icons and r.left.icons[k] then icons[#icons + 1] = k .. "=" .. r.left.icons[k] end
+      end
+      if #icons > 0 then t[#t + 1] = "icons " .. table.concat(icons, ",") end
       parts[#parts + 1] = r.index .. ": " .. table.concat(t, " ")
     end
   end
@@ -422,7 +434,7 @@ if hasNode then
   update()
   s = state()
   local want = expectLine(s.map.rooms)
-  check(want == "left: 45: #118 ? chests1 coins3 \u{b7} 58: keys1", "the case is the spec's example: " .. want)
+  check(want == "left: 45: #118 ? chests1 coins3 icons chests=4,coins=0 \u{b7} 58: keys1 icons keys=0", "the case is the spec's example: " .. want)
   check(watchLine() == want, "/watch prints it: " .. watchLine())
   W.pickups = {}
   enter(45, {})
@@ -439,6 +451,127 @@ if hasNode then
 else
   print("  skip /watch's line: node isn't installed here (the line was only checked as text)")
 end
+
+print("icons: every row of the table (T146)")
+W.curses = 1
+W.pedestals = {}
+newRun()
+-- the icons sent for a room holding just these pickups and slots, seen from next door
+local function icons(pickups, slots)
+  clear()
+  enter(45, {})
+  for _, p in ipairs(pickups or {}) do spawn(p[1], p[2], p[3]) end
+  W.slots = slots or {}
+  update()
+  local here = left(45)
+  enter(58, {})
+  local after = left(45)
+  return after and after.icons or {}, here and here.icons or {}, after
+end
+local function row(group, variant, cases)
+  local bad = {}
+  for subtype, frame in pairs(cases) do
+    local got = icons({ { variant, subtype } })[group]
+    if got ~= frame then bad[#bad + 1] = subtype .. " gave " .. tostring(got) .. ", not " .. frame end
+  end
+  check(#bad == 0, group .. " (variant " .. variant .. "): " .. table.concat(bad, "; "))
+end
+row("hearts", 10, { [2] = 0, [1] = 1, [5] = 1, [9] = 1, [12] = 2, [8] = 3, [10] = 4, [3] = 5, [6] = 6, [11] = 7, [7] = 8, [4] = 9, [77] = 1 })
+row("trinkets", 350, { [1] = 0, [40] = 0 })
+row("runes", 300, { [32] = 0, [41] = 0, [55] = 0, [81] = 0, [97] = 0 })
+row("cards", 300, { [1] = 0, [31] = 0, [42] = 0, [80] = 0 })
+row("pills", 70, { [1] = 0, [13] = 0, [14] = 1, [2062] = 1, [2049] = 0 })
+row("keys", 30, { [1] = 0, [2] = 1, [3] = 0, [4] = 2 })
+row("bombs", 40, { [1] = 0, [2] = 0, [4] = 1 })
+check(icons({ { 40, 3 }, { 40, 5 }, { 40, 6 } }).bombs == nil, "troll bombs are still left out")
+row("poops", 42, { [0] = 0, [1] = 0 })
+row("coins", 20, { [1] = 0, [2] = 1, [6] = 1, [3] = 2, [7] = 3, [4] = 0, [5] = 0 })
+row("batteries", 90, { [1] = 0, [2] = 0, [4] = 1 })
+local bad = {}
+for variant, frame in pairs({ [52] = 0, [54] = 0, [51] = 1, [50] = 4, [55] = 4, [58] = 4, [360] = 5, [56] = 6, [53] = 7, [60] = 8, [57] = 9 }) do
+  local got = icons({ { variant, 1 } }).chests
+  if got ~= frame then bad[#bad + 1] = variant .. " gave " .. tostring(got) end
+end
+for subtype, frame in pairs({ [1] = 2, [2] = 3, [3] = 2 }) do
+  local got = icons({ { 69, subtype } }).chests
+  if got ~= frame then bad[#bad + 1] = "sack " .. subtype .. " gave " .. tostring(got) end
+end
+check(#bad == 0, "chests: " .. table.concat(bad, "; "))
+bad = {}
+for variant, frame in pairs({ [4] = 0, [6] = 0, [18] = 1, [5] = 2, [15] = 2, [7] = 3, [9] = 4, [13] = 5 }) do
+  local got = icons(nil, { { Variant = variant } })
+  if got.beggars ~= frame or got.slots ~= nil then bad[#bad + 1] = variant .. " gave " .. show(got) end
+end
+check(#bad == 0, "beggars: " .. table.concat(bad, "; "))
+bad = {}
+for variant, frame in pairs({ [12] = 0, [8] = 1, [11] = 1, [1] = 2, [2] = 3, [3] = 4, [16] = 5, [10] = 6, [17] = 7, [19] = 8 }) do
+  local got, _, all = icons(nil, { { Variant = variant } })
+  local never = variant == 8 or variant == 10 or variant == 11 or variant == 12 or variant == 17 or variant == 19
+  if got.slots ~= frame or got.beggars ~= nil or (all.machines == nil) ~= never then bad[#bad + 1] = variant .. " gave " .. show(all) end
+end
+check(#bad == 0, "machines, the ones that never pay off for the icon only: " .. table.concat(bad, "; "))
+check(icons(nil, { { Variant = 14 } }).slots == nil, "Isaac's slot entity has no icon")
+for _, anim in ipairs({ "CoinJam", "CoinJam2", "CoinJam3", "CoinJam4", "Broken" }) do
+  check(icons(nil, { { Variant = 8, anim = anim } }).slots == nil and icons(nil, { { Variant = 11, anim = anim } }).slots == nil,
+    "a donation machine on " .. anim .. " is a husk")
+end
+check(icons({ { 30, 1, { Price = 5 } } }).keys == nil and icons({ { 30, 1, { collecting = true } } }).keys == nil
+  and icons({ { 42, 0, { Price = 5 } } }).poops == nil, "priced and taken pickups have no icon")
+
+print("icons: the best of a group is the highest frame")
+check(icons({ { 10, 2 }, { 10, 4 }, { 10, 1 } }).hearts == 9, "hearts")
+check(icons({ { 50, 1 }, { 57, 1 }, { 52, 1 } }).chests == 9, "chests")
+check(icons(nil, { { Variant = 19 }, { Variant = 1 }, { Variant = 8 } }).slots == 8, "machines")
+
+print("icons: a mimic chest looks plain while the player is in the room")
+local after, here = icons({ { 54, 1 } })
+check(here.chests == 4 and after.chests == 0, "in the room 4, after leaving 0: " .. show(here) .. " " .. show(after))
+after, here = icons({ { 54, 1 }, { 60, 1 } })
+check(here.chests == 8 and after.chests == 8, "beside a better chest the better one is shown: " .. show(here) .. " " .. show(after))
+after, here = icons({ { 54, 1 }, { 52, 1 } })
+check(here.chests == 4 and after.chests == 0, "beside a spiked chest: " .. show(here) .. " " .. show(after))
+icons({ { 54, 1 } })
+fire(ModCallbacks.MC_PRE_GAME_EXIT, true)
+fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+update()
+check(left(45) and left(45).icons.chests == 0, "saved and loaded with the player elsewhere: still 0")
+enter(45, { { Variant = 54, SubType = 1, Position = { X = 1, Y = 1 }, hash = 9 } })
+check(left(45).icons.chests == 4, "and 4 again on going back in")
+
+print("icons: saving and loading")
+icons({ { 10, 4 }, { 20, 3 }, { 30, 1 } }, { { Variant = 8 } })
+local beforeSave = show(left(45))
+fire(ModCallbacks.MC_PRE_GAME_EXIT, true)
+fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+update()
+check(beforeSave == '{"coins":1,"hearts":1,"icons":{"coins":2,"hearts":9,"keys":0,"slots":1},"keys":1}' and show(left(45)) == beforeSave,
+  "continuing keeps the icons, frame 0 too: " .. show(left(45)))
+
+print("icons: a room with only a donation machine, a ladder or a portal")
+local _, _, only = icons(nil, { { Variant = 8 } })
+check(show(only) == '{"icons":{"slots":1}}', "only a donation machine still sends left: " .. show(only))
+W.ladder = true
+_, _, only = icons()
+check(show(only) == '{"icons":{"ladder":0}}', "only a ladder: " .. show(only))
+W.ladder, W.portal = false, true
+_, _, only = icons()
+check(show(only) == '{"icons":{"portal":0}}', "only a portal: " .. show(only))
+W.portal = false
+-- looked for on entering a room and every 30 updates, not on every one
+clear()
+enter(45, {})
+W.gridLooks, W.ladder = 0, true
+update(28)
+check(left(45) == nil and W.gridLooks == 0, "no grid scan between looks (" .. W.gridLooks .. " reads)")
+update(2)
+check(left(45) and left(45).icons.ladder == 0, "a ladder that appears is found within 30 updates")
+local one = W.gridLooks
+update(60)
+check(W.gridLooks <= one + 2 * one and one > 0, "then one scan in 30: " .. one .. " reads, then " .. W.gridLooks)
+W.ladder = false
+update(30)
+check(left(45) == nil, "and gone when it's gone")
+clear()
 
 print("the map follows the current dimension's descriptors (T92)")
 W.curses = 1

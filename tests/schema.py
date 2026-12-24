@@ -8,6 +8,11 @@ def _is_list(v):
 LEFT_COUNTS = ("machines", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins")
 
 
+# left.icons (mod 0.7.16): group -> the highest frame its icon has
+ICON_TOP = {"hearts": 9, "trinkets": 0, "chests": 9, "runes": 0, "cards": 0, "pills": 1, "keys": 2, "bombs": 1,
+            "poops": 0, "coins": 3, "batteries": 1, "beggars": 5, "slots": 8, "ladder": 0, "portal": 0}
+
+
 def _check_left(left):
     """Problems with a map.rooms[].left (what's still lying in a room, mod 0.4.0)."""
     errs = []
@@ -17,6 +22,15 @@ def _check_left(left):
         if k in LEFT_COUNTS:
             if not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= 99:
                 errs.append(f"left.{k} must be a count from 1 to 99: {v}")
+        elif k == "icons":
+            if not isinstance(v, dict) or not v:
+                errs.append(f"left.icons must be a non-empty object (left out when empty): {v}")
+                continue
+            for group, frame in v.items():
+                if group not in ICON_TOP:
+                    errs.append(f"left.icons.{group} is not a known group")
+                elif not isinstance(frame, int) or isinstance(frame, bool) or not 0 <= frame <= ICON_TOP[group]:
+                    errs.append(f"left.icons.{group} must be a frame from 0 to {ICON_TOP[group]}: {frame}")
         elif k != "items":
             errs.append(f"left.{k} is not a known kind")
     if "items" in left:

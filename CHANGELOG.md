@@ -14,12 +14,16 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 #### Added
 
-- Beggars not yet paid off show as a pink face on the map, apart from slot machines.
+- Beggars not yet paid off show on the map apart from slot machines, each with the game's own face for it.
+- The map uses all of the game's icons, so heart, chest, coin, key, pill and machine types look different.
+- Crawlspaces, portals and poop pickups left in a room now show on the map.
+- An item with no picture, such as a modded one, shows as the game's star on the map.
 
 #### Changed
 
 - The map uses the game's bigger expanded-map rooms, so the rooms have more space inside their outlines.
 - Marks on the map keep clear of room edges and follow the game's order, hearts first.
+- A shop's donation or restock machine alone no longer puts a red dot on its icon.
 - The plus sign on the map is gone; a full room simply leaves out what doesn't fit.
 - When opened, the screen stays black with blank parchment until Isaac is nearly at its title screen, then fades in.
 - With no word from Isaac it fades in after two minutes, or at once with a tap.
@@ -42,7 +46,8 @@ Needs the Schoolbag mod 0.7.14 (Workshop).
 
 #### Changed
 
-- The mod now tells the app which unpaid machines on the map are beggars.
+- The mod now tells the app which of the game's icons fits what's left in each room.
+- Donation, restock, dressing table and confessional machines, crawlspaces, portals and poop pickups are now sent for the map.
 
 ### Mod 0.7.15
 

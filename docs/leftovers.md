@@ -26,6 +26,7 @@ They go out as one new field on rooms the map already sends: `map.rooms[].left`.
 | `keys` | Variant 30 | |
 | `bombs` | Variant 40 | Troll bombs: SubType 3, 5, 6 |
 | `coins` | Variant 20 (pickups, not their value) | |
+| `icons` | Which icon stands for each group, and the poop, crawlspace, portal and never-paying machines that have no count: docs/protocol.md (T146) | |
 | `machines` | A slot entity (EntityType 6, `ENTITY_SLOT`) that still exists, of variant: slot machine 1, blood donation 2, fortune teller 3, beggar 4, devil beggar 5, shell game 6, key master 7, bomb bum 9, battery bum 13, hell game 15, crane game 16, rotten beggar 18. **Sean, Dec 4: machines show until they're paid off**, meaning until they break or the beggar leaves, which removes the entity. | Shop machines that never pay off: donation machine 8, restock machine 10, greed donation machine 11. Also left out: Mom's dressing table 12, confessional 17, Isaac 14. |
 
 Never recorded:
@@ -95,7 +96,7 @@ Never recorded:
 
 ### 2.4 App (`core/TabMap.java`, `rooms()`)
 
-**Marks for a room**, in the game's own order (T145, Dec 24): hearts, items (blind uses `c_question`; `known: false` still shows the picture), trinkets, chests, cards, pills, keys, bombs, coins, batteries, beggars, machines (the machines that aren't beggars). T146 adds runes (after chests), poops (after bombs), and the ladder and portal (last). One mark a kind; counts are not drawn.
+**Marks for a room**, in the game's own order (T145, T146, Dec 24): hearts, items (blind uses `c_question`, one the app has no picture for the game's star `ic-item-0`; `known: false` still shows the picture), trinkets, chests, runes, cards, pills, keys, bombs, poops, coins, batteries, beggars, slots, ladder, portal. One mark a group, its icon from `left.icons` (docs/protocol.md has the table); counts are not drawn. Without `icons` (mod 0.7.15 and older) the counts are used, with frame 1 for hearts, 4 for chests, 2 for machines and 0 for the rest.
 
 **Rooms** are the game's expanded-map art (`mr-*`, cut by `tools/artbundle/cut_maprooms.py`; docs/map-zoom.md). Insides, in game pixels from the box's top-left, ends exclusive, x then y: shape 1: 1-17, 1-15; 2: 1-17, 3-13; 3: 3-15, 1-15; 4: 1-17, 1-30; 5: 3-15, 1-30; 6: 1-34, 1-15; 7: 1-34, 3-13; 8: 1-34, 1-30. An L's cell (cx, cy): 17cx+1 to 17cx+17, 15cy+1 to 15cy+15.
 
@@ -108,10 +109,7 @@ Never recorded:
 - **Two or more in an L:** the corner cell first, then the legs in reading order, one a cell, in 80% of it.
 - What doesn't fit (past four, or past three in an L) isn't drawn. There is no "+".
 
-**Icons:** `i-machine` (see below), `i-chest`, `i-trinket`, `i-card` (or `i-rune` if no card icon), `i-pill`, `i-heart`, `i-battery`, `i-key`, `i-bomb`, `i-coin`.
-- First step of T3: list the `i-*` names in the bundle's `regions.json` and map the kinds to the real names.
-- **`machines` has no known game minimap icon.** The art is the slot machines' sprites from the game's files (probably under `gfx/items/slots`, not yet in the art repo's `extraction/`; Sean would need to add them, or T3 finds them). Until then T3 draws machines with a plain fallback mark (a small ink coin-slot rectangle, drawn in code, like the gear) and notes it. Never put game art in this repo.
-- A kind with no game minimap icon is left out and noted in the PR. No new art is drawn; any new cut goes into `schoolbag-art` first.
+**Icons:** all 55 frames of the game's leftover animations, `ic-<name>-<frame>`, cut by `tools/artbundle/cut_mapicons.py`. On a room with a type icon there is no badge when all it holds is a donation, restock or dressing-table machine (`slots` 1, 6 or 0, with nothing else in `icons`, `items` or the counts).
 
 Unchanged: Room tab, strip, twins layout (it uses the same `rooms()`), mirror flip. No legend and no tap (taps go through the focus hand-back, so they aren't cheap).
 

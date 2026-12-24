@@ -41,7 +41,8 @@ public final class MapMarksCheck {
         final List<float[]> boxes = new ArrayList<>();   // {x, y, w, h} of everything the marks draw
         final List<String> calls = new ArrayList<>();
         final Set<String> pickupIcons = new HashSet<>(Arrays.asList(
-                "i-slot", "i-beggar", "i-chest", "i-trinket", "i-card", "i-pill", "i-heart", "i-battery", "i-key", "i-bomb", "i-coin"));
+                "ic-heart-1", "ic-trinket-0", "ic-chest-4", "ic-rune-0", "ic-card-0", "ic-pill-0", "ic-key-0", "ic-bomb-0", "ic-poop-0",
+                "ic-coin-0", "ic-battery-0", "ic-beggar-0", "ic-slot-2", "ic-ladder-0", "ic-portal-0"));
 
         int[] typeBounds; // bounds of the room-type icons i-boss, i-shop and i-treasureroom, when set
 
@@ -50,7 +51,7 @@ public final class MapMarksCheck {
         @Override public int[] regionBounds(String r) {
             if (typeBounds != null && (r.equals("i-boss") || r.equals("i-shop") || r.equals("i-treasureroom"))) return typeBounds;
             if (r.equals("c_question")) return new int[]{3, 0, 10, 16};
-            if (r.startsWith("i-") && pickupIcons.contains(r)) return haveIcons ? new int[]{1, 1, 7, 8} : null;
+            if (r.startsWith("ic-")) return haveIcons && pickupIcons.contains(r) ? new int[]{1, 1, 7, 8} : null;
             if (r.startsWith("i-")) return new int[]{1, 1, 8, 8}; // a room type's icon, or i-rune
             return null;
         }
@@ -137,11 +138,14 @@ public final class MapMarksCheck {
         return b[0] >= s[0] - e && b[1] >= s[1] - e && b[0] + b[2] <= s[0] + s[2] + e && b[1] + b[3] <= s[1] + s[3] + e;
     }
 
+    /** The counts a mod without `left.icons` sends, in the marks' order. */
+    static final String[] KINDS = {"hearts", "trinkets", "chests", "cards", "pills", "keys", "bombs", "coins", "batteries", "machines"};
+
     static Json.J left(int items, int kinds, boolean blindFirst) {
         StringBuilder sb = new StringBuilder("{\"items\":[");
         for (int i = 0; i < items; i++) sb.append(i > 0 ? "," : "").append(blindFirst && i == 0 ? "{\"blind\":true}" : "{\"id\":" + (100 + i) + "}");
         sb.append("]");
-        for (int k = 0; k < kinds; k++) sb.append(",\"").append(MapMarks.KINDS[k]).append("\":").append(k + 1);
+        for (int k = 0; k < kinds; k++) sb.append(",\"").append(KINDS[k]).append("\":").append(k + 1);
         return Json.parse(sb.append("}").toString());
     }
 
@@ -267,8 +271,9 @@ public final class MapMarksCheck {
         expect("room pictures measured", pictures, 36);
 
         List<Json.J> lefts = new ArrayList<>();
-        for (String k : MapMarks.KINDS) lefts.add(Json.parse("{\"" + k + "\":1}"));
-        lefts.add(Json.parse("{\"beggars\":1,\"machines\":1}"));
+        for (String g : MapMarks.GROUPS)
+            for (int f = 0; art.regions.get("ic-" + anim(g) + "-" + f).exists(); f++) lefts.add(Json.parse("{\"icons\":{\"" + g + "\":" + f + "}}"));
+        lefts.add(Json.parse("{\"items\":[{\"id\":9999}]}"));
         lefts.add(Json.parse("{\"items\":[{\"blind\":true}]}"));
         for (int id : new int[]{4, 105, 118, 169, 245}) lefts.add(Json.parse("{\"items\":[{\"id\":" + id + "}]}"));
         List<MapMarks.Mark> pool = new ArrayList<>();
@@ -348,6 +353,99 @@ public final class MapMarksCheck {
                 seen.containsAll(Arrays.asList(5 + 5 * 13 + 1, 5 + 5 * 13 + 2)), true);
     }
 
+    static String anim(String group) { return MapMarks.ANIMS[Arrays.asList(MapMarks.GROUPS).indexOf(group)]; }
+
+    /** The 55 icons' highest frame, by group (docs/protocol.md). */
+    static final int[] TOP = {9, 0, 9, 0, 0, 1, 2, 1, 0, 3, 1, 5, 8, 0, 0};
+
+    /** Every icon the mod can name (T146): left.icons over the counts, the item without a picture, the shop's badge. */
+    static void newIcons() {
+        Rec all = new Rec(true) {
+            @Override public int[] regionBounds(String r) { return r.startsWith("ic-") ? new int[]{1, 1, 7, 8} : super.regionBounds(r); }
+        };
+        int reached = 0;
+        for (int g = 0; g < MapMarks.GROUPS.length; g++)
+            for (int f = 0; f <= TOP[g]; f++) {
+                List<MapMarks.Mark> m = MapMarks.marks(all, Json.parse("{\"icons\":{\"" + MapMarks.GROUPS[g] + "\":" + f + "}}"));
+                expect(MapMarks.GROUPS[g] + " frame " + f, m.size() == 1 ? m.get(0).region : String.valueOf(m.size()), "ic-" + MapMarks.ANIMS[g] + "-" + f);
+                reached++;
+            }
+        expect("icons of the groups, and the star makes 55", reached, 54);
+        expect("an item without a picture is the game's star", MapMarks.marks(all, Json.parse("{\"items\":[{\"id\":9999}]}")).get(0).region, "ic-item-0");
+        expect("  a blind one keeps the question mark", MapMarks.marks(all, Json.parse("{\"items\":[{\"blind\":true}]}")).get(0).region, "c_question");
+        List<String> names = new ArrayList<>();
+        for (MapMarks.Mark m : MapMarks.marks(all, Json.parse("{\"hearts\":1,\"machines\":3,\"coins\":1,\"items\":[{\"id\":118}],\"icons\":{\"portal\":0,\"ladder\":0,"
+                + "\"slots\":7,\"beggars\":4,\"poops\":0,\"runes\":0,\"hearts\":9}}"))) names.add(m.region != null ? m.region : "item");
+        expect("left.icons is drawn, not the counts, in the game's order", names.toString(),
+                "[ic-heart-9, item, ic-rune-0, ic-poop-0, ic-beggar-4, ic-slot-7, ic-ladder-0, ic-portal-0]");
+        expect("a frame the bundle lacks falls back to the group's usual one", MapMarks.marks(new Rec(true), Json.parse("{\"icons\":{\"hearts\":9}}")).get(0).region, "ic-heart-1");
+
+        for (int f = 0; f <= 8; f++) {
+            Rec r = new Rec(true);
+            MapMarks.draw(r, Json.parse("{\"icons\":{\"slots\":" + f + "}}"), "i-shop", 0, 0, 7, 1, false);
+            boolean never = f == 0 || f == 1 || f == 6;
+            expect("shop with only the machine of frame " + f + ": badge", r.calls.toString(), never ? "[part i-shop]" : "[part i-shop, badge]");
+        }
+        for (String more : new String[]{",\"items\":[{\"id\":118}]", ",\"coins\":1", ",\"machines\":1"}) {
+            Rec r = new Rec(true);
+            MapMarks.draw(r, Json.parse("{\"icons\":{\"slots\":6}" + more + "}"), "i-shop", 0, 0, 7, 1, false);
+            expect("a restock machine beside " + more + ": badge", r.calls.contains("badge"), true);
+        }
+        Rec r = new Rec(true);
+        MapMarks.draw(r, Json.parse("{\"icons\":{\"slots\":1,\"ladder\":0}}"), "i-shop", 0, 0, 7, 1, false);
+        expect("a donation machine beside a ladder: badge", r.calls.contains("badge"), true);
+        Rec plain = new Rec(true) {
+            @Override public int[] regionBounds(String n) { return n.startsWith("ic-") ? new int[]{1, 1, 7, 8} : super.regionBounds(n); }
+        };
+        MapMarks.draw(plain, Json.parse("{\"icons\":{\"slots\":1}}"), null, 0, 0, 7, 1, false);
+        expect("a plain room shows a donation machine", plain.calls.toString(), "[part ic-slot-1]");
+    }
+
+    /**
+     * With the art bundle: all 55 regions are there and, where the game's extracted files are beside the bundle,
+     * hold the very pixels of minimap_icons.anm2's frames.
+     */
+    static void icons55(java.io.File dir) throws Exception {
+        Art art = new Art(dir);
+        java.io.File ui = new java.io.File(dir.getAbsoluteFile().getParentFile(), "extraction/gfx/ui");
+        java.awt.image.BufferedImage src = null;
+        String anm = null;
+        if (new java.io.File(ui, "minimap_icons.anm2").exists()) {
+            src = javax.imageio.ImageIO.read(new java.io.File(ui, "minimap_icons.png"));
+            anm = new String(java.nio.file.Files.readAllBytes(new java.io.File(ui, "minimap_icons.anm2").toPath()), "UTF-8");
+        } else System.out.println("skipped: the icons against the game's own frames (no extraction beside the bundle)");
+        List<String> anims = new ArrayList<>(Arrays.asList(MapMarks.ANIMS));
+        anims.add("item");
+        int seen = 0, compared = 0;
+        for (String a : anims) {
+            int n = 0;
+            while (art.regions.get("ic-" + a + "-" + n).exists()) n++;
+            int want = a.equals("item") ? 1 : TOP[Arrays.asList(MapMarks.ANIMS).indexOf(a)] + 1;
+            expect("frames of ic-" + a, n, want);
+            seen += n;
+            if (src == null) continue;
+            java.util.regex.Matcher block = java.util.regex.Pattern.compile("<Animation Name=\"Icon" + Character.toUpperCase(a.charAt(0)) + a.substring(1)
+                    + "\"[\\s\\S]*?</Animation>").matcher(anm);
+            if (!block.find()) { expect("the game's animation for ic-" + a, "missing", "there"); continue; }
+            java.util.regex.Matcher f = java.util.regex.Pattern.compile("XCrop=\"(\\d+)\" YCrop=\"(\\d+)\" Width=\"(\\d+)\" Height=\"(\\d+)\"").matcher(block.group());
+            for (int i = 0; i < n && f.find(); i++) {
+                Json.J r = art.regions.get("ic-" + a + "-" + i);
+                java.awt.image.BufferedImage sheet = art.image("sheets/" + r.at(0).str());
+                int w = Integer.parseInt(f.group(3)), h = Integer.parseInt(f.group(4));
+                boolean same = r.at(3).integer() == w && r.at(4).integer() == h;
+                for (int y = 0; same && y < h; y++)
+                    for (int x = 0; x < w; x++) {
+                        int p = sheet.getRGB(r.at(1).integer() + x, r.at(2).integer() + y), q = src.getRGB(Integer.parseInt(f.group(1)) + x, Integer.parseInt(f.group(2)) + y);
+                        same &= (p >>> 24) == (q >>> 24) && ((p >>> 24) == 0 || p == q);
+                    }
+                expect("ic-" + a + "-" + i + ": the game's pixels", same, true);
+                compared++;
+            }
+        }
+        expect("icons in the bundle", seen, 55);
+        if (src != null) expect("icons compared with the game's", compared, 55);
+    }
+
     /** Leftovers never shrink or move a type icon: icon and badge, for every shape, zoom and mirror. */
     static void specialRooms() {
         String[] names = {"boss", "shop", "treasure"};
@@ -378,7 +476,7 @@ public final class MapMarksCheck {
         // a room with leftovers and no icon keeps the marks layout (a type icon that isn't showing is none)
         Rec ord = new Rec(true);
         MapMarks.draw(ord, Json.parse("{\"chests\":1,\"coins\":3}"), null, 100, 100, 14, 1, false);
-        expect("no icon, two marks: both drawn", ord.calls.toString(), "[part i-chest, part i-coin]");
+        expect("no icon, two marks: both drawn", ord.calls.toString(), "[part ic-chest-4, part ic-coin-0]");
         expect("  the first on the left", ord.boxes.get(0)[0] < ord.boxes.get(1)[0], true);
     }
 
@@ -468,7 +566,7 @@ public final class MapMarksCheck {
             Rec marks = new Rec(true);
             MapMarks.draw(marks, Json.parse("{\"items\":[{\"id\":118},{\"blind\":true}],\"coins\":3}"), null, 100, 100, 14, 8, mirrored);
             expect("item picture, blind item and pickup marks, mirrored " + mirrored, marks.flips.toString(),
-                    "[picture items/118" + f + ", c_question" + f + ", i-coin" + f + "]");
+                    "[picture items/118" + f + ", c_question" + f + ", ic-coin-0" + f + "]");
         }
         // T142: the mirror room's icon waits until the room has been entered
         for (boolean visited : new boolean[]{false, true}) {
@@ -585,28 +683,28 @@ public final class MapMarksCheck {
         Json.J many = Json.parse("{\"chests\":1,\"coins\":3,\"keys\":1,\"hearts\":2,\"bombs\":1}");
         Rec five = new Rec(true);
         MapMarks.draw(five, many, null, 100, 100, 7, 1, false);
-        expect("five kinds in a 1x1: the first four in the game's order, no plus", five.calls.toString(), "[part i-heart, part i-chest, part i-key, part i-bomb]");
+        expect("five kinds in a 1x1: the first four in the game's order, no plus", five.calls.toString(), "[part ic-heart-1, part ic-chest-4, part ic-key-0, part ic-bomb-0]");
         Rec fiveL = new Rec(true);
         MapMarks.draw(fiveL, many, null, 100, 100, 7, 9, false);
-        expect("five kinds in an L: three", fiveL.calls.toString(), "[part i-heart, part i-chest, part i-key]");
+        expect("five kinds in an L: three", fiveL.calls.toString(), "[part ic-heart-1, part ic-chest-4, part ic-key-0]");
         Rec order = new Rec(true);
         List<MapMarks.Mark> all = MapMarks.marks(order, Json.parse("{\"machines\":2,\"beggars\":1,\"batteries\":1,\"coins\":1,\"bombs\":1,\"keys\":1,"
                 + "\"pills\":1,\"cards\":1,\"chests\":1,\"trinkets\":1,\"items\":[{\"id\":118}],\"hearts\":1}"));
         List<String> names = new ArrayList<>();
         for (MapMarks.Mark m : all) names.add(m.region != null ? m.region : "item");
-        expect("the game's order", names.toString(), "[i-heart, item, i-trinket, i-chest, i-card, i-pill, i-key, i-bomb, i-coin, i-battery, i-beggar, i-slot]");
+        expect("the game's order", names.toString(), "[ic-heart-1, item, ic-trinket-0, ic-chest-4, ic-card-0, ic-pill-0, ic-key-0, ic-bomb-0, ic-coin-0, ic-battery-0, ic-beggar-0, ic-slot-2]");
         Rec noArt = new Rec(false);
         MapMarks.draw(noArt, Json.parse("{\"machines\":1}"), null, 100, 100, 7, 1, false);
         expect("a kind the bundle has no icon for: a plain mark drawn in code, no sprite", noArt.calls.stream().allMatch(c -> c.equals("ink")) && !noArt.calls.isEmpty(), true);
         Rec slotArt = new Rec(true);
         MapMarks.draw(slotArt, Json.parse("{\"machines\":1}"), null, 100, 100, 7, 1, false);
-        expect("machines are the minimap's slot machine", slotArt.calls.toString(), "[part i-slot]");
+        expect("machines are the minimap's slot machine", slotArt.calls.toString(), "[part ic-slot-2]");
         Rec beggar = new Rec(true);
         MapMarks.draw(beggar, Json.parse("{\"machines\":1,\"beggars\":1}"), null, 100, 100, 7, 1, false);
-        expect("a beggar alone is the beggar face, no slot machine", beggar.calls.toString(), "[part i-beggar]");
+        expect("a beggar alone is the beggar face, no slot machine", beggar.calls.toString(), "[part ic-beggar-0]");
         Rec both = new Rec(true);
         MapMarks.draw(both, Json.parse("{\"machines\":2,\"beggars\":1}"), null, 100, 100, 7, 1, false);
-        expect("a machine and a beggar show both, the beggar first", both.calls.toString(), "[part i-beggar, part i-slot]");
+        expect("a machine and a beggar show both, the beggar first", both.calls.toString(), "[part ic-beggar-0, part ic-slot-2]");
         Rec blind = new Rec(true);
         MapMarks.draw(blind, Json.parse("{\"items\":[{\"blind\":true}]}"), null, 100, 100, 7, 1, false);
         expect("a blind item is the question mark", blind.calls.toString(), "[part c_question]");
@@ -619,6 +717,7 @@ public final class MapMarksCheck {
         expect("an empty left draws nothing", MapMarks.draw(new Rec(true), Json.parse("{}"), "i-shop", 0, 0, 3, 1, false), false);
 
         specialRooms();
+        newIcons();
 
         // ---- the ring round the whole group (T42, T145): 3 pixels past the rooms' own outline, outside corners stepped by two
         expect("ring: a 1x1 room", ringWrong("[{\"index\":0,\"shape\":1}]", 1, 1, false), 0);
@@ -657,7 +756,7 @@ public final class MapMarksCheck {
             try {
                 Hud.draw(p, Json.parse(st), ui, new Words(new HashMap<>(), Json.J.NONE), 1000);
                 expect("Map tab with marks draws (mirrored " + mirrored + ")", p.calls.contains("part i-treasureroom") && !p.calls.contains("picture items/118"), true);
-                expect("  the machine is the slot machine icon", p.calls.contains("part i-slot"), true);
+                expect("  the machine is the slot machine icon", p.calls.contains("part ic-slot-2"), true);
             } catch (RuntimeException e) {
                 e.printStackTrace();
                 expect("Map tab with marks draws (mirrored " + mirrored + ")", e.toString(), "no exception");
@@ -667,7 +766,7 @@ public final class MapMarksCheck {
         overlaps();
         mirroredIcons();
 
-        if (a.length > 0) art(new java.io.File(a[0]));
+        if (a.length > 0) { art(new java.io.File(a[0])); icons55(new java.io.File(a[0])); }
         System.out.println(checks + " checks, " + failures + " failed");
         if (failures > 0) System.exit(1);
     }
