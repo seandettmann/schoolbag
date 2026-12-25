@@ -4,12 +4,6 @@ Tests only the device can do. Remove a line when Sean reports it passed; full st
 
 Before testing: mod 0.7.21 loaded (untick and re-tick it in GameNative's Manage Workshop) and app v0.7.6-test.150 or later.
 
-## T167: restart while paused and the game's language (needs mod 0.7.22 uploaded; live view or browser on `/watch`)
-- [ ] In a run, pause, tap **Restart now**: does the run restart? Copy `/watch` afterwards (`restartTest` line).
-- [ ] Pause, tap **Restart on resume**, then unpause: does the run restart? Copy `/watch`.
-- [ ] Select + X (hold on the pause menu): does it restart?
-- [ ] `/watch`'s first line shows `language:` (a code such as `en`, not `?`).
-
 ## Start and continue a run
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
 - [ ] T111: Notes shows your marks; `/watch` `collection:` says `read` with a path.
@@ -69,7 +63,7 @@ Before testing: mod 0.7.21 loaded (untick and re-tick it in GameNative's Manage 
 ## Menus and waiting page
 - [ ] T125 (mod 0.7.9 + new test build): exit to the menu: the waiting screen comes at once, no long black. Die and wait 30 s: the tabs stay. Then leave: fades at once. Die and restart: straight to the new run. Restart mid-run (R, or the game's controller combo if T110's test finds one): note any black. Start a new run and continue one: note when the welcome screen starts to fade, against the game's loading screen (the first run after launching the game gets no early fade).
 - [ ] T121: no Back on Settings, Help, About, Language; Performance page from About.
-- [ ] T167, restart (needs mod 0.7.22 uploaded; the released app is enough): start a throwaway run, pause, hold the time line and tap "Restart now". If nothing happens, tap "Restart on resume", close, and unpause. Note which one restarted, whether Schoolbag picked up the new run, and send Copy state. Decides T173 (the R Key).
+- [ ] T167, restart (needs mod 0.7.22 uploaded; the released app is enough): start a throwaway run, pause, hold the time line and tap "Restart now". If nothing happens, tap "Restart on resume", close, and unpause. Note which one restarted, what the "Restart test" line says, whether Schoolbag picked up the new run, and send Copy state. Decides T173 (the R Key).
 - [ ] T167, language (same upload): hold the time line in a run and note the game language it shows. Then set the game to Japanese in its Options (main menu only), start a run, look again, and send Copy state. Japanese because its code is the likeliest to differ from the app's. Decides T172 (Banner language).
 - [ ] Passive icons (needs a new test build): pause with no card or pill, icons keep their size; on a cursed floor no curse icon at top right, and tapping the passive one shows its name; same for a challenge goal; Greed Mode header has text only.
 - [ ] T114: the redrawn Gamekid icon.
