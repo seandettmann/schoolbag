@@ -29,6 +29,8 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 #### Added
 
 - The app now learns each treasure room's crown, and Greed Mode always shows the Restock icon.
+- The Forgotten and The Soul show the other form's hearts, faded, in a row under your own on the top screen.
+- Tainted Magdalene's draining hearts now pulse on the top screen.
 
 #### Fixed
 

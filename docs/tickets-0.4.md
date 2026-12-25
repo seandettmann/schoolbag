@@ -727,3 +727,11 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **Built:** `core/PocketActive` (slot 2, else 3; no mod or protocol change, the mod already sends them). 5x, stepping to 4x or 3x only when the item and bar don't fit the column or the room between pickups and trinkets; no bar when `maxCharge` is 0; white outline when charged. Not for Jacob & Esau.
 - **Acceptance:** `PocketActiveCheck` (every item picture, 3 and 4 pickup rows and Tainted ???'s poop queue, highest trinkets); `Render` stills; `tools/check.sh all` passes. Stills: art repo `tools/mockups/3dsplus/pocket-bag-2026-12-25/`.
 - **Open:** with both pocket slots filled (a Dice Bag die beside a character's own), only slot 2 shows.
+
+## HUD gaps: the rest (Sean, Dec 25 2026, 0.8.0)
+
+Spec and picks: `spec-hud-gaps.md`; mock-ups in art repo `tools/mockups/3dsplus/hud-gaps-2026-12-25/`, built stills in `hud-built-2026-12-25/`.
+
+### T161 Mod: the other form's hearts, and Tainted Magdalene's pulse `built` (builder; mod, tests, docs)
+- **Items 7 (pick A) and 8.** Forgotten/Soul: the other form's row, 45% opacity, under the player's (`twins`, `buildTop`, `topSpots`); shields and `xN` stay after the first row. Tainted Magdalene: filled red hearts past 2 (3 with Birthright) and filled bone hearts at 0.65 +/- 0.2 over 1.2 s, never rotten or eternal. No protocol or app change; mod stays 0.7.21.
+- **Acceptance:** `check_hearts.lua` covers both; `tools/check.sh all` passes.

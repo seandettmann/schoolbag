@@ -4731,6 +4731,8 @@ end
 -- that is 1.11 of the game's point scale), the block's bottom-left corner 24
 -- pixels from the left and bottom edges. Never more than two rows: what is past
 -- twelve carries on along the second row. Jacob & Esau keep their corners above.
+-- The Forgotten and The Soul show the other form's hearts faded in a row of
+-- their own underneath; Tainted Magdalene's draining hearts pulse.
 -- Under Curse of the Unknown the game's own `?` heart (CurseHeart) stands where
 -- the row would. In the white-fire ghost form (the player's Lost form, not the
 -- level's Curse of the Lost, on a player who isn't The Lost) the shield comes first and the player's hearts
@@ -4747,6 +4749,13 @@ local GHOST_FADE_MS = 500      -- entering and leaving the ghost form takes abou
 local PLAYER_KEEPER = enum(PlayerType, "PLAYER_KEEPER", 14)
 local PLAYER_KEEPER_B = enum(PlayerType, "PLAYER_KEEPERB", 33)
 local PLAYER_THELOST = enum(PlayerType, "PLAYER_THELOST", 10)
+local PLAYER_MAGDALENE_B = enum(PlayerType, "PLAYER_MAGDALENE_B", 22)
+local BIRTHRIGHT = enum(CollectibleType, "COLLECTIBLE_BIRTHRIGHT", 619)
+-- the Forgotten's and the Soul's other form, under the row (HUD gaps 7)
+local OTHER_ALPHA = 0.45
+-- Tainted Magdalene's draining hearts (HUD gaps 8): 0.65 +/- 0.2 over 1.2 s, from 16 Colors
+local PULSE_MS, PULSE_STEPS, pulseColors = 1200, 16, {}
+local otherColor, otherColorA = nil, nil
 local heartsTopArt, heartsTopOff = nil, false
 local topModel = nil
 local ghostFade, ghostFadeAt = 0, nil   -- 0 (normal) to 1 (ghost form), moved every render frame
@@ -4771,13 +4780,30 @@ local function buildTop(frame, prev)
   local ghost = fast.lostForm(p) == true and t ~= PLAYER_THELOST
   local keeper = t == PLAYER_KEEPER or t == PLAYER_KEEPER_B
   local h, kinds, lives = healthInfo(p), shieldsInfo(p, ghost), p:GetExtraLives()
-  if prev and prev.drawn and prev.h and prev.ghost == ghost and prev.keeper == keeper and prev.lives == lives
+  local sub = otherFormInfo(p)
+  local oh = sub and sub.health or nil
+  local magdalene = t == PLAYER_MAGDALENE_B
+  local birth = magdalene and p:HasCollectible(BIRTHRIGHT) == true
+  if prev and prev.drawn and prev.h and prev.t == t and prev.ghost == ghost and prev.keeper == keeper and prev.lives == lives
+    and prev.birth == birth and (prev.oh == nil) == (oh == nil) and (not oh or sameHealth(prev.oh, oh))
     and sameHealth(prev.h, h) and sameList(prev.kinds, kinds) then
     prev.frame = frame
     return prev
   end
   local hearts = heartRow(h, keeper)
   for _, e in ipairs(hearts) do e.heart = true end
+  if magdalene then -- filled red hearts past her first 2 (3 with Birthright) and filled bone hearts drain
+    local keep, seen = birth and 3 or 2, 0
+    for _, e in ipairs(hearts) do
+      if e.name == "RedHeartFull" or e.name == "RedHeartHalf" then
+        seen = seen + 1
+        e.pulse = seen > keep and not e.eternal
+      elseif e.name == "BoneHeartFull" or e.name == "BoneHeartHalf" then
+        e.pulse = not e.eternal
+      end
+    end
+  end
+  local other = oh and heartRow(oh) or nil
   local shields = {}
   for _, kind in ipairs(kinds) do shields[#shields + 1] = { name = SHIELD_ART[kind] or "HolyMantle" } end
   local row
@@ -4788,7 +4814,8 @@ local function buildTop(frame, prev)
     row = hearts
     for _, e in ipairs(shields) do row[#row + 1] = e end
   end
-  return { frame = frame, drawn = true, row = row, ghost = ghost, keeper = keeper, lives = lives, h = h, kinds = kinds }
+  return { frame = frame, drawn = true, row = row, ghost = ghost, keeper = keeper, lives = lives, h = h, kinds = kinds,
+    t = t, birth = birth, oh = oh, other = other }
 end
 
 -- Moves the fade a little towards the form's end, from the clock (so it runs while paused too).
@@ -4810,16 +4837,40 @@ local function heartColor()
   return fadeColor
 end
 
+-- The other form's colour: faded, and further in the ghost form.
+local function otherFormColor()
+  local a = OTHER_ALPHA * (1 - GHOST_SEE_THROUGH * ghostFade)
+  if otherColorA ~= a then otherColor, otherColorA = Color(1, 1, 1, a, 0, 0, 0), a end
+  return otherColor
+end
+
+-- The draining hearts' colour now (from the clock, so it beats while paused too).
+local function pulseColor()
+  local now = Isaac.GetTime()
+  local wave = math.sin(2 * math.pi * ((type(now) == "number" and now or 0) % PULSE_MS) / PULSE_MS)
+  local i = math.floor((wave + 1) / 2 * (PULSE_STEPS - 1) + 0.5)
+  local c = pulseColors[i]
+  if not c then
+    c = Color(1, 1, 1, 0.45 + 0.4 * i / (PULSE_STEPS - 1), 0, 0, 0)
+    pulseColors[i] = c
+  end
+  return c
+end
+
 -- Where the row's pieces go on this screen with this HUD Offset, for this many entries.
 local function topSpots(m, sw, sh, steps)
   local sp = m.spots
-  local n = #m.row
-  if sp and sp.sw == sw and sp.sh == sh and sp.steps == steps and sp.n == n and sp.lives == m.lives then return sp end
+  local n, on = #m.row, m.other and #m.other or 0
+  if sp and sp.sw == sw and sp.sh == sh and sp.steps == steps and sp.n == n and sp.on == on and sp.lives == m.lives then
+    return sp
+  end
   local place = HEARTS_TOP
   local pxX, pxY = sw / place.screen[1], sh / place.screen[2] -- points to a screen pixel
   local k = place.px * math.min(pxX, pxY)                       -- points to a sprite pixel
   local rows = math.max(1, math.min(HEARTS_MAX_ROWS, (n + HEARTS_PER_ROW - 1) // HEARTS_PER_ROW))
-  local height = ((rows - 1) * TW_ROW_STEP + 16) * k
+  -- the other form's own row (or two) under the player's
+  local otherRows = on > 0 and math.min(HEARTS_MAX_ROWS, (on + HEARTS_PER_ROW - 1) // HEARTS_PER_ROW) or 0
+  local height = ((rows + otherRows - 1) * TW_ROW_STEP + 16) * k
   local more = steps - place.offsetAt
   local left = place.margin[1] * pxX + TW_OFFSET_UNIT.jacob[1] * more
   local top
@@ -4828,13 +4879,16 @@ local function topSpots(m, sw, sh, steps)
   else
     top = sh - place.margin[2] * pxY + TW_OFFSET_UNIT.esau[2] * more - height
   end
-  sp = { sw = sw, sh = sh, steps = steps, n = n, lives = m.lives, scale = Vector(k, k), k = k, vecs = {} }
-  for i = 1, n do
-    local c = i - 1 -- past the twelfth, the second row carries on to the right
+  sp = { sw = sw, sh = sh, steps = steps, n = n, on = on, lives = m.lives, scale = Vector(k, k), k = k, vecs = {},
+    others = {} }
+  local function place6(i, firstRow) -- past the twelfth, the second row carries on to the right
+    local c = i - 1
     local row = math.min(c // HEARTS_PER_ROW, HEARTS_MAX_ROWS - 1)
     local col = c - row * HEARTS_PER_ROW
-    sp.vecs[i] = Vector(left + (8 + col * TW.jacob.step) * k, top + (8 + row * TW_ROW_STEP) * k)
+    return Vector(left + (8 + col * TW.jacob.step) * k, top + (8 + (firstRow + row) * TW_ROW_STEP) * k)
   end
+  for i = 1, n do sp.vecs[i] = place6(i, 0) end
+  for i = 1, on do sp.others[i] = place6(i, rows) end
   if m.lives > 0 then
     local first = math.max(1, math.min(n, HEARTS_PER_ROW))
     sp.text, sp.textX, sp.textY = "x" .. m.lives, left + (first * TW.jacob.step + 4) * k, top + 2 * k
@@ -4862,15 +4916,20 @@ local function drawTopHearts()
   sharedArt()
   signals.heartsDrawn = true
   local row = m.row
-  if #row == 0 and m.lives <= 0 then return end
+  if #row == 0 and m.lives <= 0 and not m.other then return end
 
   stepFade(m.ghost)
   local sp = topSpots(m, Isaac.GetScreenWidth(), Isaac.GetScreenHeight(), hudSteps())
   sprite.Scale = sp.scale
   local dim = heartColor()
+  local beat = m.t == PLAYER_MAGDALENE_B and ghostFade <= 0 and pulseColor() or nil
   for i = 1, #row do
     local entry = row[i]
-    drawHeart(sprite, entry, sp.vecs[i], false, entry.heart and dim or WHITE)
+    drawHeart(sprite, entry, sp.vecs[i], false, entry.pulse and beat or entry.heart and dim or WHITE)
+  end
+  if m.other then
+    local faded = otherFormColor()
+    for i = 1, #m.other do drawHeart(sprite, m.other[i], sp.others[i], false, faded) end
   end
   if sp.text and art.font then
     if not pcall(art.font.DrawStringScaled, art.font, sp.text, sp.textX, sp.textY, sp.k, sp.k, WHITE_K, 0, false) then

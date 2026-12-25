@@ -393,6 +393,78 @@ NullItemID = saved
 W.curses, W.nullEffect, W.items[313], W.effectsMantle = 1, false, nil, 0
 Isaac.GetTime = function() return 0 end
 
+print("The Forgotten and The Soul: the other form's row, faded, underneath (HUD gaps 7)")
+do -- (let the ghost form's fade, left over from above, run out first)
+  Isaac.GetTime = function() clock = clock + 1000 return clock end
+  frame()
+  frame()
+  Isaac.GetTime = function() return 0 end
+end
+do
+  local soulHealth = 6
+  local sub = MakePlayer({ hash = "soul" })
+  function sub:GetPlayerType() return 17 end
+  function sub:GetMaxHearts() return 0 end
+  function sub:GetHearts() return 0 end
+  function sub:GetSoulHearts() return soulHealth end
+  function sub:GetBoneHearts() return 0 end
+  function sub:GetBlackHearts() return 0 end
+  function sub:IsBoneHeart() return false end
+  W.playerType = 16
+  local forgotten = { GetMaxHearts = ret(0), GetHearts = ret(5), GetSoulHearts = ret(0), GetBlackHearts = ret(0),
+    GetBoneHearts = ret(4), GetExtraLives = ret(0), IsBoneHeart = ret(true), GetSubPlayer = ret(sub) }
+  local hh = with(forgotten, function() return hearts(frame()) end)
+  check(names(hh) == "BoneHeartFull BoneHeartFull BoneHeartHalf BoneHeartEmpty BlueHeartFull BlueHeartFull BlueHeartFull",
+    "4 bone hearts, then the Soul's 3: " .. names(hh))
+  check(near(hh[5].x, hh[1].x) and near(hh[5].y - hh[1].y, ptsY(50)), "the Soul's row under the first, one row down")
+  check(near(hh[5].y, ptsY(1056 - 16 * 5 + 40)) and near(hh[1].y, ptsY(1056 - 130 + 40)), "the block's bottom stays; the main row moves up")
+  check(hh[1].color.a == 1 and near(hh[5].color.a, 0.45), "the player's undimmed, the other at 45%")
+  soulHealth = 4
+  hh = with(forgotten, function() return hearts(frame()) end)
+  check(#hh == 6, "a change to the other form alone redraws the row (" .. #hh .. ")")
+  W.curses = 1 | 8
+  hh = with(forgotten, function() return hearts(frame()) end)
+  check(#hh == 1 and hh[1].anim == "CurseHeart", "Curse of the Unknown: only the ? heart")
+  W.curses, W.playerType = 1, 0
+  hh = with(forgotten, function() return hearts(frame()) end)
+  check(#hh == 4, "anyone else gets no second row (" .. #hh .. ")")
+end
+
+print("Tainted Magdalene's draining hearts pulse (HUD gaps 8)")
+do
+  local t = 0
+  Isaac.GetTime = function() return t end
+  W.playerType = 22
+  local four = { GetMaxHearts = ret(8), GetHearts = ret(8), GetSoulHearts = ret(2), GetBlackHearts = ret(0), GetExtraLives = ret(0) }
+  local function pulsing(over)
+    local hh = with(over or four, function() return hearts(frame()) end)
+    local out = {}
+    for i, x in ipairs(hh) do if x.color.a < 1 then out[#out + 1] = i end end
+    return table.concat(out, " "), hh
+  end
+  local got, hh = pulsing()
+  check(got == "3 4" and near(hh[3].color.a, 0.45 + 0.4 * 8 / 15), "4 red: the 3rd and 4th, not the soul heart (" .. got .. ", " .. hh[3].color.a .. ")")
+  t = 300
+  got, hh = pulsing()
+  check(near(hh[3].color.a, 0.85), "0.85 at the top of the beat (" .. hh[3].color.a .. ")")
+  t = 900
+  got, hh = pulsing()
+  check(near(hh[3].color.a, 0.45) and near(hh[4].color.a, 0.45), "0.45 at the bottom")
+  W.items[619] = 1
+  got = pulsing()
+  check(got == "4", "Birthright keeps 3 (" .. got .. ")")
+  W.items[619] = nil
+  got = pulsing({ GetMaxHearts = ret(8), GetHearts = ret(8), GetRottenHearts = ret(1), GetEternalHearts = ret(1), GetSoulHearts = ret(0), GetExtraLives = ret(0) })
+  check(got == "3", "never the rotten one or the eternal one (" .. got .. ")")
+  got = pulsing({ GetMaxHearts = ret(0), GetHearts = ret(3), GetSoulHearts = ret(0), GetBoneHearts = ret(3), IsBoneHeart = ret(true), GetExtraLives = ret(0) })
+  check(got == "1 2", "filled bone hearts pulse, the empty one doesn't (" .. got .. ")")
+  W.playerType = 1
+  got = pulsing()
+  check(got == "", "plain Magdalene doesn't (" .. got .. ")")
+  W.playerType = 0
+  Isaac.GetTime = function() return 0 end
+end
+
 print("the game's HUD showing, and pausing")
 W.hudVisible = true
 for _ = 1, 3 * 60 + 10 do frames(1) end
