@@ -18,7 +18,8 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T118: the passive icons don't move when you pick up or use a card.
 - [ ] T96, T99: passive icons with a map item and a curse, playing and paused; Restock; challenge destination.
 - [ ] T89: the Settings icon shows only on a real pause, not boss intros or floor changes.
-- [ ] T110: hold Select + X on the pause screen to restart (`thor-checklist-0.7.2-restart.md`).
+- [ ] T110 (Select + X on the pause screen failed, Dec 24): try the game's own controller restart. On a throwaway run, not paused, hold L1 + R1 + L3 + R3 for 3 seconds; if nothing happens, L2 + R2 + L3 + R3. Note: does it restart; does the Item Descriptions popup or the emote wheel appear; is Item Descriptions still on in the new run; does Schoolbag pick up the new run.
+- [ ] Isaac's Dec 24 patch: the mod still loads and the top-screen HUD looks right; picking up Zodiac shows its new icon above Isaac's head with the game's HUD hidden.
 - [ ] T93: die; the tabs keep their content; restart or quit returns to the between-runs page.
 
 - [ ] T84: hold the Bible, pick up the Rosary; if no transformation shows under the items on My Stuff!, copy `/watch`.
@@ -36,7 +37,7 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] `/watch` `left:` lists each room once (mod 0.7.7).
 
 ## Menus and waiting page
-- [ ] T125 (mod 0.7.9 + new test build): exit to the menu: the waiting screen comes at once, no long black. Die and wait 30 s: the tabs stay. Then leave: fades at once. Die and restart: straight to the new run. Restart with R or Select + X mid-run: note any black. Start a new run and continue one: note when the welcome screen starts to fade, against the game's loading screen (the first run after launching the game gets no early fade).
+- [ ] T125 (mod 0.7.9 + new test build): exit to the menu: the waiting screen comes at once, no long black. Die and wait 30 s: the tabs stay. Then leave: fades at once. Die and restart: straight to the new run. Restart mid-run (R, or the game's controller combo if T110's test finds one): note any black. Start a new run and continue one: note when the welcome screen starts to fade, against the game's loading screen (the first run after launching the game gets no early fade).
 - [ ] T121: no Back on Settings, Help, About, Language; Performance page from About.
 - [ ] Passive icons (needs a new test build): pause with no card or pill, icons keep their size; on a cursed floor no curse icon at top right, and tapping the passive one shows its name; same for a challenge goal; Greed Mode header has text only.
 - [ ] T114: the redrawn Gamekid icon.

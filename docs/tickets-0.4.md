@@ -453,7 +453,11 @@ Sean's decisions: EBB (github.com/Wofsauge/Enhanced-Boss-Bars, MIT, Copyright (c
 
 Sean: holding R on the keyboard restarts the run; he wants a held controller combination to do the same. Decisions: **Select + X**, held about **1 second** (like R), **no on-screen indicator**, **always on** (no setting, no protocol change), and **documented as a feature** so players know how to do it. No visual change, so no mock-up. A Help-page line in the app is *not* part of this ticket (it is a visual change; Sean decides after this).
 
-- T110 Mod: hold Select + X to restart the run `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
+- T110 Mod: hold Select + X to restart the run `failed on the Thor (Dec 24 2026), needs evidence` (full text: docs/tickets-0.4-archive.md)
+  - Sean, Dec 24: holding Select + X while paused does not restart. Planned as the first fix for 0.7.8. Cause not found: `check_restart.lua` passes but fakes the buttons and the command. Unproven on the device: that the mod sees the pause menu, that his X arrives as shoot up, that `restart` works from the render callback while paused.
+  - Sean wants a method that changes nothing on screen. Ruled out: Select + X during play (Select flips the app to the Map at once); L3 alone (since Isaac's Dec 24 patch, holding L3 for 1 second toggles Item Descriptions).
+  - Repentance+ on PC has its own controller restart (its 1.9.7.6 notes mention the combo). Players report L1 + R1 + L3 + R3 held about 2 seconds; no official list of the buttons found. Sean tests it first (docs/thor-queue.md).
+  - Then: if the game's combo works, propose removing our combo and documenting the game's. If not, propose a `/watch` readout (pause seen, each button seen, command sent) to find the cause. Neither is approved yet.
 
 ## Save not found under GameNative (Sean, Dec 19 2026)
 
