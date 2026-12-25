@@ -143,7 +143,8 @@ final class Pages {
             case "problems": HelpPages.problems(h); break;
             case "about": AboutPages.about(h); break;
             case "credits": AboutPages.credits(h); break;
-            case "perf": perf(h); break;
+            case "perf": PerfPages.perf(h); break;
+            case "details": PerfPages.details(h); break;
             default: home(h, k);
         }
         icons(h);   // after the page, so its own taps come first
@@ -239,7 +240,7 @@ final class Pages {
     /** Which icon a page lights (Settings' Language page too), or -1 for the waiting page. */
     static int iconOf(String page) {
         if ("language".equals(page)) page = "main";
-        if ("setup".equals(page) || "controls".equals(page) || "problems".equals(page) || "perf".equals(page)) page = "help";
+        if ("setup".equals(page) || "controls".equals(page) || "problems".equals(page) || "perf".equals(page) || "details".equals(page)) page = "help";
         if ("credits".equals(page)) page = "about";
         for (int i = 0; i < ICON_PAGES.length; i++) if (ICON_PAGES[i].equals(page)) return i;
         return -1;
@@ -287,6 +288,7 @@ final class Pages {
 
     /** T121: where the lit icon's tap goes from a page: up one level from a sub-page, to the waiting page from a top-level one. */
     static String parentOf(String page, String setupFrom) {
+        if ("details".equals(page)) return "perf";
         if ("perf".equals(page)) return "problems";
         if ("controls".equals(page) || "problems".equals(page)) return "help";
         if ("setup".equals(page)) return setupFrom;
@@ -488,10 +490,7 @@ final class Pages {
 
 
 
-    // ---- T121: Settings, About and Performance in the in-run Settings tab's grammar (centred on TAB_CX, no Back) ----
-
-    /** The content's left edge and width on these pages, in points. */
-    static final float PAGE_LEFT = 250, PAGE_W = 690;
+    // ---- T121: Settings in the in-run Settings tab's grammar (centred on TAB_CX, no Back) ----
 
     private static void heading(Hud h, String text) {
         Painter p = h.p();
@@ -556,76 +555,11 @@ final class Pages {
         return best < 0 ? null : new Object[]{names[best], ms};
     }
 
-    private static String ms1(double v) { return String.format(Locale.ROOT, "%.1f ms", v); }
-
-    private static String pair(Json.J perf, String avg, String max) {
-        return String.format(Locale.ROOT, "%.1f ms · worst %.1f", perf.get(avg).num(), perf.get(max).num());
-    }
-
-    private static void row(Hud h, float y, String label, String value, int ink) {
-        TabItems.spaced(h, Face.SMALL, 32, 0, 32, label, PAGE_LEFT, y, Style.INK_2);
-        float w = TabItems.spacedWidth(h.p(), valueFace(value), 32, 0, value);
-        TabItems.spaced(h, valueFace(value), 32, 0, 32, value, PAGE_LEFT + PAGE_W - w, y, ink);
-    }
-
-    private static float group(Hud h, float y, String text) {
-        TabItems.spaced(h, Face.TITLE, 40, 2, 40, text, PAGE_LEFT, y, Style.INK_1);
-        return y + 52;
-    }
-
-    /** The app's rows as {label, value}: the Controller row is left out when empty. */
-    static java.util.List<String[]> appRows(Ui ui) {
-        java.util.List<String[]> r = new java.util.ArrayList<>();
-        r.add(new String[]{"Drawing", ui.framesLastMinute + " a minute · " + String.format(Locale.ROOT, "%.1f ms each", ui.frameMs)});
-        r.add(new String[]{"Reading the mod", ui.transport.isEmpty() ? "Not reading the mod yet"
-                : ui.transport + (ui.readMs >= 0 ? " · " + ms1(ui.readMs) : "")});
-        r.add(new String[]{"Screen", ui.viewW + " x " + ui.viewH + (ui.viewW == 1240 && ui.viewH == 1080 ? " · pixel for pixel"
-                : " at " + String.format(Locale.ROOT, "%.2fx", ui.viewScale))});
-        r.add(new String[]{"Battery", batteryText(ui)});
-        if (!ui.controller.isEmpty()) r.add(new String[]{"Controller", ui.controller});
-        return r;
-    }
-
+    /** The phone's battery, as the Performance pages give it. */
     static String batteryText(Ui ui) {
         if (ui.batteryPct < 0) return "Not available";
         String s = ui.batteryPct + "%";
-        if (ui.batteryTenthsC >= 0) s += " · " + String.format(Locale.ROOT, "%.0f", ui.batteryTenthsC / 10f) + " °C";
-        if (ui.batteryCharging >= 0) s += " · " + (ui.batteryCharging == 1 ? "charging" : "not charging");
+        if (ui.batteryTenthsC >= 0) s += ", " + String.format(Locale.ROOT, "%.0f", ui.batteryTenthsC / 10f) + " °C";
         return s;
-    }
-
-    private static void perf(Hud h) {
-        Ui ui = h.ui();
-        Json.J perf = ui.perf;
-        ui.wake(h.now() + 1000);   // the numbers move about once a second
-        heading(h, "Performance");
-        float y = 286;
-        double cost = modCostMs(perf);
-        if (cost < 0) {
-            centred(h, Face.SMALL, 48, 1, "Measuring...", y, Style.INK_2);
-            y += 112;   // the rows start where they do under a verdict and its sentence
-        } else {
-            int lv = verdictLevel(cost);
-            centred(h, Face.SMALL, 48, 1, VERDICTS[lv], y, lv == 0 ? Style.PLUS : lv == 1 ? Style.INK_1 : Style.MINUS);
-            y += 48;
-            centred(h, Face.SMALL, 32, 0, "The mod uses about " + Math.max(1, Math.round(cost)) + " ms of Isaac’s 16.7 ms frame", y, Style.INK_2);
-            y += 64;
-        }
-        y = group(h, y, "The mod, in the game");
-        String m = "Measuring...";
-        if (cost < 0) {
-            for (String l : new String[]{"Drawing the HUD", "Game updates", "Answering the app", "Worst single frame", "Lua memory"}) { row(h, y, l, m, Style.INK_1); y += 40; }
-        } else {
-            if (perf.has("drawAvgMs")) { row(h, y, "Drawing the HUD", pair(perf, "drawAvgMs", "drawMaxMs"), Style.INK_1); y += 40; }
-            if (perf.has("updateAvgMs")) { row(h, y, "Game updates", pair(perf, "updateAvgMs", "updateMaxMs"), Style.INK_1); y += 40; }
-            if (perf.has("avgMs")) { row(h, y, "Answering the app", pair(perf, "avgMs", "maxMs"), Style.INK_1); y += 40; }
-            if (perf.has("frameMaxMs")) { row(h, y, "Worst single frame", ms1(perf.get("frameMaxMs").num()), Style.INK_1); y += 40; }
-            if (perf.has("luaKb")) { row(h, y, "Lua memory", String.format(Locale.ROOT, "%.1f MB", perf.get("luaKb").num() / 1024), Style.INK_1); y += 40; }
-            Object[] slow = slowestPart(perf);
-            if (slow != null) { row(h, y, "Slowest part: " + slow[0], ms1((Double) slow[1]), Style.MINUS); y += 40; }
-        }
-        y += 20;
-        y = group(h, y, "The app, down here");
-        for (String[] r : appRows(ui)) { row(h, y, r[0], r[1], Style.INK_1); y += 40; }
     }
 }

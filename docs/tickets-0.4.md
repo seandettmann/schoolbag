@@ -813,7 +813,7 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 - **Not drawn:** "Not connected to the mod" with the red cross.
 - **Acceptance:** both pages match their stills; `WelcomeCheck` covers Credits, the way up, both connection states and that About has no Performance link; `tools/check.sh app` passes.
 
-### T171 App: Performance and its Details `open` (after T169) (builder, Sonnet medium; app, app/dev, docs)
+### T171 App: Performance and its Details `built` (Dec 25), not pushed (builder, Sonnet medium; app, app/dev, docs)
 - **Stills:** `performance.png`, `performance_busy.png`, `performance_details.png`. Source: `a` and `groups` in `performance-tune-2026-12-25/scripts/MPerf.java`. "Performance" has no header doodles; "Details" has Help's, at 90.
 - **Performance:** The mod: the game's ten volume bars (`mw_tally<n>`, 6x, middle 420), n = the mod's cost out of 16.7 ms in tenths, rounded, 1 to 10; the verdict at 482; "<n> ms of each 16.7 ms frame" at 544 (whole ms, at least 1). The app: "Drawing smoothly", or "Drawing slowly" from 16 ms a frame (today's rule on About), at 712; "Battery 78%, 31 °C" at 774. Link Details, middle 906.
 - **Verdicts and limits stay** (`modCostMs`, `verdictLevel`): Light on the game, green with a tick; Noticeable, INK_1 with no mark; Busy right now, red with a cross.

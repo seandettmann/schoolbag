@@ -216,15 +216,15 @@ public final class WelcomeCheck {
         long t = 9_000_000;
         float x = Hud.COL_CX, y0 = Hud.TAB_Y0, y1 = y0 + Hud.TAB_STEP, y2 = y0 + 2 * Hud.TAB_STEP;
         // taps on every page: the icons (3), Draw and Erase (2), and only the page's own: no Back
-        String[] pages = {"main", "help", "setup", "controls", "problems", "about", "credits", "perf", "language"};
-        int[] own = {3, 3, 0, 0, 2, 1, 0, 0, 9};   // Settings' three rows; Help's three links; Problems' two; About's link to Credits; Language's nine names
+        String[] pages = {"main", "help", "setup", "controls", "problems", "about", "credits", "perf", "details", "language"};
+        int[] own = {3, 3, 0, 0, 2, 1, 0, 1, 0, 9};   // Settings' three rows; Help's three links; Problems' two; About's link to Credits; Performance's link to Details; Language's nine names
         for (int i = 0; i < pages.length; i++) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pages[i];
             Hud.draw(p, null, ui, w, t += 2000);
             expect("pages: " + pages[i] + " has its icons and its own taps only (no Back)", ui.hits.size(), 5 + own[i]);
         }
         // the slot-2 icon is the Polaroid on every page (T169: the Stop Watch no longer replaces it)
-        for (String pg : new String[]{"none", "main", "help", "setup", "controls", "problems", "about", "credits", "perf", "language"}) {
+        for (String pg : new String[]{"none", "main", "help", "setup", "controls", "problems", "about", "credits", "perf", "details", "language"}) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pg;
             pics.clear();
             Hud.draw(p, null, ui, w, t += 2000);
@@ -233,8 +233,8 @@ public final class WelcomeCheck {
             expect("pages: " + pg + ": the third icon is the Polaroid", slot2, 327);
         }
         // the lit icon's tap: a sub-page steps up one level, a top-level page returns to the waiting page
-        String[][] up = {{"perf", "problems"}, {"controls", "help"}, {"problems", "help"}, {"setup", "help"}, {"language", "main"}, {"credits", "about"}, {"about", "none"}, {"main", "none"}, {"help", "none"}};
-        float[] ys = {y1, y1, y1, y1, y0, y2, y2, y0, y1};
+        String[][] up = {{"details", "perf"}, {"perf", "problems"}, {"controls", "help"}, {"problems", "help"}, {"setup", "help"}, {"language", "main"}, {"credits", "about"}, {"about", "none"}, {"main", "none"}, {"help", "none"}};
+        float[] ys = {y1, y1, y1, y1, y1, y0, y2, y2, y0, y1};
         for (int i = 0; i < up.length; i++) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = up[i][0];
             Hud.draw(p, null, ui, w, t += 2000);
@@ -244,7 +244,7 @@ public final class WelcomeCheck {
         // T169: every link, from the top and the bottom of its row, and the steps back up
         Object[][] links = {{"help", 300f, "setup"}, {"help", 460f, "setup"}, {"help", 520f, "controls"}, {"help", 680f, "controls"},
                 {"help", 740f, "problems"}, {"help", 900f, "problems"}, {"problems", 280f, "setup"}, {"problems", 400f, "setup"},
-                {"problems", 830f, "perf"}, {"problems", 940f, "perf"}};
+                {"problems", 830f, "perf"}, {"problems", 940f, "perf"}, {"perf", 860f, "details"}, {"perf", 952f, "details"}};
         for (Object[] l : links) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = (String) l[0];
             Hud.draw(p, null, ui, w, t += 2000);
@@ -259,7 +259,7 @@ public final class WelcomeCheck {
           Hud.draw(p, null, ui, w, t += 2000); ui.tap(x, y1);
           expect("pages: opening Help sets firstDone", ui.firstDone, true); }
         // T169: the three new pages and Performance light the Magic 8 Ball
-        for (String pg : new String[]{"help", "setup", "controls", "problems", "perf"})
+        for (String pg : new String[]{"help", "setup", "controls", "problems", "perf", "details"})
             expect("pages: " + pg + " lights the Magic 8 Ball", Pages.iconOf(pg), 1);
         // T169: a step not done draws the red cross and "Not yet", on Set up and on Help
         final int[] red = {0};
@@ -324,17 +324,34 @@ public final class WelcomeCheck {
         expect("perf: no Slowest part at 2.0 ms", Pages.slowestPart(perfJson(0.1, 0.1, "\"scanMaxMs\":2.0,\"saveMaxMs\":1.0")) == null, true);
         Object[] slow = Pages.slowestPart(perfJson(0.1, 0.1, "\"scanMaxMs\":2.5,\"saveMaxMs\":6.1,\"bossBarsMaxMs\":3"));
         expect("perf: Slowest part over 2 ms is the worst one", slow == null ? "none" : slow[0] + " " + slow[1], "Run save 6.1");
-        // the page draws in every state (Measuring too) and wakes the screen about once a second
-        for (Json.J perf : new Json.J[]{Json.J.NONE, perfJson(0.4, 0.2, ""), perfJson(7.6, 1.4, "\"scanMaxMs\":6.8")}) {
-            Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "perf"; ui.perf = perf; ui.wakeAt = Long.MAX_VALUE;
+        // T171: the volume bar's marks are the cost's tenths of a frame, 1 to 10; none before the first numbers
+        double[] costs = {-1, 0.3, 1, 6, 16.7, 40};
+        int[] lit = {0, 1, 1, 4, 10, 10};
+        for (int i = 0; i < costs.length; i++) expect("perf: " + costs[i] + " ms lights " + lit[i] + " marks", PerfPages.marks(costs[i]), lit[i]);
+        // both pages draw in every state (Measuring too) and wake the screen about once a second
+        for (String pg : new String[]{"perf", "details"}) for (Json.J perf : new Json.J[]{Json.J.NONE, perfJson(0.4, 0.2, ""), perfJson(7.6, 1.4, "\"scanMaxMs\":6.8")}) {
+            Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pg; ui.perf = perf; ui.wakeAt = Long.MAX_VALUE;
             long now = t += 2000;
             Hud.draw(p, null, ui, w, now);
-            expect("perf: redraws about once a second", ui.wakeAt <= now + 1000, true);
+            expect(pg + ": redraws about once a second", ui.wakeAt <= now + 1000, true);
         }
         Ui b = new Ui();
         expect("perf: an unknown battery says Not available", Pages.batteryText(b), "Not available");
-        b.batteryPct = 78; b.batteryTenthsC = 310; b.batteryCharging = 0;
-        expect("perf: the battery row", Pages.batteryText(b), "78% · 31 °C · not charging");
+        b.batteryPct = 78; b.batteryTenthsC = 310;
+        expect("perf: the battery row", Pages.batteryText(b), "78%, 31 °C");
+        // T171: Details' rows, and how far down the last one reaches with all of them
+        b.framesLastMinute = 42; b.frameMs = 3.1f; b.transport = "UDP (sent on changes)"; b.readMs = 0.4f;
+        expect("details: Drawing", PerfPages.appRows(b).get(0)[1], "3.1 ms, 42 a minute");
+        expect("details: Reading the mod", PerfPages.appRows(b).get(1)[1], "UDP, 0.4 ms");
+        expect("details: no Controller row before the hand-back", PerfPages.appRows(b).size(), 4);
+        b.controller = "Back on the top screen";
+        Json.J all = perfJson(0.4, 0.2, "\"drawAvgMs\":0.3,\"luaKb\":6349,\"scanMaxMs\":6.8");
+        expect("details: all eleven rows", PerfPages.modRows(all).size() + PerfPages.appRows(b).size(), 11);
+        Ui l = new Ui(); l.everAnswered = true;
+        Menu lm = new Menu(new Hud(p, l, w, t));
+        String cut = PerfPages.fit(lm, "Tap the top screen (Error: a very long reason that cannot fit on one row)", 583);
+        expect("details: a long value is cut to its room", cut.endsWith("...") && lm.sentenceWidth(cut, Menu.SMALL) <= 583, true);
+        expect("details: a short value is kept", PerfPages.fit(lm, "Back on the top screen", 583), "Back on the top screen");
     }
 
     static Json.J perfJson(double render, double update, String more) {

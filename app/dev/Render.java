@@ -23,7 +23,10 @@ import java.util.Map;
  *   under=<entry>     the pencil line under main (Settings), help or about
  *   transport=<name>  the app has read the mod that way (ui.transport, say Wi-Fi): Help's steps 1 and 2 are done
  *   appversion=<v>, modversion=<v>  the versions About shows
- *   With no run, the 5th argument may also be setup, controls, problems or perf; the tab icons are drawn at rest.
+ *   With no run, the 5th argument may also be setup, controls, problems, perf or details; the tab icons are drawn at rest.
+ *   perf=calm|noticeable|busy|slowpart   the mod's timing for Performance and Details (left out: "Measuring..."); slowpart adds Details'
+ *                     Slowest part row. Those two pages get the stills' app numbers, which these change:
+ *   framems=<ms>, battery=<percent>,<tenths of a degree C>|none, controller=<line> (Details' Controller row)
  *   seed=<n>          fixes the hand lettering's dice, so renders of one line match
  *   t=<ms>            the clock, for the picture's frame (167 to 333: its second frame)
  *   shift=<x>,<y>     the pixel shift, as HudView draws it (the frame is cut to the screen)
@@ -207,16 +210,22 @@ public final class Render {
             ui.viewW = 1240; ui.viewH = 1080; ui.viewScale = 1; ui.framesLastMinute = 3600; ui.frameMs = 12.4f;
             ui.transport = "Wi-Fi"; ui.readMs = 11f; ui.modVersion = "0.7.2";
             ui.controller = "Handed back on try 1";
-            ui.batteryPct = 78; ui.batteryTenthsC = 310; ui.batteryCharging = 0;   // T121: the Performance page's battery row
+            ui.batteryPct = 78; ui.batteryTenthsC = 310;
         }
-        // T121: perf=calm|noticeable|busy|slow: the mod's `perf` object for the Performance page (none leaves it out: "Measuring...")
+        // T171: Performance and its Details, with the stills' numbers
+        if ("perf".equals(ui.settings) || "details".equals(ui.settings)) {
+            ui.viewW = 1240; ui.viewH = 1080; ui.viewScale = 1; ui.framesLastMinute = 42; ui.readMs = 0.4f;
+            ui.frameMs = Float.parseFloat(opt.getOrDefault("framems", "3.1"));
+            String bat = opt.getOrDefault("battery", "78,310");
+            if (!"none".equals(bat)) { ui.batteryPct = Integer.parseInt(bat.split(",")[0]); ui.batteryTenthsC = Integer.parseInt(bat.split(",")[1]); }
+            ui.controller = opt.getOrDefault("controller", "");
+        }
         if (opt.containsKey("perf")) {
             String k = opt.get("perf");
-            double render = k.equals("busy") ? 7.6 : k.equals("noticeable") ? 2.0 : 0.4, update = k.equals("busy") ? 1.4 : k.equals("noticeable") ? 1.4 : 0.2;
-            ui.perf = Json.parse("{\"answers\":50,\"avgMs\":0.4,\"maxMs\":1.1,\"frameMaxMs\":" + (k.equals("busy") ? 9.1 : 1.3) + ",\"seconds\":5,\"transport\":\"udp\""
-                    + ",\"renderAvgMs\":" + render + ",\"renderMaxMs\":2.5,\"drawAvgMs\":" + (k.equals("busy") ? 0.9 : 0.3) + ",\"drawMaxMs\":" + (k.equals("busy") ? 4.2 : 1.2)
-                    + ",\"updateAvgMs\":" + update + ",\"updateMaxMs\":" + (k.equals("busy") ? 7.5 : 0.9) + ",\"scanMaxMs\":" + (k.equals("busy") ? 6.8 : 0.2)
-                    + ",\"leftoversMaxMs\":0.1,\"saveMaxMs\":0.4,\"bossBarsAvgMs\":0.1,\"bossBarsMaxMs\":0.3,\"luaKb\":6349}");
+            double render = k.equals("busy") ? 4.6 : k.equals("noticeable") ? 2.0 : 0.4, update = k.equals("busy") ? 1.4 : k.equals("noticeable") ? 1.4 : 0.2;
+            ui.perf = Json.parse("{\"avgMs\":0.4,\"maxMs\":1.1,\"frameMaxMs\":1.3,\"renderAvgMs\":" + render + ",\"updateAvgMs\":" + update
+                    + ",\"drawAvgMs\":0.3,\"drawMaxMs\":1.2,\"updateMaxMs\":0.9,\"scanMaxMs\":" + (k.equals("slowpart") ? 6.8 : 0.2)
+                    + ",\"leftoversMaxMs\":0.1,\"saveMaxMs\":0.4,\"bossBarsMaxMs\":0.3,\"luaKb\":6349}");
         }
         String welcome = opt.get("welcome");
         if (welcome != null) {

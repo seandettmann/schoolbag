@@ -47,7 +47,7 @@ public final class Ui {
 
     /**
      * The welcome page's page open: "none" (the page itself), "main" (Settings),
-     * "language" (Settings' banner language), "help", "setup", "controls", "problems", "about", "credits" or "perf". A run
+     * "language" (Settings' banner language), "help", "setup", "controls", "problems", "about", "credits", "perf" or "details". A run
      * starting closes them.
      */
     public String settings = "none";
@@ -224,8 +224,8 @@ public final class Ui {
     public String transport = "";
     /** The mod's own timing: the `perf` object of its last state (NONE before its first, or from a mod without it). */
     public Json.J perf = Json.J.NONE;
-    /** The phone's battery, read only while the Performance page is open (-1: unknown): percent, tenths of a degree C, charging (1 yes, 0 no). */
-    public int batteryPct = -1, batteryTenthsC = -1, batteryCharging = -1;
+    /** The phone's battery, read only while Performance or its Details is open (-1: unknown): percent, tenths of a degree C. */
+    public int batteryPct = -1, batteryTenthsC = -1;
 
     /**
      * The first two pocket items as last drawn ("kind:id:color"), and when they

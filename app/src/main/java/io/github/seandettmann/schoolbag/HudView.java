@@ -380,11 +380,11 @@ final class HudView extends View implements Poller.Listener {
     private long batteryAt = -1;
 
     /**
-     * T121: the Performance page's battery row. The sticky ACTION_BATTERY_CHANGED broadcast (no permission needed) is read
-     * when the page opens and about every 10 s while it stays open; nothing is read while it is closed.
+     * T121: the battery on Performance and its Details. The sticky ACTION_BATTERY_CHANGED broadcast (no permission needed) is read
+     * when either page opens and about every 10 s while it stays open; nothing is read while both are closed.
      */
     private void readBattery(long now) {
-        if (!"perf".equals(ui.settings)) { batteryAt = -1; return; }
+        if (!"perf".equals(ui.settings) && !"details".equals(ui.settings)) { batteryAt = -1; return; }
         if (batteryAt >= 0 && now - batteryAt < 10_000) return;
         batteryAt = now;
         android.content.Intent i = getContext().registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
@@ -392,8 +392,6 @@ final class HudView extends View implements Poller.Listener {
         int level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
         ui.batteryPct = level >= 0 && scale > 0 ? Math.round(level * 100f / scale) : -1;
         ui.batteryTenthsC = i.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
-        int status = i.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
-        ui.batteryCharging = status < 0 ? -1 : status == android.os.BatteryManager.BATTERY_STATUS_CHARGING || status == android.os.BatteryManager.BATTERY_STATUS_FULL ? 1 : 0;
     }
 
     /** The next time anything on screen needs drawing again, asked for once. */

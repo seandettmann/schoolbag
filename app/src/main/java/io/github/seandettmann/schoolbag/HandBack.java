@@ -103,7 +103,7 @@ final class HandBack {
         if (!active) return;
         float s = (SystemClock.uptimeMillis() - startedAt) / 1000f;
         finish(run, tries == 0 ? "Back on the top screen"
-                : String.format(Locale.ROOT, "Given to the game %.1f s after opening%s", s, tries > 1 ? " (try " + tries + ")" : ""), false);
+                : String.format(Locale.ROOT, "Given back after %.1f s%s", s, tries > 1 ? " (try " + tries + ")" : ""), false);
     }
 
     /** Stops without a word (closing). Main thread. */
