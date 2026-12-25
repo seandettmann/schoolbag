@@ -3,11 +3,11 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.165 (c7250c2, Dec 25).
 - Mod: 0.7.20 uploaded to the Workshop Dec 25 (public, c7250c2). App 0.7.7 works with it, without the Ascent light.
-
 ## This session (Dec 24 night, into Dec 25)
 - T156 (mod 0.7.18): transformations never showed on a real game (`GetPlayerFormCounter` doesn't exist there; likely also T84). The mod now counts them itself.
 - T157 (mod 0.7.19): the no-achievements icon now works without REPENTOGON, in challenges and plain typed seeds. Both pushed and uploaded.
 - T102 (mod 0.7.20, app 0.8.0): the Ascent's dawn light, mock D as picked. `tools/check.sh all` passed (60) and CI passed; not run in the game.
+- Project agents were failing because they only load on the turn after the repo is registered. `CLAUDE.md` now says to set up, end the turn and ask for "go" (d2c8384); not yet tried in a new chat.
 ## Verified
 - `tools/check.sh mod` passed (26) and both Workshop uploads succeeded; verifier found no high defect in T156. Neither has run in the game.
 - Unconfirmed against the real API: `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `HasPlayerForm`, `CountSeedEffects`. The Thor lines in `thor-queue.md` test them.
