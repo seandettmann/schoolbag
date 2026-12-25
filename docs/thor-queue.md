@@ -20,6 +20,7 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T89: the Settings icon shows only on a real pause, not boss intros or floor changes.
 - [ ] T110 (Select + X on the pause screen failed, Dec 24): try the game's own controller restart. On a throwaway run, not paused, hold L1 + R1 + L3 + R3 for 3 seconds; if nothing happens, L2 + R2 + L3 + R3. Note: does it restart; does the Item Descriptions popup or the emote wheel appear; is Item Descriptions still on in the new run; does Schoolbag pick up the new run.
 - [ ] Isaac's Dec 24 patch: the mod still loads and the top-screen HUD looks right; picking up Zodiac shows its new icon above Isaac's head with the game's HUD hidden.
+- [ ] T158 (needs a new test build and mod 0.7.21 uploaded): a Devil's Crown treasure room has a red crown before you enter; in Greed the other treasure room's crown is silver; the minecart room in Mines II shows its icon once entered; after Book of Secrets the map icons match the game's.
 - [ ] T93: die; the tabs keep their content; restart or quit returns to the between-runs page.
 
 - [ ] Mod 0.7.18: as Magdalene holding Guppy's Head, Guppy shows 1; swap it away, still 1; quit and continue, still there; /watch lists no form calls and no item-tag problem.

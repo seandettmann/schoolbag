@@ -707,3 +707,15 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **Tests:** stub gains `IsCustomRun` and `CountSeedEffects` driven by `W`. `tests/check_passives.lua`, without the REPENTOGON method: plain run left out; challenge true; typed seed true; seed with an effect left out; missing `CountSeedEffects` on a seeded run left out, no crash; no miss naming `AchievementUnlocksDisallowed`. With the method, the existing cases stay.
 - **Docs and version:** `docs/protocol.md` `achievementsOff` row (REPENTOGON's answer; without it `true` for challenges and plain typed seeds, else left out). Mod 0.7.19 in `main.lua`, `metadata.xml`, `tests/check_ebb.lua`. CHANGELOG under `## 0.8.0`: new `### Mod 0.7.19` above 0.7.18, Added: "The crossed-out trophy icon now shows in challenges and seeded runs without REPENTOGON." and the 0.8.0 "Needs the Schoolbag mod" line to 0.7.19. `docs/thor-queue.md`: "Mod 0.7.19: the trophy icon shows in a challenge and in a typed-seed run, not in a normal run; after quit and continue of the seeded run it is still there."
 - **Acceptance:** `tools/check.sh mod` passes. Mark `built`. One local commit; no push, no upload.
+
+## HUD gaps: the map (Sean, Dec 25 2026, 0.8.0)
+
+### T158 Mod and app: treasure crowns, minecart room, floor map effects, Greed Restock `built` (Dec 25, main chat: project agents weren't loaded; verifier check) (mod, app, protocol, art repo, tests, docs)
+- **Mod 0.7.21:** `rooms[].crown` `"red"` (`FLAG_DEVIL_TREASURE`) or `"silver"` (Greed, treasure room away from grid index 85, as MinimapAPI); `rooms[].red` for Red Key rooms (not drawn until Sean picks a look). `passives.maps` treasure/blue/compass also true from the floor's effect flags; restock always true in Greed; maps still left out under Curse of the Lost.
+- **App:** crown icons on treasure rooms; Mines II (stage 4, or 3 with the Labyrinth, alternate path) normal room of subtype 10 shows the minecart icon once entered. Art: `tools/artbundle/cut_roomicons.py`.
+- **Acceptance:** `tools/check.sh all` passes; an older mod's state draws as before; additive protocol; `Render` shows the three icons; nothing hidden by the game is revealed.
+- **Waiting on Sean:** red rooms (A/B/C), keyholes (A/B), Compass-only rooms (A/B): art repo `tools/mockups/3dsplus/map-looks-2026-12-25/`.
+
+### T159 Mod and app: red rooms, locked-room keyholes, Compass-only dark squares `ready after T158` (mod, app, protocol, tests, docs)
+- **Picks (Sean, Dec 25):** red rooms full red (the mod already sends `rooms[].red`; multiply the room's art by 1, 0.25, 0.25 as MinimapAPI does); keyhole full-size on locked rooms; a room known only from the Compass or Blue Map sits on a solid dark square. Mock-ups: art repo `tools/mockups/3dsplus/map-looks-2026-12-25/`.
+- **Acceptance:** matches the picked mock-ups in a `Render` still; only what the game's own map shows is sent; older mod draws as before; `tools/check.sh all` passes.

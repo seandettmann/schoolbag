@@ -2,7 +2,7 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.165 (c7250c2, Dec 25).
-- Mod: 0.7.20 uploaded to the Workshop Dec 25 (public, c7250c2). App 0.7.7 works with it, without the Ascent light.
+- Mod: 0.7.20 uploaded to the Workshop Dec 25 (public, c7250c2). App 0.7.7 works with it, without the Ascent light. Main's mod is 0.7.21, **not uploaded**.
 ## This session (Dec 24 night, into Dec 25)
 - T156 (mod 0.7.18): transformations never showed on a real game (`GetPlayerFormCounter` doesn't exist there; likely also T84). The mod now counts them itself.
 - T157 (mod 0.7.19): the no-achievements icon now works without REPENTOGON, in challenges and plain typed seeds. Both pushed and uploaded.
@@ -22,7 +22,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Open problems
 - T148: the pickups' animation names ("HUD", "HUDSmall"), the order of two trinkets and the tiny ones' fading come from code and other mods; a picture that won't load is left out, the name still shows.
-- **HUD gaps** (project doc "Reference - Isaac's default HUD, and what Schoolbag should change (Dec 24)", section 8), no tickets yet: pocket actives (nine Tainted characters) and the Bag of Crafting are sent but never drawn (needs mock-ups); The Forgotten's second heart row; Tainted Magdalene's fading hearts; keyholes, red rooms and other map looks; actives that change picture.
+- **HUD gaps** (`spec-hud-gaps.md`, picks in it): T158 built (verified off-device). T159 (red rooms, keyholes, dark squares) picked, not built. Other items picked Dec 25, not built; Bag contents go on the top screen lower right (still to Sean first). `check_boss_layout` failed once, passed on reruns.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden: Thor check queued. On the Items tab the curse or goal name can cover the scroll-down arrow (Sean told, no ticket).
 - T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one. T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed. SpotCheck's 10 ms limit fails now and then off CI, then passes on reruns.
 - The README still tells players to restart with Select + X while paused, which failed for Sean. Fix it with T110.
