@@ -28,6 +28,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - The README still says to restart with Select + X while paused, which failed for Sean. T173 replaces it, or T110 if the R Key is dropped.
 ## Next
+- **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banners in the game's language) and T173 (hold the R Key to restart), after T167's two Thor checks.
 - Sean looks over the not-drawn states before release.
 - Upload mod 0.7.22 when Sean says (`/modupload`); he then runs T167's two checks (`thor-queue.md`), which decide T172 and T173.
 - Sean: re-tick the mod (0.7.21) in GameNative, then the tests in `thor-queue.md`. An 0.8.0 test build when he asks.
