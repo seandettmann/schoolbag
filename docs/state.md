@@ -1,8 +1,8 @@
 # State (Dec 25 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released, no test build made.
-- Mod: 0.7.19 uploaded to the Workshop Dec 25 (public, 5cfd5c2); main has 0.7.20 (T102), not uploaded. App 0.7.7 and 0.8.0 work with 0.7.19, without the Ascent light.
+- App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.165 (c7250c2, Dec 25).
+- Mod: 0.7.20 uploaded to the Workshop Dec 25 (public, c7250c2). App 0.7.7 works with it, without the Ascent light.
 
 ## This session (Dec 24 night, into Dec 25)
 - T156 (mod 0.7.18): transformations never showed on a real game (`GetPlayerFormCounter` doesn't exist there; likely also T84). The mod now counts them itself.
@@ -26,12 +26,12 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - The README still tells players to restart with Select + X while paused, which failed for Sean. Fix it with T110.
 
 ## Next
-- 0.8.0 draw and erase is built (T153 to T155): `/prerelease` for a test build, then the Drawing tests in `thor-queue.md`. Room stamps skipped for now.
-- T102 (Ascent dawn gradient) is built and on main, not released: Sean kept D as is (Dec 25). Needs mod 0.7.20, not uploaded. Device test in `thor-queue.md`.
+- 0.8.0 draw and erase (T153 to T155) is in test.165: Drawing tests in `thor-queue.md`. Room stamps skipped for now.
+- T102 (Ascent dawn gradient): Sean kept D as is (Dec 25). Out for testing in mod 0.7.20 and test.165; test in `thor-queue.md`.
 - Launch fade, noted only (Sean, Dec 24): after skipping the intro the welcome screen faded in within 2 to 3 s; he might want it about 5 s earlier. Do not change yet.
 - T110, after Sean's test. Item text: needs `info_display.xml`, `stringtable.sta`, `items.xml` and `pocketitems.xml` from the patched game (Sean's PC), then a bundle rebuild and an app release.
 - 0.8.0 also has Tainted character HUD parity (not started). Then 1.0. `ROADMAP.md` has both.
 - The README's pictures are assets of the latest release, drawn by the `readme.yml` workflow; `/release` and `/modupload` now include the docs pass.
-- Sean: update the app to 0.7.7 and re-tick the mod (0.7.19), then the tests in `thor-queue.md`, the 0.7.18 and 0.7.19 lines first (the older "needs a new test build" ones work on 0.7.6; the Drawing ones need a 0.8.0 build), T141's launch fade included. T129 removes the live-readings page after his tests.
+- Sean: install test.165 and re-tick the mod (0.7.20), then the tests in `thor-queue.md`, the 0.7.18 and 0.7.19 lines first (the older "needs a new test build" ones work on 0.7.6, the Drawing ones too), T141's launch fade included. T129 removes the live-readings page after his tests.
 - 1.0 audit (Dec 21): nine changes proposed, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md`.
 - `main.lua`: leave as is until after 1.0 (Sean, Dec 22). `tools/check.sh mod` watches the room for locals.
