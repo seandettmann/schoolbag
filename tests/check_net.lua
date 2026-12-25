@@ -75,6 +75,13 @@ head = readReply(c)
 check(head:find("^HTTP/1%.1 403") ~= nil, "a foreign page gets 403 on /restart")
 c:close()
 frames(2)
+c = assert(socket.connect("127.0.0.1", 8089))
+c:send("POST /restart HTTP/1.1\r\nHost: 127.0.0.1:8089\r\nOrigin: http://127.0.0.1:8089\r\n"
+  .. "Sec-Fetch-Site: same-origin\r\nContent-Length: 0\r\n\r\n")
+head = readReply(c)
+check(head:find("^HTTP/1%.1 409") ~= nil, "/watch's own POST /restart isn't refused as foreign (409 here: not paused)")
+c:close()
+frames(2)
 
 print("never waiting on a slow request")
 c = assert(socket.connect("127.0.0.1", 8089))

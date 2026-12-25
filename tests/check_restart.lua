@@ -191,6 +191,7 @@ frames(200)
 check(#cmds == 0, "not in a run: never fires")
 
 -- T167: POST /restart, for the app
+local run
 fire(ModCallbacks.MC_POST_GAME_STARTED, false)
 local function connect(path)
   local c = assert(socket.connect("127.0.0.1", 8089))
@@ -282,7 +283,7 @@ unpause()
 check(#cmds == 0, "leaving the run drops a waiting restart")
 
 reset(); newRun(); pause()
-local run = Isaac.ExecuteCommand
+run = Isaac.ExecuteCommand
 Isaac.ExecuteCommand = function() error("no console") end
 post()
 frames(2)
@@ -301,6 +302,65 @@ check(status == "409" and #cmds == 0, "no run: 409 and no command")
 local watch = get("/watch")
 check(watch:find("Restart now", 1, true) and watch:find("Restart on resume", 1, true) and watch:find('id="rlast"', 1, true),
   "/watch has the two buttons and the restartTest line")
+
+
+-- T167: restartTest credits only the restart the app asked for
+local function fresh() Isaac.ExecuteCommand = run; reset(); newRun(); frames(200); pause(); cmds = {} end
+
+fresh()
+post(); frames(10)
+held = { [0] = { map = true, x = true } }
+frames(61)
+held = {}
+check(#cmds == 2, "Select + X after a post still restarts")
+newRun()
+check(state().restartTest.newRunFrames == nil, "a Select + X restart isn't credited to the post")
+
+fresh()
+post(); frames(10)
+fire(ModCallbacks.MC_PRE_GAME_EXIT, true)
+fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+check(state().restartTest.newRunFrames == nil, "a new run after save and quit isn't credited")
+
+fresh()
+post(); frames(130); newRun()
+check(state().restartTest.newRunFrames == nil, "a new run more than 120 frames later isn't credited")
+
+fresh()
+Isaac.ExecuteCommand = function(c) cmds[#cmds + 1] = c; newRun(); return "" end
+post(); frames(2)
+t = state().restartTest
+check(#cmds == 1 and t.ran == true and type(t.newRunFrames) == "number",
+  "exit(false) and a new game inside the command still give newRunFrames")
+
+fresh()
+post(); frames(10)
+status = post("/restart?when=resume")
+t = state().restartTest
+check(status == "200" and t.when == "resume" and t.ran == false, "on resume just after a now: accepted, a fresh restartTest")
+unpause()
+check(#cmds == 2 and state().restartTest.ran == true, "and it runs on resume")
+
+fresh()
+post("/restart?when=resume")
+post()
+frames(2)
+t = state().restartTest
+check(#cmds == 1 and t.when == "now" and t.ran == true, "now replaces a waiting resume")
+unpause()
+check(#cmds == 1, "which then doesn't run")
+
+fresh()
+a = connect("/restart")
+W.render = W.render + 1
+fire(ModCallbacks.MC_POST_RENDER) -- the post is read; the command would run on the next frame
+check(#cmds == 0, "queued, not yet run")
+fire(ModCallbacks.MC_PRE_GAME_EXIT, true)
+fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+frames(5)
+check(#cmds == 0, "a restart queued in the last frame of a run doesn't fire in the next")
+a:close()
+Isaac.ExecuteCommand = run
 
 if failures > 0 then print(failures .. " failure(s)") os.exit(1) end
 print("all ok")

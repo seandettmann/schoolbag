@@ -1006,7 +1006,7 @@ do
     signals.restartQueued = false
     local asked = signals.restartAsked -- queued by POST /restart, so what happens goes in restartTest
     signals.restartAsked = nil
-    if asked then signals.restartAt = signals.renderN end
+    signals.restartAt = asked and signals.renderN or nil -- a restart by Select + X isn't the app's
     local ok, result = pcall(function() return Isaac.ExecuteCommand("restart") end)
     if not ok and not signals.restartLogged then
       signals.restartLogged = true
@@ -1023,11 +1023,13 @@ do
   -- signals.restartTest (testing) is what became of the last one; it outlasts the restart.
   function signals.askRestart(when)
     if not (run.inRun and signals.pauseScreen()) then return false end
-    -- a second post while one is waiting, or just after it ran, adds nothing
-    if signals.restartAsked or (signals.restartOnResume and when == "resume")
-        or (signals.restartAt and signals.renderN - signals.restartAt < 60) then
+    -- the same post again while it is waiting, or just after it ran, adds nothing
+    local last = signals.restartTest
+    if last and last.when == when and (signals.restartAsked or signals.restartOnResume
+        or (signals.restartAt and signals.renderN - signals.restartAt < 60)) then
       return true
     end
+    if signals.restartAsked then signals.restartQueued, signals.restartAsked = false, nil end -- replaced
     signals.restartTest = { when = when, ran = false }
     signals.restartAt = nil
     signals.restartOnResume = when == "resume"
@@ -1040,15 +1042,17 @@ do
       signals.restartQueued, signals.restartAsked = true, true
     end
   end
-  -- A run started or ended: nothing asked for carries over, and a new (not continued) run within
-  -- 10 s of the command is counted as its doing.
-  function signals.restartRunChanged(newRun)
+  -- A run started (newRun: not a continued one) or ended (newRun nil; saved: save and quit).
+  -- Nothing asked for carries over, and a new run within 2 s of the command is counted as its
+  -- doing; save and quit means it wasn't (an exit without saving may be the restart's own).
+  function signals.restartRunChanged(newRun, saved)
     local at = signals.restartAt
-    if newRun and at and signals.renderN - at <= 600 then
+    if newRun and at and signals.renderN - at <= 120 then
       signals.restartTest.newRunFrames = signals.renderN - at
     end
-    if newRun ~= nil then signals.restartAt = nil end
+    if newRun ~= nil or saved then signals.restartAt = nil end
     signals.restartOnResume = false
+    if signals.restartAsked then signals.restartQueued, signals.restartAsked = false, nil end
   end
   function signals.pauseMenu()
     return signals.pausedFrames >= signals.PAUSE_MENU
@@ -5248,7 +5252,7 @@ mod:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT, function(_, shouldSave)
   sawLifecycle = true
   if shouldSave then saveRun() end
   run.inRun = false
-  signals.restartRunChanged(nil)
+  signals.restartRunChanged(nil, shouldSave)
   signals.loading = nil
   remind.phase, remind.resumeAt = nil, nil
   if SchoolbagHudHidden then setGameHud(true) end
