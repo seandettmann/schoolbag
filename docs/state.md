@@ -7,9 +7,11 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## This session (Dec 24 night, into Dec 25)
 - T156 (mod 0.7.18): transformations never showed on a real game (`GetPlayerFormCounter` doesn't exist there; likely also T84). The mod now counts them itself.
 - T157 (mod 0.7.19): the no-achievements icon now works without REPENTOGON, in challenges and plain typed seeds. Both pushed and uploaded.
+- T102 (mod 0.7.20, app 0.8.0): the Ascent's dawn light, mock D as picked. `tools/check.sh all` passed (60) and CI passed; not run in the game.
 ## Verified
 - `tools/check.sh mod` passed (26) and both Workshop uploads succeeded; verifier found no high defect in T156. Neither has run in the game.
 - Unconfirmed against the real API: `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `HasPlayerForm`, `CountSeedEffects`. The Thor lines in `thor-queue.md` test them.
+- T102's brightness step is `rooms - 8`, not counting red rooms, seen in one run only; another route could show a wrong step.
 - Small gaps, no tickets: rewinds can miscount a form by one; `check_forms` misses the stale-save paths.
 ## 0.8.0 draw and erase (T153 to T155, built Dec 24, not released)
 - `tools/check.sh app` passed (34) with art; never on a device (the multi-finger code in `HudView` has no off-device check). 200 Map strokes redrew in about 50 ms in a container.

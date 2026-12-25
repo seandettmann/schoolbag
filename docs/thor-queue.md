@@ -23,7 +23,7 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T93: die; the tabs keep their content; restart or quit returns to the between-runs page.
 
 - [ ] Mod 0.7.18: as Magdalene holding Guppy's Head, Guppy shows 1; swap it away, still 1; quit and continue, still there; /watch lists no form calls and no item-tag problem.
-- [ ] T102 (needs a new test build and mod 0.7.20 uploaded), Dynamic backgrounds: on the Ascent the dawn light grows each floor and crossfades with the floor change; the Dad's Note floor and Home are plain; the header text on the last floor (Basement I) stays readable; a Red Key room there does not brighten the floor.
+- [ ] T102 (needs a new test build and mod 0.7.20 uploaded), Dynamic backgrounds: on the Ascent the dawn light grows each floor and crossfades with the floor change; the Dad's Note floor and Home are plain; the header text on the last floor (Basement I) stays readable; a Red Key room there does not brighten the floor. Ideally take a different route down than on Dec 24; if a floor's brightness looks off, copy `/watch` there.
 - [ ] Mod 0.7.19: the trophy icon shows in a challenge and in a typed-seed run, not in a normal run; after quit and continue of the seeded run it is still there.
 - [ ] T84: hold the Bible, pick up the Rosary; if no transformation shows under the items on My Stuff!, copy `/watch`.
 - [ ] T134 (needs a new test build): pick up something toward a transformation and see it under the items; tap it, then the panel; with more than four, the "+"; on Jacob & Esau, taps and swipes on each side; Notes shows only the next goal.
