@@ -19,6 +19,12 @@ Needs the Schoolbag mod 0.7.17 (Workshop).
 
 - Drawings on the Map now stay with their rooms as it moves, and clear on each new floor; the mirror world keeps its own.
 
+### Mod 0.7.18
+
+#### Fixed
+
+- Transformations now show on My Stuff! once you have something toward one.
+
 ## 0.7.7
 
 Released December 24, 2026.

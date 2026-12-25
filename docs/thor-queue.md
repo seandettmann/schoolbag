@@ -22,6 +22,7 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] Isaac's Dec 24 patch: the mod still loads and the top-screen HUD looks right; picking up Zodiac shows its new icon above Isaac's head with the game's HUD hidden.
 - [ ] T93: die; the tabs keep their content; restart or quit returns to the between-runs page.
 
+- [ ] Mod 0.7.18: as Magdalene holding Guppy's Head, Guppy shows 1; swap it away, still 1; quit and continue, still there; /watch lists no form calls and no item-tag problem.
 - [ ] T84: hold the Bible, pick up the Rosary; if no transformation shows under the items on My Stuff!, copy `/watch`.
 - [ ] T134 (needs a new test build): pick up something toward a transformation and see it under the items; tap it, then the panel; with more than four, the "+"; on Jacob & Esau, taps and swipes on each side; Notes shows only the next goal.
 

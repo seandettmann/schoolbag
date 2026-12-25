@@ -71,7 +71,6 @@ local function dress(p, c) -- a character's own numbers, items and hearts
   function p:GetName() return c.name end
   function p:GetExtraLives() return 0 end
   function p:HasGoldenKey() return false end
-  function p:GetPlayerFormCounter() return 0 end
   function p:HasCollectible(id) return (c.have[id] or 0) > 0 end
   function p:GetCollectibleNum(id) return c.have[id] or 0 end
   function p:GetCollectibleCount() local n = 0 for _, k in pairs(c.have) do n = n + k end return n end

@@ -125,6 +125,12 @@ LevelStateFlag = { STATE_EVIL_BUM_KILLED = 1, STATE_BUM_LEFT = 3, STATE_EVIL_BUM
 -- the deal items and Rosary Bead are left out of CollectibleType and
 -- TrinketType: the mod has fallbacks
 -- PlayerForm intentionally left out: the mod must cope with a missing enum.
+-- Item tags (bit flags). The names follow the game's; the values are made up.
+ItemConfig = {}
+for i, name in ipairs({ "SYRINGE", "MOM", "GUPPY", "FLY", "BOB", "MUSHROOM", "BABY", "ANGEL", "DEVIL",
+  "POOP", "BOOK", "SPIDER" }) do
+  ItemConfig["TAG_" .. name] = 1 << (i - 1)
+end
 
 -- the player's video options (the mod sends Gamma and HUDOffset as they are)
 Options = { Gamma = 1.0, HUDOffset = 0.0 }
@@ -164,11 +170,16 @@ local NAMES = { [1] = "#THE_SAD_ONION_NAME", [4] = "#CRICKETS_HEAD_NAME", [45] =
   [313] = "#HOLY_MANTLE_NAME", [535] = "#BLANKET_NAME" }
 local CHARGES = { [45] = 4, [105] = 6 }
 
+-- a few tagged items, and which of them are actives (ItemType 3)
+local TAGS = { [12] = "MUSHROOM", [33] = "BOOK", [134] = "GUPPY", [145] = "GUPPY", [187] = "GUPPY", [212] = "GUPPY" }
+local ACTIVE = { [33] = true, [45] = true, [105] = true, [145] = true }
+
 local itemConfig = {
   GetCollectibles = function() return { Size = 733 } end,
   GetCollectible = function(_, id)
     if NAMES[id] or (id > 0 and id < 733 and id % 7 ~= 0) then
-      return { Name = NAMES[id] or ("#ITEM_" .. id), MaxCharges = CHARGES[id] or 0, ChargeType = 0 }
+      return { Name = NAMES[id] or ("#ITEM_" .. id), MaxCharges = CHARGES[id] or 0, ChargeType = 0,
+        Tags = TAGS[id] and ItemConfig and ItemConfig["TAG_" .. TAGS[id]] or 0, Type = ACTIVE[id] and 3 or 1 }
     end
     return nil
   end,
@@ -310,7 +321,8 @@ function player:GetPill(slot)
   if W.pills then return W.pills[slot] or 0 end
   return slot == 1 and (3 | 2048) or (slot == 2 and 5 or 0)
 end
-function player:GetPlayerFormCounter(f) return f == 1 and 2 or 0 end
+-- W.forms = { [PlayerForm] = true }: the transformations the player has
+function player:HasPlayerForm(f) return (W.forms or {})[f] == true end
 function player:IsItemQueueEmpty() return not W.queued end
 function player:GetSprite()
   return { IsPlaying = function(_, anim) return anim == W.playing end }

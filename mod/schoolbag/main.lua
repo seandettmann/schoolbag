@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.17"
+local VERSION = "0.7.18"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -182,6 +182,7 @@ local function resetRun()
   run.bags = {}
   run.bagsKnown = true
   run.bagsDirty = false
+  run.formBook.reset()
   pcall(leftovers.reset)
 end
 
@@ -200,6 +201,255 @@ local function collectibleIds()
   return validIds
 end
 
+-- Transformation progress (T156). The game's API only says whether a player has
+-- transformed, not how far along they are, so the mod counts it from what it
+-- sees each player gain and lose. It undercounts rather than guesses.
+run.formBook = (function()
+  -- form number for each ItemConfig tag (several may apply to one item)
+  local TAGS = { { "TAG_GUPPY", 0 }, { "TAG_FLY", 1 }, { "TAG_MUSHROOM", 2 }, { "TAG_ANGEL", 3 },
+    { "TAG_BOB", 4 }, { "TAG_SYRINGE", 5 }, { "TAG_MOM", 6 }, { "TAG_BABY", 7 }, { "TAG_DEVIL", 8 },
+    { "TAG_POOP", 9 }, { "TAG_BOOK", 10 }, { "TAG_SPIDER", 12 } }
+  local ITEM_ACTIVE = enum(ItemType, "ITEM_ACTIVE", 3)
+  local KIDS_DRAWING = 169
+  local TAINTED_ISAAC = 21
+  local TAINTED_LAZARUS = { [29] = true, [38] = true } -- the flip swaps the whole inventory
+
+  local formsOf, isActive -- by item id, built at the first start
+  local started, saved = false, nil
+  local books = {} -- per player: { credit = {[id] = n}, pills = {[form] = n}, list }
+  local lost = {} -- [id] = copies lost, run-wide, so getting one back isn't counted twice
+
+  local function buildTables()
+    formsOf, isActive = {}, {}
+    local bits = {}
+    for _, tag in ipairs(TAGS) do
+      local bit = try(function() return ItemConfig[tag[1]] end)
+      if bit then
+        bits[#bits + 1] = { bit, tag[2] }
+      else
+        problem("transformations: no item tag " .. tag[1])
+      end
+    end
+    local config = Isaac.GetItemConfig()
+    local tagged = false
+    for _, id in ipairs(collectibleIds()) do
+      local cfg = config:GetCollectible(id)
+      local tags = try(function() return cfg.Tags end) or 0
+      local forms = {}
+      for _, b in ipairs(bits) do
+        if tags & b[1] ~= 0 then forms[#forms + 1], tagged = b[2], true end
+      end
+      if id == 12 or id == 302 then forms[#forms + 1] = 13 end
+      if #forms > 0 then
+        formsOf[id] = forms
+        isActive[id] = try(function() return cfg.Type end) == ITEM_ACTIVE
+      end
+    end
+    if not tagged then problem("transformations: no item has a transformation tag") end
+  end
+
+  local function book(i)
+    local b = books[i + 1]
+    if not b then
+      b = { credit = {}, pills = {} }
+      books[i + 1] = b
+    end
+    return b
+  end
+
+  local function playerType(p) return try(function() return p:GetPlayerType() end) end
+
+  -- copies gained: ones that were lost before are already counted
+  local function gain(b, id, d, plain)
+    local back = plain and 0 or math.min(d, lost[id] or 0)
+    if back > 0 then lost[id] = lost[id] - back end
+    b.credit[id] = (b.credit[id] or 0) + d - back
+  end
+
+  local function change(i, p, id, d)
+    if not started or not formsOf[id] then return end
+    local b, t = book(i), playerType(p)
+    local plain = TAINTED_LAZARUS[t] == true
+    if d > 0 then
+      gain(b, id, d, plain)
+      return
+    end
+    if not plain then lost[id] = (lost[id] or 0) - d end
+    -- a swapped-away active still counts, and so does anything Tainted Isaac drops
+    if plain or (not isActive[id] and t ~= TAINTED_ISAAC) then
+      b.credit[id] = math.max(0, (b.credit[id] or 0) + d)
+    end
+  end
+
+  local player, form -- one closure for every HasPlayerForm call
+  local function hasForm() return player:HasPlayerForm(form) end
+
+  local function refresh(i, p)
+    if not started then return end
+    local b = book(i)
+    local list = {}
+    for f = 1, K.NUM_FORMS do list[f] = 0 end
+    local function add(f, n)
+      if list[f + 1] then list[f + 1] = list[f + 1] + n end
+    end
+    for id, n in pairs(b.credit) do
+      for _, f in ipairs(formsOf[id] or {}) do add(f, n) end
+    end
+    for f, n in pairs(b.pills) do add(f, n) end
+    for slot = 0, 1 do
+      local raw = try(function() return p:GetTrinket(slot) end) or 0
+      if raw & (K.GOLDEN_TRINKET - 1) == KIDS_DRAWING then add(0, 1) end
+    end
+    player = p
+    for f = 0, math.min(13, K.NUM_FORMS - 1) do
+      form = f
+      list[f + 1] = try(hasForm) == true and 3 or math.min(list[f + 1], 2)
+    end
+    player = nil
+    b.list = list
+  end
+
+  local function info(i)
+    local b = books[i + 1]
+    if b and b.list then return b.list end
+    local list = {}
+    for f = 1, K.NUM_FORMS do list[f] = 0 end
+    return list
+  end
+
+  -- Puberty and One Makes You Larger count without giving an item
+  local function pill(effect, p, flags)
+    local f = (effect == 9 and 11) or (effect == 32 and 13)
+    if not f or not p then return end
+    local mimic = UseFlag and UseFlag.USE_MIMIC
+    if mimic and flags and flags & mimic ~= 0 then return end
+    local hash = GetPtrHash(p)
+    for i = 0, game:GetNumPlayers() - 1 do
+      local other = Isaac.GetPlayer(i)
+      if other and GetPtrHash(other) == hash then
+        local b = book(i)
+        b.pills[f] = (b.pills[f] or 0) + 1
+        refresh(i, other)
+        return
+      end
+    end
+  end
+
+  -- after a full scan: take the items held now, or carry on from the save
+  local function start()
+    if not formsOf then buildTables() end
+    if saved then
+      for id, n in pairs(saved.lost) do lost[id] = n end
+    end
+    for i = 0, game:GetNumPlayers() - 1 do
+      local p = Isaac.GetPlayer(i)
+      if p then
+        local b = book(i)
+        local held = run.players[i + 1] and run.players[i + 1].counts or {}
+        local old = saved and saved.players[i + 1]
+        local known = old and old.credit or {}
+        if old then
+          for f, n in pairs(old.pills) do b.pills[f] = (b.pills[f] or 0) + n end
+        end
+        for id, e in pairs(known) do
+          if formsOf[id] then
+            local d = (held[id] or 0) - e.h
+            b.credit[id] = e.c
+            if d < 0 then -- rolled back to before the save: leave `lost` alone
+              b.credit[id] = math.max(0, e.c + d)
+            elseif d > 0 then
+              gain(b, id, d, TAINTED_LAZARUS[playerType(p)] == true)
+            end
+          end
+        end
+        for id, n in pairs(held) do
+          if formsOf[id] and not known[id] then b.credit[id] = n end
+        end
+      end
+    end
+    saved, started = nil, true
+    for i = 0, game:GetNumPlayers() - 1 do
+      local p = Isaac.GetPlayer(i)
+      if p then refresh(i, p) end
+    end
+  end
+
+  local function save()
+    if not started then return nil end
+    local out = { players = {}, lost = {} }
+    local count = #run.players
+    for i in pairs(books) do count = math.max(count, i) end
+    for i = 1, count do
+      local b = book(i - 1)
+      local held = run.players[i] and run.players[i].counts or {}
+      local ids = {}
+      for id in pairs(b.credit) do ids[id] = true end
+      for id in pairs(held) do
+        if formsOf[id] then ids[id] = true end
+      end
+      local credit, pills = {}, {}
+      for id in pairs(ids) do
+        local c, h = b.credit[id] or 0, held[id] or 0
+        if c > 0 or h > 0 then credit[#credit + 1] = { id, c, h } end
+      end
+      for f, n in pairs(b.pills) do pills[#pills + 1] = { f, n } end
+      out.players[i] = { credit = credit, pills = pills }
+    end
+    for id, n in pairs(lost) do
+      if n > 0 then out.lost[#out.lost + 1] = { id, n } end
+    end
+    return out
+  end
+
+  local function reset()
+    started, saved, books, lost = false, nil, {}, {}
+  end
+
+  -- the rows of a saved list that hold `size` whole numbers
+  local function rows(list, size)
+    local out = {}
+    for _, row in ipairs(type(list) == "table" and list or {}) do
+      local whole = type(row) == "table"
+      local copy = {}
+      for k = 1, size do
+        local v = whole and row[k]
+        copy[k] = type(v) == "number" and math.tointeger(v) or nil
+        whole = whole and copy[k] ~= nil and copy[k] >= 0
+      end
+      if whole then out[#out + 1] = copy end
+    end
+    return out
+  end
+
+  local function load(t)
+    if type(t) ~= "table" or type(t.players) ~= "table" then return end
+    local data = { players = {}, lost = {} }
+    for i, p in ipairs(t.players) do
+      if type(p) == "table" then
+        local entry = { credit = {}, pills = {} }
+        for _, r in ipairs(rows(p.credit, 3)) do entry.credit[r[1]] = { c = r[2], h = r[3] } end
+        for _, r in ipairs(rows(p.pills, 2)) do entry.pills[r[1]] = r[2] end
+        data.players[i] = entry
+      end
+    end
+    for _, r in ipairs(rows(t.lost, 2)) do data.lost[r[1]] = r[2] end
+    saved = data
+  end
+
+  local function guard(name, fn)
+    return function(...)
+      local ok, v = pcall(fn, ...)
+      if ok then return v end
+      problem("transformations (" .. name .. "): " .. shortErr(v))
+      return nil
+    end
+  end
+
+  return { change = guard("change", change), refresh = guard("refresh", refresh), info = guard("info", info),
+    pill = guard("pill", pill), start = guard("start", start), save = guard("save", save),
+    reset = guard("reset", reset), load = guard("load", load) }
+end)()
+
 -- from/to: check only that stretch of the id list (nil = all of it).
 local function scanItems(i, player, from, to)
   local book = playerBook(i)
@@ -208,6 +458,7 @@ local function scanItems(i, player, from, to)
     local id = ids[k]
     local n = player:GetCollectibleNum(id, true)
     local prev = book.counts[id] or 0
+    if n ~= prev then run.formBook.change(i, player, id, n - prev) end
     if n > prev then
       for _ = 1, n - prev do book.order[#book.order + 1] = id end
     elseif n < prev then
@@ -234,7 +485,11 @@ local function scanAllPlayers(slice)
   end
   for i = 0, game:GetNumPlayers() - 1 do
     local p = Isaac.GetPlayer(i)
-    if p then scanItems(i, p, from, to) end
+    if p then
+      scanItems(i, p, from, to)
+      -- once a pass, so trinkets and transforming show without a new item
+      if slice == SCAN_EVERY - 1 then run.formBook.refresh(i, p) end
+    end
   end
 end
 
@@ -299,6 +554,7 @@ local function saveRun()
   end
   local okLeft, left = pcall(leftovers.saveData)
   if okLeft then data.left = left end
+  data.forms = run.formBook.save()
   -- where the save was found (T123): this overwrites all the mod's data
   local found = SchoolbagCollection and SchoolbagCollection.remembered()
   if found and next(found) then data.found = found end
@@ -337,6 +593,7 @@ local function loadRun()
       end
     end
     pcall(leftovers.loadData, data.left)
+    run.formBook.load(data.forms)
   end
 end
 
@@ -2056,17 +2313,6 @@ local function itemsInfo(i)
   return list
 end
 
-local function formsInfo(p)
-  local list = {}
-  local form
-  local function counter() return p:GetPlayerFormCounter(form) end
-  for f = 0, K.NUM_FORMS - 1 do
-    form = f
-    list[#list + 1] = try(counter) or 0
-  end
-  return list
-end
-
 -- Tainted ???'s poops: the queue of upcoming poop spells (PoopSpellType
 -- numbers, next first) and how many he can hold.
 local PLAYER_BLUEBABY_B = enum(PlayerType, "PLAYER_BLUEBABY_B", 25)
@@ -2165,7 +2411,7 @@ local function playerInfo(i, p, curses)
     pockets = pocketsInfo(p),
     pills = pillsInfo(p),
     items = fast.cached("items" .. i, table.concat(playerBook(i).order, ","), function() return itemsInfo(i) end),
-    forms = formsInfo(p),
+    forms = run.formBook.info(i),
     bag = try(bagInfo, i, p),
   }
   -- co-op: a dead player's ghost, a co-op baby, and helpers such as Strawman's
@@ -4663,6 +4909,7 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   remind.phase, remind.resumeAt = nil, nil
   armReminder()
   scanAllPlayers()
+  run.formBook.start()
   if not pcall(collection.load) then collection.known, collection.status = nil, "failed reading the save" end
 end)
 
@@ -4726,7 +4973,8 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function()
 end)
 
 -- The game also uses that spot for item, pill and card names.
-mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect)
+mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect, player, flags)
+  run.formBook.pill(effect, player, flags)
   reminderStepAside()
   pcall(function() showBanner(readable(Isaac.GetItemConfig():GetPillEffect(effect).Name)) end)
 end)
@@ -4813,6 +5061,7 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
       startServer()
       armReminder()
       scanAllPlayers()
+      run.formBook.start()
     end
   end
   if run.inRun then pcall(signals.watchMap) end

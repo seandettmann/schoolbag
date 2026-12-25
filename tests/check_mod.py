@@ -108,7 +108,8 @@ try:
     check(p["pockets"][0] == {"slot": 0, "kind": "card", "id": 1, "name": "#THE_FOOL_NAME"}, "card")
     check(p["pills"] == [{"color": 5, "effect": 15, "name": "#PILL_15"}],
           f"only identified pill colours are listed, with effect and name: {p['pills']}")
-    check(len(p["forms"]) == 16 and p["forms"][1] == 2, "transformation progress (enum missing, fallback used)")
+    check(p["forms"] == [1] + [0] * 15,
+          f"transformations: 16 forms (enum missing), Guppy's Collar counted, untagged items not: {p['forms']}")
     peds = s["room"]["pedestals"]
     check([x["id"] for x in peds] == [4, 118] and all("price" not in x for x in peds),
           f"pedestals left to right, no prices: {peds}")
