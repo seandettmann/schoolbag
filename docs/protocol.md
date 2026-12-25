@@ -289,7 +289,7 @@ Additive (T95, mod 0.6.0; `protocol` stays 1): what the app's passive icon area 
 
 | Field | Meaning |
 |---|---|
-| `achievementsOff` | `true` when the run cannot unlock achievements (a challenge, a seeded run, etc.), from REPENTOGON's `Game():AchievementUnlocksDisallowed()`. Left out without REPENTOGON. |
+| `achievementsOff` | `true` when the run cannot unlock achievements (a challenge, a seeded run, etc.), from REPENTOGON's `Game():AchievementUnlocksDisallowed()`. Without REPENTOGON, `true` for challenges and for typed seeds with no special effect, else left out. |
 | `maps` | `treasure`, `blue`, `compass`, `restock`, `mind`: `true` when any player holds Treasure Map, Blue Map, Compass, Restock (item 376; added T99) or The Mind (item ownership, as the game's minimap shows them), else `false`. The whole object is left out under the Curse of the Lost, which hides the minimap. Not checked: other effects that can switch these off. |
 
 Not sent, because the game's Lua API offers no way to read them: `daily` and `dest` (the run's destination; the app takes a challenge run's destination from `run.challenge`). The app must treat their absence as "unknown", not "no". An older mod sends no `maps.restock`: the app draws nothing for it.

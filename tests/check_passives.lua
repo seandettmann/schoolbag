@@ -1,5 +1,6 @@
 -- Checks the passive run icons' data (T95): the state's `passives` object. achievementsOff comes
--- from the game's AchievementUnlocksDisallowed (left out when the call doesn't exist); maps holds
+-- from REPENTOGON's AchievementUnlocksDisallowed; without it, true for a challenge or a typed seed
+-- with no special effect, else left out. maps holds
 -- Compass, Treasure Map, Blue Map and The Mind as held by any player, and is left out under
 -- Curse of the Lost; Restock (376) is one of the maps; daily and dest are never sent (nothing in the API reads them);
 -- nothing is ever null. Usage (from the repo root): lua5.3 tests/check_passives.lua   (needs LuaSocket)
@@ -18,6 +19,7 @@ fire(ModCallbacks.MC_POST_GAME_STARTED, false)
 for _ = 1, 4 do W.frame = W.frame + 1 fire(ModCallbacks.MC_POST_UPDATE) W.render = W.render + 1 fire(ModCallbacks.MC_POST_RENDER) end
 local function state(setup)
   W.curses, W.items, W.extra, W.achOff, W.noAchApi = 0, {}, nil, nil, nil
+  W.customRun, W.seedEffects, W.noSeedCount, Game().Challenge = nil, nil, nil, 0
   setup()
   return json.decode(json.encode(SchoolbagBuildState()))
 end
@@ -58,6 +60,14 @@ s = state(function() W.noAchApi = true end)
 check(s.passives and s.passives.achievementsOff == nil, "no AchievementUnlocksDisallowed: achievementsOff left out")
 check(s.passives.maps ~= nil, "no AchievementUnlocksDisallowed: maps still sent")
 check(not json.encode(s):find("null"), "no null anywhere")
+
+local function noApi(setup) return state(function() W.noAchApi = true setup() end).passives.achievementsOff end
+check(noApi(function() Game().Challenge = 5 end) == true, "without the method: challenge true")
+check(noApi(function() W.customRun = true end) == true, "without the method: typed seed true")
+check(noApi(function() W.customRun = true W.seedEffects = 1 end) == nil, "without the method: seed with an effect left out")
+check(noApi(function() W.customRun = true W.noSeedCount = true end) == nil, "without the method: no CountSeedEffects, left out")
+s = state(function() W.noAchApi = true end)
+check(not json.encode(SchoolbagBuildState()):find("AchievementUnlocksDisallowed"), "no miss naming AchievementUnlocksDisallowed")
 
 local sec = state(function() end)
 check(SchoolbagFast.encode(SchoolbagBuildState()):find('"passives"') ~= nil, "passives is in the encoded answer")

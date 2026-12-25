@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.18"
+local VERSION = "0.7.19"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -2622,11 +2622,19 @@ end)()
 -- nothing about where a run is headed). maps: Compass, Treasure Map, Blue Map, Restock and The
 -- Mind each count when any player holds the item, as the game's minimap shows them from ownership;
 -- under Curse of the Lost the minimap is hidden, so maps is left out then.
+-- achievementsOff: REPENTOGON's answer when its method is there. Without it, only what vanilla calls can
+-- show for sure (T157): true for a challenge or a typed seed with no special effect, else left out.
 -- (a function of its own on `fast`: the main chunk is at Lua's limit of 200 locals)
 function fast.passives(curses)
   local out = {}
-  local off = try(function() return game:AchievementUnlocksDisallowed() end) -- REPENTOGON
-  if type(off) == "boolean" then out.achievementsOff = off end
+  if game.AchievementUnlocksDisallowed then -- REPENTOGON
+    local off = try(function() return game:AchievementUnlocksDisallowed() end)
+    if type(off) == "boolean" then out.achievementsOff = off end
+  elseif try(function() return game.Challenge > 0 end)
+    or (try(function() return game:GetSeeds():IsCustomRun() end) == true
+      and try(function() return game:GetSeeds():CountSeedEffects() end) == 0) then
+    out.achievementsOff = true
+  end
   if curses & K.CURSE_LOST == 0 then
     local ids = { compass = 21, treasure = 54, blue = 246, mind = 333, restock = 376 }
     local maps, known = {}, false

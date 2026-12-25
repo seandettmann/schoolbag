@@ -6,7 +6,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 ## 0.8.0
 
-Needs the Schoolbag mod 0.7.18 (Workshop).
+Needs the Schoolbag mod 0.7.19 (Workshop).
 
 ### App
 
@@ -18,6 +18,12 @@ Needs the Schoolbag mod 0.7.18 (Workshop).
 #### Changed
 
 - Drawings on the Map now stay with their rooms as it moves, and clear on each new floor; the mirror world keeps its own.
+
+### Mod 0.7.19
+
+#### Added
+
+- The crossed-out trophy icon now shows in challenges and seeded runs without REPENTOGON.
 
 ### Mod 0.7.18
 

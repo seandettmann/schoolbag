@@ -344,15 +344,24 @@ end
 local game = {
   Difficulty = 0, Challenge = 0,
 }
+-- W.achOff: the run can't unlock achievements; W.noAchApi: the method doesn't exist (no REPENTOGON)
+local function achievementUnlocksDisallowed() return W.achOff == true end
 setmetatable(game, { __index = function(_, k)
   if k == "TimeCounter" then return W.time end
+  if k == "AchievementUnlocksDisallowed" and not W.noAchApi then return achievementUnlocksDisallowed end
 end })
 function game:GetLevel() return level end
 function game:GetRoom() return room end
 function game:GetNumPlayers() return 1 + #(W.extra or {}) end
 function game:IsPaused() return W.paused end
 function game:GetSeeds()
-  local seeds = { GetStartSeedString = function() return W.seed end }
+  -- W.customRun: a typed seed or challenge; W.seedEffects: special seed effects on;
+  -- W.noSeedCount: CountSeedEffects doesn't exist
+  local seeds = {
+    GetStartSeedString = function() return W.seed end,
+    IsCustomRun = function() return W.customRun == true end,
+  }
+  if not W.noSeedCount then seeds.CountSeedEffects = function() return W.seedEffects or 0 end end
   return seeds
 end
 function game:GetVictoryLap() return 0 end
@@ -360,11 +369,6 @@ function game:GetVictoryLap() return 0 end
 function game:GetStateFlag(f) return f == 3 or (W.flags or {})[f] == true end
 function game:GetDevilRoomDeals() return W.deals or 0 end
 function game:GetDonationModAngel() return W.donated or 0 end
--- W.achOff: the run can't unlock achievements; W.noAchApi: the call doesn't exist (no REPENTOGON)
-function game:AchievementUnlocksDisallowed()
-  if W.noAchApi then error("attempt to call a nil value (method 'AchievementUnlocksDisallowed')") end
-  return W.achOff == true
-end
 function game:IsGreedMode() return W.greed end
 function game:GetGreedWavesNum() return 11 end
 function game:GetItemPool() return pool end
