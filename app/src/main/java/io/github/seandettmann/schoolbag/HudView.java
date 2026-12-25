@@ -439,6 +439,12 @@ final class HudView extends View implements Poller.Listener {
 
     // ---- touch ----
 
+    private int strokeFinger = -1, otherFinger = -1;   // T155: the pointer drawing, and the second one of a two-finger tap
+
+    /** A view pixel in the HUD's points. */
+    private float hudX(float x) { return (x - ox) / scale - shift[0]; }
+    private float hudY(float y) { return (y - oy) / scale - shift[1]; }
+
     private boolean launchTouch;   // T141: the touch began during the launch fade: it does nothing but end the black hold
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -460,8 +466,10 @@ final class HudView extends View implements Poller.Listener {
                 downX = e.getX();
                 downY = e.getY();
                 downAt = e.getEventTime();
+                strokeFinger = e.getPointerId(0);
+                otherFinger = -1;
                 // W2: in draw mode a touch off the icon column draws or erases (Ink decides); the icons keep their taps
-                stroking = ui.ink.begin((downX - ox) / scale - shift[0], (downY - oy) / scale - shift[1]);
+                stroking = ui.ink.begin(hudX(downX), hudY(downY));
                 if (stroking) { press.cancel(); invalidate(); }
                 else {
                     boolean eligible = live() && "none".equals(ui.settings) && ui.outdated == null
@@ -474,21 +482,50 @@ final class HudView extends View implements Poller.Listener {
             case MotionEvent.ACTION_MOVE:
                 press.move(e.getX(), e.getY());
                 if (stroking) {
-                    for (int i = 0; i < e.getHistorySize(); i++) ui.ink.move((e.getHistoricalX(i) - ox) / scale - shift[0], (e.getHistoricalY(i) - oy) / scale - shift[1]);
-                    ui.ink.move((e.getX() - ox) / scale - shift[0], (e.getY() - oy) / scale - shift[1]);
+                    int f = e.findPointerIndex(strokeFinger), o = e.findPointerIndex(otherFinger);   // T155: by finger, not by place in the event
+                    if (f >= 0) {
+                        for (int i = 0; i < e.getHistorySize(); i++) ui.ink.move(hudX(e.getHistoricalX(f, i)), hudY(e.getHistoricalY(f, i)));
+                        ui.ink.move(hudX(e.getX(f)), hudY(e.getY(f)));
+                    }
+                    if (o >= 0) ui.ink.secondMove(hudX(e.getX(o)), hudY(e.getY(o)));
                     invalidate();
+                }
+                return true;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                if (stroking) {
+                    int i = e.getActionIndex();
+                    if (e.getPointerCount() == 2 && otherFinger < 0) {
+                        otherFinger = e.getPointerId(i);
+                        ui.ink.second(hudX(e.getX(i)), hudY(e.getY(i)), e.getEventTime() - downAt);
+                    } else ui.ink.noTap();
+                }
+                return true;
+            case MotionEvent.ACTION_POINTER_UP:
+                if (stroking) {
+                    int i = e.getActionIndex(), id = e.getPointerId(i);
+                    if (id == strokeFinger) {
+                        ui.ink.move(hudX(e.getX(i)), hudY(e.getY(i)));
+                        ui.ink.end();
+                        strokeFinger = -1;
+                        invalidate();
+                    } else if (id == otherFinger) {
+                        ui.ink.secondMove(hudX(e.getX(i)), hudY(e.getY(i)));
+                        otherFinger = -1;
+                    }
                 }
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 press.cancel();
                 removeCallbacks(longTick);
-                if (stroking) { stroking = false; ui.ink.end(); invalidate(); }
+                if (stroking) { stroking = false; ui.ink.noTap(); ui.ink.end(); invalidate(); }
                 return true;
             case MotionEvent.ACTION_UP:
                 if (stroking) {
-                    ui.ink.move((e.getX() - ox) / scale - shift[0], (e.getY() - oy) / scale - shift[1]);
+                    if (e.getPointerId(e.getActionIndex()) == strokeFinger) ui.ink.move(hudX(e.getX()), hudY(e.getY()));
+                    else if (e.getPointerId(e.getActionIndex()) == otherFinger) ui.ink.secondMove(hudX(e.getX()), hudY(e.getY()));
                     stroking = false;
                     ui.ink.end();
+                    ui.ink.release(e.getEventTime() - downAt);   // T155: a two-finger tap undoes
                     invalidate();
                     return true;
                 }

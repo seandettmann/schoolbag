@@ -1,6 +1,9 @@
 package io.github.seandettmann.schoolbag.core;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -18,6 +21,9 @@ import java.util.Map;
  * size), are one choice for both. The eraser's three sizes are 24, 48 and 96 points. The pencil has three modes (T153): Fine, an 8
  * point line; Bold, a 24 point one; both with a pale 4 point edge in a run so they read over dark backdrops; and Shade, 56 points of
  * grey with a lighter grain fixed to the screen, which never covers a line or its edge (a line drawn over shade covers it).
+ *
+ * T155: each layer keeps its strokes (tool, mode or size, points) as well as its pixels, so a two-finger tap in draw mode undoes
+ * the last one by drawing the rest again. The history goes when the layer clears; there is no redo.
  */
 public final class Ink {
     public static final int W = 1240, H = 1080;
@@ -33,6 +39,9 @@ public final class Ink {
     static final byte NONE = 0, STROKE = 1, HALO = 2, SHADED = 3, GRAIN = 4;
     /** The grain's cell (points), and the share of cells that are the lighter grey (percent). */
     static final int GRAIN_CELL = 4, GRAIN_SHARE = 42;
+    /** T155, the two-finger tap: both fingers up within TAP_MS of the first going down, neither having moved more than SLOP points. */
+    static final long TAP_MS = 300;
+    static final float SLOP = 24;
 
     /** Whether the shade at a point is the lighter grain: a fixed speckle of GRAIN_CELL squares, so going over it changes nothing. */
     static boolean grain(int x, int y) {
@@ -43,10 +52,30 @@ public final class Ink {
         return Math.floorMod(h, 100) < GRAIN_SHARE;
     }
 
+    /** One stroke as it was made, to draw again: the tool, the pencil's mode or the eraser's diameter, and the points passed through. */
+    static final class Stroke {
+        final int tool, how;
+        private int[] xy = new int[16];
+        private int n;
+
+        Stroke(int tool, int how) { this.tool = tool; this.how = how; }
+
+        void add(int x, int y) {
+            if (n == xy.length) xy = Arrays.copyOf(xy, n * 2);
+            xy[n++] = x;
+            xy[n++] = y;
+        }
+
+        int points() { return n / 2; }
+        int x(int i) { return xy[2 * i]; }
+        int y(int i) { return xy[2 * i + 1]; }
+    }
+
     /** One page's strokes: a byte a point (0 none, 1 line, 2 the line's pale edge, 3 shade, 4 the shade's grain). */
     public static final class Layer {
         final boolean edge;
         private byte[] px;
+        private final List<Stroke> history = new ArrayList<>();
         /** Counts every change; a painter redraws what it holds when it differs. */
         public int version;
         /** Counts clears: after one, the painter's copy is wiped, not patched. */
@@ -88,7 +117,46 @@ public final class Ink {
             }
         }
 
+        /** How many strokes an undo can take back. */
+        public int strokes() { return history.size(); }
+
+        /** Draws the history again from nothing. */
+        private void replay() {
+            if (px != null) Arrays.fill(px, (byte) 0);
+            bx0 = by0 = Integer.MAX_VALUE; bx1 = by1 = -1;
+            for (Stroke s : history) {
+                segment(s, 0, 0);
+                for (int i = 1; i < s.points(); i++) segment(s, i - 1, i);
+            }
+            dx0 = dy0 = Integer.MAX_VALUE; dx1 = dy1 = -1;
+            generation++;
+            version++;
+        }
+
+        /** Takes the last stroke back, after dropping `discard` (a stroke that is not to count), if either is there. */
+        boolean undo(Stroke discard) {
+            boolean changed = discard != null && history.remove(discard);
+            if (!history.isEmpty()) { history.remove(history.size() - 1); changed = true; }
+            if (changed) replay();
+            return changed;
+        }
+
+        /** Stamps a stroke's way from its point i to its point j (i == j: the one mark), and says whether anything changed. */
+        private boolean segment(Stroke s, int i, int j) {
+            int x0 = s.x(i), y0 = s.y(i), x1 = s.x(j), y1 = s.y(j);
+            int d = s.tool == ERASER ? s.how : WIDTHS[s.how];
+            // a wide disc need not be stamped at every point: an edge a fraction of a point out, at a fraction of the work
+            int n = (int) Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / (double) Math.max(1, d / 12));
+            boolean changed = false;
+            for (int k = 0; k <= n; k++) {
+                int x = n == 0 ? x0 : Math.round(x0 + (x1 - x0) * (float) k / n), y = n == 0 ? y0 : Math.round(y0 + (y1 - y0) * (float) k / n);
+                changed |= s.tool == ERASER ? wipe(x, y, d) : mark(x, y, s.how);
+            }
+            return changed;
+        }
+
         void clear() {
+            history.clear();
             px = null;
             bx0 = by0 = Integer.MAX_VALUE; bx1 = by1 = -1;
             dx0 = dy0 = Integer.MAX_VALUE; dx1 = dy1 = -1;
@@ -98,42 +166,46 @@ public final class Ink {
 
         /**
          * A hard-edged disc of diameter d about the corner point (cx, cy): the points whose centres are within d / 2 of it. STROKE
-         * goes over anything, HALO over nothing or shade, SHADED over nothing only (with its grain), and NONE clears.
+         * goes over anything, HALO over nothing or shade, SHADED over nothing only (with its grain), and NONE clears. True if any point
+         * changed.
          */
-        private void disc(int cx, int cy, int d, byte code) {
+        private boolean disc(int cx, int cy, int d, byte code) {
             boolean erase = code == NONE;
             double r = d / 2.0;
             int x0 = W, x1 = -1, y0 = H, y1 = -1;
+            boolean changed = false;
             for (int y = Math.max(0, cy - d / 2); y <= Math.min(H - 1, cy + d / 2 - 1); y++) {
                 double dy = y + 0.5 - cy;
                 double half = Math.sqrt(Math.max(0, r * r - dy * dy));
                 int xa = Math.max(0, (int) Math.ceil(cx - half - 0.5)), xb = Math.min(W - 1, (int) Math.floor(cx + half - 0.5));
                 if (xa > xb) continue;
-                if (px == null) { if (erase) return; px = new byte[W * H]; }
+                if (px == null) { if (erase) return false; px = new byte[W * H]; }
                 for (int x = xa; x <= xb; x++) {
                     int i = y * W + x;
                     byte was = px[i];
                     if (erase || code == STROKE) px[i] = code;
                     else if (code == HALO) { if (was != STROKE) px[i] = HALO; }
                     else if (was == NONE) px[i] = grain(x, y) ? GRAIN : SHADED;
+                    changed |= px[i] != was;
                 }
                 x0 = Math.min(x0, xa); x1 = Math.max(x1, xb); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
             }
-            if (x1 < 0) return;
+            if (x1 < 0) return false;
             if (!erase) { bx0 = Math.min(bx0, x0); by0 = Math.min(by0, y0); bx1 = Math.max(bx1, x1); by1 = Math.max(by1, y1); }
             dx0 = Math.min(dx0, x0); dy0 = Math.min(dy0, y0); dx1 = Math.max(dx1, x1); dy1 = Math.max(dy1, y1);
             version++;
+            return changed;
         }
 
         /** The pencil's mark at a point in a mode: shade, or the pale edge (not over a line) and then the line over it. */
-        void mark(int x, int y, int mode) {
+        private boolean mark(int x, int y, int mode) {
             int d = WIDTHS[mode];
-            if (mode == SHADE) { disc(x, y, d, SHADED); return; }
-            if (edge) disc(x, y, d + 2 * EDGE, HALO);
-            disc(x, y, d, STROKE);
+            if (mode == SHADE) return disc(x, y, d, SHADED);
+            boolean changed = edge && disc(x, y, d + 2 * EDGE, HALO);
+            return disc(x, y, d, STROKE) | changed;
         }
 
-        void wipe(int x, int y, int d) { disc(x, y, d, NONE); }
+        private boolean wipe(int x, int y, int d) { return disc(x, y, d, NONE); }
     }
 
     // ---- the modes ----
@@ -246,10 +318,13 @@ public final class Ink {
 
     // ---- touches (HUD points) ----
 
-    private boolean down;
+    private boolean down, recorded;
     private int lastX, lastY;
-    private float ringX, ringY;
+    private float ringX, ringY, downX, downY, secondX, secondY;
     private Layer target;
+    private Stroke stroke;
+    /** T155: the gesture so far: the first finger has stayed put, and a second one is down that may make it a two-finger tap. */
+    private boolean still, pair;
 
     /** The tab icons and the draw and erase icons keep their taps in draw mode: from this x and y down (the tab column's hit boxes). */
     public static boolean onControls(float x, float y) {
@@ -258,20 +333,26 @@ public final class Ink {
 
     /** A finger went down at (x, y): true if it starts a stroke (draw mode, nothing moving, not on the icons), so it is not a tap. */
     public boolean begin(float x, float y) {
+        stroke = null;
+        pair = false;
         if (!drawing() || !settled || onControls(x, y)) return false;
         down = true;
+        still = true;
+        recorded = false;
         target = layer(key());
+        stroke = new Stroke(tool, tool == ERASER ? eraserSize() : pen);
         lastX = Math.round(x); lastY = Math.round(y);
-        ringX = x; ringY = y;
-        apply(lastX, lastY, lastX, lastY);
+        downX = ringX = x; downY = ringY = y;
+        add(lastX, lastY);
         return true;
     }
 
     /** The finger moved to (x, y). */
     public void move(float x, float y) {
         if (!down) return;
+        if (Math.hypot(x - downX, y - downY) > SLOP) still = pair = false;
         int nx = Math.round(x), ny = Math.round(y);
-        if (nx != lastX || ny != lastY) apply(lastX, lastY, nx, ny);
+        if (nx != lastX || ny != lastY) add(nx, ny);
         lastX = nx; lastY = ny;
         ringX = x; ringY = y;
     }
@@ -282,12 +363,45 @@ public final class Ink {
     /** A stroke is in progress. */
     public boolean stroking() { return down; }
 
-    private void apply(int x0, int y0, int x1, int y1) {
-        int n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-        for (int i = 0; i <= n; i++) {
-            int x = n == 0 ? x0 : Math.round(x0 + (x1 - x0) * (float) i / n), y = n == 0 ? y0 : Math.round(y0 + (y1 - y0) * (float) i / n);
-            if (tool == ERASER) target.wipe(x, y, eraserSize()); else target.mark(x, y, pen);
+    /** Adds a point to the stroke and draws the way to it; the stroke counts (for undo) once it has changed something. */
+    private void add(int x, int y) {
+        stroke.add(x, y);
+        int j = stroke.points() - 1;
+        if (target.segment(stroke, Math.max(0, j - 1), j) && !recorded) {
+            target.history.add(stroke);
+            recorded = true;
         }
+    }
+
+    // ---- T155: the two-finger tap ----
+
+    /**
+     * A second finger went down at (x, y), sinceFirst ms after the first. It can make a two-finger tap if it is early, off the
+     * icons, and the first finger is still down and has not gone anywhere: a finger coming to rest during a long stroke does not.
+     */
+    public void second(float x, float y, long sinceFirst) {
+        pair = down && still && sinceFirst <= TAP_MS && !onControls(x, y);
+        secondX = x; secondY = y;
+    }
+
+    public void secondMove(float x, float y) {
+        if (pair && Math.hypot(x - secondX, y - secondY) > SLOP) pair = false;
+    }
+
+    /** A third finger, or a cancelled touch: no tap. */
+    public void noTap() { pair = false; }
+
+    /**
+     * The last finger went up, sinceFirst ms after the first went down. True if that made a two-finger tap: the line the first
+     * finger started is dropped, and the last stroke on the page showing is taken back.
+     */
+    public boolean release(long sinceFirst) {
+        boolean tap = pair && sinceFirst <= TAP_MS && drawing() && target != null && target == layers.get(key());
+        pair = false;
+        down = false;
+        if (tap) target.undo(recorded ? stroke : null);
+        stroke = null;
+        return tap;
     }
 
     // ---- drawing ----

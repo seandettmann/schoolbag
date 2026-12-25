@@ -63,6 +63,32 @@ public final class InkCheck {
 
     static final float PENCIL_X = 1104, ERASER_X = 1188, ICON_Y = 1026;   // the draw and erase icons' centres (HUD points)
 
+    /** A layer's codes, the whole of it. */
+    static byte[] pixels(Ink.Layer l) {
+        byte[] b = new byte[Ink.W * Ink.H];
+        if (l != null) l.copy(0, 0, Ink.W, Ink.H, b);
+        return b;
+    }
+
+    static boolean same(byte[] a, Ink.Layer l) { return java.util.Arrays.equals(a, pixels(l)); }
+
+    /** A two-finger tap at (x, y) and (x + 150, y), as HudView passes it on: down 40 ms apart, both up at 120 ms. */
+    static boolean twoFingers(Ui ui, float x, float y) {
+        ui.ink.begin(x, y);
+        ui.ink.second(x + 150, y, 40);
+        ui.ink.end();
+        return ui.ink.release(120);
+    }
+
+    /** A new app in a run (or on the waiting page), pencil out. */
+    static Ui pencil(Json.J run, String seed) {
+        Ui u = new Ui();
+        u.ink.track("S1", run != null, run == null ? null : seed);
+        frame(u, run);
+        u.tap(PENCIL_X, ICON_Y);
+        return u;
+    }
+
     /** How many points of each code (0 to 4) a column holds from y0 to y1. */
     static int[] column(Ink.Layer l, int x, int y0, int y1) {
         int[] n = new int[5];
@@ -396,6 +422,108 @@ public final class InkCheck {
         ui.tap(PENCIL_X, ICON_Y);
         frame(ui, run);   // a run begins while on the waiting page in draw mode: the transition starts
         ok(!ui.ink.begin(300, 400), "while the run's transition runs, a touch does not draw");
+
+        // ---- T155: the two-finger tap ----
+        ui = pencil(run, seed);
+        ok(twoFingers(ui, 300, 300) && ui.ink.shown("map") == null, "a two-finger tap on an empty page: nothing drawn, no stray dot");
+        stroke(ui, 200, 300, 600, 300);
+        l = ui.ink.shown("map");
+        byte[] one = pixels(l);
+        ui.ink.pen = Ink.BOLD;
+        stroke(ui, 400, 200, 400, 600);
+        byte[] two = pixels(l);
+        ui.ink.pen = Ink.SHADE;
+        stroke(ui, 250, 450, 700, 450);
+        byte[] three = pixels(l);
+        ui.ink.tool = Ink.ERASER; ui.ink.size = 2;
+        stroke(ui, 300, 250, 500, 500);
+        ok(!same(three, l) && l.strokes() == 4, "(a Fine, a Bold, a Shade and an eraser stroke)");
+        ok(twoFingers(ui, 800, 700) && same(three, l), "undo takes back the eraser stroke: everything it took is there again");
+        ui.ink.tool = Ink.PENCIL;
+        ok(twoFingers(ui, 800, 700) && same(two, l), "then the shade, leaving the lines as they were");
+        ok(twoFingers(ui, 800, 700) && same(one, l), "then the Bold line");
+        ok(twoFingers(ui, 800, 700) && ui.ink.shown("map") == null && l.strokes() == 0, "then the Fine one: the page is empty");
+        ok(twoFingers(ui, 800, 700) && ui.ink.shown("map") == null, "a tap with nothing left does nothing");
+        ui.ink.tool = Ink.ERASER;
+        stroke(ui, 100, 100, 200, 100);
+        ok(ui.ink.shown("map") == null && l.strokes() == 0, "an eraser stroke over blank paper is not one to undo");
+
+        // the line the first finger started is dropped
+        ui = pencil(run, seed);
+        stroke(ui, 200, 300, 600, 300);
+        l = ui.ink.shown("map");
+        stroke(ui, 200, 500, 600, 500);
+        ui.ink.begin(800, 700);
+        ui.ink.move(810, 706);
+        ui.ink.second(900, 700, 100);
+        ui.ink.move(812, 708);
+        ui.ink.secondMove(906, 704);
+        ui.ink.end();
+        ok(ui.ink.release(300) && l.at(800, 700) == 0 && l.at(812, 708) == 0 && l.at(400, 500) == 0 && l.at(400, 300) == 1 && l.strokes() == 1,
+                "both up at 300 ms, each having moved a little: the first finger's line goes, and one stroke before it");
+        ui.ink.begin(800, 700);
+        ui.ink.second(900, 700, 50);
+        ui.ink.end();
+        ui.ink.tool = Ink.ERASER;
+        ok(ui.ink.release(100) && ui.ink.shown("map") == null, "the finger-lift order does not matter; the first stroke goes too");
+        // what is not a two-finger tap
+        ui = pencil(run, seed);
+        stroke(ui, 200, 300, 600, 300);
+        l = ui.ink.shown("map");
+        ui.ink.begin(200, 600); ui.ink.move(500, 600); ui.ink.second(800, 700, 100); ui.ink.end();
+        ok(!ui.ink.release(150) && l.at(400, 600) == 1 && l.at(400, 300) == 1, "a second finger once the line is under way: no undo, the line stays");
+        ui.ink.begin(200, 700); ui.ink.second(800, 700, 320); ui.ink.end();
+        ok(!ui.ink.release(330) && l.at(200, 700) == 1, "a second finger landing late: no undo");
+        ui.ink.begin(200, 800); ui.ink.second(800, 800, 100); ui.ink.move(500, 800); ui.ink.end();
+        ok(!ui.ink.release(200) && l.at(400, 800) == 1, "a second finger resting while the first draws on: no undo, the line stays");
+        ui.ink.begin(200, 900); ui.ink.second(800, 900, 100); ui.ink.end();
+        ok(!ui.ink.release(301), "lifted after 300 ms: no undo");
+        ui.ink.begin(200, 150); ui.ink.second(800, 150, 100); ui.ink.secondMove(800, 200); ui.ink.end();
+        ok(!ui.ink.release(150), "the second finger moved: no undo");
+        ui.ink.begin(200, 150); ui.ink.second(1160, 700, 100); ui.ink.end();
+        ok(!ui.ink.release(150), "the second finger on the icon column: no undo");
+        ui.ink.begin(200, 150); ui.ink.second(800, 150, 100); ui.ink.noTap(); ui.ink.end();
+        ok(!ui.ink.release(150), "a third finger or a cancelled touch: no undo");
+        int kept = l.strokes();
+        ui.ink.drawIn = false;
+        ok(!ui.ink.begin(300, 300), "(draw mode off)");
+        ui.ink.second(500, 300, 40);
+        ok(!ui.ink.release(100) && l.strokes() == kept, "no undo outside draw mode");
+
+        // at least 20 deep
+        ui = pencil(run, seed);
+        for (int i = 0; i < 25; i++) { ui.ink.begin(100 + 30 * i, 300); ui.ink.end(); }
+        l = ui.ink.shown("map");
+        for (int i = 0; i < 20; i++) twoFingers(ui, 500, 700);
+        ok(l.strokes() == 5 && l.at(100, 300) == 1 && l.at(100 + 30 * 4, 300) == 1 && l.at(100 + 30 * 5, 300) == 0, "20 undos in a row take back 20 strokes, one each");
+
+        // each page has its own history, and it goes with the page's clear
+        ui = pencil(run, seed);
+        stroke(ui, 200, 300, 600, 300);
+        l = ui.ink.shown("map");
+        ui.tap(1160, 742);
+        frame(ui, run);
+        stroke(ui, 200, 500, 600, 500);
+        Ink.Layer items = ui.ink.shown("items");
+        twoFingers(ui, 800, 700);
+        twoFingers(ui, 800, 700);
+        ok(items.strokes() == 0 && l.strokes() == 1 && l.at(400, 300) == 1, "undo on Items leaves the Map's strokes alone");
+        stroke(ui, 200, 500, 600, 500);
+        ui.ink.track("S1", false, null);
+        ui.ink.track("S1", true, seed);
+        ok(ui.ink.shown("map") == null && ui.ink.shown("items") == null, "(a run ends: the pages clear)");
+        ui.ink.drawIn = true;
+        stroke(ui, 200, 800, 300, 800);
+        ui.tap(1160, 602);
+        frame(ui, run);
+        twoFingers(ui, 800, 700);
+        ok(ui.ink.shown("map") == null, "after a clear there is nothing from before to bring back");
+        ui = pencil(null, seed);
+        stroke(ui, 200, 300, 600, 300);
+        stroke(ui, 200, 500, 600, 500);
+        twoFingers(ui, 800, 700);
+        l = ui.ink.shown(Ink.OUT);
+        ok(l.at(400, 500) == 0 && l.at(400, 300) == 1, "the waiting page undoes the same way");
 
         System.out.println(bad == 0 ? "InkCheck: all passed" : "InkCheck: " + bad + " FAILED");
         if (bad != 0) System.exit(1);

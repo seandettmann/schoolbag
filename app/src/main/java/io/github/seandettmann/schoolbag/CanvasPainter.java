@@ -139,7 +139,7 @@ final class CanvasPainter implements Painter {
     }
 
     // W2: a page's strokes, kept as one bitmap per layer (1240 x 1080, the HUD's points) that only the changed rectangle of is rewritten;
-    // a cleared layer gets a new one. Blitted at the HUD's scale, no smoothing, like the sprites.
+    // a layer cleared or drawn again (T155: an undo) is wiped and filled afresh. Blitted at the HUD's scale, no smoothing, like the sprites.
     private final Map<Ink.Layer, Object[]> inks = new java.util.WeakHashMap<>();
     private final Paint inkPaint = new Paint();
 
@@ -147,8 +147,8 @@ final class CanvasPainter implements Painter {
         Object[] c = inks.get(layer);
         int[] r;
         if (c == null || (Integer) c[1] != layer.generation) {
-            if (c != null) ((Bitmap) c[0]).recycle();
-            c = new Object[]{Bitmap.createBitmap(Ink.W, Ink.H, Bitmap.Config.ARGB_8888), layer.generation};
+            if (c == null) c = new Object[]{Bitmap.createBitmap(Ink.W, Ink.H, Bitmap.Config.ARGB_8888), layer.generation};
+            else { ((Bitmap) c[0]).eraseColor(0); c[1] = layer.generation; }
             inks.put(layer, c);
             layer.takeDirty();
             r = layer.bounds();                // a fresh copy takes everything drawn so far

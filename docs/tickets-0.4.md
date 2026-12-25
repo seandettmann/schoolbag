@@ -660,6 +660,7 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 ## Draw and erase updates (Sean, Dec 24 2026, 0.8.0)
 
 - T153 App: the pencil has three modes, Fine, Bold and Shade `done`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
+- T155 App: two-finger tap undoes the last stroke `done`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 
 ### T154 App: map drawings stay with their rooms and clear each floor `ready` (builder, Sonnet high; app, app/dev, docs; after T155)
 - **Sean, Dec 24:** in 0.8.0.
@@ -671,9 +672,3 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **No map shown** (hidden map, no rooms): strokes stay fixed to the screen, clearing the same way.
 - **Acceptance:** `tools/check.sh app` passes, with checks that a stroke keeps its room through a follow move, a floor box that grows left and up, a Select toggle, mirroring, and clears on a new floor; `Render` stills before and after a room change; CHANGELOG 0.8.0; `docs/thor-queue.md` line.
 
-### T155 App: two-finger tap undoes the last stroke `ready` (builder, Sonnet high; app, app/dev, docs; after T153)
-- **Sean, Dec 24:** in 0.8.0. No button.
-- **Gesture:** only in draw mode, off the icon column: two fingers down and both lifted within 300 ms without moving more than a small slop. The line the first finger started is discarded, not kept. A second finger resting or landing late in a long stroke does not undo.
-- **What it undoes:** the last pencil or eraser stroke on the page showing, one per tap, at least 20 deep; older strokes stay drawn. No redo.
-- **Code:** `core/Ink.java` keeps each layer's strokes (tool, mode or size, points) so a layer can be replayed (T154 builds on this); `HudView.java` handles the second pointer. History goes when its layer clears.
-- **Acceptance:** `tools/check.sh app` passes, with `InkCheck` covering undo of each tool, the discarded first-finger line, the depth limit, and per-page history; CHANGELOG 0.8.0; `docs/thor-queue.md` line (the gesture by hand, no stray dots).

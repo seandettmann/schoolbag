@@ -1289,3 +1289,10 @@ Research, sources and measurements: Project doc "Requirements - Jacob & Esau", s
 - **Eraser:** removes lines, edges and shade alike.
 - **Code:** `core/Ink.java` (a new layer code for shade, the mode), `core/Hud.java` (pips), `core/Painter.java` and both painters (the third colour). Layers, persistence and clearing are unchanged.
 - **Acceptance:** `tools/check.sh app` passes with `InkCheck` covering the cycle, both widths, shade under line in either drawing order, and erasing shade; a `Render` still with all three looks like the drawing in `out/P1.png`. CHANGELOG under a new 0.8.0 section; `versionName` raised; `docs/thor-queue.md` line (line weights by finger, frame cost with Shade).
+
+### T155 App: two-finger tap undoes the last stroke `done` (Dec 24; Thor check queued) (builder, Sonnet high; app, app/dev, docs; after T153)
+- **Sean, Dec 24:** in 0.8.0. No button.
+- **Gesture:** only in draw mode, off the icon column: two fingers down and both lifted within 300 ms without moving more than a small slop. The line the first finger started is discarded, not kept. A second finger resting or landing late in a long stroke does not undo.
+- **What it undoes:** the last pencil or eraser stroke on the page showing, one per tap, at least 20 deep; older strokes stay drawn. No redo.
+- **Code:** `core/Ink.java` keeps each layer's strokes (tool, mode or size, points) so a layer can be replayed (T154 builds on this); `HudView.java` handles the second pointer. History goes when its layer clears.
+- **Acceptance:** `tools/check.sh app` passes, with `InkCheck` covering undo of each tool, the discarded first-finger line, the depth limit, and per-page history; CHANGELOG 0.8.0; `docs/thor-queue.md` line (the gesture by hand, no stray dots).

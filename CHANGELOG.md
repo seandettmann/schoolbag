@@ -13,6 +13,7 @@ Needs the Schoolbag mod 0.7.17 (Workshop).
 #### Added
 
 - The pencil has three modes, a fine line, a bold line and grey shading; tap it to go through them, with pips showing which.
+- In draw mode, tapping with two fingers undoes your last pencil or eraser stroke on that page.
 
 ## 0.7.7
 
