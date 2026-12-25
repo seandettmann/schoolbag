@@ -100,6 +100,39 @@ public final class Render {
         ink.tool = tool;
     }
 
+    /** strokes=modes: the T153 mock-up's bomb (Bold outline, Shade inside) and note (Fine), on the Map's right and left. */
+    static void modes(io.github.seandettmann.schoolbag.core.Ink ink) {
+        int pen = ink.pen;
+        ink.pen = io.github.seandettmann.schoolbag.core.Ink.SHADE;
+        line(ink, arc(850, 560, 85, 80, -20, 110));
+        ink.pen = io.github.seandettmann.schoolbag.core.Ink.BOLD;
+        line(ink, arc(850, 560, 125, 120, 0, 360));
+        line(ink, new float[][]{{893, 450}, {920, 395}, {965, 385}});
+        ink.pen = io.github.seandettmann.schoolbag.core.Ink.FINE;
+        float[][][] fine = {{{975, 350}, {985, 320}}, {{995, 385}, {1018, 378}}, {{995, 355}, {1012, 335}}, {{780, 520}, {800, 495}, {825, 482}},
+                {{760, 745}, {940, 745}}, {{915, 720}, {945, 745}, {915, 770}}, arc(263, 435, 85, 75, -30, 335), {{250, 565}, {263, 520}},
+                {{248, 540}, {263, 518}, {282, 538}}};
+        for (float[][] f : fine) line(ink, f);
+        ink.pen = pen;
+    }
+
+    static float[][] arc(float cx, float cy, float rx, float ry, double from, double to) {
+        float[][] o = new float[61][];
+        for (int i = 0; i <= 60; i++) {
+            double a = Math.toRadians(from + (to - from) * i / 60);
+            o[i] = new float[]{(float) (cx + rx * Math.cos(a)), (float) (cy + ry * Math.sin(a))};
+        }
+        return o;
+    }
+
+    /** One pencil stroke straight through the points. */
+    static void line(io.github.seandettmann.schoolbag.core.Ink ink, float[][] pts) {
+        ink.tool = io.github.seandettmann.schoolbag.core.Ink.PENCIL;
+        ink.begin(pts[0][0], pts[0][1]);
+        for (float[] p : pts) ink.move(p[0], p[1]);
+        ink.end();
+    }
+
     @SuppressWarnings("unchecked")
     public static void main(String[] a) throws Exception {
         File art = new File(a[0]);
@@ -196,14 +229,19 @@ public final class Render {
             }
             ui.pinLine(welcome, Integer.parseInt(opt.getOrDefault("line", "0")), opt.getOrDefault("pic", "run"));
         }
-        // W2: draw mode (draw=1; out of a run on the waiting page, in a run on the tab), the tool (tool=eraser, eraser=1|2|3), the
-        // mock-ups' strokes (strokes=mock) and the eraser's ring (ring=x,y), all through Ink as the touches would be
+        // W2: draw mode (draw=1; out of a run on the waiting page, in a run on the tab), the pencil's mode (pen=fine|bold|shade), the
+        // tool (tool=eraser, eraser=1|2|3), the mock-ups' strokes (strokes=mock; strokes=modes is T153's picture, all three looks) and
+        // the eraser's ring (ring=x,y), all through Ink as the touches would be
         if (opt.containsKey("draw") || opt.containsKey("strokes") || opt.containsKey("tool") || opt.containsKey("ring")) {
             io.github.seandettmann.schoolbag.core.Ink ink = ui.ink;
             boolean inRun = state != null && state.get("inRun").bool();
             ink.inRun = inRun; ink.page = ui.tab;
             if ("1".equals(opt.get("draw"))) { if (inRun) ink.drawIn = true; else ink.drawOut = true; }
-            if (opt.containsKey("strokes")) {
+            if (opt.containsKey("pen")) ink.pen = java.util.Arrays.asList("fine", "bold", "shade").indexOf(opt.get("pen"));
+            if ("modes".equals(opt.get("strokes"))) {
+                if (inRun) ink.drawIn = true; else ink.drawOut = true;
+                modes(ink);
+            } else if (opt.containsKey("strokes")) {
                 if (inRun) { ink.drawIn = true; stroke(ink, new float[][]{{430, 500}, {470, 470}, {540, 470}, {580, 520}, {550, 590}, {470, 600}, {430, 560}, {440, 510}}); stroke(ink, new float[][]{{600, 700}, {680, 760}, {760, 820}}); }
                 else { ink.drawOut = true; stroke(ink, new float[][]{{300, 420}, {360, 380}, {440, 400}, {470, 470}, {420, 520}, {340, 500}, {330, 440}, {390, 430}}); stroke(ink, new float[][]{{520, 600}, {620, 560}, {700, 610}, {790, 570}, {860, 620}}); stroke(ink, new float[][]{{380, 700}, {450, 760}, {560, 740}, {640, 800}, {760, 780}}); }
                 if (!"1".equals(opt.get("draw"))) { if (inRun) ink.drawIn = false; else ink.drawOut = false; }

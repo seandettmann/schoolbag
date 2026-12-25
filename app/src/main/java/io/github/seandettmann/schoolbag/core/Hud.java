@@ -1173,13 +1173,13 @@ public final class Hud {
         });
     }
 
-    // W2: the size pips above the eraser (20 outer: a 4 black edge, a 12 fill; 4 apart), centred over it, 26 above the icons' top
+    // W2: the size pips above the eraser, or the pencil's mode pips above the pencil (T153) (20 outer: a 4 black edge, a 12 fill; 4 apart), centred over it, 26 above the icons' top
     static final int PIP_OUTER = 20, PIP_EDGE = 4, PIP_GAP = 4, PIP_UP = 26;
 
     /**
      * The draw and erase icons (W2): the pencil and the eraser, the lit one (the game's own cell) the tool; the 4 between them and
      * the eraser's right edge 12 in from the screen's (T71b). A tap on either goes to Ink (the waiting page's draw mode when onPage,
-     * else the run's); the size pips show above the eraser only while draw mode is on there. The waiting page has them too (W1).
+     * else the run's); three pips show only while draw mode is on there, above the pencil for its mode or above the eraser for its size. The waiting page has them too (W1).
      */
     static void drawEraseIcons(Painter p, Ui ui, boolean onPage) {
         Ink ink = ui.ink;
@@ -1191,11 +1191,12 @@ public final class Hud {
         else { p.save(); p.brightness(TAB_DIM); p.sprite("draw_pencil3ds", px, DRAW_Y, DRAW_ZOOM, 1f); p.restore(); }
         p.sprite(pencil ? "draw_eraser3ds_dark" : "draw_eraser3ds", ex, DRAW_Y, DRAW_ZOOM, 1f);
         if (onPage ? ink.drawOut : ink.drawIn) {
-            float x0 = ex + (16 * DRAW_ZOOM - (3 * PIP_OUTER + 2 * PIP_GAP)) / 2, y0 = DRAW_Y - PIP_UP;
+            float x0 = (pencil ? px : ex) + (16 * DRAW_ZOOM - (3 * PIP_OUTER + 2 * PIP_GAP)) / 2, y0 = DRAW_Y - PIP_UP;
+            int filled = pencil ? ink.pen : ink.size;
             for (int i = 0; i < 3; i++) {
                 float x = x0 + i * (PIP_OUTER + PIP_GAP);
                 p.rect(x, y0, PIP_OUTER, PIP_OUTER, Style.BLACK);
-                p.rect(x + PIP_EDGE, y0 + PIP_EDGE, PIP_OUTER - 2 * PIP_EDGE, PIP_OUTER - 2 * PIP_EDGE, i <= ink.size ? Style.INK_PALE : Style.PIP_DIM);
+                p.rect(x + PIP_EDGE, y0 + PIP_EDGE, PIP_OUTER - 2 * PIP_EDGE, PIP_OUTER - 2 * PIP_EDGE, i <= filled ? Style.INK_PALE : Style.PIP_DIM);
             }
         }
         ui.hit(px, DRAW_Y, 16 * DRAW_ZOOM, 16 * DRAW_ZOOM, () -> {

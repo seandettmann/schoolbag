@@ -49,7 +49,7 @@ libraries.
   actives' 6 point tuck for four item pairs), `FloorFadeCheck` and `RunFadeCheck` (the floor-change and
   run start and end fades' timing), `NextGoalCheck`, `LookForCheck`, `NotesCheck`, `ItemsCheck`,
   `MapZoomCheck`, `GammaCheck`, `WordInkCheck`, `SwapCheck` and `InkCheck` (draw and erase: the layers, the
-  waiting page's strokes and the session id, the eraser; `Render` takes `draw=1`, `strokes=mock`, `tool=eraser`,
+  waiting page's strokes and the session id, the eraser; `Render` takes `draw=1`, `pen=fine|bold|shade`, `strokes=mock|modes`, `tool=eraser`,
   `eraser=1|2|3` and `ring=x,y`).
 
   `../tools/mock_server.py` makes state files and serves the same data live.

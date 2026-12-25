@@ -39,6 +39,8 @@ public final class Style {
 
     /** The pencil's pale edge in a run, the eraser ring's pale edge, and the size pips filled for the current size (233, 218, 223). */
     public static final int INK_PALE = 0xFFE9DADF;
+    /** The lighter grain in the pencil's shade, which is INK_4 (172, 160, 152). */
+    public static final int SHADE_GRAIN = 0xFFACA098;
     /** The size pips not filled (96, 84, 84). */
     public static final int PIP_DIM = 0xFF605454;
 

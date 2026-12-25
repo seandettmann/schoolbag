@@ -4,6 +4,16 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.8.0
+
+Needs the Schoolbag mod 0.7.17 (Workshop).
+
+### App
+
+#### Added
+
+- The pencil has three modes, a fine line, a bold line and grey shading; tap it to go through them, with pips showing which.
+
 ## 0.7.7
 
 Released December 24, 2026.

@@ -36,6 +36,9 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] H3, T113: hearts under Curse of the Unknown, and the white-fire ghost form.
 - [ ] `/watch` `left:` lists each room once (mod 0.7.7).
 
+## Drawing (0.8.0, needs a new test build)
+- [ ] T153: draw Fine, Bold and Shade by finger: are the weights right? Shade a large area, then keep drawing: any lag or stutter?
+
 ## Menus and waiting page
 - [ ] T125 (mod 0.7.9 + new test build): exit to the menu: the waiting screen comes at once, no long black. Die and wait 30 s: the tabs stay. Then leave: fades at once. Die and restart: straight to the new run. Restart mid-run (R, or the game's controller combo if T110's test finds one): note any black. Start a new run and continue one: note when the welcome screen starts to fade, against the game's loading screen (the first run after launching the game gets no early fade).
 - [ ] T121: no Back on Settings, Help, About, Language; Performance page from About.

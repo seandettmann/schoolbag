@@ -29,12 +29,18 @@ public final class InkCheck {
         final List<Ink.Layer> inks = new ArrayList<>();
         final List<String> sprites = new ArrayList<>();
         final List<float[]> rects = new ArrayList<>();
+        int[] colours;
         Rec(File art) throws Exception { super(art); }
         void reset() { inks.clear(); sprites.clear(); rects.clear(); }
-        @Override public void ink(Ink.Layer l, int line, int edge) { inks.add(l); }
+        @Override public void ink(Ink.Layer l, int line, int edge, int shade, int grain) { inks.add(l); colours = new int[]{line, edge, shade, grain}; }
         @Override public void sprite(String r, float x, float y, float z, float a) { sprites.add(r); }
         @Override public void rect(float x, float y, float w, float h, int argb) { rects.add(new float[]{x, y, w, h, argb}); }
         boolean drewDrawing() { for (String s : sprites) if (s.startsWith("dr") && !s.startsWith("draw_")) return true; return false; }
+        /** The first pip's left edge, or -1 with no pips. */
+        float pipX() {
+            for (float[] r : rects) if (r[2] == 12 && r[3] == 12 && r[1] == Hud.DRAW_Y - 26 + 4) return r[0] - 4;
+            return -1;
+        }
         /** The pips' fills (the 12 point squares at y 964), left to right, as colours. */
         int[] pips() {
             List<Integer> c = new ArrayList<>();
@@ -56,6 +62,13 @@ public final class InkCheck {
     }
 
     static final float PENCIL_X = 1104, ERASER_X = 1188, ICON_Y = 1026;   // the draw and erase icons' centres (HUD points)
+
+    /** How many points of each code (0 to 4) a column holds from y0 to y1. */
+    static int[] column(Ink.Layer l, int x, int y0, int y1) {
+        int[] n = new int[5];
+        for (int y = y0; y < y1; y++) n[l.at(x, y)]++;
+        return n;
+    }
 
     static void stroke(Ui ui, float x0, float y0, float x1, float y1) {
         ok(ui.ink.begin(x0, y0), "a touch at " + (int) x0 + "," + (int) y0 + " starts a stroke");
@@ -94,6 +107,8 @@ public final class InkCheck {
         ui.tap(1160, 602);
         frame(ui, run);
         ok(ui.tab.equals("map") && p.inks.size() == 1 && p.inks.get(0) == map, "back on the Map: its strokes are shown again");
+        ui.tap(PENCIL_X, ICON_Y); ui.tap(PENCIL_X, ICON_Y);
+        ok(ui.ink.drawIn && ui.ink.pen == Ink.SHADE, "two more taps: Bold, then Shade, still drawing");
         ok(ui.tap(PENCIL_X, ICON_Y) && !ui.ink.drawIn, "a tap on the pencil again leaves draw mode");
         frame(ui, run);
         ok(ui.ink.shown("map") == map && p.inks.size() == 1, "the strokes stay after leaving draw mode");
@@ -141,7 +156,8 @@ public final class InkCheck {
         frame(ui, null);
         Ink.Layer out = ui.ink.shown(Ink.OUT);
         ok(out != null && p.inks.size() == 1 && p.inks.get(0) == out && !p.drewDrawing(), "the stroke shows on the cleared parchment");
-        ok(ui.tap(PENCIL_X, ICON_Y) && !ui.ink.drawOut, "Draw tapped again: back out of the mode");
+        ui.tap(PENCIL_X, ICON_Y); ui.tap(PENCIL_X, ICON_Y);
+        ok(ui.tap(PENCIL_X, ICON_Y) && !ui.ink.drawOut, "Draw tapped through Bold and Shade: back out of the mode");
         frame(ui, null);
         ok(p.drewDrawing() && p.inks.isEmpty() && ui.ink.shown(Ink.OUT) == out, "...back to the drawing (strokes kept, not shown)");
         ui.tap(PENCIL_X, ICON_Y);
@@ -188,7 +204,7 @@ public final class InkCheck {
         Ink.Layer l = ui.ink.shown("map");
         int line = 0, edge = 0, other = 0;
         for (int y = 400; y < 600; y++) { int c = l.at(450, y); if (c == 1) line++; else if (c == 2) edge++; else if (c != 0) other++; }
-        ok(line == Ink.PEN && edge == 2 * Ink.EDGE && other == 0, "in a run: the line is " + line + " points wide with " + edge + " of pale edge (8 and 2 x 4)");
+        ok(line == 8 && edge == 2 * Ink.EDGE && other == 0, "in a run: the line is " + line + " points wide with " + edge + " of pale edge (8 and 2 x 4)");
         ui = new Ui();
         ui.ink.track("S1", false, null);
         frame(ui, null);
@@ -197,11 +213,79 @@ public final class InkCheck {
         l = ui.ink.shown(Ink.OUT);
         line = 0; edge = 0;
         for (int y = 400; y < 600; y++) { int c = l.at(450, y); if (c == 1) line++; else if (c == 2) edge++; }
-        ok(line == Ink.PEN && edge == 0, "out of a run: " + line + " wide and no pale edge");
+        ok(line == 8 && edge == 0, "out of a run: " + line + " wide and no pale edge");
         stroke(ui, 300, 600, 500, 700);   // a diagonal: no half-covered points, only 0, 1 (all bytes are codes)
         boolean codes = true;
         for (int y = 590; y < 720; y++) for (int x = 290; x < 520; x++) if (l.at(x, y) > 1) codes = false;
         ok(codes, "a diagonal stroke is hard-stepped: every point is drawn or not");
+
+        // ---- T153: the pencil's modes ----
+        ui = new Ui();
+        ui.ink.track("S1", true, seed);
+        frame(ui, run);
+        StringBuilder cycle = new StringBuilder();
+        for (int i = 0; i < 5; i++) { ui.tap(PENCIL_X, ICON_Y); cycle.append(ui.ink.drawIn ? String.valueOf(ui.ink.pen) : "off").append(' '); }
+        ok(cycle.toString().equals("0 1 2 off 0 "), "the pencil goes off, Fine, Bold, Shade, off, Fine: " + cycle);
+        int[] filled = new int[3];
+        for (int i = 0; i < 3; i++) {
+            ui.ink.pen = i; frame(ui, run);
+            for (int c : p.pips()) if (c == Style.INK_PALE) filled[i]++;
+        }
+        ok(java.util.Arrays.equals(filled, new int[]{1, 2, 3}), "1, 2 and 3 pips for Fine, Bold and Shade: " + java.util.Arrays.toString(filled));
+        ui.ink.pen = Ink.BOLD;
+        ui.tap(ERASER_X, ICON_Y); ui.tap(ERASER_X, ICON_Y);
+        ui.tap(PENCIL_X, ICON_Y);
+        ok(ui.ink.drawIn && ui.ink.tool == Ink.PENCIL && ui.ink.pen == Ink.BOLD, "from the eraser the pencil comes back in its last mode (Bold)");
+        stroke(ui, 300, 300, 700, 300);
+        l = ui.ink.shown("map");
+        int[] n = column(l, 500, 250, 350);
+        ok(n[1] == 24 && n[2] == 8 && n[3] + n[4] == 0, "Bold in a run: " + n[1] + " of line, " + n[2] + " of pale edge (24 and 2 x 4)");
+        ui.ink.pen = Ink.SHADE;
+        stroke(ui, 300, 500, 700, 500);
+        n = column(l, 500, 440, 560);
+        ok(n[3] + n[4] == 56 && n[1] + n[2] == 0, "Shade: " + (n[3] + n[4]) + " across, no pale edge");
+        ui.tap(PENCIL_X, ICON_Y);   // Shade, then off: the frame is what paints
+        frame(ui, run);
+        ok(java.util.Arrays.equals(p.colours, new int[]{Style.INK_1, Style.INK_PALE, Style.INK_4, Style.SHADE_GRAIN}), "drawn in the line's ink, the pale edge, the grey and its grain");
+        int plain = 0, grain = 0;
+        for (int y = 476; y < 524; y++) for (int x = 320; x < 680; x++) { if (l.at(x, y) == 3) plain++; else if (l.at(x, y) == 4) grain++; }
+        double share = grain / (double) (plain + grain);
+        ok(plain + grain == 48 * 360 && share > 0.3 && share < 0.55, "the grain is a lighter speckle over the grey: " + Math.round(share * 100) + "%");
+        byte[] was = new byte[400 * 56], now2 = new byte[400 * 56];
+        l.copy(300, 472, 400, 56, was);
+        ui.ink.drawIn = true; ui.ink.tool = Ink.PENCIL; ui.ink.pen = Ink.SHADE;
+        stroke(ui, 700, 500, 300, 500);
+        l.copy(300, 472, 400, 56, now2);
+        ok(java.util.Arrays.equals(was, now2), "shading over shade changes nothing: the grain is fixed to the screen");
+        // shade under line, in either order
+        for (boolean shadeFirst : new boolean[]{true, false}) {
+            Ui u = new Ui();
+            u.ink.track("S1", true, seed);
+            frame(u, run);
+            u.tap(PENCIL_X, ICON_Y);
+            for (int i = 0; i < 2; i++) {
+                if ((i == 0) == shadeFirst) { u.ink.pen = Ink.SHADE; stroke(u, 300, 500, 700, 500); }
+                else { u.ink.pen = Ink.FINE; stroke(u, 500, 400, 500, 600); }
+            }
+            Ink.Layer q = u.ink.shown("map");
+            int line8 = 0, pale = 0, shade = 0;
+            for (int x = 470; x < 530; x++) { int c = q.at(x, 500); if (c == 1) line8++; else if (c == 2) pale++; else if (c >= 3) shade++; }
+            ok(line8 == 8 && pale == 8 && shade == 44, (shadeFirst ? "a line drawn over shade covers it" : "shade never covers a line or its edge") + " (" + line8 + " line, " + pale + " edge, " + shade + " shade)");
+        }
+        // the eraser takes lines, edges and shade alike
+        ui.ink.tool = Ink.ERASER; ui.ink.size = 2;
+        stroke(ui, 450, 300, 450, 500);
+        boolean gone = true;
+        for (int y = 290; y < 530; y++) if (l.at(450, y) != 0) gone = false;
+        ok(gone, "the eraser removes the line, its edge and the shade");
+        // out of a run Bold has no edge either
+        ui = new Ui();
+        ui.ink.track("S1", false, null);
+        frame(ui, null);
+        ui.tap(PENCIL_X, ICON_Y); ui.tap(PENCIL_X, ICON_Y);
+        stroke(ui, 300, 500, 600, 500);
+        n = column(ui.ink.shown(Ink.OUT), 450, 450, 550);
+        ok(n[1] == 24 && n[2] == 0, "Bold out of a run: 24 wide, no pale edge");
 
         // ---- the eraser ----
         ui = new Ui();
@@ -212,8 +296,10 @@ public final class InkCheck {
         l = ui.ink.shown(Ink.OUT);
         ok(ui.ink.size == 1 && ui.ink.eraserSize() == 48, "the eraser starts at Medium, 48");
         frame(ui, null);
-        ok(java.util.Arrays.equals(p.pips(), new int[]{Style.INK_PALE, Style.INK_PALE, Style.PIP_DIM}), "pips (draw mode on, Medium): pale pale dim");
+        ok(java.util.Arrays.equals(p.pips(), new int[]{Style.INK_PALE, Style.PIP_DIM, Style.PIP_DIM}) && p.pipX() == Hud.PENCIL_LEFT + 6, "pips with the pencil (Fine): one filled, above the pencil");
         ok(ui.tap(ERASER_X, ICON_Y) && ui.ink.tool == Ink.ERASER && ui.ink.size == 1, "the eraser tapped: the tool, Medium still");
+        frame(ui, null);
+        ok(java.util.Arrays.equals(p.pips(), new int[]{Style.INK_PALE, Style.INK_PALE, Style.PIP_DIM}) && p.pipX() == Hud.ERASER_LEFT + 6, "pips with the eraser (Medium): two filled, above the eraser");
         int[] sizes = new int[4];
         for (int i = 0; i < 4; i++) { ui.tap(ERASER_X, ICON_Y); frame(ui, null); sizes[i] = ui.ink.eraserSize(); }
         ok(java.util.Arrays.equals(sizes, new int[]{96, 24, 48, 96}), "tapping it again cycles Large, Small, Medium, Large: " + java.util.Arrays.toString(sizes));
@@ -287,8 +373,8 @@ public final class InkCheck {
         frame(ui, null);
         ok(p.pips().length == 0, "waiting page, draw mode off: no pips");
         ui.tap(PENCIL_X, ICON_Y); frame(ui, null);
-        ok(p.pips().length == 3, "Draw tapped: the pips appear (with the pencil lit; they show the eraser's size)");
-        ui.tap(PENCIL_X, ICON_Y); frame(ui, null);
+        ok(p.pips().length == 3, "Draw tapped: the pips appear");
+        ui.tap(PENCIL_X, ICON_Y); ui.tap(PENCIL_X, ICON_Y); ui.tap(PENCIL_X, ICON_Y); frame(ui, null);
         ok(p.pips().length == 0, "Draw tapped back to the drawing: the pips are gone");
         ui = new Ui();
         ui.ink.track("S1", true, seed);
@@ -298,8 +384,8 @@ public final class InkCheck {
         ok(p.pips().length == 3 && ui.ink.drawIn, "the eraser tapped in a run: draw mode on, the pips show");
         ui.tap(PENCIL_X, ICON_Y); frame(ui, run);
         ok(ui.ink.drawIn && ui.ink.tool == Ink.PENCIL && p.pips().length == 3, "the pencil tapped while erasing: the pencil is the tool, draw mode stays");
-        ui.tap(PENCIL_X, ICON_Y); frame(ui, run);
-        ok(!ui.ink.drawIn && p.pips().length == 0, "the pencil tapped again: draw mode ends, the pips go");
+        ui.tap(PENCIL_X, ICON_Y); ui.tap(PENCIL_X, ICON_Y); ui.tap(PENCIL_X, ICON_Y); frame(ui, run);
+        ok(!ui.ink.drawIn && p.pips().length == 0, "the pencil tapped through its modes: draw mode ends, the pips go");
         ui.tap(ERASER_X, ICON_Y); ui.ink.track("S1", false, null); frame(ui, null);
         ok(p.pips().length == 0, "the run ends in draw mode: no pips on the waiting page");
 

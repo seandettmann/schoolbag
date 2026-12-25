@@ -14,21 +14,36 @@ import java.util.Map;
  * run starting or ending; it goes when the mod's `session` id changes (the game was closed and started again), and with the app's
  * own start (nothing is kept on disk). A mod that sends no session never clears it.
  *
- * The modes: draw mode is separate out of a run (drawOut) and in one (drawIn); the pencil and the eraser (and its size) are one
- * choice for both. The eraser's three sizes are 24, 48 and 96 points; the pencil's line is 8 points, with a pale 4 point edge in a
- * run so it reads over dark backdrops.
+ * The modes: draw mode is separate out of a run (drawOut) and in one (drawIn); the pencil (and its mode), and the eraser (and its
+ * size), are one choice for both. The eraser's three sizes are 24, 48 and 96 points. The pencil has three modes (T153): Fine, an 8
+ * point line; Bold, a 24 point one; both with a pale 4 point edge in a run so they read over dark backdrops; and Shade, 56 points of
+ * grey with a lighter grain fixed to the screen, which never covers a line or its edge (a line drawn over shade covers it).
  */
 public final class Ink {
     public static final int W = 1240, H = 1080;
     public static final String OUT = "out";
     public static final int PENCIL = 0, ERASER = 1;
+    /** The pencil's modes, in the order a tap on the pencil goes through them, and each one's width (points). */
+    public static final int FINE = 0, BOLD = 1, SHADE = 2;
+    public static final int[] WIDTHS = {8, 24, 56};
     /** The eraser's sizes (diameter, points): Small, Medium, Large. */
     public static final int[] SIZES = {24, 48, 96};
-    /** The pencil's line width, and the pale edge each side of it in a run. */
-    public static final int PEN = 8, EDGE = 4;
-    static final byte NONE = 0, STROKE = 1, HALO = 2;
+    /** The pale edge each side of a Fine or Bold line in a run. */
+    public static final int EDGE = 4;
+    static final byte NONE = 0, STROKE = 1, HALO = 2, SHADED = 3, GRAIN = 4;
+    /** The grain's cell (points), and the share of cells that are the lighter grey (percent). */
+    static final int GRAIN_CELL = 4, GRAIN_SHARE = 42;
 
-    /** One page's strokes: a byte a point (0 none, 1 line, 2 the line's pale edge). */
+    /** Whether the shade at a point is the lighter grain: a fixed speckle of GRAIN_CELL squares, so going over it changes nothing. */
+    static boolean grain(int x, int y) {
+        int h = Math.floorDiv(x, GRAIN_CELL) * 73856093 ^ Math.floorDiv(y, GRAIN_CELL) * 19349663;
+        h ^= h >>> 13;
+        h *= 1540483477;
+        h ^= h >>> 15;
+        return Math.floorMod(h, 100) < GRAIN_SHARE;
+    }
+
+    /** One page's strokes: a byte a point (0 none, 1 line, 2 the line's pale edge, 3 shade, 4 the shade's grain). */
     public static final class Layer {
         final boolean edge;
         private byte[] px;
@@ -44,10 +59,10 @@ public final class Ink {
         /** Nothing has been drawn since the last clear. */
         public boolean isEmpty() { return px == null || bx1 < 0; }
 
-        /** The layer's code at a point: 0 none, 1 line, 2 edge. */
+        /** The layer's code at a point: 0 none, 1 line, 2 edge, 3 shade, 4 grain. */
         public int at(int x, int y) { return px == null || x < 0 || y < 0 || x >= W || y >= H ? 0 : px[y * W + x]; }
 
-        /** How many points are drawn (a line or its edge). */
+        /** How many points are drawn (a line, its edge or shade). */
         public int count() {
             int n = 0;
             if (px != null) for (byte b : px) if (b != 0) n++;
@@ -82,10 +97,11 @@ public final class Ink {
         }
 
         /**
-         * A hard-edged disc of diameter d about the corner point (cx, cy): the points whose centres are within d / 2 of it. Draws
-         * code (over nothing only, or over anything), or clears.
+         * A hard-edged disc of diameter d about the corner point (cx, cy): the points whose centres are within d / 2 of it. STROKE
+         * goes over anything, HALO over nothing or shade, SHADED over nothing only (with its grain), and NONE clears.
          */
-        private void disc(int cx, int cy, int d, byte code, boolean erase, boolean overStrokes) {
+        private void disc(int cx, int cy, int d, byte code) {
+            boolean erase = code == NONE;
             double r = d / 2.0;
             int x0 = W, x1 = -1, y0 = H, y1 = -1;
             for (int y = Math.max(0, cy - d / 2); y <= Math.min(H - 1, cy + d / 2 - 1); y++) {
@@ -96,8 +112,10 @@ public final class Ink {
                 if (px == null) { if (erase) return; px = new byte[W * H]; }
                 for (int x = xa; x <= xb; x++) {
                     int i = y * W + x;
-                    if (erase) px[i] = NONE;
-                    else if (overStrokes || px[i] == NONE) px[i] = code;
+                    byte was = px[i];
+                    if (erase || code == STROKE) px[i] = code;
+                    else if (code == HALO) { if (was != STROKE) px[i] = HALO; }
+                    else if (was == NONE) px[i] = grain(x, y) ? GRAIN : SHADED;
                 }
                 x0 = Math.min(x0, xa); x1 = Math.max(x1, xb); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
             }
@@ -107,20 +125,25 @@ public final class Ink {
             version++;
         }
 
-        /** The pencil's mark at a point: the pale edge where nothing is drawn, then the line over it. */
-        void mark(int x, int y) {
-            if (edge) disc(x, y, PEN + 2 * EDGE, HALO, false, false);
-            disc(x, y, PEN, STROKE, false, true);
+        /** The pencil's mark at a point in a mode: shade, or the pale edge (not over a line) and then the line over it. */
+        void mark(int x, int y, int mode) {
+            int d = WIDTHS[mode];
+            if (mode == SHADE) { disc(x, y, d, SHADED); return; }
+            if (edge) disc(x, y, d + 2 * EDGE, HALO);
+            disc(x, y, d, STROKE);
         }
 
-        void wipe(int x, int y, int d) { disc(x, y, d, NONE, true, true); }
+        void wipe(int x, int y, int d) { disc(x, y, d, NONE); }
     }
 
     // ---- the modes ----
 
-    /** Draw mode out of a run (on the waiting page) and in one; the tool (PENCIL or ERASER) and the eraser's size (index into SIZES). */
+    /**
+     * Draw mode out of a run (on the waiting page) and in one; the tool (PENCIL or ERASER), the pencil's mode (FINE, BOLD or SHADE)
+     * and the eraser's size (index into SIZES).
+     */
     public boolean drawOut, drawIn;
-    public int tool = PENCIL, size = 1;
+    public int tool = PENCIL, pen = FINE, size = 1;
 
     /** What the frame last drawn showed: a live run (else the waiting page), and nothing moving (no run start or end in between). */
     public boolean inRun, settled = true;
@@ -133,11 +156,16 @@ public final class Ink {
     /** The layer key for what is showing: OUT, or the run's tab. */
     public String key() { return inRun ? page : OUT; }
 
-    /** The pencil icon was tapped (onPage: on the waiting page, else in a run): leaves draw mode if the pencil was the tool, else enters it with the pencil. */
+    /**
+     * The pencil icon was tapped (onPage: on the waiting page, else in a run). It goes off, Fine, Bold, Shade, off; from the eraser
+     * it goes back to the pencil's last mode.
+     */
     public void tapDraw(boolean onPage) {
         boolean on = onPage ? drawOut : drawIn;
-        if (on && tool == PENCIL) on = false;
-        else { on = true; tool = PENCIL; }
+        if (!on) { on = true; tool = PENCIL; pen = FINE; }
+        else if (tool != PENCIL) tool = PENCIL;
+        else if (pen < SHADE) pen++;
+        else on = false;
         set(onPage, on);
     }
 
@@ -258,7 +286,7 @@ public final class Ink {
         int n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
         for (int i = 0; i <= n; i++) {
             int x = n == 0 ? x0 : Math.round(x0 + (x1 - x0) * (float) i / n), y = n == 0 ? y0 : Math.round(y0 + (y1 - y0) * (float) i / n);
-            if (tool == ERASER) target.wipe(x, y, eraserSize()); else target.mark(x, y);
+            if (tool == ERASER) target.wipe(x, y, eraserSize()); else target.mark(x, y, pen);
         }
     }
 
@@ -267,7 +295,7 @@ public final class Ink {
     /** Puts a page's strokes on the frame, if it has any. */
     public void paint(Painter p, String key) {
         Layer l = shown(key);
-        if (l != null) p.ink(l, Style.INK_1, Style.INK_PALE);
+        if (l != null) p.ink(l, Style.INK_1, Style.INK_PALE, Style.INK_4, Style.SHADE_GRAIN);
     }
 
     /** Whether the eraser's ring shows: the finger is down with the eraser. */

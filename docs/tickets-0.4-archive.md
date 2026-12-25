@@ -1279,3 +1279,13 @@ Research, sources and measurements: Project doc "Requirements - Jacob & Esau", s
 - **When `mod.twinItemsOnTop` is true:** no header rows (`Hud.headerTwins`, `twinRow`) for Jacob & Esau on any tab, playing or paused. Nothing else moves or grows into the space.
 - **Older mods** (no flag, or false): today's rows stay exactly as they are.
 - **Acceptance:** `tools/check.sh app` passes, with a check for the flag true, false and missing, on every tab. `Render` stills (hearts on top, `mod.heartsOnTop` true) match the target playing and paused, and an old-mod still matches today's; saved to ART-MOCK and pushed to the art repo. CHANGELOG 0.7.6, App, Changed. A line in `docs/thor-queue.md`. Commit locally; no push, no release.
+
+### T153 App: the pencil has three modes, Fine, Bold and Shade `done` (Dec 24; Thor check queued) (builder, Sonnet high; app, app/dev, docs)
+- **Pick (Sean, Dec 24):** P1, tap to cycle. Art repo `tools/mockups/3dsplus/draw-stamps-2026-12-24` (`out/P1.png`). Room stamps are skipped for now.
+- **Cycle:** tapping the pencil goes off → Fine → Bold → Shade → off, in and out of a run. From the eraser, a pencil tap returns to the last pencil mode. The eraser's behaviour is unchanged.
+- **Pips:** three, above the pencil, same art and height as the eraser's (1, 2 or 3 filled for Fine, Bold, Shade). Shown only in draw mode with the pencil; the eraser's show only with the eraser.
+- **Fine:** today's line (8 points). **Bold:** 24 points. Both keep today's ink (`INK_1`) and, in a run only, the 4 point pale edge.
+- **Shade:** 56 points, grey `INK_4` (908789) with a sparse lighter grain fixed to screen position (so going over it doesn't change it), no pale edge. Shade never covers a line or its edge; a line drawn over shade covers it.
+- **Eraser:** removes lines, edges and shade alike.
+- **Code:** `core/Ink.java` (a new layer code for shade, the mode), `core/Hud.java` (pips), `core/Painter.java` and both painters (the third colour). Layers, persistence and clearing are unchanged.
+- **Acceptance:** `tools/check.sh app` passes with `InkCheck` covering the cycle, both widths, shade under line in either drawing order, and erasing shade; a `Render` still with all three looks like the drawing in `out/P1.png`. CHANGELOG under a new 0.8.0 section; `versionName` raised; `docs/thor-queue.md` line (line weights by finger, frame cost with Shade).
