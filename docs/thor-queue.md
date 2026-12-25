@@ -32,6 +32,8 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 
 - [ ] T151 (mod 0.7.16): Turdlet phase 2 and two Larry Jr.s with one row of hearts: one bar each, side by side, moved just enough to clear hearts, extra lives and two heart rows (right; left for Jacob & Esau); kill segments (bar never rises) and watch a split; a multi-boss room. Say if the move looks jumpy when a boss appears.
 
+- [ ] T160 (needs a new test build): as Tainted Magdalene, Yum Heart shows above the trinkets with its bar on the left, filling as it charges; Tainted Cain's bag and Tainted ???'s Hold sit there too (no bar), clear of the poop queue. With the Dice Bag trinket on one of them, note whether the game's die matters to you (only the character's own shows).
+
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.
 - [ ] T142 (needs a new test build): on Downpour II or Dross II, the mirror room next door has no icon on the Map; once you enter it, the icon shows, before and after going through the mirror.

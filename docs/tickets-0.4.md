@@ -719,3 +719,11 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 ### T159 Mod and app: red rooms, locked-room keyholes, Compass-only dark squares `built` (Dec 25) (mod, app, protocol, tests, docs)
 - **Picks (Sean, Dec 25):** red rooms full red (the mod already sends `rooms[].red`; multiply the room's art by 1, 0.25, 0.25 as MinimapAPI does); keyhole full-size on locked rooms; a room known only from the Compass or Blue Map sits on a solid dark square. Mock-ups: art repo `tools/mockups/3dsplus/map-looks-2026-12-25/`.
 - **Acceptance:** matches the picked mock-ups in a `Render` still; only what the game's own map shows is sent; older mod draws as before; `tools/check.sh all` passes.
+
+## HUD gaps: pocket actives (Sean, Dec 25 2026, 0.8.0)
+
+### T160 App: the pocket active above the trinkets `built` (Dec 25) (builder; app, tools/check.sh, docs)
+- **Pick (Sean, Dec 25):** item 4 of `spec-hud-gaps.md`, mock B (art repo `tools/mockups/3dsplus/hud-gaps-2026-12-25/`): in the left column above the trinkets, the card column unchanged, the charge bar on the LEFT of the item, every item fitted by its own drawn size. The spec's "pocket list" merge was for mock A and is not built.
+- **Built:** `core/PocketActive` (slot 2, else 3; no mod or protocol change, the mod already sends them). 5x, stepping to 4x or 3x only when the item and bar don't fit the column or the room between pickups and trinkets; no bar when `maxCharge` is 0; white outline when charged. Not for Jacob & Esau.
+- **Acceptance:** `PocketActiveCheck` (every item picture, 3 and 4 pickup rows and Tainted ???'s poop queue, highest trinkets); `Render` stills; `tools/check.sh all` passes. Stills: art repo `tools/mockups/3dsplus/pocket-bag-2026-12-25/`.
+- **Open:** with both pocket slots filled (a Dice Bag die beside a character's own), only slot 2 shows.

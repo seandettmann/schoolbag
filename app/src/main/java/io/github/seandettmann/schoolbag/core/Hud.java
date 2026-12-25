@@ -204,7 +204,8 @@ public final class Hud {
         activeBars.clear();
         if (twins != null) headerTwins(s); else header(s, player);
         pickups(player);
-        trinkets(player);
+        float trinketsTop = trinkets(player);
+        if (twins == null) pocketActive(player, trinketsTop);
         passiveIcons(s, player);
         for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); // T79: the actives' bars, fading when the actives move
         ui.ink.paint(p, ui.ink.keyFor(ui.tab));   // W2: this page's strokes, over everything but the icon column
@@ -778,10 +779,24 @@ public final class Hud {
     // ---- trinkets (T63) ----
 
     /** The trinkets in the left column (the twins' are in their header rows, or on the top screen). */
-    private void trinkets(Json.J player) {
+    private float trinkets(Json.J player) {
         java.util.List<Integer> ids = new ArrayList<>();
         if (twins == null) for (Json.J t : player.get("trinkets").items()) ids.add(t.get("id").integer());
-        Trinkets.draw(p, Trinkets.layout(p, ids));
+        Trinkets.Layout l = Trinkets.layout(p, ids);
+        Trinkets.draw(p, l);
+        return l.top;
+    }
+
+    // ---- the pocket active (T160) ----
+
+    private void pocketActive(Json.J player, float trinketsTop) {
+        Json.J active = PocketActive.of(player);
+        if (!active.exists()) return;
+        int[] b = activeBounds(p, active.get("id").integer());
+        PocketActive.Layout l = PocketActive.layout(p, b, active.get("maxCharge").integer() > 0,
+                PocketActive.pickupsBottom(p, player) + PocketActive.GAP, trinketsTop - PocketActive.GAP);
+        activePicture(active, b, new Switch.Pose(l.x + l.w / 2f, l.y + l.h / 2f, l.zoom, 0));
+        if (l.barZoom > 0) charge(active, 0, 0, l.barZoom, l.barX, l.y, l.barZoom, 1f);
     }
 
     // ---- pickups (T62) ----

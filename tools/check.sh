@@ -75,7 +75,7 @@ app_checks() {
     # TuckCheck times a search, which flakes on GitHub's runners, so CI leaves it out
     [ -z "${CI:-}" ] && java_check TuckCheck "$art"
 
-    for c in WordInk LookFor Line Welcome Card Decals Doodle Drawings Passive Pools Spot; do
+    for c in WordInk LookFor Line Welcome Card Decals Doodle Drawings Passive Pools Spot PocketActive; do
         java_check "${c}Check" "$art"
     done
     for c in Items Notes NextGoal Backdrops Stats FloorFade RunFade Challenge GameOver Stack Tabs; do

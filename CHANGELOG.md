@@ -17,6 +17,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - The pencil has three modes, a fine line, a bold line and grey shading; tap it to go through them, with pips showing which.
 - In draw mode, tapping with two fingers undoes your last pencil or eraser stroke on that page.
 - The Map fills Red Key rooms red and shows a keyhole on locked rooms next door.
+- A pocket active, such as Yum Heart or the Bag of Crafting, now shows above your trinkets with its charge bar.
 
 #### Changed
 
