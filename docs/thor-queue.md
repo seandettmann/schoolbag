@@ -36,6 +36,8 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 
 - [ ] T161 (mod 0.7.21 uploaded): as The Forgotten, the Soul's hearts sit faded under yours and swap on switching; as Tainted Magdalene the hearts past 2 pulse (3 with Birthright) and match the ones that drain.
 
+- [ ] T162 (needs a new test build and mod 0.7.21 uploaded): holding the Book of Virtues or Belial with another active, the book sits behind it as in the game; with Duality, Notes shows one deal chance (compare with the game's Found HUD); on a victory lap a flag is among the small icons (is it the right picture?).
+
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.
 - [ ] T142 (needs a new test build): on Downpour II or Dross II, the mirror room next door has no icon on the Map; once you enter it, the icon shows, before and after going through the mirror.

@@ -20,7 +20,7 @@ public final class PassiveIcons {
 
     /**
      * The bundle's region names (pa_*) of what the state shows, in order: run status (hard, greed, greedier from run.difficulty;
-     * noach from passives.achievementsOff), mapping (treasuremap, bluemap, compass from passives.maps; The Mind's icon alone replaces those three when held, as in the game's minimap), restock (a shop effect, not a map icon: it always draws), curses, then
+     * noach from passives.achievementsOff, victorylap from run.victoryLap), mapping (treasuremap, bluemap, compass from passives.maps; The Mind's icon alone replaces those three when held, as in the game's minimap), restock (a shop effect, not a map icon: it always draws), curses, then
      * the destination of a challenge run (T99), then the mirror world (map.mirrored, T143). An absent field draws nothing (an older mod); daily and destinations are not sent
      * by the mod.
      */
@@ -36,6 +36,7 @@ public final class PassiveIcons {
         if (d == 1) out.add("pa_hard"); else if (d == 2) out.add("pa_greed"); else if (d == 3) out.add("pa_greedier");
         Json.J ps = s.get("passives");
         if (ps.get("achievementsOff").bool()) out.add("pa_noach");
+        if (s.get("run").get("victoryLap").integer() > 0) out.add("pa_victorylap");
         Json.J m = ps.get("maps");
         if (m.get("mind").bool()) out.add("pa_mind");
         else {

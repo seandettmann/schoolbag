@@ -169,6 +169,8 @@ def validate(s):
     for p in players:
         for k in ("index", "type", "lives"):
             need(p, k, int, "player")
+        if "book" in p and p["book"] not in ("virtues", "belial", "both"):  # optional (mod 0.7.21)
+            errs.append("player.book is not virtues, belial or both")
         need(p, "health", dict, "player")
         if p.get("health", {}).get("hidden"):
             if len(p["health"]) != 1 or p.get("shields") not in ([], {}):

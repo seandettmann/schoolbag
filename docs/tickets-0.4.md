@@ -735,3 +735,7 @@ Spec and picks: `spec-hud-gaps.md`; mock-ups in art repo `tools/mockups/3dsplus/
 ### T161 Mod: the other form's hearts, and Tainted Magdalene's pulse `built` (builder; mod, tests, docs)
 - **Items 7 (pick A) and 8.** Forgotten/Soul: the other form's row, 45% opacity, under the player's (`twins`, `buildTop`, `topSpots`); shields and `xN` stay after the first row. Tainted Magdalene: filled red hearts past 2 (3 with Birthright) and filled bone hearts at 0.65 +/- 0.2 over 1.2 s, never rotten or eternal. No protocol or app change; mod stays 0.7.21.
 - **Acceptance:** `check_hearts.lua` covers both; `tools/check.sh all` passes.
+
+### T162 Mod and app: the books behind the active, Duality, the victory lap flag `built` (builder; mod, app, protocol, art repo, tests, docs)
+- **Items 10 (pick A), 13 (pick A), 11.** Mod 0.7.21 sends `players[].book` (`virtues`, `belial`, `both`); the app draws the game's book at full size behind slot 0. With Duality (498) held by anyone, Notes draws `stat_duality` and devil + angel as one number, changes tracked under `deal`. `pa_victorylap` when `run.victoryLap` > 0. Art: `cut_hudactives.py`, `cut_passive.py` (now reads `Visible="True"` too).
+- **Acceptance:** `check_passives.lua`, `PassiveCheck`, `StatsCheck`; `Render` still; `tools/check.sh all` passes.

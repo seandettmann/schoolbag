@@ -208,6 +208,8 @@ public final class PassiveCheck {
                         "no pocket item, " + n + " icons: paused is the same as playing (" + lz.zoom + "x)");
             }
         }
+        ok(PassiveIcons.names(Json.parse("{\"run\":{\"difficulty\":1,\"victoryLap\":2},\"floor\":{}}")).toString().equals("[pa_hard, pa_victorylap]")
+                && p.size("pa_victorylap") != null && p.size("pa_victorylap")[0] == 16, "a victory lap: its flag after the run's mode");
         // T99: Restock between Compass and The Mind; the destination last; the goal-to-icon mapping
         Json.J rs = Json.parse("{\"run\":{\"difficulty\":0},\"floor\":{\"curses\":4},\"passives\":{\"maps\":{\"treasure\":false,\"blue\":false,\"compass\":true,\"restock\":true,\"mind\":true}}}");
         ok(PassiveIcons.names(rs).toString().equals("[pa_mind, pa_restock, pa_lost]"), "Mind alone, then Restock, then curses: " + PassiveIcons.names(rs));

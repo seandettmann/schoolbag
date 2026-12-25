@@ -374,7 +374,7 @@ public final class Hud {
         }
         boolean hasBag = bag.exists() && bag.get("id").integer() > 0;
         boolean hasActive = primary.exists() && primary.get("id").integer() > 0;
-        actives(primary, bag, hasActive, hasBag);
+        actives(primary, bag, hasActive, hasBag, player.get("book").str());
         // H3: the app draws no hearts, shields or extra lives of its own. The mod draws them on the top screen; with an
         // older mod (no mod.heartsOnTop) the bottom screen simply shows none. The active's space stays reserved (T6).
         float left = HEARTS_X;
@@ -513,7 +513,7 @@ public final class Hud {
      * new: a new one in from the left edge, a dropped one out to it. Their bars fade out over the first half and in over the
      * second (queued for after the pickups, with the bar jobs).
      */
-    private void actives(Json.J primary, Json.J bag, boolean hasActive, boolean hasBag) {
+    private void actives(Json.J primary, Json.J bag, boolean hasActive, boolean hasBag, String book) {
         Json.J[] cur = {hasActive ? primary : Json.J.NONE, hasBag ? bag : Json.J.NONE};
         int n = (hasActive ? 1 : 0) + (hasBag ? 1 : 0);
         float t = Switch.progress(now, ui.activeSwapAt);
@@ -553,6 +553,12 @@ public final class Hud {
             drawn.add(new Object[]{it[0], b, pose, fs, ts, it[4], fromAt, toAt});
         }
         drawn.sort((x, y) -> Float.compare(((Switch.Pose) x[2]).z, ((Switch.Pose) y[2]).z));
+        // the Book of Virtues or Belial behind the active (its 32 x 32 frame), under every item
+        for (Object[] it : drawn)
+            if (hasActive && it[0] == primary && (Integer) it[4] >= 0 && p.size("book_" + book) != null) {
+                float[] f = frame((Switch.Pose) it[2], (int[]) it[1]);
+                p.sprite("book_" + book, f[0], f[1], ((Switch.Pose) it[2]).z, 1f);
+            }
         for (Object[] it : drawn) activePicture((Json.J) it[0], (int[]) it[1], (Switch.Pose) it[2]);
         for (Object[] it : drawn) {
             int[] b = (int[]) it[1];

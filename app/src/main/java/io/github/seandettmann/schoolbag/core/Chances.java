@@ -23,6 +23,24 @@ final class Chances {
             {425, 575, 725, 875, 1025, 1175, 1325},
             {70, 90, 110, 130, 150, 170, 190},
             {-150, -50, 50, 150, 250, 350, 450}};
+    /** Duality: with it the two deal chances are one, drawn as one icon and tracked under this key. */
+    static final int DUALITY = 498;
+    static final String DEAL = "deal";
+    static final float DUALITY_STEP = 150;   // the merged icon and the Planetarium, each this far from the middle
+
+    /** Whether any player holds Duality. */
+    static boolean duality(Json.J s) {
+        for (Json.J p : s.get("players").items())
+            for (Json.J it : p.get("items").items()) if (it.get("id").integer() == DUALITY) return true;
+        return false;
+    }
+
+    /** The one deal chance under Duality: the devil's and the angel's together; null when the state has neither. */
+    private static Long deal(Json.J s) {
+        Long d = value(s, Json.J.NONE, "devil"), a = value(s, Json.J.NONE, "angel");
+        return d == null && a == null ? null : Long.valueOf((d == null ? 0 : d) + (a == null ? 0 : a));
+    }
+
     /** Added to a key for Esau's own value. */
     static final String TWIN = "/1";
 
@@ -77,16 +95,24 @@ final class Chances {
         if (!who.equals(ui.statsOf)) { ui.lastStats.clear(); ui.changes.clear(); }
         ui.statsOf = who;
         Json.J[] tw = h.twins();
+        boolean one = duality(s);
+        // what isn't shown isn't kept, so it can't come back later as a change
+        for (String key : one ? new String[]{"devil", "angel"} : new String[]{DEAL}) { ui.lastStats.remove(key); ui.changes.remove(key); }
+        if (one) note(h, DEAL, deal(s));
         for (String[] r : STATS) {
             String key = r[1];
+            if (one && (key.equals("devil") || key.equals("angel"))) continue;
             for (int k = 0; k < (tw != null && !shared(key) ? 2 : 1); k++) {
                 Long v = value(s, k == 0 ? first : tw[k], key);
-                if (v == null) continue;
-                String id = k == 0 ? key : key + TWIN;
-                Double was = ui.lastStats.put(id, (double) v);
-                if (was != null && was != (double) v) ui.changes.put(id, new double[]{v - was, h.now()});
+                note(h, k == 0 ? key : key + TWIN, v);
             }
         }
+    }
+
+    private static void note(Hud h, String id, Long v) {
+        if (v == null) return;
+        Double was = h.ui().lastStats.put(id, (double) v);
+        if (was != null && was != (double) v) h.ui().changes.put(id, new double[]{v - was, h.now()});
     }
 
     /** A stat icon from left x, centred on cy, with a black outline of one art pixel applied before scaling. */
@@ -112,18 +138,27 @@ final class Chances {
     static void draw(Hud h, Json.J s) {
         Painter p = h.p();
         Json.J player = s.get("players").at(0);
-        for (int k = 0; k < 3; k++) {
-            String[] r = STATS[MARKED + k];
-            float x = CX + (k - 1) * CHANCE_STEP;
-            icon(p, r[0], x - 8 * ICON_ZOOM, CHANCE_ICON_Y, ICON_ZOOM);
-            mid(h, text(r[1], value(s, player, r[1])), x, CHANCE_Y, CHANCE_SIZE, Style.INK_1);
-            double[] c = change(h, r[1]);
-            if (c != null) mid(h, changeText(r[1], c[0]), x, CHANCE_CHANGE_Y, CHANGE_SIZE, fade(h, c));
+        if (duality(s) && p.size("stat_duality") != null) {
+            chanceAt(h, "stat_duality", DEAL, "devil", deal(s), CX - DUALITY_STEP);
+            chanceAt(h, STATS[MARKED + 2][0], "planetarium", "planetarium", value(s, player, "planetarium"), CX + DUALITY_STEP);
+        } else {
+            for (int k = 0; k < 3; k++) {
+                String[] r = STATS[MARKED + k];
+                chanceAt(h, r[0], r[1], r[1], value(s, player, r[1]), CX + (k - 1) * CHANCE_STEP);
+            }
         }
         pencil(p, LINE_1);
         Json.J[] tw = h.twins();
         if (tw == null) one(h, s, player); else two(h, s, tw);
         pencil(p, LINE_2);
+    }
+
+    /** One chance: its icon, the percent (written as key's) and, under it, the change noted as id's. */
+    private static void chanceAt(Hud h, String icon, String id, String key, Long v, float x) {
+        icon(h.p(), icon, x - 8 * ICON_ZOOM, CHANCE_ICON_Y, ICON_ZOOM);
+        mid(h, text(key, v), x, CHANCE_Y, CHANCE_SIZE, Style.INK_1);
+        double[] c = change(h, id);
+        if (c != null) mid(h, changeText(key, c[0]), x, CHANCE_CHANGE_Y, CHANGE_SIZE, fade(h, c));
     }
 
     private static void one(Hud h, Json.J s, Json.J player) {

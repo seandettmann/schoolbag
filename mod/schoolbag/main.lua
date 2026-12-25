@@ -2408,6 +2408,16 @@ local function twinInfo(p)
   return { index = j, main = main == nil or GetPtrHash(main) == GetPtrHash(p) }
 end
 
+-- The book the game draws behind the primary active (HUD gaps 10): "virtues",
+-- "belial" or "both"; nothing with an empty slot or the Book of Virtues itself in it.
+function fast.book(p)
+  local id = p:GetActiveItem(0)
+  if id == 0 or id == K.BOOK_OF_VIRTUES then return nil end
+  local virtues, belial = p:HasCollectible(K.BOOK_OF_VIRTUES), p:HasCollectible(59) -- the Book of Belial
+  if virtues and belial then return "both" end
+  return virtues and "virtues" or belial and "belial" or nil
+end
+
 local function playerInfo(i, p, curses)
   local healthHidden = curses & K.CURSE_UNKNOWN ~= 0
   local t = {
@@ -2431,6 +2441,7 @@ local function playerInfo(i, p, curses)
     controller = try(function() return p.ControllerIndex end),
     twin = try(twinInfo, p),
     actives = activesInfo(p),
+    book = try(fast.book, p),
     trinkets = trinketsInfo(p),
     pockets = pocketsInfo(p),
     pills = pillsInfo(p),

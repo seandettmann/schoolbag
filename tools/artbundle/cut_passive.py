@@ -9,13 +9,14 @@ earlier run added):
     sheets/mapitemicons.png    the map item and curse icons sheet (64 x 64)
     regions.json               pa_<name>, 16 x 16 except pa_lamb and pa_megasatan (24 x 16, the game's own frames):
         status       hard noach greed greedier daily   (hudpickups.anm2 Idle: frames 4, 5, 7, 11, 8)
+                     victorylap (frame 10, a flag, identified by eye)
         map items    compass bluemap treasuremap restock mind   (mapitemicons.anm2 icons: frames 0, 1, 2, 4, 5)
         curses       darkness labyrinth lost unknown cursed maze blind giant   (mapitemicons.anm2 curses: frames 0 to 7)
         destination  mom momsheart satan isaac lamb bluebaby megasatan hush delirium mother beast
                      (hudpickups.anm2 Destination, the same frame order as cut_goals.py)
 Which frame is which icon: the destination frames and the curses' order are the game's (see the docs); the
 anm2 does not name the Idle frames or the map icons, so those are identified from the sheet (see the report of T94).
-Idle frames 6 (gold bomb), 9 (a chest), 10 (a flag) and 16 (poop) and the icons frame 3 (a red pentagram) are not used.
+Idle frames 6 (gold bomb), 9 (a chest) and 16 (poop) and the icons frame 3 (a red pentagram) are not used.
 
 pa_mirror (16 x 16, T143) is not cut here: it is added back when sheets/pa_mirror.png is already in the bundle.
 
@@ -28,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cut_goals import GOALS, find
 
 # name -> frame index in the animation
-STATUS = {'hard': 4, 'noach': 5, 'greed': 7, 'daily': 8, 'greedier': 11}  # hudpickups.anm2 Idle
+STATUS = {'hard': 4, 'noach': 5, 'greed': 7, 'daily': 8, 'greedier': 11, 'victorylap': 10}  # hudpickups.anm2 Idle
 MAPS = {'compass': 0, 'bluemap': 1, 'treasuremap': 2, 'restock': 4, 'mind': 5}  # Sean, Dec 18: the eye ring is the Compass, the arrow The Mind  # mapitemicons.anm2 icons
 CURSES = ['darkness', 'labyrinth', 'lost', 'unknown', 'cursed', 'maze', 'blind', 'giant']  # curses, frames 0..7
 DEST = {'mom': 'mom', 'momsheart': 'heart', 'satan': 'satan', 'isaac': 'isaac', 'lamb': 'lamb', 'bluebaby': 'bluebaby',
@@ -41,7 +42,7 @@ def frames(anm2, anim):
     for a in root.iter('Animation'):
         if a.get('Name') == anim:
             layer = next(a.iter('LayerAnimation'))
-            return [tuple(int(f.get(k)) for k in ('XCrop', 'YCrop', 'Width', 'Height')) if f.get('Visible', 'true') == 'true' else None
+            return [tuple(int(f.get(k)) for k in ('XCrop', 'YCrop', 'Width', 'Height')) if f.get('Visible', 'true').lower() == 'true' else None
                     for f in layer.iter('Frame')]
     raise ValueError('no %s animation in %s' % (anim, anm2))
 

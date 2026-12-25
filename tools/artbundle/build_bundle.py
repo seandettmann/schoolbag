@@ -20,7 +20,7 @@ is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
 data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, the Map tab's rooms from cut_maprooms.py, its extra room icons from cut_roomicons.py and its leftover icons from cut_mapicons.py, and the two twins' heads from
 cut_twins.py (given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), the floor decals from cut_decals.py (given --backdrop and --grid, after the backdrops), and the loading-screen drawings (docs/loading-drawings.md) from
-cut_drawings.py, and the wall doodles from cut_walldoodles.py, and data/unlocks.json from cut_unlocks.py (given --marks), all run at the end (each can also add to a
+cut_drawings.py, and the wall doodles from cut_walldoodles.py, and the books behind the active item from cut_hudactives.py, data/unlocks.json from cut_unlocks.py (given --marks), all run at the end (each can also add to a
 bundle on its own).
 
 What comes out:
@@ -234,6 +234,9 @@ def main():
     # the passive run icons (T94: pa_<name> from hudpickups and mapitemicons)
     import cut_passive
     cut_passive.add(a.ui, out)
+    # the books behind the active item (book_<name>)
+    import cut_hudactives
+    cut_hudactives.add(a.ui, out)
     # what needs unlocking, and the completion marks table (docs/notes-data.md)
     if a.marks:
         import cut_unlocks

@@ -449,6 +449,7 @@ such as Strawman's Keeper, and similar follow, in the game's own order
 | `shields` | Holy Mantle-type shields in draw order (`holyMantle`, `blanket`, `holyCard`, `woodenCross`). **The last entry breaks first.** Which item gave which shield is the mod's best guess from what the player holds; the count is exact. |
 | `pickups.*` | Coins, bombs, keys and their golden/giga variants. `poopMana` (Tainted ???), `soulCharge` and `bloodCharge` (Bethanys) appear when the game provides them. |
 | `stats.*` | Found HUD values: `tears` is shots per second, `range` is in the game's display units. |
+| `book` | Mod 0.7.21: `"virtues"`, `"belial"` or `"both"`, the book drawn behind the primary active (the player holds the Book of Virtues, the Book of Belial or both); left out with neither, an empty primary, or the Book of Virtues itself in it. |
 | `actives[]` | `slot` 0 primary, 1 Schoolbag, 2–3 pocket actives (the app shows one, slot 2 else 3, above the trinkets). `battery` is the extra charge from The Battery. `chargeType` is the item config's `ChargeType` (0 when the game doesn't answer); the app doesn't read it. |
 | `trinkets[]` | Up to two; `golden` set for golden trinkets (the ID is sent without the golden bit). |
 | `pockets[]` | Cards and runes (`kind: "card"`), pills (`kind: "pill"`, with `color`, `identified` and, once identified, `effect`). Pocket actives are in `actives`. |

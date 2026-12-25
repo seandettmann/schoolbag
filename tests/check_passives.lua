@@ -96,6 +96,20 @@ check(noApi(function() W.customRun = true W.noSeedCount = true end) == nil, "wit
 s = state(function() W.noAchApi = true end)
 check(not json.encode(SchoolbagBuildState()):find("AchievementUnlocksDisallowed"), "no miss naming AchievementUnlocksDisallowed")
 
+print("the book behind the active (HUD gaps 10)")
+local function book(active, items)
+  W.actives[0] = active
+  local b = state(function() for id, n in pairs(items) do W.items[id] = n end end).players[1].book
+  W.actives[0], W.items = nil, {}
+  return b
+end
+check(book(105, {}) == nil, "neither book: left out")
+check(book(105, { [584] = 1 }) == "virtues", "virtues")
+check(book(105, { [59] = 1 }) == "belial", "belial")
+check(book(105, { [59] = 1, [584] = 1 }) == "both", "both")
+check(book(0, { [584] = 1 }) == nil, "an empty slot: left out")
+check(book(584, { [584] = 1, [59] = 1 }) == nil, "the Book of Virtues itself in the slot: left out")
+
 local sec = state(function() end)
 check(SchoolbagFast.encode(SchoolbagBuildState()):find('"passives"') ~= nil, "passives is in the encoded answer")
 

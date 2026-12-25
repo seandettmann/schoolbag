@@ -211,6 +211,22 @@ public final class StatsCheck {
         set(s, "chances", new HashMap<String, Object>());
         draw(ui("notes"), s, 1000);
         ok(rec.chanceText().equals("- - -") && rec.markText().equals("000000"), "missing values: \"-\" and the faint sets alone: " + rec.chanceText() + " " + rec.markText());
+        // HUD gaps 13: Duality makes the two deal chances one
+        Ui du = ui("notes");
+        Json.J d = with(mock(), CH);
+        Map<String, Object> duality = new HashMap<>();
+        duality.put("id", 498.0);
+        ((java.util.List<Object>) d.get("players").at(0).get("items").raw()).add(duality);
+        Map<String, Object> half = new HashMap<>();
+        half.put("devil", 0.2); half.put("angel", 0.13); half.put("planetarium", 0.21);
+        set(d, "chances", half);
+        draw(du, d, 1000);
+        boolean merged = false, apart = false;
+        for (Object[] i : rec.sprites) { merged |= "stat_duality".equals(i[0]); apart |= "stat_devil".equals(i[0]) || "stat_angel".equals(i[0]); }
+        ok(merged && !apart && rec.chanceText().equals("33% 21%"), "Duality: one icon and one number: " + rec.chanceText());
+        half.put("devil", 0.3);
+        draw(du, d, 2000);
+        ok(du.changes.containsKey("deal") && du.changes.get("deal")[0] == 10 && !du.changes.containsKey("devil"), "its change is tracked as one");
         rec.noSheet = true;
         draw(ui("notes"), with(mock(), CH), 1000);
         ok(rec.frames.isEmpty() && rec.chanceText().equals("33% 33% 21%"), "a bundle without the sheet draws the page with no marks");
