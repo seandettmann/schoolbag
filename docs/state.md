@@ -17,6 +17,12 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - 0.7.7 / mod 0.7.17 and 0.7.6 / 0.7.16: one boss bar per body (T151), Jacob & Esau's items on the top screen (T148, T149), expanded-map rooms and all leftover icons (T144 to T147), new bomb icons, privacy fix, pool icons. Details: CHANGELOG and the tickets.
 - Isaac patched Dec 24: item descriptions reworded (the app's copies come from the art bundle); L Shift or L3 held 1 second toggles Item Descriptions.
 
+## Transformations fix (T156, Dec 24 late)
+- Mod 0.7.18 committed locally, not pushed or uploaded: the mod counts transformations itself (the game has no `GetPlayerFormCounter`). `check.sh mod` passed (26); verifier found no high defect. Never run in the game.
+- Unconfirmed against the real API: `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `HasPlayerForm`. The Thor line in `thor-queue.md` tests them.
+- Small gaps, no tickets: rewinds can miscount by one; `check_forms` misses the stale-save paths. CHANGELOG 0.8.0 still names mod 0.7.17.
+- Separate, not looked at: `AchievementUnlocksDisallowed` is also a missing call.
+
 ## Open problems
 - T148: the pickups' animation names ("HUD", "HUDSmall"), the order of two trinkets and the tiny ones' fading come from code and other mods; a picture that won't load is left out, the name still shows.
 - **HUD gaps** (project doc "Reference - Isaac's default HUD, and what Schoolbag should change (Dec 24)", section 8), no tickets yet: pocket actives (nine Tainted characters) and the Bag of Crafting are sent but never drawn (needs mock-ups); The Forgotten's second heart row; Tainted Magdalene's fading hearts; keyholes, red rooms and other map looks; actives that change picture.
