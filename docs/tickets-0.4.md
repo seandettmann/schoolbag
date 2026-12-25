@@ -428,7 +428,8 @@ Mock-ups are in the private art repo, `tools/mockups/3dsplus/backgrounds-scarred
 - T101 Mod: Ascent probe for `/watch` `done`, released in 0.7.0 (full text: docs/tickets-0.4-archive.md)
 
 ### T102 App: the Ascent's dawn gradient `ready` (evidence in, Dec 24) (builder, Sonnet high)
-- **Spec (Sean's pick):** on Ascent floors, draw over the floor's own look a vertical gradient from the look at the bottom to Home's warm light at the top, stronger the further up the route. From `scripts/gen.py` `o5`, in art pixels (3x on screen): `t(y) = clamp(1 - y / (0.95 H), 0, 1) ^ 0.9 * (0.55 + 0.45 w)`; `lit = ground * 0.5 + (49, 39.5, 32) * 1.9`; `out = ground * (1 - t) + lit * t`; `w = (i + 1) / 7` for the i-th Ascent floor of 7; **Home draws plain** (no gradient). Mean luminance of the Caves mock was 64 against about 42 normally, so the header text's contrast must be measured (`BackdropsCheck` text-contrast rule over every look) and the strength lowered if it fails.
+- **Sean's pick (Dec 24, 11:19 pm): D, Home stays dark.** Replaces the Dec 18 strength formula. Art repo `tools/mockups/3dsplus/ascent-real-floors-dec24/` (`out/ascent-D.png`, `out/ascent-climb.gif`, `scripts/gradient_cd.diff`).
+- **Spec:** on Ascent floors, after the floor look and its decals (before any curse wash), draw rows of one art pixel (3 px) in colour `0xC9A582`. With `i` = 0 to 6 the floor of the climb, `climb = i / 6`, `H` = box height / 3, `r` = row from the top: `t = clamp(1 - (r + 0.5) / ((0.35 + 0.8 * climb) * H), 0, 1) ^ 0.9`, `alpha = (0.06 + 0.82 * climb) * t`. So each floor is brighter and the light reaches further down. **Home and the Dad's Note floor draw plain.**
 - **Needs (T101):** how the app knows it is on the Ascent (`isAscent`), the floors' order and count (the `7` and `i` above), and each floor's backdrop id, so the floor looks themselves are right. The route in the mock-up (Mausoleum, Depths, Mines, Caves, Downpour, Basement, Home) is unconfirmed.
 - **Evidence (Sean, Thor, Dec 24, mod 0.7.17, one Magdalene run, arrival room = boss room, room type 5, each floor):**
   | Floor | stage, type | backdrop | rooms | isAscent |
@@ -444,6 +445,7 @@ Mock-ups are in the private art repo, `tools/mockups/3dsplus/backgrounds-scarred
   | Home | 13, 0 | 49 | 6 | false |
 - **What it settles:** seven Ascent floors; `isAscent` is false on the Dad's Note floor and at Home, so both stay plain; stage numbers repeat (6, 6 and 2, 2) so they can't give `i`. `rooms - 8` gave `i` (0 to 6) on every floor, seen in this one run only (clamp it).
 - **Mod side still needed:** `isAscent` and `rooms` exist only in the testing probe, which T129 removes. Send what the app needs as a normal additive `floor` field, with its check and protocol row.
+- **Contrast:** not checked for D; white header text measured about 2.9:1 against the bare ground at the top of the last floor (the text is outlined). Run `BackdropsCheck`; if it fails, show Sean before weakening the look.
 - **Also:** the gradient crossfades with the floor change like any look (`Backdrops.fadeMs`); a cache key part (e.g. `+dawn3`) so it is not redrawn per frame; Pale and Dirt modes show none; `Render` option `ascent=<i>` for stills; checks and stills as the other backgrounds tickets.
 
 - T103, T103a, T103b Random floor decals `done`, released in 0.7.0 (full text: docs/tickets-0.4-archive.md)
