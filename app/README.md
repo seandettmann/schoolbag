@@ -30,6 +30,8 @@ libraries.
   older mod the bottom screen simply shows none. Stills and mock-ups are still
   rendered from a state with `mod.heartsOnTop` true, as the mod's own state has it.
   `...core.StackCheck <art folder>` checks the trinkets' places.
+  `...core.MenuCheck <art folder>` checks what the menu pages share (`core/Menu`): its regions, its helpers and
+  covering the parchment's doodles.
   `...core.StatsCheck <art folder> <state.json>` checks the Notes tab's stats: the mark levels, their places
   for one player and for Jacob and Esau, and the change numbers; `Render` takes `change=<key>:<n>`.
   `...core.MapMarksCheck` (no art folder needed) checks the layout of the

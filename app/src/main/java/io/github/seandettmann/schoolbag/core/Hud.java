@@ -351,12 +351,24 @@ public final class Hud {
      */
     static void sheet(Painter p) {
         if (sheetDone) return;   // F2: a transition has drawn it
+        sheetPart(p, "paper3ds", 0, 0, 256, 240);
+    }
+
+    /**
+     * The box x0, y0 to x1, y1 (the parchment's own pixels) of a region laid out like it, drawn where the sheet shows
+     * those pixels: the repeated rows twice, the columns left out not at all.
+     */
+    static void sheetPart(Painter p, String region, int x0, int y0, int x1, int y1) {
         int[][] cols = {{0, SLIM_FROM, 0}, {SLIM_FROM + SLIM_COLS, 256 - SLIM_FROM - SLIM_COLS, SLIM_FROM}};   // source x, width, art x drawn at
         int[][] rows = {{0, STRETCH_FROM + STRETCH_ROWS, 0}, {STRETCH_FROM, STRETCH_ROWS, STRETCH_FROM + STRETCH_ROWS},
                 {STRETCH_FROM + STRETCH_ROWS, 240 - STRETCH_FROM - STRETCH_ROWS, STRETCH_FROM + 2 * STRETCH_ROWS}};
         for (int[] r : rows)
-            for (int[] c : cols)
-                p.spritePart("paper3ds", c[0], r[0], c[1], r[1], SHEET_X + c[2] * SHEET_ZOOM, SHEET_Y + r[2] * SHEET_ZOOM, SHEET_ZOOM, 1f);
+            for (int[] c : cols) {
+                int left = Math.max(x0, c[0]), right = Math.min(x1, c[0] + c[1]), top = Math.max(y0, r[0]), bottom = Math.min(y1, r[0] + r[1]);
+                if (left >= right || top >= bottom) continue;
+                p.spritePart(region, left, top, right - left, bottom - top,
+                        SHEET_X + (c[2] + left - c[0]) * SHEET_ZOOM, SHEET_Y + (r[2] + top - r[0]) * SHEET_ZOOM, SHEET_ZOOM, 1f);
+            }
     }
 
     float spriteW(String region, float zoom) { int[] s = p.size(region); return s == null ? 0 : s[0] * zoom; }

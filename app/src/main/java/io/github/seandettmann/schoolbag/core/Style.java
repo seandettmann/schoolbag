@@ -63,6 +63,13 @@ public final class Style {
     /** A stat that went up or down, over the wall (outlined): 5.0 / 4.4 and 4.6 / 4.0. */
     public static final int PLUS = 0xFF1A5510, MINUS = 0xFF971A14;
 
+    // ---- the menu pages (Settings, Help, About, Performance) ----
+
+    /** The dark chip behind what has to be typed (--luadebug), its words in HUD_TEXT. */
+    public static final int CHIP = 0xFF2A2022;
+    /** The cross and a bad verdict's words, on paper. */
+    public static final int BAD_RED = 0xFF7A0000;
+
     // ---- the Map tab's rooms (the game's minimap) ----
 
     /**

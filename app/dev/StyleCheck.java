@@ -53,6 +53,9 @@ public final class StyleCheck {
         floor("GREED_GOLD", Style.GREED_GOLD, 4.5, 4.0);
         floor("PLUS", Style.PLUS, 4.5, 4.0);
         floor("MINUS", Style.MINUS, 4.5, 3.9);
+        floor("BAD_RED", Style.BAD_RED, 4.5, 4.5);
+        double chip = contrast(Style.HUD_TEXT, Style.CHIP);
+        ok(chip >= 4.5, String.format("HUD_TEXT on CHIP %.2f", chip));
 
         // the dark grounds (Dirt and Dynamic): every ink of ON_DARK at 4.5 on Dirt (the Basement tile's mean, the
         // lightest of the dark looks' colours) and on grey 45 (the darkest the 36 dark looks go), and the light inks light, the dark inks dark (Hud.outlined outlines by that sum)
