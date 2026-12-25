@@ -3,7 +3,7 @@
 What's coming, what's waiting and what's parked. Updated with every release;
 what already shipped is in the [changelog](CHANGELOG.md).
 
-**Now:** app 0.7.7, mod 0.7.19 · **Next:** 0.8.0 · **Then:** 1.0
+**Now:** app 0.7.7, mod 0.7.20 · **Next:** 0.8.0 · **Then:** 1.0
 
 No dates are promised. Plans can change after testing on a real Thor.
 
@@ -11,7 +11,8 @@ No dates are promised. Plans can change after testing on a real Thor.
 
 | Planned | What it means | Status |
 |---|---|---|
-| **Draw and erase** | Updates to the pencil and eraser on the bottom screen. | Planned |
+| **Draw and erase** | Updates to the pencil and eraser on the bottom screen. | Built, being tested |
+| **The Ascent's dawn background** | A light that grows on each floor of the climb home. | Built, being tested |
 | **Tainted character HUD parity** | What the game's HUD shows for a Tainted character, Schoolbag shows too. | Planned |
 
 The known Tainted gaps:
@@ -46,7 +47,6 @@ The known Tainted gaps:
 **Ideas, not designed yet**
 
 - Boss Rush and Hush countdowns.
-- The Ascent's dawn background.
 - Jacob and Esau's flashes for hits and full charges.
 
 ## Known issues
