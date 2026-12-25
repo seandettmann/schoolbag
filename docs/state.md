@@ -2,7 +2,7 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released, no test build made.
-- Mod: 0.7.18 uploaded to the Workshop Dec 24, late (public, 0790572). App 0.7.7 and 0.8.0 work with it.
+- Mod: 0.7.19 uploaded to the Workshop Dec 25 (public, 5cfd5c2). App 0.7.7 and 0.8.0 work with it.
 
 ## This session (Dec 24, night): 0.8.0 draw and erase
 - T153: the pencil goes Fine, Bold, Shade, off, with pips. T155: a two-finger tap undoes one stroke. T154: Map strokes are kept in map units, stay with their rooms, clear each floor; each mirror side has its own.
@@ -19,7 +19,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod 0.7.18 pushed and uploaded: the mod counts transformations itself (the game has no `GetPlayerFormCounter`). `check.sh mod` passed (26); verifier found no high defect. Never run in the game.
 - Unconfirmed against the real API: `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `HasPlayerForm`. The Thor line in `thor-queue.md` tests them.
 - Small gaps, no tickets: rewinds can miscount by one; `check_forms` misses the stale-save paths.
-- T157: mod 0.7.19 committed locally, not pushed or uploaded: no-achievements icon in challenges and plain typed seeds without REPENTOGON. `check.sh mod` passed; not run in the game.
+- T157: mod 0.7.19 pushed and uploaded: no-achievements icon in challenges and plain typed seeds without REPENTOGON. `check.sh mod` passed; not run in the game.
 ## Open problems
 - T148: the pickups' animation names ("HUD", "HUDSmall"), the order of two trinkets and the tiny ones' fading come from code and other mods; a picture that won't load is left out, the name still shows.
 - **HUD gaps** (project doc "Reference - Isaac's default HUD, and what Schoolbag should change (Dec 24)", section 8), no tickets yet: pocket actives (nine Tainted characters) and the Bag of Crafting are sent but never drawn (needs mock-ups); The Forgotten's second heart row; Tainted Magdalene's fading hearts; keyholes, red rooms and other map looks; actives that change picture.
