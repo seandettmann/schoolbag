@@ -2,7 +2,7 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released, no test build made.
-- Mod: 0.7.19 uploaded to the Workshop Dec 25 (public, 5cfd5c2). App 0.7.7 and 0.8.0 work with it.
+- Mod: 0.7.19 uploaded to the Workshop Dec 25 (public, 5cfd5c2); main has 0.7.20 (T102), not uploaded. App 0.7.7 and 0.8.0 work with 0.7.19, without the Ascent light.
 
 ## This session (Dec 24 night, into Dec 25)
 - T156 (mod 0.7.18): transformations never showed on a real game (`GetPlayerFormCounter` doesn't exist there; likely also T84). The mod now counts them itself.
@@ -27,7 +27,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Next
 - 0.8.0 draw and erase is built (T153 to T155): `/prerelease` for a test build, then the Drawing tests in `thor-queue.md`. Room stamps skipped for now.
-- T102 (Ascent dawn gradient) is ready, Sean picked mock D, Home dark: Sean captured every Ascent floor on the Thor (Dec 24); table in the ticket. Needs a small mod field too. No code yet; header contrast unchecked for D (art `ascent-real-floors-dec24`).
+- T102 (Ascent dawn gradient) is built and on main, not released: Sean kept D as is (Dec 25). Needs mod 0.7.20, not uploaded. Device test in `thor-queue.md`.
 - Launch fade, noted only (Sean, Dec 24): after skipping the intro the welcome screen faded in within 2 to 3 s; he might want it about 5 s earlier. Do not change yet.
 - T110, after Sean's test. Item text: needs `info_display.xml`, `stringtable.sta`, `items.xml` and `pocketitems.xml` from the patched game (Sean's PC), then a bundle rebuild and an app release.
 - 0.8.0 also has Tainted character HUD parity (not started). Then 1.0. `ROADMAP.md` has both.

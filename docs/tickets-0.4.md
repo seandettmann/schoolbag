@@ -428,7 +428,7 @@ Mock-ups are in the private art repo, `tools/mockups/3dsplus/backgrounds-scarred
 
 - T101 Mod: Ascent probe for `/watch` `done`, released in 0.7.0 (full text: docs/tickets-0.4-archive.md)
 
-### T102 App: the Ascent's dawn gradient `ready` (evidence in, Dec 24) (builder, Sonnet high)
+### T102 App: the Ascent's dawn gradient `done` (Dec 25, not released) (builder, Sonnet high)
 - **Sean's pick (Dec 24, 11:19 pm): D, Home stays dark.** Replaces the Dec 18 strength formula. Art repo `tools/mockups/3dsplus/ascent-real-floors-dec24/` (`out/ascent-D.png`, `out/ascent-climb.gif`, `scripts/gradient_cd.diff`).
 - **Spec:** on Ascent floors, after the floor look and its decals (before any curse wash), draw rows of one art pixel (3 px) in colour `0xC9A582`. With `i` = 0 to 6 the floor of the climb, `climb = i / 6`, `H` = box height / 3, `r` = row from the top: `t = clamp(1 - (r + 0.5) / ((0.35 + 0.8 * climb) * H), 0, 1) ^ 0.9`, `alpha = (0.06 + 0.82 * climb) * t`. So each floor is brighter and the light reaches further down. **Home and the Dad's Note floor draw plain.**
 - **Evidence (Sean, Thor, Dec 24, mod 0.7.17, one Magdalene run, arrival room = boss room, room type 5, each floor):**
@@ -447,6 +447,7 @@ Mock-ups are in the private art repo, `tools/mockups/3dsplus/backgrounds-scarred
 - **Mod side still needed:** `isAscent` and `rooms` exist only in the testing probe, which T129 removes. Send what the app needs as a normal additive `floor` field, with its check and protocol row.
 - **Contrast:** not checked for D; white header text measured about 2.9:1 against the bare ground at the top of the last floor (the text is outlined). Run `BackdropsCheck`; if it fails, show Sean before weakening the look.
 - **Also:** the gradient crossfades with the floor change like any look (`Backdrops.fadeMs`); a cache key part (e.g. `+dawn3`) so it is not redrawn per frame; Pale and Dirt modes show none; `Render` option `ascent=<i>` for stills; checks and stills as the other backgrounds tickets.
+- **Built Dec 25 (mod 0.7.20 sends `floor.ascent`):** Sean keeps D as is after seeing floor 7 (white header text as low as about 2.8:1, readable to him); the Ascent contrast check covers the white ink only, limits just under what D measures (2.4 to 2.6 at the top, 4.5 on the screen mean). Red rooms are not counted and special rooms get no dawn. Not run on the Thor; the mod is not uploaded.
 
 - T103, T103a, T103b Random floor decals `done`, released in 0.7.0 (full text: docs/tickets-0.4-archive.md)
 

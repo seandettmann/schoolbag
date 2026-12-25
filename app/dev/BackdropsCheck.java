@@ -549,31 +549,29 @@ public final class BackdropsCheck {
                     if (lum > lumMax) { lumMax = lum; lumAt = key; }
                     check(lum <= 45, key + ": mean luminance " + lum + " is over 45");
                 }
-        // T102: the Ascent's dawn over every floor look an Ascent floor can have, plain and under the curse's wash, every step: the same floors.
-        // The header band (the top 150 px, under the floor's name and the clock) is measured on its own as well.
-        double[] dawnWorst = {99, 99, 99, 99, 99, 99};
-        String[] dawnAt = new String[6];
-        String[] dawnMetric = {metric[0], metric[1], metric[2], metric[3], "main on the header band's mean", "main on the header band's worst tenth"};
-        double[] dawnFloor = {floor[1][0], floor[1][1], floor[1][2], floor[1][3], floor[1][0], floor[1][3]};
-        int dawnBad = 0;
+        // T102: the Ascent's dawn over every floor look an Ascent floor can have, plain and under the curse's wash, every step.
+        // Only the outlined white ink sits on the ground there (line and minus are on the parchment, or in Greed, which has no
+        // Ascent), so only it is measured. Sean keeps mock D as picked (Dec 25), so these limits sit just under what D measures.
+        double[] dawnWorst = {99, 99, 99, 99};
+        String[] dawnAt = new String[4];
+        String[] dawnMetric = {metric[0], metric[3], "main on the header band's mean", "main on the header band's worst tenth"};
+        double[] dawnFloor = {floor[1][0], 2.6, 2.6, 2.4};
         for (String look : Backdrops.FLOOR_LOOKS)
             for (String cur : new String[]{"", "/curse"})
                 for (int step = 0; step <= Backdrops.ASCENT_TOP; step++) {
                     String key = "dynamic:" + look + cur + "+" + Backdrops.WALL_DOODLE + Backdrops.DAWN + step;
                     Backdrops.draw(p, key, 0, 0, 1240, 1080);
                     n++;
-                    int mean = meanOf(img);
                     BufferedImage head = img.getSubimage(0, 0, 1240, 150);
-                    double[] c = {StyleCheck.contrast(gd.main, mean), StyleCheck.contrast(gd.line, mean), StyleCheck.contrast(gd.minus, mean), worstTenth(img, gd.main),
+                    double[] c = {StyleCheck.contrast(gd.main, meanOf(img)), worstTenth(img, gd.main),
                             StyleCheck.contrast(gd.main, meanOf(head)), worstTenth(head, gd.main)};
-                    for (int i = 0; i < 6; i++) {
+                    for (int i = 0; i < 4; i++) {
                         if (c[i] < dawnWorst[i]) { dawnWorst[i] = c[i]; dawnAt[i] = key; }
-                        if (i < 4 && c[i] < dawnFloor[i]) dawnBad++;
+                        check(c[i] >= dawnFloor[i], key + ": on the Ascent, " + dawnMetric[i] + " is " + c[i] + ", floor " + dawnFloor[i]);
                     }
                 }
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 4; i++)
             System.out.printf("  dawn  %-38s %.2f (%.1f) at %s%n", dawnMetric[i], dawnWorst[i], dawnFloor[i], dawnAt[i]);
-        check(dawnBad == 0, "the Ascent's dawn: " + dawnBad + " measures under the dark floors' contrast limits");
         System.out.printf("decals: highest mean luminance %.1f (limit 45) at %s%n", lumMax, lumAt);
         System.out.println("contrast over " + n + " grounds, the least of each (floor):");
         for (int k = 0; k < 2; k++)
