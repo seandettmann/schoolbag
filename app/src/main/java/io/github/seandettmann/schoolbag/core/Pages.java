@@ -9,10 +9,10 @@ import java.util.Random;
  * The pages outside a run, on the 3DS paper (T73, Dec 12 2026): the game's pale menu wall with its doodles up
  * behind, and on it the same parchment the tabs use (Hud.sheet). On the paper, the waiting page (W1, Dec 18 2026): one
  * big drawing from the loading screens, always moving, and nothing else; Settings, Help and About are the Gamekid,
- * Magic 8 Ball and Polaroid icons in the tab column, with the draw and erase icons under them. Settings, Help,
+ * Magic 8 Ball and Polaroid icons in the tab column, with the draw and erase icons under them. Settings,
  * About and Language open on the same paper in the in-run Settings tab's grammar (T121: a centred heading, larger text,
- * no Back: the lit icon steps up a level, or back to the waiting page). About's "Measure performance" opens the
- * Performance page, which lights About's slot and swaps its icon for the Stop Watch. What Isaac's line, the entries and
+ * no Back: the lit icon steps up a level, or back to the waiting page). Help and its pages (Set up, Controls,
+ * Problems; T169) are in HelpPages, drawn with Menu. The Performance page lights Help's slot. What Isaac's line, the entries and
  * the hand-lettered titles were is kept below, unused.
  *
  * Positions are in sheet pixels, a quarter of a screen point, from the screen's top-left (the 3DS mock-ups'
@@ -137,7 +137,10 @@ final class Pages {
         switch (ui.settings) {
             case "main": settings(h); break;
             case "language": tabLanguage(h, true); break;
-            case "help": help(h); break;
+            case "help": HelpPages.help(h); break;
+            case "setup": HelpPages.setup(h); break;
+            case "controls": HelpPages.controls(h); break;
+            case "problems": HelpPages.problems(h); break;
             case "about": about(h); break;
             case "perf": perf(h); break;
             default: home(h, k);
@@ -235,7 +238,7 @@ final class Pages {
     /** Which icon a page lights (Settings' Language page too), or -1 for the waiting page. */
     static int iconOf(String page) {
         if ("language".equals(page)) page = "main";
-        if ("perf".equals(page)) page = "about";
+        if ("setup".equals(page) || "controls".equals(page) || "problems".equals(page) || "perf".equals(page)) page = "help";
         for (int i = 0; i < ICON_PAGES.length; i++) if (ICON_PAGES[i].equals(page)) return i;
         return -1;
     }
@@ -265,7 +268,7 @@ final class Pages {
             p.brightness(light >= 1f ? Hud.STATIC : light);
             if (ICON_ITEMS[i] < 0) Hud.drawGamekid(p, Hud.COL_CX, cy, z, 1f);
             else {
-                int item = iconItem(i, ui.settings);
+                int item = ICON_ITEMS[i];
                 int[] b = p.pictureBounds("items", item);
                 if (b == null) b = new int[]{0, 0, 32, 32};
                 p.picture("items", item, Hud.COL_CX - b[2] * z / 2f, cy - b[3] * z / 2f, z, 1f, true);
@@ -280,30 +283,27 @@ final class Pages {
         Hud.drawEraseIcons(p, ui, true);
     }
 
-    /** T121: the item drawn in icon slot i while page is open: the Stop Watch in About's slot on the Performance page, else the slot's own. */
-    static int iconItem(int i, String page) {
-        return i == 2 && "perf".equals(page) ? STOP_WATCH : ICON_ITEMS[i];
-    }
-
-    /** The Stop Watch (item 232), About's icon while the Performance page is open. */
+    /** The Stop Watch (item 232), beside About's "Measure performance". */
     static final int STOP_WATCH = 232;
 
     /** T121: where the lit icon's tap goes from a page: up one level from a sub-page, to the waiting page from a top-level one. */
-    static String parentOf(String page) {
-        if ("perf".equals(page)) return "about";
+    static String parentOf(String page, String setupFrom) {
+        if ("perf".equals(page)) return "problems";
+        if ("controls".equals(page) || "problems".equals(page)) return "help";
+        if ("setup".equals(page)) return setupFrom;
         if ("language".equals(page)) return "main";
         return "none";
     }
 
     /** The lit icon's tap (no Back anywhere): a sub-page steps up, a top-level page returns to the waiting page. */
     private static void up(Ui ui) {
-        String to = parentOf(ui.settings);
+        String to = parentOf(ui.settings, ui.setupFrom);
         ui.settings = to;
         ui.lastOpened = "none".equals(to) ? ui.lastOpened : to;
         if ("none".equals(to)) ui.welcomeFresh = true;
     }
 
-    private static void open(Ui ui, String page) {
+    static void open(Ui ui, String page) {
         ui.settings = page;
         ui.lastOpened = page;
         ui.ink.leavePage();   // W2: a page over the waiting page ends its draw mode
@@ -488,7 +488,7 @@ final class Pages {
 
 
 
-    // ---- T121: Settings, Help, About and Performance in the in-run Settings tab's grammar (centred on TAB_CX, no Back) ----
+    // ---- T121: Settings, About and Performance in the in-run Settings tab's grammar (centred on TAB_CX, no Back) ----
 
     /** The content's left edge and width on these pages, in points. */
     static final float PAGE_LEFT = 250, PAGE_W = 690;
@@ -536,30 +536,6 @@ final class Pages {
     static boolean[] stepsDone(Ui ui) {
         boolean read = !ui.transport.isEmpty();
         return new boolean[]{read, read, true};
-    }
-
-    private static void help(Hud h) {
-        Painter p = h.p();
-        heading(h, "Help");
-        String[] steps = {
-                "Subscribe to the Schoolbag mod on the Steam Workshop.",
-                "In GameNative, add --luadebug to Isaac’s Exec Arguments.",
-                "In Cocoon, make Schoolbag Isaac’s companion app."};
-        boolean[] done = stepsDone(h.ui());
-        float y = 320, nx = PAGE_LEFT + 20, tx = 360, tw = 590;
-        for (int i = 0; i < steps.length; i++) {
-            float y0 = y;
-            String n = String.valueOf(i + 1);
-            TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, 2, TabNotes.HEAD_SIZE, n, nx, y0 - 8, Style.INK_1);
-            String st = done[i] ? "Done" : "Not yet";
-            float sx = nx + TabItems.spacedWidth(p, Face.TITLE, TabNotes.HEAD_SIZE, 2, n) / 2f - TabItems.spacedWidth(p, Face.SMALL, 32, 0, st) / 2f;
-            TabItems.spaced(h, Face.SMALL, 32, 0, 32, st, sx, y0 + 68, done[i] ? Style.PLUS : Style.MINUS);
-            for (String line : TabItems.wrapSpaced(p, Face.SMALL, 48, 1, steps[i], tw)) {
-                TabItems.spaced(h, Face.SMALL, 48, 1, 48, line, tx, y, Style.INK_1);
-                y += 56;
-            }
-            y = Math.max(y, y0 + 110) + 52;
-        }
     }
 
     /** The "Measure performance" row on About: its text top, and the Stop Watch's size, gap and box (points). */

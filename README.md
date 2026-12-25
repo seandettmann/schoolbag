@@ -352,8 +352,8 @@ itself to the bottom one.
 - **The between-runs page:** the loading-screen drawings come from a shuffled
   deck that's kept across restarts, so each shows before any repeats; see
   [`docs/loading-drawings.md`](docs/loading-drawings.md).
-- **Help** lists the three things Schoolbag needs: the Workshop mod,
-  `--luadebug`, and Schoolbag as Isaac's companion app in Cocoon.
+- **Help** has three pages: **Set up** (the Workshop mod, `--luadebug`, and
+  Schoolbag as Isaac's companion app in Cocoon), **Controls** and **Problems**.
 </details>
 
 ## For developers

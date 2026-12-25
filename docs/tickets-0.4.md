@@ -794,7 +794,7 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 - **No visible change:** no page uses any of this yet.
 - **Acceptance:** each `mw_` picture is pixel-identical to the mock-up scripts' own output; a new `MenuCheck` finds every region and draws every helper; `tools/check.sh app` passes; `Render` stills of today's pages are unchanged. Art repo pushed before the app commit.
 
-### T169 App: Help, with Set up, Controls and Problems `open` (after T168) (builder, Sonnet medium; app, app/dev, docs)
+### T169 App: Help, with Set up, Controls and Problems `built` (Dec 25), not pushed (builder, Sonnet medium; app, app/dev, docs)
 - **Stills:** `help.png`, `help_set_up.png`, `help_controls.png`, `help_problems.png`. Source: `menu3D`, `setup`, `controlsD`, `problemsD` in `help-tune-2026-12-25/scripts/MHelp2.java`. Header doodles `sc_coin` and `sc_xface`, y 212, out from the title by min(90, 600 - half its width - 272).
 - **Pages** (`Ui.settings`): `help`, and new `setup`, `controls`, `problems`. All light the Magic 8 Ball.
 - **Help:** three links at y 312, 532 and 752 (name's base +60, line's top +80). Set up shows a green tick and "Done" when every step is done; Controls "What the taps and buttons do"; Problems "Fixes, and performance".

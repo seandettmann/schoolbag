@@ -186,7 +186,7 @@ public final class WelcomeCheck {
         pics.clear();
         Hud.draw(p, null, ui, new Words(new HashMap<>(), Json.J.NONE), t + 1700);   // the Pop (200 ms) is over
         expect("icons: Help lit, the other two dim (62%)", brightness(pics), "[0.62, 1.0, 0.62]");
-        expect("icons: the page has its five icons and no Back (T121)", ui.hits.size(), 5);
+        expect("icons: Help has the five icons, its three links and no Back (T121, T169)", ui.hits.size(), 8);
         // a tap on another icon moves to its page
         expect("icons: a tap on the third icon opens About", ui.tap(x, Hud.TAB_Y0 + 2 * Hud.TAB_STEP), true);
         expect("icons: About is open", ui.settings, "about");
@@ -206,7 +206,7 @@ public final class WelcomeCheck {
         expect("icons: Language keeps Settings' icon lit", brightness(pics), "[1.0, 0.62, 0.62]");
     }
 
-    /** T121: no Back on any page, the lit icon's step-up table, the Stop Watch in About's slot on Performance, Language returning to Settings, Performance's verdicts. */
+    /** T121: no Back on any page, the lit icon's step-up table, the Polaroid in About's slot everywhere, Language returning to Settings, Performance's verdicts. */
     static void pages() throws Exception {
         final java.util.List<Object[]> pics = new java.util.ArrayList<>();
         Painter p = new LineCheck.Sizes(new File(artDir)) {
@@ -216,34 +216,67 @@ public final class WelcomeCheck {
         long t = 9_000_000;
         float x = Hud.COL_CX, y0 = Hud.TAB_Y0, y1 = y0 + Hud.TAB_STEP, y2 = y0 + 2 * Hud.TAB_STEP;
         // taps on every page: the icons (3), Draw and Erase (2), and only the page's own: no Back
-        String[] pages = {"main", "help", "about", "perf", "language"};
-        int[] own = {3, 0, 1, 0, 9};   // Settings' three rows; Help none; About's link; Performance none; Language's nine names
+        String[] pages = {"main", "help", "setup", "controls", "problems", "about", "perf", "language"};
+        int[] own = {3, 3, 0, 0, 2, 1, 0, 9};   // Settings' three rows; Help's three links; Problems' two; About's link; Language's nine names
         for (int i = 0; i < pages.length; i++) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pages[i];
             Hud.draw(p, null, ui, w, t += 2000);
             expect("pages: " + pages[i] + " has its icons and its own taps only (no Back)", ui.hits.size(), 5 + own[i]);
         }
-        // the slot-2 icon: the Stop Watch on Performance, the Polaroid elsewhere
-        for (String pg : new String[]{"none", "main", "help", "about", "perf", "language"}) {
+        // the slot-2 icon is the Polaroid on every page (T169: the Stop Watch no longer replaces it)
+        for (String pg : new String[]{"none", "main", "help", "setup", "controls", "problems", "about", "perf", "language"}) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pg;
             pics.clear();
             Hud.draw(p, null, ui, w, t += 2000);
             int slot2 = -9;
             for (Object[] o : pics) if ((Integer) o[0] == 327 || (Integer) o[0] == 232) slot2 = (Integer) o[0];
-            expect("pages: " + pg + ": the third icon is " + ("perf".equals(pg) ? "the Stop Watch" : "the Polaroid"), slot2, "perf".equals(pg) ? 232 : 327);
+            expect("pages: " + pg + ": the third icon is the Polaroid", slot2, 327);
         }
         // the lit icon's tap: a sub-page steps up one level, a top-level page returns to the waiting page
-        String[][] up = {{"perf", "about"}, {"language", "main"}, {"about", "none"}, {"main", "none"}, {"help", "none"}};
-        float[] ys = {y2, y0, y2, y0, y1};
+        String[][] up = {{"perf", "problems"}, {"controls", "help"}, {"problems", "help"}, {"setup", "help"}, {"language", "main"}, {"about", "none"}, {"main", "none"}, {"help", "none"}};
+        float[] ys = {y1, y1, y1, y1, y0, y2, y0, y1};
         for (int i = 0; i < up.length; i++) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = up[i][0];
             Hud.draw(p, null, ui, w, t += 2000);
             expect("pages: the lit icon on " + up[i][0] + " is acted on", ui.tap(x, ys[i]), true);
             expect("pages: ...and goes to " + up[i][1], ui.settings, up[i][1]);
         }
+        // T169: every link, from the top and the bottom of its row, and the steps back up
+        Object[][] links = {{"help", 300f, "setup"}, {"help", 460f, "setup"}, {"help", 520f, "controls"}, {"help", 680f, "controls"},
+                {"help", 740f, "problems"}, {"help", 900f, "problems"}, {"problems", 280f, "setup"}, {"problems", 400f, "setup"},
+                {"problems", 830f, "perf"}, {"problems", 940f, "perf"}};
+        for (Object[] l : links) {
+            Ui ui = new Ui(); ui.everAnswered = true; ui.settings = (String) l[0];
+            Hud.draw(p, null, ui, w, t += 2000);
+            ui.tap(Menu.CX, (Float) l[1]);
+            expect("pages: " + l[0] + " at y " + l[1] + " opens " + l[2], ui.settings, l[2]);
+            Hud.draw(p, null, ui, w, t += 2000);
+            ui.tap(x, y1);
+            expect("pages: ...and its lit icon goes back to " + l[0], ui.settings, l[0]);
+        }
+        // T169: opening Help from its icon marks it opened
+        { Ui ui = new Ui(); ui.everAnswered = true;
+          Hud.draw(p, null, ui, w, t += 2000); ui.tap(x, y1);
+          expect("pages: opening Help sets firstDone", ui.firstDone, true); }
+        // T169: the three new pages and Performance light the Magic 8 Ball
+        for (String pg : new String[]{"help", "setup", "controls", "problems", "perf"})
+            expect("pages: " + pg + " lights the Magic 8 Ball", Pages.iconOf(pg), 1);
+        // T169: a step not done draws the red cross and "Not yet", on Set up and on Help
+        final int[] red = {0};
+        Painter reds = new LineCheck.Sizes(new File(artDir)) {
+            @Override public void rect(float rx, float ry, float rw, float rh, int argb) { if (argb == Style.BAD_RED) red[0]++; }
+        };
+        for (String pg : new String[]{"help", "setup"}) {
+            for (boolean read : new boolean[]{false, true}) {
+                Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pg; ui.transport = read ? "Wi-Fi" : "";
+                red[0] = 0;
+                Hud.draw(reds, null, ui, w, t += 2000);
+                expect("pages: " + pg + (read ? ", steps done: no cross" : ", not read yet: a cross"), red[0] > 0, !read);
+            }
+        }
         // a tap on another icon opens its page, also from Performance
         { Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "perf";
-          Hud.draw(p, null, ui, w, t += 2000); ui.tap(x, y1); expect("pages: from Performance, the Help icon opens Help", ui.settings, "help"); }
+          Hud.draw(p, null, ui, w, t += 2000); ui.tap(x, y0); expect("pages: from Performance, the Gamekid opens Settings", ui.settings, "main"); }
         // About's link opens Performance; Settings' language row opens Language; choosing a language returns to Settings
         { Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "about";
           Hud.draw(p, null, ui, w, t += 2000);

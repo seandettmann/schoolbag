@@ -47,13 +47,15 @@ public final class Ui {
 
     /**
      * The welcome page's page open: "none" (the page itself), "main" (Settings),
-     * "language" (Settings' banner language), "help" or "about". A run
+     * "language" (Settings' banner language), "help", "setup", "controls", "problems", "about" or "perf". A run
      * starting closes them.
      */
     public String settings = "none";
 
     /** The welcome page's entry opened last ("main", "help" or "about"): the pencil line goes under it. */
     public String lastOpened = null;
+    /** T169: the page Set up was opened from ("help" or "problems"), where its lit icon steps up to. */
+    String setupFrom = "help";
 
     // ---- T128: the live readings view (the Android layer's), opened by a long-press on the time line ----
 

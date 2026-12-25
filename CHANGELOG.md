@@ -28,6 +28,8 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 
 #### Changed
 
+- Help is now three short pages, Set up, Controls and Problems, with bigger writing and pictures.
+- Performance now opens from Help's Problems page, under Lag, as well as from About.
 - Drawings on the Map now stay with their rooms as it moves, and clear on each new floor; the mirror world keeps its own.
 - Rooms known only from the Compass or Blue Map are dark squares, and a room looks cleared only once it is cleared.
 

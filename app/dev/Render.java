@@ -21,6 +21,8 @@ import java.util.Map;
  *   line=<n>          that state's line n (from 0); otherwise the first
  *   pic=<picture>     run, star, face, poop or dr<N> (a loading-screen drawing, N from docs/loading-drawings.md)
  *   under=<entry>     the pencil line under main (Settings), help or about
+ *   transport=<name>  the app has read the mod that way (ui.transport, say Wi-Fi): Help's steps 1 and 2 are done
+ *   With no run, the 5th argument may also be setup, controls, problems or perf; the tab icons are drawn at rest.
  *   seed=<n>          fixes the hand lettering's dice, so renders of one line match
  *   t=<ms>            the clock, for the picture's frame (167 to 333: its second frame)
  *   shift=<x>,<y>     the pixel shift, as HudView draws it (the frame is cut to the screen)
@@ -235,6 +237,7 @@ public final class Render {
         String info = opt.get("info");
         if ("challenge".equals(info)) ui.openChallengeInfo();
         else if (info != null && info.startsWith("curse")) ui.openCurseInfo(Integer.parseInt(info.substring(5)));
+        if (opt.containsKey("transport")) ui.transport = opt.get("transport");
         if (opt.containsKey("under")) ui.lastOpened = opt.get("under");
         if (opt.containsKey("killer")) {
             String[] k = opt.get("killer").split("\\.");
@@ -309,6 +312,9 @@ public final class Render {
             if (opt.containsKey("ring")) { String[] c = opt.get("ring").split(","); ink.previewRing(Float.parseFloat(c[0]), Float.parseFloat(c[1])); }
         }
         if (state != null && opt.containsKey("moved")) ((Map<String, Object>) state.get("map").raw()).put("current", Double.valueOf(opt.get("moved")));
+        // a page open outside a run: a frame a second before, so the tab icons' Pop is over
+        if (state == null && !"none".equals(ui.settings))
+            Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - 1000);
         Hud.draw(p, state, ui, new Words(w, items), now);
         g.dispose();
         DesktopPainter.applyGamma(img, opt.containsKey("gamma") ? Double.parseDouble(opt.get("gamma")) : 1);
