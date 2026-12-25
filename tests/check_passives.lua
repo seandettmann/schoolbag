@@ -56,6 +56,33 @@ s = state(function()
 end)
 check(s.passives.maps.mind == true, "a second player's item counts")
 
+-- effects from the floor's flags, with no item held (Book of Secrets); Greed always restocks
+s = state(function() W.levelFlags = { [LevelStateFlag.STATE_MAP_EFFECT] = true, [LevelStateFlag.STATE_COMPASS_EFFECT] = true } end)
+m = s.passives.maps
+check(m.treasure and m.compass and not m.blue and not m.restock, "the floor's map effects count without the items")
+s = state(function() W.levelFlags = { [LevelStateFlag.STATE_BLUE_MAP_EFFECT] = true } W.curses = 4 end)
+check(s.passives.maps == nil, "Curse of the Lost: the floor's effects left out too")
+W.levelFlags = nil
+s = state(function() W.greed = true end)
+check(s.passives.maps.restock == true, "Greed Mode: Restock always")
+W.greed = nil
+-- the Map's red rooms and crowns (the map is cached by room, so each case is a new floor)
+local function mapRooms(rooms, greed)
+  W.floorRooms, W.greed = rooms, greed
+  fire(ModCallbacks.MC_POST_NEW_LEVEL)
+  fire(ModCallbacks.MC_POST_NEW_ROOM)
+  for _ = 1, 40 do W.frame = W.frame + 1 fire(ModCallbacks.MC_POST_UPDATE) W.render = W.render + 1 fire(ModCallbacks.MC_POST_RENDER) end
+  return json.decode(SchoolbagFast.encode(SchoolbagBuildState())).map.rooms
+end
+local r = mapRooms({ { index = 45, type = 4, display = 5, flags = 2048 }, { index = 44, type = 1, display = 5, flags = 1024 },
+  { index = 43, type = 4, display = 5, flags = 0 } })
+check(r[1].crown == "red" and r[1].red == nil, "Devil's Crown treasure room: red crown")
+check(r[2].red == true and r[2].crown == nil, "a Red Key room is flagged red")
+check(r[3].crown == nil and r[3].red == nil, "a plain treasure room: neither")
+r = mapRooms({ { index = 85, type = 4, display = 5 }, { index = 43, type = 4, display = 5 } }, true)
+check(r[1].crown == nil and r[2].crown == "silver", "Greed: silver crown away from index 85")
+W.greed, W.floorRooms = nil, nil
+
 s = state(function() W.noAchApi = true end)
 check(s.passives and s.passives.achievementsOff == nil, "no AchievementUnlocksDisallowed: achievementsOff left out")
 check(s.passives.maps ~= nil, "no AchievementUnlocksDisallowed: maps still sent")

@@ -121,7 +121,8 @@ RoomType = { ROOM_BOSS = 5 }
 StageType = { STAGETYPE_REPENTANCE = 4, STAGETYPE_REPENTANCE_B = 5 }
 GameStateFlag = { STATE_BOSSRUSH_DONE = 3, STATE_BLUEWOMB_DONE = 4,
   STATE_FAMINE_SPAWNED = 0, STATE_DEVILROOM_SPAWNED = 5, STATE_DEVILROOM_VISITED = 6 }
-LevelStateFlag = { STATE_EVIL_BUM_KILLED = 1, STATE_BUM_LEFT = 3, STATE_EVIL_BUM_LEFT = 4 }
+LevelStateFlag = { STATE_EVIL_BUM_KILLED = 1, STATE_BUM_LEFT = 3, STATE_EVIL_BUM_LEFT = 4,
+  STATE_COMPASS_EFFECT = 9, STATE_MAP_EFFECT = 10, STATE_BLUE_MAP_EFFECT = 11 }
 -- the deal items and Rosary Bead are left out of CollectibleType and
 -- TrinketType: the mod has fallbacks
 -- PlayerForm intentionally left out: the mod must cope with a missing enum.

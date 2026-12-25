@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.20"
+local VERSION = "0.7.21"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -144,6 +144,8 @@ local K = {
   -- rooms and stages
   ROOM_BOSS      = enum(RoomType, "ROOM_BOSS", 5),
   FLAG_RED_ROOM  = enum(RoomDescriptor, "FLAG_RED_ROOM", 1024),
+  FLAG_DEVIL_TREASURE = enum(RoomDescriptor, "FLAG_DEVIL_TREASURE", 2048),
+  ROOM_TREASURE  = enum(RoomType, "ROOM_TREASURE", 4),
   STAGE_ALT_A    = enum(StageType, "STAGETYPE_REPENTANCE", 4),
   STAGE_ALT_B    = enum(StageType, "STAGETYPE_REPENTANCE_B", 5),
   NUM_FORMS      = enum(PlayerForm, "NUM_PLAYER_FORMS", 16),
@@ -1359,6 +1361,15 @@ end
   end
 end)()
 
+-- A treasure room's crown where it isn't the gold one: "red" (Devil's Crown) or "silver" (Greed
+-- Mode's second treasure rooms, the ones not at grid index 85, as MinimapAPI draws them).
+function fast.crown(d, kind)
+  if kind ~= K.ROOM_TREASURE then return nil end
+  if type(d.Flags) == "number" and d.Flags & K.FLAG_DEVIL_TREASURE ~= 0 then return "red" end
+  if try(function() return game:IsGreedMode() end) and d.GridIndex ~= 85 then return "silver" end
+  return nil
+end
+
 local function mapInfo(level, curses, leftFor)
   local current = level:GetCurrentRoomDesc()
   local currentIndex = current and current.SafeGridIndex or level:GetCurrentRoomIndex()
@@ -1396,6 +1407,8 @@ local function mapInfo(level, curses, leftFor)
           clear = d.Clear == true,
           display = display,
           left = leftFor and leftFor(d0.SafeGridIndex) or nil, -- what's still lying in the room (docs/leftovers.md)
+          red = type(d0.Flags) == "number" and d0.Flags & K.FLAG_RED_ROOM ~= 0 or nil, -- opened with the Red Key
+          crown = fast.crown(d0, kind),
         }
       end
     end
@@ -2660,6 +2673,13 @@ function fast.passives(curses)
         end
       end
     end
+    -- effects with no item held (Book of Secrets and the like) set flags on the floor instead;
+    -- Greed Mode's shops always restock
+    local level = game:GetLevel()
+    for name, flag in pairs({ treasure = "STATE_MAP_EFFECT", blue = "STATE_BLUE_MAP_EFFECT", compass = "STATE_COMPASS_EFFECT" }) do
+      if try(function() return level:GetStateFlag(LevelStateFlag[flag]) end) == true then maps[name], known = true, true end
+    end
+    if try(function() return game:IsGreedMode() end) then maps.restock, known = true, true end
     if known then out.maps = maps end
   end
   if next(out) == nil then return nil end

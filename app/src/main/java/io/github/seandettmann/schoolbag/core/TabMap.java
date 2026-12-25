@@ -35,6 +35,17 @@ final class TabMap {
         return mirrorFloor && type == 1 && subtype == 34 ? "mirrorroom" : icon(type, subtype);
     }
 
+    // and with what only the room itself can say: its crown (Devil's Crown, Greed's silver one), and Mines II's
+    // minecart room (stage 4, or 3 under the Labyrinth, on the alternate path; a normal room of subtype 10)
+    static String icon(Json.J room, int type, int subtype, Json.J floor) {
+        String crown = room.get("crown").str();
+        if (type == 4 && "red".equals(crown)) return "treasureroomred";
+        if (type == 4 && "silver".equals(crown)) return "treasureroomgreed";
+        int stage = floor.get("stage").integer(), stageType = floor.get("stageType").integer();
+        boolean mines = (stageType == 4 || stageType == 5) && (stage == 4 || stage == 3 && (floor.get("curses").integer() & 2) != 0);
+        return mines && type == 1 && subtype == 10 ? "minecartroom" : icon(type, subtype, floor);
+    }
+
     // RoomType -> the game's minimap icon
     static String icon(int type) {
         switch (type) {
@@ -268,9 +279,9 @@ final class TabMap {
             float rx = ox + x * PITCH_X * ms, ry = oy + y * PITCH_Y * ms;
             int fill = isCurrent ? Style.MAP_CURRENT : r.get("visited").bool() ? Style.MAP_VISITED : Style.MAP_UNSEEN;
             p.spriteTinted("mr-" + look + drawShape, rx, ry, ms, 1f, Style.MAP_OUTLINE, fill, Style.scale(fill, Style.MAP_SHADE));
-            String icon = icon(r.get("type").integer(), r.get("subtype").exists() ? r.get("subtype").integer() : 0, floor);
+            String icon = icon(r, r.get("type").integer(), r.get("subtype").exists() ? r.get("subtype").integer() : 0, floor);
             // the game can flag an icon on a room only seen from next door: the mirror stays unknown until entered (T142)
-            boolean found = !"mirrorroom".equals(icon) || isCurrent || r.get("visited").bool();
+            boolean found = !"mirrorroom".equals(icon) && !"minecartroom".equals(icon) || isCurrent || r.get("visited").bool();
             boolean showIcon = found && icon != null && (r.get("display").integer() & 4) != 0;
             // what's still lying in the room (the mod's `left`): marks inside the room, or, when the room
             // shows a type icon, the icon as ever plus one small badge
