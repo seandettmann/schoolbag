@@ -771,6 +771,7 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 - No Back button anywhere: the lit icon steps up a level (`Pages.up`). A row with a pointer is a link, and its whole row is the tap target, at least 100 high.
 - No picture closer than 40 to the parchment's drawn edge, no header doodle closer than 32 (measure with `menus-final-2026-12-25/scripts/margins.py`).
 - **Matching a still:** `Render` uses the same painter as the mock-ups, so a page rendered with the still's data differs from it only in the wall's doodles, if they are dealt differently. Compare by pixel, and explain any other difference.
+- **Draw with `core/Menu.java` (T168, built).** `cover("...")` paints out the parchment's doodles; include `r` instead of the mock-ups' flat tan rectangle at x 956. `header` has a second form for doodles at different heights (About). `Menu` takes no taps: each page adds its own.
 - States nobody drew (named in each ticket) follow the drawn ones. Render them and show Sean before release.
 - Changes go in `CHANGELOG.md` under 0.8.0 `### App`; no version bump (0.8.0 isn't released).
 
