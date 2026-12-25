@@ -805,7 +805,7 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 - **Not drawn:** a step not done: the red cross and "Not yet", on Set up and beside Set up on Help.
 - **Acceptance:** the four pages match their stills; `WelcomeCheck` covers every link, every way up, the lit icon and both states of the steps; opening Help still sets `firstDone`; `tools/check.sh app` passes.
 
-### T170 App: About and Credits `open` (after T169) (builder, Sonnet medium; app, app/dev, docs)
+### T170 App: About and Credits `built` (Dec 25), not pushed (builder, Sonnet medium; app, app/dev, docs)
 - **Stills:** `about.png`, `about_credits.png`. Source: `front` and `credits` in `about-tune-2026-12-25/scripts/MAbout2.java`. Header doodles `sc_smile` (y 206) and `sc_guy` (y 220), 90 out from the title.
 - **About:** the Schoolbag (item 534) at 8x centred on 606, 366; its name on base 546; "App <version> · Mod <version>" (`?` until the mod is read) at 562; tick and "Connected to the mod" at 634; a pencil rule at 730; "Unofficial and fan-made. GPL-3.0." at 758; link Credits, middle 884.
 - **Credits** (new page `credits`, goes up to About, lights the Polaroid): The game (item 105) "Art and words © Edmund McMillen and Nicalis"; Inspired by (381) "isaac-hud and Eden Duo"; Boss bars (a boss room tile) "Enhanced Boss Bars by wofsauge (MIT), sprites by Blind and Ferry"; Made with AI (95) "Claude by Anthropic". The boss bars wording is a licence credit: never shorten it.

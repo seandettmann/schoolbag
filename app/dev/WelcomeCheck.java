@@ -216,15 +216,15 @@ public final class WelcomeCheck {
         long t = 9_000_000;
         float x = Hud.COL_CX, y0 = Hud.TAB_Y0, y1 = y0 + Hud.TAB_STEP, y2 = y0 + 2 * Hud.TAB_STEP;
         // taps on every page: the icons (3), Draw and Erase (2), and only the page's own: no Back
-        String[] pages = {"main", "help", "setup", "controls", "problems", "about", "perf", "language"};
-        int[] own = {3, 3, 0, 0, 2, 1, 0, 9};   // Settings' three rows; Help's three links; Problems' two; About's link; Language's nine names
+        String[] pages = {"main", "help", "setup", "controls", "problems", "about", "credits", "perf", "language"};
+        int[] own = {3, 3, 0, 0, 2, 1, 0, 0, 9};   // Settings' three rows; Help's three links; Problems' two; About's link to Credits; Language's nine names
         for (int i = 0; i < pages.length; i++) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pages[i];
             Hud.draw(p, null, ui, w, t += 2000);
             expect("pages: " + pages[i] + " has its icons and its own taps only (no Back)", ui.hits.size(), 5 + own[i]);
         }
         // the slot-2 icon is the Polaroid on every page (T169: the Stop Watch no longer replaces it)
-        for (String pg : new String[]{"none", "main", "help", "setup", "controls", "problems", "about", "perf", "language"}) {
+        for (String pg : new String[]{"none", "main", "help", "setup", "controls", "problems", "about", "credits", "perf", "language"}) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pg;
             pics.clear();
             Hud.draw(p, null, ui, w, t += 2000);
@@ -233,8 +233,8 @@ public final class WelcomeCheck {
             expect("pages: " + pg + ": the third icon is the Polaroid", slot2, 327);
         }
         // the lit icon's tap: a sub-page steps up one level, a top-level page returns to the waiting page
-        String[][] up = {{"perf", "problems"}, {"controls", "help"}, {"problems", "help"}, {"setup", "help"}, {"language", "main"}, {"about", "none"}, {"main", "none"}, {"help", "none"}};
-        float[] ys = {y1, y1, y1, y1, y0, y2, y0, y1};
+        String[][] up = {{"perf", "problems"}, {"controls", "help"}, {"problems", "help"}, {"setup", "help"}, {"language", "main"}, {"credits", "about"}, {"about", "none"}, {"main", "none"}, {"help", "none"}};
+        float[] ys = {y1, y1, y1, y1, y0, y2, y2, y0, y1};
         for (int i = 0; i < up.length; i++) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = up[i][0];
             Hud.draw(p, null, ui, w, t += 2000);
@@ -277,10 +277,32 @@ public final class WelcomeCheck {
         // a tap on another icon opens its page, also from Performance
         { Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "perf";
           Hud.draw(p, null, ui, w, t += 2000); ui.tap(x, y0); expect("pages: from Performance, the Gamekid opens Settings", ui.settings, "main"); }
-        // About's link opens Performance; Settings' language row opens Language; choosing a language returns to Settings
-        { Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "about";
-          Hud.draw(p, null, ui, w, t += 2000);
-          ui.tap(Pages.TAB_CX, Pages.LINK_TOP + 24); expect("pages: Measure performance opens Performance", ui.settings, "perf");
+        // T170: About's link opens Credits (top and bottom of its row), and About's icon goes back up
+        for (float ly : new float[]{840f, 930f}) {
+            Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "about";
+            Hud.draw(p, null, ui, w, t += 2000);
+            ui.tap(Menu.CX, ly); expect("pages: about at y " + ly + " opens credits", ui.settings, "credits");
+            Hud.draw(p, null, ui, w, t += 2000);
+            ui.tap(x, y2); expect("pages: ...and its lit icon goes back to about", ui.settings, "about");
+        }
+        expect("pages: credits lights the Polaroid", Pages.iconOf("credits"), 2);
+        // T170: no tap anywhere on About opens Performance
+        { boolean perf = false;
+          for (float ty = 0; ty < Hud.H; ty += 10) {
+              Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "about";
+              Hud.draw(p, null, ui, w, t += 2000);
+              ui.tap(Menu.CX, ty); perf |= "perf".equals(ui.settings);
+          }
+          expect("pages: About has no Performance link", perf, false); }
+        // T170: About draws the red cross only when not connected to the mod
+        for (boolean read : new boolean[]{false, true}) {
+            Ui ui = new Ui(); ui.everAnswered = true; ui.settings = "about"; ui.transport = read ? "Wi-Fi" : "";
+            red[0] = 0;
+            Hud.draw(reds, null, ui, w, t += 2000);
+            expect("pages: about" + (read ? ", connected: no cross" : ", not connected: a cross"), red[0] > 0, !read);
+        }
+        // Settings' language row opens Language; choosing a language returns to Settings
+        { Ui ui = new Ui(); ui.everAnswered = true;
           ui.settings = "main"; Hud.draw(p, null, ui, w, t += 2000);
           ui.tap(Pages.TAB_CX, 290 + 2 * 218 + 60); expect("pages: the Banner language row opens Language", ui.settings, "language");
           Hud.draw(p, null, ui, w, t += 2000);

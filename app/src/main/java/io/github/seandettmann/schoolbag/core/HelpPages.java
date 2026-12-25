@@ -97,7 +97,7 @@ final class HelpPages {
     }
 
     /** A collectible's picture centred on cx, cy, at zoom z. */
-    private static void item(Painter p, int id, float cx, float cy, float z) {
+    static void item(Painter p, int id, float cx, float cy, float z) {
         int[] b = p.pictureBounds("items", id);
         if (b == null) return;
         p.picture("items", id, Math.round(cx - b[2] * z / 2f), Math.round(cy - b[3] * z / 2f), z, 1f, true);

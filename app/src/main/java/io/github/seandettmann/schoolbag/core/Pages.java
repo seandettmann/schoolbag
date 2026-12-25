@@ -12,7 +12,7 @@ import java.util.Random;
  * Magic 8 Ball and Polaroid icons in the tab column, with the draw and erase icons under them. Settings,
  * About and Language open on the same paper in the in-run Settings tab's grammar (T121: a centred heading, larger text,
  * no Back: the lit icon steps up a level, or back to the waiting page). Help and its pages (Set up, Controls,
- * Problems; T169) are in HelpPages, drawn with Menu. The Performance page lights Help's slot. What Isaac's line, the entries and
+ * Problems; T169) are in HelpPages and About and Credits (T170) in AboutPages, both drawn with Menu. The Performance page lights Help's slot. What Isaac's line, the entries and
  * the hand-lettered titles were is kept below, unused.
  *
  * Positions are in sheet pixels, a quarter of a screen point, from the screen's top-left (the 3DS mock-ups'
@@ -141,7 +141,8 @@ final class Pages {
             case "setup": HelpPages.setup(h); break;
             case "controls": HelpPages.controls(h); break;
             case "problems": HelpPages.problems(h); break;
-            case "about": about(h); break;
+            case "about": AboutPages.about(h); break;
+            case "credits": AboutPages.credits(h); break;
             case "perf": perf(h); break;
             default: home(h, k);
         }
@@ -239,6 +240,7 @@ final class Pages {
     static int iconOf(String page) {
         if ("language".equals(page)) page = "main";
         if ("setup".equals(page) || "controls".equals(page) || "problems".equals(page) || "perf".equals(page)) page = "help";
+        if ("credits".equals(page)) page = "about";
         for (int i = 0; i < ICON_PAGES.length; i++) if (ICON_PAGES[i].equals(page)) return i;
         return -1;
     }
@@ -283,15 +285,13 @@ final class Pages {
         Hud.drawEraseIcons(p, ui, true);
     }
 
-    /** The Stop Watch (item 232), beside About's "Measure performance". */
-    static final int STOP_WATCH = 232;
-
     /** T121: where the lit icon's tap goes from a page: up one level from a sub-page, to the waiting page from a top-level one. */
     static String parentOf(String page, String setupFrom) {
         if ("perf".equals(page)) return "problems";
         if ("controls".equals(page) || "problems".equals(page)) return "help";
         if ("setup".equals(page)) return setupFrom;
         if ("language".equals(page)) return "main";
+        if ("credits".equals(page)) return "about";
         return "none";
     }
 
@@ -505,15 +505,6 @@ final class Pages {
         return y + size;
     }
 
-    /** A wrapped paragraph centred on TAB_CX; returns the next free y. */
-    private static float paragraph(Hud h, Face f, float size, float track, String text, float y, float width, float lead, int ink) {
-        for (String line : TabItems.wrapSpaced(h.p(), f, size, track, text, width)) {
-            centred(h, f, size, track, line, y, ink);
-            y += lead;
-        }
-        return y;
-    }
-
     private static void settings(Hud h) {
         Ui ui = h.ui();
         heading(h, "Settings");
@@ -536,41 +527,6 @@ final class Pages {
     static boolean[] stepsDone(Ui ui) {
         boolean read = !ui.transport.isEmpty();
         return new boolean[]{read, read, true};
-    }
-
-    /** The "Measure performance" row on About: its text top, and the Stop Watch's size, gap and box (points). */
-    static final float LINK_TOP = 892, LINK_ZOOM = 3, LINK_ICON_W = 96, LINK_GAP = 18;
-    static final String LINK_TEXT = "Measure performance";
-
-    private static void about(Hud h) {
-        Ui ui = h.ui();
-        Painter p = h.p();
-        heading(h, "About");
-        float y = 300;
-        centred(h, Face.SMALL, 64, 1.2f, "Schoolbag " + ui.appVersion, y, Style.INK_1);
-        y += 70;
-        centred(h, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, "Mod " + (ui.modVersion.isEmpty() ? "?" : ui.modVersion) + " · GPL-3.0", y, Style.INK_2);
-        y += 64;
-        boolean connected = !ui.transport.isEmpty();
-        centred(h, Face.SMALL, 48, 1, connected ? "Connected to the mod" : "Not connected to the mod", y, connected ? Style.PLUS : Style.MINUS);
-        y += 54;
-        centred(h, Face.SMALL, 32, 0, connected ? (ui.frameMs >= 16 ? "Mod answering · drawing slowly" : "Mod answering · drawing smoothly") : "See Help", y, Style.INK_2);
-        y += 74;
-        String[] credits = {
-                "An unofficial, fan-made dual-screen companion. Game art and words © Edmund McMillen and Nicalis.",
-                "Inspired by isaac-hud and the Eden Duo emulator’s Isaac companion.",
-                "Boss bars: Enhanced Boss Bars by wofsauge (MIT), sprites by Blind and Ferry.",
-                "Made with AI, using Claude by Anthropic."};
-        for (String c : credits) y = paragraph(h, Face.SMALL, 32, 0, c, y, PAGE_W, 36, Style.INK_1) + 6;
-        // the link row: the Stop Watch at 3x, then the words, the pair centred on TAB_CX
-        float tw = TabItems.spacedWidth(p, Face.SMALL, 48, 1, LINK_TEXT);
-        float x0 = TAB_CX - (LINK_ICON_W + LINK_GAP + tw) / 2f;
-        int[] b = p.pictureBounds("items", STOP_WATCH);
-        if (b == null) b = new int[]{0, 0, 32, 32};
-        p.picture("items", STOP_WATCH, x0 + LINK_ICON_W / 2f - b[2] * LINK_ZOOM / 2f, LINK_TOP + 24 - b[3] * LINK_ZOOM / 2f, LINK_ZOOM, 1f, true);
-        TabItems.spaced(h, Face.SMALL, 48, 1, 48, LINK_TEXT, x0 + LINK_ICON_W + LINK_GAP, LINK_TOP, Style.INK_1);
-        float rw = Math.max(150, LINK_ICON_W + LINK_GAP + tw + 40);
-        ui.hit(TAB_CX - rw / 2f, LINK_TOP + 24 - 50, rw, 100, () -> open(ui, "perf"));
     }
 
     // ---- the Performance page ----

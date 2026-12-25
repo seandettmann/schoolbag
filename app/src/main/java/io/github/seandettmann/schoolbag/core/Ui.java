@@ -47,7 +47,7 @@ public final class Ui {
 
     /**
      * The welcome page's page open: "none" (the page itself), "main" (Settings),
-     * "language" (Settings' banner language), "help", "setup", "controls", "problems", "about" or "perf". A run
+     * "language" (Settings' banner language), "help", "setup", "controls", "problems", "about", "credits" or "perf". A run
      * starting closes them.
      */
     public String settings = "none";

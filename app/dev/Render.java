@@ -22,6 +22,7 @@ import java.util.Map;
  *   pic=<picture>     run, star, face, poop or dr<N> (a loading-screen drawing, N from docs/loading-drawings.md)
  *   under=<entry>     the pencil line under main (Settings), help or about
  *   transport=<name>  the app has read the mod that way (ui.transport, say Wi-Fi): Help's steps 1 and 2 are done
+ *   appversion=<v>, modversion=<v>  the versions About shows
  *   With no run, the 5th argument may also be setup, controls, problems or perf; the tab icons are drawn at rest.
  *   seed=<n>          fixes the hand lettering's dice, so renders of one line match
  *   t=<ms>            the clock, for the picture's frame (167 to 333: its second frame)
@@ -238,6 +239,8 @@ public final class Render {
         if ("challenge".equals(info)) ui.openChallengeInfo();
         else if (info != null && info.startsWith("curse")) ui.openCurseInfo(Integer.parseInt(info.substring(5)));
         if (opt.containsKey("transport")) ui.transport = opt.get("transport");
+        if (opt.containsKey("appversion")) ui.appVersion = opt.get("appversion");
+        if (opt.containsKey("modversion")) ui.modVersion = opt.get("modversion");
         if (opt.containsKey("under")) ui.lastOpened = opt.get("under");
         if (opt.containsKey("killer")) {
             String[] k = opt.get("killer").split("\\.");
