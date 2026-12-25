@@ -8,11 +8,9 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T153: the pencil goes Fine, Bold, Shade, off, with pips. T155: a two-finger tap undoes one stroke. T154: Map strokes are kept in map units, stay with their rooms, clear each floor; each mirror side has its own.
 - Two consequences of T154: with rooms showing, Map ink is cut at the parchment edge (drawing over the pickups shows nothing); undo takes the page's last stroke even if it has scrolled out of view.
 - Built in the main chat: the project agents did not load in the session.
-
 ## Verified
 - `tools/check.sh app` passed (34) with art after each ticket, `InkCheck` extended for all three; stills viewed (art `tools/mockups/3dsplus/draw-2026-12-24`); Shade matches Sean's P1. App CI green for T155 (7c474ac) and T154 (4b88baf). Never on a device; the multi-finger code in `HudView` has no off-device check.
 - Redrawing 200 Map strokes took about 50 ms in the session's container, once per room change. Not measured on the Thor.
-
 ## Earlier Dec 24 (released, none seen on the Thor)
 - 0.7.7 / mod 0.7.17 and 0.7.6 / 0.7.16: one boss bar per body (T151), Jacob & Esau's items on the top screen (T148, T149), expanded-map rooms and all leftover icons (T144 to T147), new bomb icons, privacy fix, pool icons. Details: CHANGELOG and the tickets.
 - Isaac patched Dec 24: item descriptions reworded (the app's copies come from the art bundle); L Shift or L3 held 1 second toggles Item Descriptions.
@@ -22,13 +20,11 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Unconfirmed against the real API: `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `HasPlayerForm`. The Thor line in `thor-queue.md` tests them.
 - Small gaps, no tickets: rewinds can miscount by one; `check_forms` misses the stale-save paths. CHANGELOG 0.8.0 still names mod 0.7.17.
 - Separate, not looked at: `AchievementUnlocksDisallowed` is also a missing call.
-
 ## Open problems
 - T148: the pickups' animation names ("HUD", "HUDSmall"), the order of two trinkets and the tiny ones' fading come from code and other mods; a picture that won't load is left out, the name still shows.
 - **HUD gaps** (project doc "Reference - Isaac's default HUD, and what Schoolbag should change (Dec 24)", section 8), no tickets yet: pocket actives (nine Tainted characters) and the Bag of Crafting are sent but never drawn (needs mock-ups); The Forgotten's second heart row; Tainted Magdalene's fading hearts; keyholes, red rooms and other map looks; actives that change picture.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden: Thor check queued. On the Items tab the curse or goal name can cover the scroll-down arrow (Sean told, no ticket).
-- T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one.
-- T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed. SpotCheck's 10 ms limit fails now and then off CI, then passes on reruns.
+- T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one. T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed. SpotCheck's 10 ms limit fails now and then off CI, then passes on reruns.
 - The README still tells players to restart with Select + X while paused, which failed for Sean. Fix it with T110.
 
 ## Next
