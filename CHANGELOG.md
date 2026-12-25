@@ -18,6 +18,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - In draw mode, tapping with two fingers undoes your last pencil or eraser stroke on that page.
 - The Map fills Red Key rooms red and shows a keyhole on locked rooms next door.
 - A pocket active, such as Yum Heart or the Bag of Crafting, now shows above your trinkets with its charge bar.
+- A single-use die from the Dice Bag now shows under your pocket item.
 - The Book of Virtues or Book of Belial now shows behind your active item, as the game draws it.
 - With Duality, Notes shows the devil and angel chances as one.
 - A victory lap now shows its flag among the small run icons.

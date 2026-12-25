@@ -726,7 +726,7 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **Pick (Sean, Dec 25):** item 4 of `spec-hud-gaps.md`, mock B (art repo `tools/mockups/3dsplus/hud-gaps-2026-12-25/`): in the left column above the trinkets, the card column unchanged, the charge bar on the LEFT of the item, every item fitted by its own drawn size. The spec's "pocket list" merge was for mock A and is not built.
 - **Built:** `core/PocketActive` (slot 2, else 3; no mod or protocol change, the mod already sends them). 5x, stepping to 4x or 3x only when the item and bar don't fit the column or the room between pickups and trinkets; no bar when `maxCharge` is 0; white outline when charged. Not for Jacob & Esau.
 - **Acceptance:** `PocketActiveCheck` (every item picture, 3 and 4 pickup rows and Tainted ???'s poop queue, highest trinkets); `Render` stills; `tools/check.sh all` passes. Stills: art repo `tools/mockups/3dsplus/pocket-bag-2026-12-25/`.
-- **Open:** with both pocket slots filled (a Dice Bag die beside a character's own), only slot 2 shows.
+- Both pocket slots filled (a Dice Bag die beside a character's own): T165.
 
 ## HUD gaps: the rest (Sean, Dec 25 2026, 0.8.0)
 
@@ -747,3 +747,8 @@ Spec and picks: `spec-hud-gaps.md`; mock-ups in art repo `tools/mockups/3dsplus/
 ### T164 Mod and app: actives whose picture changes, the "now" ones `built` (builder; mod, app, protocol, art repo, tests, docs)
 - **Item 9, "now" rows only (no probe).** Everything Jar 720 (frame 1 + charge, to 12), Flip 711 (frame 1 for player type 38), Mama Mega 483 (1 with a golden bomb), Necronomicon 35 (mod 0.7.21 sends `actives[].powered` with `HasPlayerForm(15)`). `cut_hudactives.py` writes `items/<100000 + id*100 + frame>.png`; `core/ActiveLook` picks. Smelter, Breath of Life, Jar of Wisps and Glowing Hourglass wait for a probe.
 - **Acceptance:** `check_passives.lua`, `PocketActiveCheck`; `Render` still; `tools/check.sh all` passes.
+
+### T165 App: the Dice Bag's die under the pocket active `built` (builder; app, docs)
+- **Pick (Sean, Dec 25):** mock B, art repo `tools/mockups/3dsplus/second-pocket-2026-12-25/`. Slot 3 (single-use) beside slot 2 is stacked under it at 3x; the item steps down only when the pair doesn't fit. Slot 3 never has a bar (the mod sends the die's `maxCharge`; the app ignores it) or a charged outline, alone too.
+- **Under the very highest trinkets** (one pair in about 30,000 for Tainted ???) both don't fit at the smallest sizes; the die then laps over the item's foot.
+- **Acceptance:** `PocketActiveCheck`; `Render` still; `tools/check.sh all` passes.

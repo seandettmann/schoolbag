@@ -803,11 +803,22 @@ public final class Hud {
         lookPlayer = player;
         Json.J active = PocketActive.of(player);
         if (!active.exists()) return;
-        int[] b = activeBounds(p, active.get("id").integer());
-        PocketActive.Layout l = PocketActive.layout(p, b, active.get("maxCharge").integer() > 0,
+        // a single-use die (slot 3) has no bar and no charged outline, alone or under the item (T165)
+        boolean single = active.get("slot").integer() == PocketActive.SINGLE_USE;
+        Json.J die = PocketActive.die(player);
+        int[] b = activeBounds(p, active.get("id").integer()), d = die.exists() ? activeBounds(p, die.get("id").integer()) : null;
+        PocketActive.Layout l = PocketActive.layout(p, b, !single && active.get("maxCharge").integer() > 0, d,
                 PocketActive.pickupsBottom(p, player) + PocketActive.GAP, trinketsTop - PocketActive.GAP);
-        activePicture(active, b, new Switch.Pose(l.x + l.w / 2f, l.y + l.h / 2f, l.zoom, 0));
+        Switch.Pose pose = new Switch.Pose(l.x + l.w / 2f, l.y + l.h / 2f, l.zoom, 0);
+        if (single) diePicture(active, b, pose); else activePicture(active, b, pose);
         if (l.barZoom > 0) charge(active, 0, 0, l.barZoom, l.barX, l.y, l.barZoom, 1f);
+        if (d != null) diePicture(die, d, new Switch.Pose(l.dieX + l.dieW / 2f, l.dieY + l.dieH / 2f, l.dieZoom, 0));
+    }
+
+    /** A single-use active's picture at the pose, never outlined. */
+    private void diePicture(Json.J die, int[] b, Switch.Pose pose) {
+        float[] f = frame(pose, b);
+        if (!p.picture("items", die.get("id").integer(), f[0], f[1], pose.z, 1f, false)) p.sprite("c_question", f[0], f[1], pose.z, 1f);
     }
 
     // ---- pickups (T62) ----

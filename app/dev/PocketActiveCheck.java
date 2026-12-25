@@ -60,6 +60,45 @@ public final class PocketActiveCheck {
         }
         ok(items > 700, "item pictures found: " + items);
 
+        // T165: a die (the D20's picture, and the tallest drawing there is) stacked under every item
+        int[] d20 = p.pictureBounds("items", 166), big = {0, 0, 32, 32};
+        int shrunk = 0, lapped = 0, dieSmallest = PocketActive.DIE_ZOOM;
+        for (int id = 1; id < 1000; id++) {
+            int[] b = p.pictureBounds("items", id);
+            if (b == null) continue;
+            for (String player : players)
+                for (boolean bar : new boolean[]{true, false})
+                    for (int[] d : new int[][]{d20, big}) {
+                        float top = PocketActive.pickupsBottom(p, Json.parse(player)) + PocketActive.GAP, bottom = trinketsTop - PocketActive.GAP;
+                        PocketActive.Layout l = PocketActive.layout(p, b, bar, d, top, bottom), alone = PocketActive.layout(p, b, bar, top, bottom);
+                        float edge = Trinkets.parchmentEdge(p, l.dieY, l.dieY + l.dieH);
+                        String what = "item " + id + " and die " + d[3] + " tall, player " + player + (bar ? " with bar" : "") + " (" + l.y + " " + l.h + " at " + l.zoom + "x, die " + l.dieY + " " + l.dieH + " at " + l.dieZoom + "x)";
+                        ok(l.y >= top && l.dieY + l.dieH <= bottom, "the pair between " + top + " and " + bottom + ": " + what);
+                        float over = Math.max(l.h, Hud.BAR_INK_H * l.barZoom);
+                        boolean noRoom = l.zoom == PocketActive.MIN_ZOOM && l.dieZoom == PocketActive.DIE_MIN_ZOOM && over + PocketActive.GAP + l.dieH > bottom - top;
+                        ok(noRoom || l.dieY >= l.y + over + PocketActive.GAP, "the die under the item and its bar: " + what);
+                        if (noRoom) lapped++;
+                        ok(l.dieX >= PocketActive.MARGIN && l.dieX + l.dieW <= edge, "the die inside the column: " + what);
+                        ok(l.zoom == alone.zoom || alone.y >= 0 && Math.max(alone.h, Hud.BAR_INK_H * alone.barZoom) + PocketActive.GAP + d[3] * PocketActive.DIE_ZOOM > bottom - top,
+                                "the item shrinks only when the pair doesn't fit: " + what);
+                        if (l.zoom < alone.zoom) shrunk++;
+                        dieSmallest = Math.min(dieSmallest, l.dieZoom);
+                    }
+        }
+        System.out.println("with a die: the item steps down in " + shrunk + " layouts, laps in " + lapped + " (highest trinkets), the die's smallest zoom " + dieSmallest);
+        // the trinkets most runs have are far lower: there the character's own pocket items keep their size
+        float usual = Trinkets.layout(p, Arrays.asList(1, 19)).top - PocketActive.GAP;
+        for (String player : players)
+            for (int id : new int[]{45, 710, 36}) {
+                int[] b = p.pictureBounds("items", id);
+                float top = PocketActive.pickupsBottom(p, Json.parse(player)) + PocketActive.GAP;
+                PocketActive.Layout l = PocketActive.layout(p, b, true, d20, top, usual);
+                ok(l.dieY >= l.y + l.h + PocketActive.GAP && l.dieZoom == PocketActive.DIE_ZOOM, "usual trinkets, item " + id + " and the die stack at 3x die: " + player + " " + l.zoom + "x");
+            }
+        Json.J pair = Json.parse("{\"actives\":[{\"slot\":3,\"id\":166},{\"slot\":2,\"id\":45}]}");
+        ok(PocketActive.die(pair).get("id").integer() == 166, "slot 3 is the die beside slot 2");
+        ok(!PocketActive.die(Json.parse("{\"actives\":[{\"slot\":3,\"id\":166}]}")).exists(), "alone it is the pocket active itself, not stacked");
+
         Json.J both = Json.parse("{\"actives\":[{\"slot\":0,\"id\":105},{\"slot\":3,\"id\":476},{\"slot\":2,\"id\":45}]}");
         ok(PocketActive.of(both).get("id").integer() == 45, "slot 2 before slot 3");
         ok(PocketActive.of(Json.parse("{\"actives\":[{\"slot\":3,\"id\":476}]}")).get("id").integer() == 476, "slot 3 when 2 is empty");

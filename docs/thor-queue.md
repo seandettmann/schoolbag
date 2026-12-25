@@ -32,7 +32,7 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 
 - [ ] T151 (mod 0.7.16): Turdlet phase 2 and two Larry Jr.s with one row of hearts: one bar each, side by side, moved just enough to clear hearts, extra lives and two heart rows (right; left for Jacob & Esau); kill segments (bar never rises) and watch a split; a multi-boss room. Say if the move looks jumpy when a boss appears.
 
-- [ ] T160 (needs a new test build): as Tainted Magdalene, Yum Heart shows above the trinkets with its bar on the left, filling as it charges; Tainted Cain's bag and Tainted ???'s Hold sit there too (no bar), clear of the poop queue. With the Dice Bag trinket on one of them, note whether the game's die matters to you (only the character's own shows).
+- [ ] T160 (needs a new test build): as Tainted Magdalene, Yum Heart shows above the trinkets with its bar on the left, filling as it charges; Tainted Cain's bag and Tainted ???'s Hold sit there too (no bar), clear of the poop queue.
 
 - [ ] T161 (mod 0.7.21 uploaded): as The Forgotten, the Soul's hearts sit faded under yours and swap on switching; as Tainted Magdalene the hearts past 2 pulse (3 with Birthright) and match the ones that drain.
 
@@ -41,6 +41,8 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T163 (needs a new test build and mod 0.7.21 uploaded): swallow or smelt trinkets (Smelter, a gulp pill): within a second each follows your items on My Stuff!, stays after quit and continue, and nothing you don't have shows. As Tainted Isaac: the slots match the game's row, with and without Birthright, and actives aren't in them.
 
 - [ ] T164 (needs a new test build and mod 0.7.21 uploaded): compare with the game's HUD: Everything Jar as it charges, Mama Mega with a golden bomb, Flip after switching as Tainted Lazarus, the Necronomicon with three Necromancer items.
+
+- [ ] T165 (needs a new test build): with the Dice Bag as Tainted Magdalene, the die shows under Yum Heart, no bar, and goes once used. As Isaac with the Dice Bag, note whether the die shows with no bar (it assumes the game puts it in the single-use slot).
 
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.
