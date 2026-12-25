@@ -117,6 +117,7 @@ public final class Hud {
         if (background) Backdrops.draw(p, Backdrops.key(show, ui), 0, 0, W, H);
         if (!live) ui.statsOf = null;   // T124: the next run's first read flashes no change
         if (live) ui.floorFade.track(s, now); else ui.floorFade.reset();   // F1 (the app has done this before the floor; the checks come through here)
+        if (live) { ui.ink.mirrored = s.get("map").get("mirrored").bool(); ui.ink.floor(s); }   // T154
         if (!rf.settled()) { transition(show, live); return; }
         if (!live) {
             ui.closeInfo();
@@ -206,7 +207,7 @@ public final class Hud {
         trinkets(player);
         passiveIcons(s, player);
         for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); // T79: the actives' bars, fading when the actives move
-        ui.ink.paint(p, ui.tab);   // W2: this page's strokes, over everything but the icon column
+        ui.ink.paint(p, ui.ink.keyFor(ui.tab));   // W2: this page's strokes, over everything but the icon column
         rightColumn(player);
         p.save();
         p.translate(MX, MY);

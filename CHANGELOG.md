@@ -15,6 +15,10 @@ Needs the Schoolbag mod 0.7.17 (Workshop).
 - The pencil has three modes, a fine line, a bold line and grey shading; tap it to go through them, with pips showing which.
 - In draw mode, tapping with two fingers undoes your last pencil or eraser stroke on that page.
 
+#### Changed
+
+- Drawings on the Map now stay with their rooms as it moves, and clear on each new floor; the mirror world keeps its own.
+
 ## 0.7.7
 
 Released December 24, 2026.

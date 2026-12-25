@@ -88,6 +88,7 @@ final class TabMap {
         long now = h.now();
         if (ff.fading(now)) h.ui().wake(now + 16);
         float ao = ff.oldAlpha(now), an = ff.newAlpha(now);
+        h.ui().ink.mapView(view(h, map, tw));   // T154: the strokes on this page follow the rooms as they are now
         if (ao > 0 && ff.oldMap() != null) body(h, ff.oldMap(), ff.oldFloor(), tw, ao);
         if (an > 0) body(h, map, s.get("floor"), tw, an);
         // T60: the strip under the map is gone; its trinkets and pocket items come back in T63 and T64 (strip() is kept for them)
@@ -196,6 +197,45 @@ final class TabMap {
         if (roomOf(map.get("rooms").items(), Math.max(1, map.get("width").integer(13)), current) != null) ui.followRoom = current;
     }
 
+    /**
+     * Where this map's rooms go: {ms, ox, oy, minX, minY, cols, rows}: the zoom, the floor box's top-left on screen, and the box in
+     * grid cells. Follow view centres the current room, or the last one on the map the player stood in.
+     */
+    private static float[] place(Hud h, Json.J map, boolean twins) {
+        int width = Math.max(1, map.get("width").integer(13));
+        boolean mirrored = map.get("mirrored").bool();
+        List<Json.J> rooms = map.get("rooms").items();
+        int[] box = box(rooms, width);
+        Ui ui = h.ui();
+        float[] centre = null;
+        if (ui.mapFollow) {
+            Json.J followed = roomOf(rooms, width, map.get("current").integer(-1));
+            if (followed == null) followed = roomOf(rooms, width, ui.followRoom);
+            if (followed != null) centre = centreOf(followed, width, box[0], box[1], box[2], mirrored);
+        }
+        float[] lay = layout(box[2], box[3], twins, ui.mapFollow, centre);
+        return new float[]{lay[0], lay[1], lay[2], box[0], box[1], box[2], box[3]};
+    }
+
+    /** T154: the view the Map's strokes are drawn in, or null when no rooms show. */
+    private static Ink.View view(Hud h, Json.J map, boolean twins) {
+        if (map.get("hidden").bool() || map.get("rooms").items().isEmpty()) return null;
+        float[] at = place(h, map, twins);
+        return Ink.View.of(at[1], at[2], (int) at[0], (int) at[3], (int) at[4], (int) at[5], map.get("mirrored").bool(), PITCH_X, PITCH_Y);
+    }
+
+    /**
+     * T83: the rooms (and T154, the strokes on them) are cut at the parchment's own edge (its inside, up to the black outline:
+     * ParchmentMask) and at the area's bottom (above the Time line), in the follow view and the whole floor alike; no rectangle on
+     * the other three sides. A bundle without the parchment art gets the old area rectangle. Call inside save and restore.
+     */
+    static void clip(Painter p) {
+        float[] inner = ParchmentMask.interior(p);
+        if (inner == null) p.clip(AX0, MAP_CY - MAP_H / 2, MAP_W, MAP_H);
+        else p.clip(0, 0, Hud.W, MAP_CY + MAP_H / 2);
+        p.clipRects(inner);
+    }
+
     /** Draws the rooms; returns the map's box {x, y, w, h}. */
     private static float[] rooms(Hud h, Json.J map, Json.J floor, boolean twins) {
         Painter p = h.p();
@@ -204,30 +244,14 @@ final class TabMap {
         boolean mirrored = map.get("mirrored").bool();
         List<Json.J> rooms = map.get("rooms").items();
         if (rooms.isEmpty()) return null;
-        int[] box = box(rooms, width);
-        int minX = box[0], minY = box[1], cols = box[2], rows = box[3];
-        float areaH = twins ? TWIN_H : MAP_H, centreY = twins ? TWIN_CY : MAP_CY;
-        Ui ui = h.ui();
-        float[] centre = null;
-        if (ui.mapFollow) {
-            Json.J followed = roomOf(rooms, width, current);
-            if (followed == null) followed = roomOf(rooms, width, ui.followRoom);
-            if (followed != null) centre = centreOf(followed, width, minX, minY, cols, mirrored);
-        }
-        float[] lay = layout(cols, rows, twins, ui.mapFollow, centre);
-        int ms = (int) lay[0];
+        float[] at = place(h, map, twins);
+        int ms = (int) at[0], minX = (int) at[3], minY = (int) at[4], cols = (int) at[5], rows = (int) at[6];
         // the game's rooms have their outline included and neighbours share one outline pixel (a 2x2 room's
         // picture is 35 x 31), so the group has one thin seam and no block is needed under the rooms
         float mapW = (cols * PITCH_X + 1) * ms, mapH = (rows * PITCH_Y + 1) * ms;
-        float ox = lay[1], oy = lay[2];
-        // T83: rooms, ring and marks are cut at the parchment's own edge (its inside, up to the black outline: ParchmentMask)
-        // and at the area's bottom (above the Time line), in the follow view and the whole floor alike; no rectangle on the
-        // other three sides. A bundle without the parchment art gets the old area rectangle.
+        float ox = at[1], oy = at[2];
         p.save();
-        float[] inner = ParchmentMask.interior(p);
-        if (inner == null) p.clip(AX0, centreY - areaH / 2, MAP_W, areaH);
-        else p.clip(0, 0, Hud.W, centreY + areaH / 2);
-        p.clipRects(inner);
+        clip(p);
         ring(p, rooms, width, minX, minY, cols, rows, mirrored, ox, oy, ms);
         for (Json.J r : rooms) {
             int shape = shape(r), idx = origin(r.get("index").integer(), shape);

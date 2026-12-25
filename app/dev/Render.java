@@ -33,6 +33,7 @@ import java.util.Map;
  *   info=curse<n>     the strip showing that curse's name (n from 0: Darkness; tap on its header icon)
  *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected
  *   formtap=<form>[/1]  the Items tab with that transformation tapped (its number: 0 Guppy ... 13 Stompy); /1 is Esau's
+ *   moved=<n>         T154: the player's room becomes <n> after the strokes are drawn (they stay with their rooms)
  *   shelf=<n>[/1]     the first transformation on the Items tab's shelf (the "+" steps by 4; by 2 on each of the twins'); /1 is Esau's
  *   twin=<0|1>        Jacob & Esau: whose item sel= and "open" mean (0 Jacob)
  *   progress=<file>   a JSON file's object as the state's `progress` (character, marks, achievements), for the Notes tab's Next goal (N2)
@@ -229,27 +230,6 @@ public final class Render {
             }
             ui.pinLine(welcome, Integer.parseInt(opt.getOrDefault("line", "0")), opt.getOrDefault("pic", "run"));
         }
-        // W2: draw mode (draw=1; out of a run on the waiting page, in a run on the tab), the pencil's mode (pen=fine|bold|shade), the
-        // tool (tool=eraser, eraser=1|2|3), the mock-ups' strokes (strokes=mock; strokes=modes is T153's picture, all three looks) and
-        // the eraser's ring (ring=x,y), all through Ink as the touches would be
-        if (opt.containsKey("draw") || opt.containsKey("strokes") || opt.containsKey("tool") || opt.containsKey("ring")) {
-            io.github.seandettmann.schoolbag.core.Ink ink = ui.ink;
-            boolean inRun = state != null && state.get("inRun").bool();
-            ink.inRun = inRun; ink.page = ui.tab;
-            if ("1".equals(opt.get("draw"))) { if (inRun) ink.drawIn = true; else ink.drawOut = true; }
-            if (opt.containsKey("pen")) ink.pen = java.util.Arrays.asList("fine", "bold", "shade").indexOf(opt.get("pen"));
-            if ("modes".equals(opt.get("strokes"))) {
-                if (inRun) ink.drawIn = true; else ink.drawOut = true;
-                modes(ink);
-            } else if (opt.containsKey("strokes")) {
-                if (inRun) { ink.drawIn = true; stroke(ink, new float[][]{{430, 500}, {470, 470}, {540, 470}, {580, 520}, {550, 590}, {470, 600}, {430, 560}, {440, 510}}); stroke(ink, new float[][]{{600, 700}, {680, 760}, {760, 820}}); }
-                else { ink.drawOut = true; stroke(ink, new float[][]{{300, 420}, {360, 380}, {440, 400}, {470, 470}, {420, 520}, {340, 500}, {330, 440}, {390, 430}}); stroke(ink, new float[][]{{520, 600}, {620, 560}, {700, 610}, {790, 570}, {860, 620}}); stroke(ink, new float[][]{{380, 700}, {450, 760}, {560, 740}, {640, 800}, {760, 780}}); }
-                if (!"1".equals(opt.get("draw"))) { if (inRun) ink.drawIn = false; else ink.drawOut = false; }
-            }
-            if ("eraser".equals(opt.get("tool"))) ink.tool = io.github.seandettmann.schoolbag.core.Ink.ERASER;
-            if (opt.containsKey("eraser")) ink.size = Integer.parseInt(opt.get("eraser")) - 1;
-            if (opt.containsKey("ring")) { String[] c = opt.get("ring").split(","); ink.previewRing(Float.parseFloat(c[0]), Float.parseFloat(c[1])); }
-        }
         String info = opt.get("info");
         if ("challenge".equals(info)) ui.openChallengeInfo();
         else if (info != null && info.startsWith("curse")) ui.openCurseInfo(Integer.parseInt(info.substring(5)));
@@ -304,6 +284,29 @@ public final class Render {
             ((Map<String, Object>) state.raw()).put("pauseMenu", Boolean.TRUE);
             Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - Long.parseLong(opt.getOrDefault("gkms", "300")));
         }
+        // W2: draw mode (draw=1; out of a run on the waiting page, in a run on the tab), the pencil's mode (pen=fine|bold|shade), the
+        // tool (tool=eraser, eraser=1|2|3), the mock-ups' strokes (strokes=mock; strokes=modes is T153's picture, all three looks) and
+        // the eraser's ring (ring=x,y), all through Ink as the touches would be
+        if (opt.containsKey("draw") || opt.containsKey("strokes") || opt.containsKey("tool") || opt.containsKey("ring")) {
+            io.github.seandettmann.schoolbag.core.Ink ink = ui.ink;
+            boolean inRun = state != null && state.get("inRun").bool();
+            if (inRun) Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - 16);   // T154: the map is where a touch finds it
+            ink.inRun = inRun; ink.page = ui.tab;
+            if ("1".equals(opt.get("draw"))) { if (inRun) ink.drawIn = true; else ink.drawOut = true; }
+            if (opt.containsKey("pen")) ink.pen = java.util.Arrays.asList("fine", "bold", "shade").indexOf(opt.get("pen"));
+            if ("modes".equals(opt.get("strokes"))) {
+                if (inRun) ink.drawIn = true; else ink.drawOut = true;
+                modes(ink);
+            } else if (opt.containsKey("strokes")) {
+                if (inRun) { ink.drawIn = true; stroke(ink, new float[][]{{430, 500}, {470, 470}, {540, 470}, {580, 520}, {550, 590}, {470, 600}, {430, 560}, {440, 510}}); stroke(ink, new float[][]{{600, 700}, {680, 760}, {760, 820}}); }
+                else { ink.drawOut = true; stroke(ink, new float[][]{{300, 420}, {360, 380}, {440, 400}, {470, 470}, {420, 520}, {340, 500}, {330, 440}, {390, 430}}); stroke(ink, new float[][]{{520, 600}, {620, 560}, {700, 610}, {790, 570}, {860, 620}}); stroke(ink, new float[][]{{380, 700}, {450, 760}, {560, 740}, {640, 800}, {760, 780}}); }
+                if (!"1".equals(opt.get("draw"))) { if (inRun) ink.drawIn = false; else ink.drawOut = false; }
+            }
+            if ("eraser".equals(opt.get("tool"))) ink.tool = io.github.seandettmann.schoolbag.core.Ink.ERASER;
+            if (opt.containsKey("eraser")) ink.size = Integer.parseInt(opt.get("eraser")) - 1;
+            if (opt.containsKey("ring")) { String[] c = opt.get("ring").split(","); ink.previewRing(Float.parseFloat(c[0]), Float.parseFloat(c[1])); }
+        }
+        if (state != null && opt.containsKey("moved")) ((Map<String, Object>) state.get("map").raw()).put("current", Double.valueOf(opt.get("moved")));
         Hud.draw(p, state, ui, new Words(w, items), now);
         g.dispose();
         DesktopPainter.applyGamma(img, opt.containsKey("gamma") ? Double.parseDouble(opt.get("gamma")) : 1);

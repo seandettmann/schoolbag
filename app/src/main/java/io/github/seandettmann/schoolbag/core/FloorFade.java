@@ -25,10 +25,15 @@ public final class FloorFade {
 
     /** The floor's identity in a state, or null when the state doesn't carry one. */
     public static String identity(Json.J s) {
+        String floor = floorId(s);
+        return floor == null ? null : floor + ":" + s.get("map").get("mirrored").bool();
+    }
+
+    /** The same without the side of the mirror (T154: each side keeps its drawings for the whole floor). */
+    static String floorId(Json.J s) {
         Json.J f = s.get("floor");
         if (!f.exists() || !f.get("stage").exists()) return null;
-        return f.get("stage").integer() + ":" + f.get("stageType").integer() + ":" + s.get("map").get("mirrored").bool()
-                + ":" + f.get("altPath").bool();
+        return f.get("stage").integer() + ":" + f.get("stageType").integer() + ":" + f.get("altPath").bool();
     }
 
     /** Call with each state drawn (twice in a frame is fine). */

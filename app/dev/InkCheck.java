@@ -63,6 +63,186 @@ public final class InkCheck {
 
     static final float PENCIL_X = 1104, ERASER_X = 1188, ICON_Y = 1026;   // the draw and erase icons' centres (HUD points)
 
+    // ---- T154: the Map's strokes stay with their rooms ----
+
+    /** The mock state read afresh, the player in the room at grid index `current`. */
+    static Json.J at(String file, int current) throws Exception {
+        Json.J s = Json.parse(new String(Files.readAllBytes(new File(file).toPath()), "UTF-8"));
+        put(s.get("map"), "current", (double) current);
+        return s;
+    }
+
+    @SuppressWarnings("unchecked")
+    static void put(Json.J o, String key, Object value) { ((java.util.Map<String, Object>) o.raw()).put(key, value); }
+
+    /** Adds one-cell rooms to a state's map, so the floor's box grows. */
+    @SuppressWarnings("unchecked")
+    static Json.J rooms(Json.J s, int... indices) {
+        List<Object> list = (List<Object>) s.get("map").get("rooms").raw();
+        for (int i : indices) {
+            java.util.Map<String, Object> r = new java.util.LinkedHashMap<>();
+            r.put("index", (double) i); r.put("shape", 1.0); r.put("type", 1.0); r.put("visited", Boolean.TRUE); r.put("display", 3.0);
+            list.add(r);
+        }
+        return s;
+    }
+
+    /**
+     * Where pixel (lx, ly) of the one-cell room at grid (gx, gy) is in follow view with the player in the one-cell room `current`:
+     * that room's middle is at the map's (620, 540), rooms are 17 by 15 game pixels apart, 7 points to a pixel.
+     */
+    static float[] spot(int current, int gx, int gy, float lx, float ly) {
+        return new float[]{620 + ((gx - current % 13) * 17 + lx - 9) * 7, 540 + ((gy - current / 13) * 15 + ly - 8) * 7};
+    }
+
+    /** The same on the mirrored map, which runs right to left. */
+    static float[] mirrorSpot(int current, int gx, int gy, float lx, float ly) {
+        return new float[]{620 + ((current % 13 - gx) * 17 + 9 - lx) * 7, 540 + ((gy - current / 13) * 15 + ly - 8) * 7};
+    }
+
+    static int code(Ui ui, float[] at) {
+        Ink.Layer l = ui.ink.shown(ui.ink.key());
+        return l == null ? 0 : l.at((int) at[0], (int) at[1]);
+    }
+
+    static void draw(Ui ui, float[] from, float[] to) {
+        ui.ink.begin(from[0], from[1]);
+        ui.ink.move(to[0], to[1]);
+        ui.ink.end();
+    }
+
+    static void mapChecks(String file) throws Exception {
+        String seed = at(file, 72).get("run").get("seed").str();
+        Ui ui = pencil(at(file, 72), seed);
+        // a line across the room at grid (7, 5), index 72
+        draw(ui, spot(72, 7, 5, 3, 4), spot(72, 7, 5, 14, 4));
+        ok(code(ui, spot(72, 7, 5, 9, 4)) == 1, "T154: a line across the current room");
+        Ink.Layer map = ui.ink.shown("map");
+        byte[] drawn = pixels(map);
+        int version = map.version;
+        frame(ui, at(file, 72));
+        frame(ui, at(file, 72));
+        ok(map.version == version, "frames with nothing moved do not draw the strokes again");
+        frame(ui, at(file, 71));
+        ok(code(ui, spot(71, 7, 5, 9, 4)) == 1 && code(ui, spot(72, 7, 5, 9, 4)) == 0, "the view follows the player next door: the line goes with its room");
+        frame(ui, at(file, 72));
+        ok(same(drawn, map), "and back: the same pixels as drawn");
+        Json.J grown = rooms(at(file, 71), 14);   // grid (1, 1): the floor's box grows left and up
+        frame(ui, grown);
+        ok(code(ui, spot(71, 7, 5, 9, 4)) == 1 && code(ui, spot(71, 7, 5, 4, 4)) == 1, "a room uncovered left and up: the line keeps its room");
+
+        // a floor wide enough that Select's whole-floor view is at zoom 3: origin (287, 381), box from grid (0, 0)
+        ui = pencil(rooms(at(file, 72), 0, 12), seed);
+        ui.ink.pen = Ink.BOLD;
+        draw(ui, spot(72, 7, 5, 3, 4), spot(72, 7, 5, 14, 4));
+        map = ui.ink.shown("map");
+        drawn = pixels(map);
+        ui.mapFollow = false;
+        frame(ui, rooms(at(file, 72), 0, 12));
+        float[] whole = {287 + (7 * 17 + 9) * 3, 381 + (5 * 15 + 4) * 3};
+        int[] n = column(map, (int) whole[0], (int) whole[1] - 20, (int) whole[1] + 20);
+        ok(n[1] == 10 && n[2] == 4, "Select's whole floor: the line is in the same room, thinner with it: " + n[1] + " and " + n[2] + " of edge (24 and 8 at 3 / 7)");
+        frame(ui, rooms(at(file, 72), 0, 12));
+        ui.tap(ERASER_X, ICON_Y);
+        ok(ui.ink.ringSize() == Math.round(48 * 3 / 7f) && ui.ink.eraserSize() == 48, "the eraser's ring scales with the rooms: " + ui.ink.ringSize());
+        ui.mapFollow = true;
+        frame(ui, rooms(at(file, 72), 0, 12));
+        ok(same(drawn, map) && ui.ink.ringSize() == 48, "Select again: the follow view's pixels as drawn");
+
+        // what is drawn in the whole-floor view shows over the same room in follow view
+        ui = pencil(rooms(at(file, 72), 0, 12), seed);
+        ui.mapFollow = false;
+        frame(ui, rooms(at(file, 72), 0, 12));
+        draw(ui, new float[]{whole[0] - 15, whole[1]}, new float[]{whole[0] + 15, whole[1]});
+        ui.mapFollow = true;
+        frame(ui, rooms(at(file, 72), 0, 12));
+        ok(code(ui, spot(72, 7, 5, 9, 4)) == 1, "drawn on the whole floor, it is in the same room up close");
+
+        // shade and eraser go with the room too, the grain fixed to the drawing
+        ui = pencil(at(file, 72), seed);
+        ui.ink.pen = Ink.SHADE;
+        draw(ui, spot(72, 7, 5, 4, 8), spot(72, 7, 5, 14, 8));
+        ui.ink.tool = Ink.ERASER; ui.ink.size = 0;
+        draw(ui, spot(72, 7, 5, 9, 8), spot(72, 7, 5, 9, 8));
+        map = ui.ink.shown("map");
+        byte[] a = new byte[60 * 40], b = new byte[60 * 40];
+        float[] s0 = spot(72, 7, 5, 6, 8), s1 = spot(71, 7, 5, 6, 8);
+        map.copy((int) s0[0], (int) s0[1] - 20, 60, 40, a);
+        frame(ui, at(file, 71));
+        map.copy((int) s1[0], (int) s1[1] - 20, 60, 40, b);
+        ok(java.util.Arrays.equals(a, b) && code(ui, spot(71, 7, 5, 9, 8)) == 0 && code(ui, spot(71, 7, 5, 6, 8)) >= 3,
+                "shade, its grain and a rubbed-out spot move together");
+
+        // the player moves while the finger is down: no line across the jump
+        ui = pencil(at(file, 72), seed);
+        ui.ink.begin(500, 300);
+        ui.ink.move(520, 300);
+        frame(ui, at(file, 71));
+        ui.ink.move(620, 300);
+        ui.ink.move(640, 300);
+        ui.ink.end();
+        map = ui.ink.shown("map");
+        ok(map.at(630, 300) == 1 && map.at(510 + 119, 300) == 1 && map.at(580, 300) == 0 && map.strokes() == 1, "a room change mid-stroke: both parts stay put, not joined, one stroke");
+
+        // the mirror: each side its own strokes, mirrored with the rooms
+        ui = pencil(at(file, 72), seed);
+        draw(ui, spot(72, 7, 5, 3, 4), spot(72, 7, 5, 14, 4));
+        Ink.Layer normal = ui.ink.shown("map");
+        byte[] normalPx = pixels(normal);
+        Json.J mirror = at(file, 72);
+        put(mirror.get("map"), "mirrored", Boolean.TRUE);
+        frame(ui, mirror);
+        ok(p.inks.isEmpty() && "map-mirrored".equals(ui.ink.key()), "in the mirror world the other side's strokes are hidden");
+        draw(ui, mirrorSpot(72, 7, 5, 2, 12), mirrorSpot(72, 7, 5, 8, 12));
+        Json.J moved = at(file, 58);   // grid (6, 4): up and to the left on the floor, so right and up on screen
+        put(moved.get("map"), "mirrored", Boolean.TRUE);
+        frame(ui, moved);
+        ok(code(ui, mirrorSpot(58, 7, 5, 5, 12)) == 1 && p.inks.size() == 1, "a mirrored stroke keeps its room through a move");
+        twoFingers(ui, 300, 300);
+        ok(ui.ink.shown("map-mirrored") == null && normal.strokes() == 1, "undo in the mirror takes back the mirror's stroke only");
+        draw(ui, mirrorSpot(58, 7, 5, 2, 12), mirrorSpot(58, 7, 5, 8, 12));
+        frame(ui, at(file, 72));
+        ok(p.inks.size() == 1 && p.inks.get(0) == normal && same(normalPx, normal), "back: the first side's strokes as they were");
+        Ink.Layer other = ui.ink.shown("map-mirrored");
+
+        // floors: a new one clears both sides' Map strokes, nothing else
+        ui.tap(1160, 742);
+        frame(ui, at(file, 72));
+        stroke(ui, 200, 500, 600, 500);
+        ui.tap(1160, 602);
+        Json.J noFloor = at(file, 72);
+        put(noFloor, "floor", new java.util.LinkedHashMap<String, Object>());
+        frame(ui, noFloor);
+        ok(!normal.isEmpty() && !other.isEmpty(), "a state with no floor clears nothing");
+        Json.J next = at(file, 72);
+        put(next.get("floor"), "stage", 3.0);
+        frame(ui, next);
+        ok(ui.ink.shown("map") == null && ui.ink.shown("map-mirrored") == null && ui.ink.shown("items") != null && ui.ink.drawIn,
+                "a new floor: both sides of the Map clear, Items keeps its strokes, draw mode stays");
+        twoFingers(ui, 300, 300);
+        ok(ui.ink.shown("map") == null, "and there is nothing from the last floor to undo back");
+
+        // no rooms showing: fixed to the screen; the tied strokes wait
+        ui = pencil(at(file, 72), seed);
+        draw(ui, spot(72, 7, 5, 3, 4), spot(72, 7, 5, 14, 4));
+        map = ui.ink.shown("map");
+        drawn = pixels(map);
+        Json.J hidden = at(file, 72);
+        put(hidden.get("map"), "hidden", Boolean.TRUE);
+        frame(ui, hidden);
+        ok(map.isEmpty() && p.inks.isEmpty(), "a hidden map: the strokes on its rooms are not shown");
+        draw(ui, new float[]{300, 800}, new float[]{500, 800});
+        ok(map.at(400, 800) == 1, "drawn with no rooms: where the finger was");
+        frame(ui, hidden);
+        twoFingers(ui, 300, 300);
+        ok(map.isEmpty() && map.strokes() == 1, "undo there takes back the screen stroke, not the one waiting on the rooms");
+        draw(ui, new float[]{300, 800}, new float[]{500, 800});
+        frame(ui, at(file, 71));
+        ok(code(ui, spot(71, 7, 5, 9, 4)) == 1 && map.at(400, 800) == 1, "the map back: its strokes in their rooms, the screen one where it was");
+        frame(ui, next);
+        ok(ui.ink.shown("map") == null, "a new floor clears the screen strokes too");
+    }
+
     /** A layer's codes, the whole of it. */
     static byte[] pixels(Ink.Layer l) {
         byte[] b = new byte[Ink.W * Ink.H];
@@ -524,6 +704,8 @@ public final class InkCheck {
         twoFingers(ui, 800, 700);
         l = ui.ink.shown(Ink.OUT);
         ok(l.at(400, 500) == 0 && l.at(400, 300) == 1, "the waiting page undoes the same way");
+
+        mapChecks(a[1]);
 
         System.out.println(bad == 0 ? "InkCheck: all passed" : "InkCheck: " + bad + " FAILED");
         if (bad != 0) System.exit(1);
