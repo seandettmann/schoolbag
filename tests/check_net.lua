@@ -68,6 +68,14 @@ check(s and s.inRun == true, "a second request on the same connection is answere
 c:close()
 frames(2)
 
+print("web pages can't restart")
+c = assert(socket.connect("127.0.0.1", 8089))
+c:send("POST /restart HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: https://example.com\r\nContent-Length: 0\r\n\r\n")
+head = readReply(c)
+check(head:find("^HTTP/1%.1 403") ~= nil, "a foreign page gets 403 on /restart")
+c:close()
+frames(2)
+
 print("never waiting on a slow request")
 c = assert(socket.connect("127.0.0.1", 8089))
 c:send("GET /sta")

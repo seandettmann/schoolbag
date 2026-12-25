@@ -4,6 +4,12 @@ Tests only the device can do. Remove a line when Sean reports it passed; full st
 
 Before testing: mod 0.7.21 loaded (untick and re-tick it in GameNative's Manage Workshop) and app v0.7.6-test.150 or later.
 
+## T167: restart while paused and the game's language (needs mod 0.7.22 uploaded; live view or browser on `/watch`)
+- [ ] In a run, pause, tap **Restart now**: does the run restart? Copy `/watch` afterwards (`restartTest` line).
+- [ ] Pause, tap **Restart on resume**, then unpause: does the run restart? Copy `/watch`.
+- [ ] Select + X (hold on the pause menu): does it restart?
+- [ ] `/watch`'s first line shows `language:` (a code such as `en`, not `?`).
+
 ## Start and continue a run
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
 - [ ] T111: Notes shows your marks; `/watch` `collection:` says `read` with a path.

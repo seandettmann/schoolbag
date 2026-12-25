@@ -104,6 +104,8 @@ def validate(s):
         if not isinstance(o, dict) or not o:
             errs.append("state.options is not a non-empty object")
         else:
+            if "language" in o and not (isinstance(o["language"], str) and o["language"]):
+                errs.append("state.options.language is not a non-empty string")
             for k in ("gamma", "hudOffset"):
                 if k in o and (isinstance(o[k], bool) or not isinstance(o[k], (int, float))):
                     errs.append(f"state.options.{k} is not a number")

@@ -134,7 +134,7 @@ for i, name in ipairs({ "SYRINGE", "MOM", "GUPPY", "FLY", "BOB", "MUSHROOM", "BA
 end
 
 -- the player's video options (the mod sends Gamma and HUDOffset as they are)
-Options = { Gamma = 1.0, HUDOffset = 0.0 }
+Options = { Gamma = 1.0, HUDOffset = 0.0, Language = "en" }
 
 ----------------------------------------------------------------------------
 -- world state the test can change between requests

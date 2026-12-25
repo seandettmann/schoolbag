@@ -251,13 +251,13 @@ try:
 
     print("the player's Gamma and HUD Offset (T25)")
     s, _ = state()
-    check(s.get("options") == {"gamma": 1.0, "hudOffset": 0.0}, f"options carries both values as the game reports them: {s.get('options')}")
+    check(s.get("options") == {"gamma": 1.0, "hudOffset": 0.0, "language": "en"}, f"options carries all three values as the game reports them: {s.get('options')}")
     step("gamma150")
     s, _ = state()
-    check(s.get("options") == {"gamma": 1.5, "hudOffset": 0.3}, f"a changed setting follows: {s.get('options')}")
+    check(s.get("options") == {"gamma": 1.5, "hudOffset": 0.3, "language": "en"}, f"a changed setting follows: {s.get('options')}")
     step("nogamma")
     s, _ = state()
-    check(s.get("options") == {"hudOffset": 0.3} and s["problems"].count("options.gamma can't be read") == 1,
+    check(s.get("options") == {"hudOffset": 0.3, "language": "en"} and s["problems"].count("options.gamma can't be read") == 1,
           f"a value that can't be read is left out and listed once: {s.get('options')} {s['problems']}")
     step("nooptions")
     s, _ = state()

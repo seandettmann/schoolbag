@@ -4,9 +4,9 @@ The Schoolbag mod runs inside The Binding of Isaac: Repentance+ and listens on
 **`127.0.0.1:8089`**, for HTTP (TCP) and UDP on the same port. The Schoolbag
 app gets the state from it, pushed over UDP when it changes or read over HTTP
 (below), and draws the bottom-screen HUD. While the app is watching, the mod
-hides the game's own HUD (below), and the app sends the mod one thing: the
+hides the game's own HUD (below), and the app sends the mod the
 game's words for the banners the mod draws in the HUD's place
-(`POST /strings`).
+(`POST /strings`), plus, if asked, a restart of the run (`POST /restart`).
 
 The server only listens on the loopback address, so nothing outside the
 device can reach it.
@@ -20,6 +20,8 @@ device can reach it.
 | `GET /health` | `ok` (plain text). Cheap check that the mod is up. Doesn't hide the HUD. |
 | `GET /watch` | A test page for a browser on the device: reads `/state` twice a second (so the HUD stays hidden, as with the app) and shows the values worth checking, plus `problems` and `misses`. Its **Copy state** button copies a plain-text report (the summary, problems, misses and the full state) to paste into a chat or an issue. For trying the mod before the app exists. |
 | `POST /strings` | The game's words, from the app (below). Answers `ok <count>`, or `400` if the body isn't a JSON object. |
+| `POST /restart` | Restart the run (mod 0.7.22; no body). With the pause menu open in a run (`pauseScreen`) the mod queues the game's `restart` command for the next frame, after answering `200 ok`; otherwise `409 not paused`. A second post while one is waiting, or within a second of it running, adds nothing. |
+| `POST /restart?when=resume` | Testing only: the same checks, but the command runs on the first frame the game is no longer paused. Leaving the run drops it. |
 | anything else | `404`. |
 
 The hidden test card's `GET /testcard` endpoint and the `testCard` state field are gone (app 0.5.0; mod 0.5.0). `protocol` stays 1: the field was optional and only ever read, and an older app that still asks for `/testcard` gets a `404`, which it ignores.
@@ -242,7 +244,7 @@ The mod never sends what the game is hiding from the player:
   "pauseMenu": false,
   "pauseScreen": false,
   "hudHidden": true,
-  "options": { "gamma": 1.0, "hudOffset": 0 },
+  "options": { "gamma": 1.0, "hudOffset": 0, "language": "en" },
   "progress": { ... },
   "input": { "mapAt": 81234 },
   "perf": { "answers": 50, "avgMs": 0.42, "maxMs": 1.1, "frameMaxMs": 1.3, "seconds": 5, "transport": "udp" },
@@ -268,7 +270,9 @@ The mod never sends what the game is hiding from the player:
 | `strings` | How many of the game's words the app has sent with `POST /strings`. 0 means send them. |
 | `hudHidden` | `true` while the mod is hiding the game's HUD. |
 | `bossBars` | For `/watch` (mod 0.7.0): `{ mode, error }`. `mode` is which boss bar draws while the HUD is hidden: `ebb` (Enhanced Boss Bars), `classic` (asked for with `SchoolbagBossBars`), `external` (a real Enhanced Boss Bars is installed and draws) or `failed` (EBB didn't load or draw; the classic bar). `error` is why, when it failed. `perf` also carries `bossBarsAvgMs` and `bossBarsMaxMs`. |
-| `options` | The player's video options as the game reports them (T25, mod 0.4.3): `gamma` (`Options.Gamma`, 0.5 to 1.5; the menu shows 50 to 150; 1.0 changes nothing) and `hudOffset` (`Options.HUDOffset`, 0 to 1 in steps of 0.1). The game applies gamma to the whole frame as `out = in ^ (1 / gamma)` on each channel (0 to 1), so the app applies the same to what it draws. A value the mod can't read is left out (and listed once under `problems`); with both missing `options` is left out. An older app ignores it. |
+| `options` | The player's video options as the game reports them (T25, mod 0.4.3): `gamma` (`Options.Gamma`, 0.5 to 1.5; the menu shows 50 to 150; 1.0 changes nothing) and `hudOffset` (`Options.HUDOffset`, 0 to 1 in steps of 0.1); and, from mod 0.7.22, `language` (`Options.Language`, the game's own language code as a non-empty string, such as `en`). The game applies gamma to the whole frame as `out = in ^ (1 / gamma)` on each channel (0 to 1), so the app applies the same to what it draws. A value the mod can't read is left out (and listed once under `problems`); with all missing `options` is left out. An older app ignores it. |
+| `mod.canRestart` | Additive (mod 0.7.22; `protocol` stays 1): always `true`, saying the mod takes `POST /restart`. Absent from an older mod. |
+| `restartTest` | Testing only (mod 0.7.22), top level; left out until a `POST /restart` has been accepted, and kept across the restart. `when` ("now" or "resume"), `ran` (whether the command has run), then once run `ok` (it didn't raise an error) and `result` (what `ExecuteCommand` returned, or the error, shortened), and `newRunFrames` (render frames from the command until a new, not continued, run started, within 10 seconds; absent if none did). |
 | `collection` | How the save's item collection was read, once a run: `status` ("read", "save not found", "the game's log doesn't say which save", "no file access (--luadebug?)", or a file and why it couldn't be used), and once read `slot` (1–3), `cloud` (from the game's log), `path` and `items` (how many collected); `tried` lists where it looked. Account numbers and Windows user names in these are replaced with `*` (mod 0.7.17). For /watch; the app only uses `pedestals[].known`. |
 | `progress` | Additive (mod 0.5.0; `protocol` stays 1): the marks and achievements of player 1's character, read from the save once a run (with `collection`). `character` is the base PlayerType (Lazarus2 gives Lazarus, BlackJudas Judas, TheSoul Forgotten, Esau Jacob, the tainted pairs likewise); `marks` holds `momsHeart`, `isaac`, `satan`, `bossRush`, `blueBaby`, `lamb`, `megaSatan`, `greed`, `hush`, `delirium`, `mother`, `beast`, each 0 (none), 1 (normal) or 2 (hard; Greed 1 is Greed, 2 Greedier); `achievements` is a string of `0`/`1`, character i is achievement i, index 0 unused. Left out (never `null`) when the save was not read, its counters are too few, or the character is modded. |
 | `problems` | For testing: parts of the mod that failed since the game started (a part of the state, a banner, the boss bar...), each once, at most 30. Empty when all is well. The app can ignore it. |

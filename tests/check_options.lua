@@ -95,6 +95,21 @@ state()
 check(count(state().problems, "options.gamma can't be read") == 1, "listed once, however often it is read")
 Options.Gamma = "bright"
 check(state().options.gamma == nil, "a value that isn't a number is left out")
+Options.Gamma, Options.Language = 1.0, "de"
+check(state().options.language == "de", "the game's language goes out as the string it gives")
+Options.Language = ""
+st = state()
+check(st.options.language == nil and count(st.problems, "options.language can't be read (string)") == 1,
+  "an empty language is left out and listed")
+Options.Language = 2
+st = state()
+check(st.options.language == nil and count(st.problems, "options.language can't be read (number)") == 1,
+  "a number is left out and listed with its type")
+Options.Language = nil
+st = state()
+check(st.options.language == nil and st.options.gamma == 1.0 and count(st.problems, "options.language can't be read (nil)") == 1,
+  "a missing language is left out, the rest stays")
+Options.Gamma = "bright"
 setmetatable(Options, { __index = function() error("boom") end })
 Options.HUDOffset = nil
 st = state()
@@ -102,9 +117,10 @@ check(st.options == nil, "with both unreadable (the game raising an error), opti
 check(count(st.problems, "options.hudOffset can't be read") == 1, "both are listed under problems")
 Options = nil
 check(state().options == nil, "with Options itself missing there is no options either")
-Options = { Gamma = 1.25, HUDOffset = 0.2 }
+Options = { Gamma = 1.25, HUDOffset = 0.2, Language = "en" }
 local _, raw = get("/watch")
 check(raw and raw:find("gamma: ", 1, true) ~= nil and raw:find("HUD offset: ", 1, true) ~= nil, "/watch shows both")
+check(raw and raw:find("language: ", 1, true) ~= nil, "/watch shows the language")
 
 print(failures == 0 and "all ok" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)

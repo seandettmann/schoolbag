@@ -1,6 +1,7 @@
 -- Checks T110, hold Select + X on one gamepad for 60 render frames with the pause menu open to restart
 -- the run (and Select while paused leaves the app's Map press alone): the command runs
 -- from the render callback (the update callback doesn't run while paused), once.
+-- Also T167: POST /restart (only with the pause menu open; now or on resume) and /state's restartTest.
 -- Usage (from the repo root): lua5.3 tests/check_restart.lua   (needs LuaSocket)
 local failures = 0
 local function check(cond, msg)
@@ -188,6 +189,118 @@ fire(ModCallbacks.MC_PRE_GAME_EXIT, false)
 held = { [0] = { map = true, x = true } }
 frames(200)
 check(#cmds == 0, "not in a run: never fires")
+
+-- T167: POST /restart, for the app
+fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+local function connect(path)
+  local c = assert(socket.connect("127.0.0.1", 8089))
+  c:send("POST " .. path .. " HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+  c:settimeout(0)
+  return c
+end
+-- one render frame at a time until the whole answer is in: its status and body
+local function answer(c)
+  local buf = ""
+  for _ = 1, 200 do
+    frames(1)
+    local data, _, partial = c:receive(65536)
+    buf = buf .. (data or partial or "")
+    local status, body = buf:match("^HTTP/1%.1 (%d+).-\r\n\r\n(.+)$")
+    if status then c:close(); return status, body end
+  end
+  c:close()
+end
+local function post(path) return answer(connect(path or "/restart")) end
+local function state() return json.decode(get("/state?hud=keep")) end
+local function newRun(continued)
+  fire(ModCallbacks.MC_PRE_GAME_EXIT, false)
+  fire(ModCallbacks.MC_POST_GAME_STARTED, continued or false)
+end
+
+reset()
+local st = state()
+check(st.mod.canRestart == true, "state says the mod can restart")
+check(st.restartTest == nil, "no restartTest before a POST (Select + X doesn't make one)")
+local status, body = post()
+check(status == "409" and body == "not paused", "not paused: 409")
+status = post("/restart?when=resume")
+check(status == "409", "not paused, on resume: 409")
+frames(100)
+check(#cmds == 0 and state().restartTest == nil, "and no command")
+
+pause()
+status, body = post()
+check(status == "200" and body == "ok", "paused: 200 ok")
+check(#cmds == 0, "the answer goes out before the command runs")
+frames(1)
+check(#cmds == 1 and cmds[1] == "restart", "the next frame runs the command, still paused")
+post()
+frames(5)
+check(#cmds == 1, "a second post right after adds nothing")
+st = state()
+local t = st.restartTest
+check(t and t.when == "now" and t.ran == true and t.ok == true and type(t.result) == "string" and t.newRunFrames == nil,
+  "restartTest says it ran; no newRunFrames while no new run has started")
+newRun()
+t = state().restartTest
+check(t and t.ran == true and type(t.newRunFrames) == "number" and t.newRunFrames > 0, "restartTest outlasts the restart, with newRunFrames")
+
+reset(); newRun(); pause()
+local a, b = connect("/restart"), connect("/restart")
+answer(a); answer(b)
+frames(100)
+check(#cmds == 1, "two quick posts: one command")
+
+reset(); newRun(); pause(); post()
+frames(2)
+newRun(true)
+check(state().restartTest.newRunFrames == nil, "a continued run isn't counted")
+newRun()
+check(state().restartTest.newRunFrames == nil, "nor a new run after it")
+
+reset(); newRun(); pause()
+status = post("/restart?when=resume")
+post("/restart?when=resume")
+check(status == "200", "on resume while paused: 200")
+frames(200)
+check(#cmds == 0, "on resume: nothing while paused")
+t = state().restartTest
+check(t.when == "resume" and t.ran == false and t.ok == nil, "restartTest says it is waiting")
+W.paused = false
+frames(1)
+check(#cmds == 1, "on resume: runs on the first unpaused frame")
+frames(100)
+pause(); unpause()
+check(#cmds == 1, "and only once")
+check(state().restartTest.ran == true, "restartTest says it ran")
+
+reset(); newRun(); pause()
+post("/restart?when=resume")
+fire(ModCallbacks.MC_PRE_GAME_EXIT, false)
+fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+unpause()
+check(#cmds == 0, "leaving the run drops a waiting restart")
+
+reset(); newRun(); pause()
+local run = Isaac.ExecuteCommand
+Isaac.ExecuteCommand = function() error("no console") end
+post()
+frames(2)
+t = state().restartTest
+check(t.ran == true and t.ok == false and t.result:find("no console", 1, true), "a failing command is reported")
+Isaac.ExecuteCommand = run
+
+reset()
+fire(ModCallbacks.MC_PRE_GAME_EXIT, false)
+fire(ModCallbacks.MC_POST_PLAYER_INIT or 9, {}) -- listening again while the next run loads
+W.paused = true
+frames(60)
+status = post()
+check(status == "409" and #cmds == 0, "no run: 409 and no command")
+
+local watch = get("/watch")
+check(watch:find("Restart now", 1, true) and watch:find("Restart on resume", 1, true) and watch:find('id="rlast"', 1, true),
+  "/watch has the two buttons and the restartTest line")
 
 if failures > 0 then print(failures .. " failure(s)") os.exit(1) end
 print("all ok")

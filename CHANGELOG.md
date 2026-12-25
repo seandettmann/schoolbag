@@ -31,6 +31,12 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - Drawings on the Map now stay with their rooms as it moves, and clear on each new floor; the mirror world keeps its own.
 - Rooms known only from the Compass or Blue Map are dark squares, and a room looks cleared only once it is cleared.
 
+### Mod 0.7.22
+
+#### Added
+
+- The app can now learn the game's language.
+
 ### Mod 0.7.21
 
 #### Added
