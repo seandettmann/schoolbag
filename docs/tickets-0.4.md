@@ -427,9 +427,23 @@ Mock-ups are in the private art repo, `tools/mockups/3dsplus/backgrounds-scarred
 
 - T101 Mod: Ascent probe for `/watch` `done`, released in 0.7.0 (full text: docs/tickets-0.4-archive.md)
 
-### T102 App: the Ascent's dawn gradient `needs evidence` (T101's captures; do not start) (builder, Sonnet high)
+### T102 App: the Ascent's dawn gradient `ready` (evidence in, Dec 24) (builder, Sonnet high)
 - **Spec (Sean's pick):** on Ascent floors, draw over the floor's own look a vertical gradient from the look at the bottom to Home's warm light at the top, stronger the further up the route. From `scripts/gen.py` `o5`, in art pixels (3x on screen): `t(y) = clamp(1 - y / (0.95 H), 0, 1) ^ 0.9 * (0.55 + 0.45 w)`; `lit = ground * 0.5 + (49, 39.5, 32) * 1.9`; `out = ground * (1 - t) + lit * t`; `w = (i + 1) / 7` for the i-th Ascent floor of 7; **Home draws plain** (no gradient). Mean luminance of the Caves mock was 64 against about 42 normally, so the header text's contrast must be measured (`BackdropsCheck` text-contrast rule over every look) and the strength lowered if it fails.
 - **Needs (T101):** how the app knows it is on the Ascent (`isAscent`), the floors' order and count (the `7` and `i` above), and each floor's backdrop id, so the floor looks themselves are right. The route in the mock-up (Mausoleum, Depths, Mines, Caves, Downpour, Basement, Home) is unconfirmed.
+- **Evidence (Sean, Thor, Dec 24, mod 0.7.17, one Magdalene run, arrival room = boss room, room type 5, each floor):**
+  | Floor | stage, type | backdrop | rooms | isAscent |
+  |---|---|---|---|---|
+  | Gehenna II (Dad's Note floor, before the Note) | 6, 5 | 47 | 26 | false |
+  | Mausoleum II | 6, 4 | 33 | 8 | true |
+  | Depths II | 6, 0 | 7 | 9 | true |
+  | Depths I | 5, 0 | 7 | 10 | true |
+  | Caves II | 4, 0 | 4 | 11 | true |
+  | Downpour II | 2, 4 | 31 | 12 | true |
+  | Basement II | 2, 0 | 1 | 13 | true |
+  | Basement I | 1, 0 | 1 | 14 | true |
+  | Home | 13, 0 | 49 | 6 | false |
+- **What it settles:** seven Ascent floors; `isAscent` is false on the Dad's Note floor and at Home, so both stay plain; stage numbers repeat (6, 6 and 2, 2) so they can't give `i`. `rooms - 8` gave `i` (0 to 6) on every floor, seen in this one run only (clamp it).
+- **Mod side still needed:** `isAscent` and `rooms` exist only in the testing probe, which T129 removes. Send what the app needs as a normal additive `floor` field, with its check and protocol row.
 - **Also:** the gradient crossfades with the floor change like any look (`Backdrops.fadeMs`); a cache key part (e.g. `+dawn3`) so it is not redrawn per frame; Pale and Dirt modes show none; `Render` option `ascent=<i>` for stills; checks and stills as the other backgrounds tickets.
 
 - T103, T103a, T103b Random floor decals `done`, released in 0.7.0 (full text: docs/tickets-0.4-archive.md)

@@ -50,7 +50,6 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T126 (new test build): watch the greed drawings' frames on the waiting screen; no outline thins out or breaks up.
 
 ## Numbers to capture
-- [ ] T101 (unblocks T102): on a Dad's Note run (or console `giveitem`, then the Strange Door), capture `/watch` (hold the time line, Copy state) on every Ascent floor: floor name, stage, stage type, backdrop id, `isAscent`.
 - [ ] P2, P6: `/watch` `perf` and state `avgMs`; logcat first-search ms.
 
 ## Looks to review
