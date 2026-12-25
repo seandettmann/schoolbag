@@ -13,6 +13,7 @@ The goal is verified work per unit of subscription usage, not the most capable m
 | `schoolbag-architect` | Opus high, read-only | Designs, protocol changes, bugs the builder failed twice |
 | `schoolbag-verifier` | Sonnet medium, read-only | Independent check, only for risky or uncertain work (see below) |
 
+- **Agents load on the turn after the repo is registered (Sean, Dec 25)**, never in the same one, so waiting or retrying in that turn doesn't help. Before a session's first ticket work: attach the repo with push access, clone it, register its root, read `docs/state.md`, then end the turn and ask Sean to reply "go". If the agent a ticket needs still isn't available after that, stop and tell him. Don't do its work in the main chat or use a stand-in (`general-purpose`, `Plan`) unless he says "build it here".
 - **Escalate** after two failed attempts: builder reports evidence, architect diagnoses and writes a spec, work drops back to the builder.
 - **One agent per ticket by default.** The builder runs its own targeted checks. Use the verifier only for protocol, persistence, compatibility, security or release changes, complex or uncertain work, substantial regression risk, or when Sean asks. Don't spawn separate plan, explore, implement and verify agents for simple work; resume a related agent or batch mechanical changes instead.
 - **Don't escalate** on a hunch. Opus xhigh/max is for problems where high is demonstrably not enough.
