@@ -3,14 +3,15 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.165 (c7250c2) predates the HUD work below.
 - Mod: 0.7.21 uploaded to the Workshop Dec 25 (public, cdb683c).
-## This session (Dec 25, late afternoon): menu tickets, no code
-- T167 to T173 written in `tickets-0.4.md` ("New menus") from the twelve picked stills (`schoolbag-art`, `tools/mockups/3dsplus/menus-final-2026-12-25/`). Nothing built.
-- T167 (mod 0.7.22) is the two Thor checks: a restart while paused, and the game's language, both on `/watch`. T168 to T171 (art, Help, About, Performance) don't wait for them; T172 (Settings) and T173 (R Key) do.
+## This session (Dec 25, late afternoon): menu tickets, and T167 built
+- T167 to T173 written in `tickets-0.4.md` ("New menus") from the twelve picked stills (`schoolbag-art`, `tools/mockups/3dsplus/menus-final-2026-12-25/`). Only T167 is built.
+- T167 (mod 0.7.22, not uploaded) is the two Thor checks: a restart while paused, and the game's language, both on `/watch`. T168 to T171 (art, Help, About, Performance) don't wait for them; T172 (Settings) and T173 (R Key) do.
 - Found: on the paused Settings page 123 of 170 actives cover the header's star, and 5 touch the title. Sean keeps the header as picked.
 ## Earlier on Dec 25
 - HUD gaps T158 to T166 (`spec-hud-gaps.md`) built: map, pocket actives, books, smelted trinkets, Tainted characters' extras.
 - App 0.7.7 shows the mod's top-screen changes and Book of Secrets' map icons; the rest needs an 0.8.0 test build. Sean declined one for now.
 ## Verified
+- T167: every mod check passed (`check_boss_layout` on its first commit only), the verifier's one finding was fixed, and `/watch` was tried in Chrome with the live view's style. Not run in the game.
 - `tools/check.sh all` passed for each ticket (62 at the end), CI passed, the verifier found no defects in T158 to T166. None of it has run in the game.
 - Unconfirmed against the real game: `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total.
 - Still unconfirmed from T156, T157: `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`. T102's brightness step was seen in one run only.
@@ -23,7 +24,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - The README still says to restart with Select + X while paused, which failed for Sean. T173 replaces it, or T110 if the R Key is dropped.
 ## Next
-- Build T167, upload it when Sean says, and he runs its two checks (`thor-queue.md`). T168 can be built meanwhile.
+- Upload mod 0.7.22 when Sean says (`/modupload`); he then runs T167's two checks (`thor-queue.md`). T168 can be built meanwhile.
 - Sean: re-tick the mod (0.7.21) in GameNative, then the tests in `thor-queue.md`. An 0.8.0 test build when he asks.
 - T110 after his test. Item text needs four files from the patched game (Sean's PC), a bundle rebuild and a release.
 - Launch fade, noted only (Sean, Dec 24): he might want the welcome screen about 5 s earlier. Don't change yet.
