@@ -129,7 +129,7 @@ LevelStateFlag = { STATE_EVIL_BUM_KILLED = 1, STATE_BUM_LEFT = 3, STATE_EVIL_BUM
 -- Item tags (bit flags). The names follow the game's; the values are made up.
 ItemConfig = {}
 for i, name in ipairs({ "SYRINGE", "MOM", "GUPPY", "FLY", "BOB", "MUSHROOM", "BABY", "ANGEL", "DEVIL",
-  "POOP", "BOOK", "SPIDER" }) do
+  "POOP", "BOOK", "SPIDER", "QUEST" }) do
   ItemConfig["TAG_" .. name] = 1 << (i - 1)
 end
 
@@ -172,7 +172,8 @@ local NAMES = { [1] = "#THE_SAD_ONION_NAME", [4] = "#CRICKETS_HEAD_NAME", [45] =
 local CHARGES = { [45] = 4, [105] = 6 }
 
 -- a few tagged items, and which of them are actives (ItemType 3)
-local TAGS = { [12] = "MUSHROOM", [33] = "BOOK", [134] = "GUPPY", [145] = "GUPPY", [187] = "GUPPY", [212] = "GUPPY" }
+local TAGS = { [12] = "MUSHROOM", [33] = "BOOK", [134] = "GUPPY", [145] = "GUPPY", [187] = "GUPPY", [212] = "GUPPY",
+  [238] = "QUEST" }
 local ACTIVE = { [33] = true, [45] = true, [105] = true, [145] = true }
 
 local itemConfig = {
@@ -184,6 +185,7 @@ local itemConfig = {
     end
     return nil
   end,
+  GetTrinkets = function() return { Size = 190 } end,
   GetTrinket = function(_, id) return { Name = "#TRINKET_" .. id } end,
   GetCard = function(_, id) return { Name = id == 1 and "#THE_FOOL_NAME" or "#CARD_" .. id } end,
   GetPillEffect = function(_, id) return { Name = "#PILL_" .. id } end,
@@ -279,7 +281,7 @@ function player:GetName() return W.playerName or "Isaac" end
 function player:GetExtraLives() return 1 end
 function player:HasCollectible(id) return (W.items[id] or 0) > 0 end
 function player:GetCollectibleNum(id) return W.items[id] or 0 end
-function player:HasTrinket(id) return W.trinkets[0] & 32767 == id or W.trinkets[1] & 32767 == id end
+function player:HasTrinket(id) return W.trinkets[0] & 32767 == id or W.trinkets[1] & 32767 == id or (W.smelted and W.smelted[id]) == true end
 function player:GetTrinket(slot) return W.trinkets[slot] or 0 end
 function player:GetNumCoins() return W.coins end
 function player:GetNumBombs() return W.bombs end

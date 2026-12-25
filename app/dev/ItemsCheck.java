@@ -29,6 +29,7 @@ public final class ItemsCheck {
     public static void main(String[] a) throws Exception {
         sizes();
         reflow();
+        smelted();
         if (a.length > 1) {
             drawn(new File(a[0]), a[1]);
             new Forms(new File(a[0]), a[1]).run();
@@ -36,6 +37,16 @@ public final class ItemsCheck {
         else System.out.println("skip the drawn page (give the art bundle and a mock state.json)");
         System.out.println(bad == 0 ? "ItemsCheck: all passed" : "ItemsCheck: " + bad + " FAILED");
         if (bad != 0) System.exit(1);
+    }
+
+    /** HUD gaps 12 and 6: smelted trinkets follow the items; Tainted Isaac's cells are his slots, then the smelted. */
+    private static void smelted() {
+        Json.J p = Json.parse("{\"items\":[{\"id\":1,\"name\":\"a\"},{\"id\":1,\"name\":\"a\"}],\"smelted\":[{\"id\":1,\"name\":\"t\"}],"
+                + "\"slots\":{\"max\":8,\"items\":[{\"id\":2,\"name\":\"b\"}]}}");
+        List<TabItems.Cell> c = TabItems.cells(p);
+        ok(c.size() == 2 && c.get(0).count == 2 && c.get(0).kind.equals("items") && c.get(1).kind.equals("trinkets"), "a smelted trinket has its own cell after the items");
+        c = TabItems.slotCells(p.get("slots"), p);
+        ok(c.size() == 9 && c.get(0).id == 2 && c.get(1) == null && c.get(7) == null && c.get(8).kind.equals("trinkets"), "8 slots, the empty ones kept, then the smelted");
     }
 
     /** No word of any description is wider than the panel once wrapped, and nothing is lost in breaking one. */

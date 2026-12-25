@@ -21,6 +21,8 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - The Book of Virtues or Book of Belial now shows behind your active item, as the game draws it.
 - With Duality, Notes shows the devil and angel chances as one.
 - A victory lap now shows its flag among the small run icons.
+- Smelted and gulped trinkets now follow your items on My Stuff!, and tapping one shows what it does.
+- As Tainted Isaac, My Stuff! shows his 8 item slots, or 12 with Birthright.
 
 #### Changed
 
@@ -35,6 +37,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - The Forgotten and The Soul show the other form's hearts, faded, in a row under your own on the top screen.
 - Tainted Magdalene's draining hearts now pulse on the top screen.
 - The app now learns which books sit behind your active item.
+- The app now learns your smelted trinkets and Tainted Isaac's item slots.
 
 #### Fixed
 

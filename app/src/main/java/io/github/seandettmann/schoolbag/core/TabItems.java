@@ -16,10 +16,13 @@ final class TabItems {
         final int id;
         final String name;
         int count = 1;
-        Cell(int id, String name) { this.id = id; this.name = name; }
+        /** The picture's kind: "items", or "trinkets" for a smelted trinket. */
+        final String kind;
+        Cell(int id, String name) { this(id, name, "items"); }
+        Cell(int id, String name, String kind) { this.id = id; this.name = name; this.kind = kind; }
     }
 
-    /** One cell per item, in order of first pickup; repeats count up instead. */
+    /** One cell per item, in order of first pickup (repeats count up instead), then one per smelted trinket. */
     static List<Cell> cells(Json.J player) {
         Map<Integer, Cell> byId = new LinkedHashMap<>();
         for (Json.J it : player.get("items").items()) {
@@ -28,12 +31,39 @@ final class TabItems {
             if (c != null) c.count++;
             else byId.put(id, new Cell(id, it.get("name").str()));
         }
-        return new ArrayList<>(byId.values());
+        List<Cell> out = new ArrayList<>(byId.values());
+        smelted(player, out);
+        return out;
+    }
+
+    private static void smelted(Json.J player, List<Cell> out) {
+        for (Json.J t : player.get("smelted").items())
+            out.add(new Cell(t.get("id").integer(), t.get("name").str(), "trinkets"));
+    }
+
+    /**
+     * Tainted Isaac's page (HUD gaps 6): a cell per slot, an empty one null, then the smelted trinkets. The items
+     * that take no slot (actives, quest items) aren't on it.
+     */
+    static List<Cell> slotCells(Json.J slots, Json.J player) {
+        List<Cell> out = new ArrayList<>();
+        for (Json.J it : slots.get("items").items()) out.add(new Cell(it.get("id").integer(), it.get("name").str()));
+        while (out.size() < slots.get("max").integer()) out.add(null);
+        smelted(player, out);
+        return out;
+    }
+
+    private static int filled(List<Cell> cells) {
+        int n = 0;
+        for (Cell c : cells) if (c != null) n++;
+        return n;
     }
 
     // ---- one player's page: 5 x 4 items, 5 x 3 above the transformations once one is started, 3 x 4 beside a panel ----
     static final int ROWS = 4, SHELF_ROWS = 3, WIDE_COLS = 5, NARROW_COLS = 3;
     static final float ZOOM = 4, STEP = 124, FRAME = 128;           // an item's picture at 4x is 128 square; cells 124 apart (tight)
+    static final int SLOT_COLS = 4;                                  // Tainted Isaac's slots: 4 to a row,
+    static final float SLOT_STEP = 148, SLOT_TOP = 326;              // spread out while they fit on one page
     static final float TOP = 314;                                    // the first row's top (T72, the 3DS mock-up); four rows end at 814
     static final float WIDE_CX = 595, NARROW_CX = 435;               // the grid's middle: the content area's, then the left half's (x 205 to 650)
     static final float PANEL_DIVIDER_X = 650, PANEL_DIVIDER_TOP = 305, PANEL_DIVIDER_H = 611;
@@ -80,35 +110,48 @@ final class TabItems {
         Painter p = h.p();
         Hud.sheet(p);
         title(h);
-        List<Cell> cells = cells(player);
+        Json.J slots = player.get("slots");
+        boolean slotted = slots.exists();
+        List<Cell> cells = slotted ? slotCells(slots, player) : cells(player);
         // a new item: jump to it
-        if (cells.size() != ui.itemCountSeen) {
+        if (filled(cells) != ui.itemCountSeen) {
             // (the first look at the page, itemCountSeen -1, keeps whatever was chosen: a new run resets it elsewhere)
-            if (ui.itemCountSeen >= 0 && cells.size() > ui.itemCountSeen) { ui.sel = -1; ui.selKind = "run"; ui.itemsPage = -1; ui.detailScroll = 0; }
-            ui.itemCountSeen = cells.size();
+            if (ui.itemCountSeen >= 0 && filled(cells) > ui.itemCountSeen) { ui.sel = -1; ui.selKind = "run"; ui.itemsPage = -1; ui.detailScroll = 0; }
+            ui.itemCountSeen = filled(cells);
         }
-        int selIndex = ui.sel < 0 || ui.sel >= cells.size() ? cells.size() - 1 : ui.sel;
+        int selIndex = ui.sel;
+        if (selIndex < 0 || selIndex >= cells.size() || cells.get(selIndex) == null) {
+            selIndex = cells.size() - 1;
+            while (selIndex >= 0 && cells.get(selIndex) == null) selIndex--;
+        }
         List<Integer> forms = TabNotes.rows(player.get("forms"));
         // a tapped transformation closes when its count drops to zero
         if (ui.formOpen >= 0 && (ui.formTwin != 0 || !forms.contains(ui.formOpen))) ui.formOpen = -1;
         boolean detail = ui.detail && selIndex >= 0 && ui.formOpen < 0;
         boolean open = detail || ui.formOpen >= 0, shelf = !forms.isEmpty();
 
-        int cols = open ? NARROW_COLS : WIDE_COLS, rows = !open && shelf ? SHELF_ROWS : ROWS, per = perPage(open, shelf);
-        int page = shownPage(ui.itemsPage, selIndex, cells.size(), per), pages = pageCount(cells.size(), per);
+        int cols = open ? NARROW_COLS : slotted ? SLOT_COLS : WIDE_COLS, rows = !open && shelf ? SHELF_ROWS : ROWS;
+        int per = slotted ? cols * rows : perPage(open, shelf);
+        // Tainted Isaac's page opens on his slots, not on the newest smelted trinket
+        int chosen = slotted && !detail && ui.itemsPage < 0 ? 0 : ui.itemsPage;
+        int page = shownPage(chosen, selIndex, cells.size(), per), pages = pageCount(cells.size(), per);
         ui.itemsPages = pages;
         ui.itemsPageShown = page;
         float cx = open ? NARROW_CX : WIDE_CX;
-        float left = Math.round(cx - ((cols - 1) * STEP + FRAME) / 2f);
+        boolean spread = slotted && !open && pages == 1;
+        float step = spread ? SLOT_STEP : STEP, top = spread ? SLOT_TOP : TOP;
+        float left = Math.round(cx - ((cols - 1) * step + FRAME) / 2f);
         for (int i = page * per; i < cells.size() && i < (page + 1) * per; i++) {
             int k = i - page * per;
-            cell4(h, cells.get(i), 0, i, detail && i == selIndex, detail, left + (k % cols) * STEP, TOP + (k / cols) * STEP);
+            if (cells.get(i) != null) cell4(h, cells.get(i), 0, i, detail && i == selIndex, detail, left + (k % cols) * step, top + (k / cols) * step);
         }
         // the game's pause-menu arrows over and under the grid, dimmed at either end
         float downY = rows == SHELF_ROWS ? SHELF_ARROW_DOWN_Y : ARROW_DOWN_Y;
         boolean back = page > 0, more = page < pages - 1;
-        p.sprite("arrow_up", cx - 64, ARROW_UP_Y, 4, back ? 1f : ARROW_DIM);
-        p.sprite("arrow_down", cx - 64, downY, 4, more ? 1f : ARROW_DIM);
+        if (!spread) {
+            p.sprite("arrow_up", cx - 64, ARROW_UP_Y, 4, back ? 1f : ARROW_DIM);
+            p.sprite("arrow_down", cx - 64, downY, 4, more ? 1f : ARROW_DIM);
+        }
         if (back) ui.hit(Hud.MX + cx - 100, Hud.MY + ARROW_UP_Y, 200, TOP - ARROW_UP_Y, () -> ui.page(-1));
         if (more) ui.hit(Hud.MX + cx - 100, Hud.MY + TOP + (rows - 1) * STEP + FRAME, 200, 50, () -> ui.page(1));
         if (open) {
@@ -214,7 +257,7 @@ final class TabItems {
         Ui ui = h.ui();
         Words w = h.words();
         float x = PANEL_X, width = PANEL_X1 - PANEL_X, y = NAME_TOP;
-        h.itemCell("items", c.id, ICON_X, ICON_Y, 4, 1f);
+        h.itemCell(c.kind, c.id, ICON_X, ICON_Y, 4, 1f);
         String name = w.text(c.name);
         List<String> nameLines = wrapSpaced(p, Face.TITLE, NAME_SIZE, NAME_TRACK, name, width);
         // a single word wider than the panel ("Experimental"): the whole name shrinks to fit it
@@ -225,7 +268,8 @@ final class TabItems {
         y += 1;
         // the pools as their icons alone, on one line (a second only if they don't fit)
         float ix = x + 3;
-        for (String region : GameData.itemPools(p, c.id)) {
+        boolean item = "items".equals(c.kind);   // a trinket has no pools, and only its pickup line
+        if (item) for (String region : GameData.itemPools(p, c.id)) {
             int[] sz = p.size(region);
             if (ix + sz[0] * 3 > x + width) { ix = x + 3; y += POOL_STEP; }
             p.sprite(region, ix, y + (POOL_STEP - 14 - sz[1] * 3) / 2f, 3, 1f);
@@ -235,8 +279,8 @@ final class TabItems {
         y += 29;
         // the description, scrolled by swipes over this half, with a bar at the edge when it is longer than the room
         List<String> lines = new ArrayList<>();
-        for (Json.J l : w.lines(c.id)) lines.add(l.str());
-        if (lines.isEmpty()) lines.add(w.quote("collectibles", c.id));
+        if (item) for (Json.J l : w.lines(c.id)) lines.add(l.str());
+        if (lines.isEmpty()) lines.add(w.quote(item ? "collectibles" : "trinkets", c.id));
         List<String> rows = new ArrayList<>();
         List<Boolean> gap = new ArrayList<>();
         for (String line : lines) {
@@ -354,7 +398,7 @@ final class TabItems {
         Painter p = h.p();
         Ui ui = h.ui();
         // with an item's panel open the other items fade, so the chosen one stands out (no underline at rest or open, T72)
-        h.itemCell("items", c.id, x, y, 4, detail && !selected ? FADE : 1f);
+        h.itemCell(c.kind, c.id, x, y, 4, detail && !selected ? FADE : 1f);
         if (c.count > 1) {
             float tx = x + 66, ty = y + 76, fs = 48;
             String t = "x" + c.count;

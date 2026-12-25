@@ -110,6 +110,51 @@ check(book(105, { [59] = 1, [584] = 1 }) == "both", "both")
 check(book(0, { [584] = 1 }) == nil, "an empty slot: left out")
 check(book(584, { [584] = 1, [59] = 1 }) == nil, "the Book of Virtues itself in the slot: left out")
 
+print("smelted trinkets (HUD gaps 12) and Tainted Isaac's slots (6)")
+local function tick(n)
+  for _ = 1, n do W.frame = W.frame + 1 fire(ModCallbacks.MC_POST_UPDATE) W.render = W.render + 1 fire(ModCallbacks.MC_POST_RENDER) end
+end
+local function ids(list)
+  local out = {}
+  for _, x in ipairs(list or {}) do out[#out + 1] = x.id end
+  return table.concat(out, " ")
+end
+local function me() return json.decode(SchoolbagFast.encode(SchoolbagBuildState())).players[1] end
+check(me().smelted == nil and me().slots == nil, "none smelted, not Tainted Isaac: both left out")
+W.smelted, W.trinkets[0] = { [1] = true, [121] = true }, 19
+tick(10)
+local function sorted()
+  local list = me().smelted or {}
+  table.sort(list, function(x, y) return x.id < y.id end)
+  return ids(list)
+end
+check(sorted() == "1 121", "the two smelted, not the held one: " .. sorted())
+W.smelted = { [121] = true }
+tick(10)
+check(sorted() == "121", "one gone: " .. sorted())
+W.trinkets[0] = 121
+W.smelted = nil
+tick(10)
+check(sorted() == "121", "a smelted one picked up again stays (held ids are skipped): " .. sorted())
+fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+W.smelted, W.trinkets[0] = nil, 0
+tick(10)
+check(me().smelted == nil, "a new run with none: left out")
+W.items = { [105] = 1 } -- an active
+tick(10)
+for _, id in ipairs({ 1, 2, 3, 4, 5, 6, 8, 9, 10, 238, 619 }) do W.items[id] = 1 end
+tick(10)
+local kept = W.items
+W.playerType = 21
+local function slots() return state(function() W.items = kept end).players[1].slots end
+local sl = slots()
+check(sl.max == 12 and ids(sl.items) == "1 2 3 4 5 6 8 9 10", "Birthright: 12, without the active, the quest item and Birthright: " .. ids(sl.items))
+kept[619] = nil
+tick(10)
+sl = slots()
+check(sl.max == 8 and ids(sl.items) == "2 3 4 5 6 8 9 10", "without it: the newest 8: " .. ids(sl.items))
+W.playerType = 0
+
 local sec = state(function() end)
 check(SchoolbagFast.encode(SchoolbagBuildState()):find('"passives"') ~= nil, "passives is in the encoded answer")
 

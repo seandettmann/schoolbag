@@ -449,6 +449,8 @@ such as Strawman's Keeper, and similar follow, in the game's own order
 | `shields` | Holy Mantle-type shields in draw order (`holyMantle`, `blanket`, `holyCard`, `woodenCross`). **The last entry breaks first.** Which item gave which shield is the mod's best guess from what the player holds; the count is exact. |
 | `pickups.*` | Coins, bombs, keys and their golden/giga variants. `poopMana` (Tainted ???), `soulCharge` and `bloodCharge` (Bethanys) appear when the game provides them. |
 | `stats.*` | Found HUD values: `tears` is shots per second, `range` is in the game's display units. |
+| `smelted[]` | Mod 0.7.21: `{ "id", "name" }` for each smelted (or gulped) trinket found, in the order found; left out when there is none. A second copy of a held trinket is missed. |
+| `slots` | Mod 0.7.21, Tainted Isaac only: `{ "max": 8 or 12, "items": [ { "id", "name" } ] }`, his items in pickup order without actives, quest items, Birthright and Damocles. Which goes next isn't sent. |
 | `book` | Mod 0.7.21: `"virtues"`, `"belial"` or `"both"`, the book drawn behind the primary active (the player holds the Book of Virtues, the Book of Belial or both); left out with neither, an empty primary, or the Book of Virtues itself in it. |
 | `actives[]` | `slot` 0 primary, 1 Schoolbag, 2–3 pocket actives (the app shows one, slot 2 else 3, above the trinkets). `battery` is the extra charge from The Battery. `chargeType` is the item config's `ChargeType` (0 when the game doesn't answer); the app doesn't read it. |
 | `trinkets[]` | Up to two; `golden` set for golden trinkets (the ID is sent without the golden bit). |

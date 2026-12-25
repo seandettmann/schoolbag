@@ -186,6 +186,7 @@ local function resetRun()
   run.bagsKnown = true
   run.bagsDirty = false
   run.formBook.reset()
+  run.smelted.reset()
   pcall(leftovers.reset)
 end
 
@@ -478,6 +479,68 @@ local function scanItems(i, player, from, to)
   end
 end
 
+-- Smelted trinkets (HUD gaps 12): the game lists no smelted trinkets, only says
+-- whether a player has one (HasTrinket), so every trinket id is asked for, a
+-- tenth of them each update, skipping the two held. A second copy of a held
+-- trinket is missed.
+run.smelted = (function()
+  local ids, off = nil, false
+  local books = {} -- per player: { set = {[id] = true}, order = {} }
+
+  local function trinketIds()
+    if ids then return ids end
+    local config = Isaac.GetItemConfig()
+    local size = config:GetTrinkets().Size
+    ids = {}
+    for id = 1, size - 1 do
+      if config:GetTrinket(id) then ids[#ids + 1] = id end
+    end
+    return ids
+  end
+
+  local function book(i)
+    local b = books[i + 1]
+    if not b then
+      b = { set = {}, order = {} }
+      books[i + 1] = b
+    end
+    return b
+  end
+
+  local function scan(i, p, slice)
+    local list, b = trinketIds(), book(i)
+    local n = #list
+    local from, to = 1, n
+    if slice then from, to = slice * n // SCAN_EVERY + 1, (slice + 1) * n // SCAN_EVERY end
+    local first, second = (p:GetTrinket(0) or 0) & (K.GOLDEN_TRINKET - 1), (p:GetTrinket(1) or 0) & (K.GOLDEN_TRINKET - 1)
+    for k = from, to do
+      local id = list[k]
+      if id ~= first and id ~= second then
+        local has = p:HasTrinket(id, true) == true
+        if has and not b.set[id] then
+          b.set[id] = true
+          b.order[#b.order + 1] = id
+        elseif not has and b.set[id] then
+          b.set[id] = nil
+          for j = #b.order, 1, -1 do
+            if b.order[j] == id then table.remove(b.order, j) end
+          end
+        end
+      end
+    end
+  end
+
+  return {
+    scan = function(i, p, slice)
+      if off then return end
+      local ok, err = pcall(scan, i, p, slice)
+      if not ok then off = true problem("smelted trinkets: " .. shortErr(err)) end
+    end,
+    order = function(i) return books[i + 1] and books[i + 1].order or nil end,
+    reset = function() books = {} end,
+  }
+end)()
+
 -- slice (0 to SCAN_EVERY - 1): check only that tenth of the id list, so ten
 -- updates in a row make a full pass. nil = the whole list (run start, continue).
 local function scanAllPlayers(slice)
@@ -490,6 +553,7 @@ local function scanAllPlayers(slice)
     local p = Isaac.GetPlayer(i)
     if p then
       scanItems(i, p, from, to)
+      run.smelted.scan(i, p, slice)
       -- once a pass, so trinkets and transforming show without a new item
       if slice == SCAN_EVERY - 1 then run.formBook.refresh(i, p) end
     end
@@ -2418,6 +2482,39 @@ function fast.book(p)
   return virtues and "virtues" or belial and "belial" or nil
 end
 
+-- The smelted trinkets the scan has found (HUD gaps 12), or nothing.
+function fast.smelted(i)
+  local order = run.smelted.order(i)
+  if not order or #order == 0 then return nil end
+  return fast.cached("smelted" .. i, table.concat(order, ","), function()
+    local list = {}
+    for _, id in ipairs(order) do list[#list + 1] = { id = id, name = configName("trinket", id) } end
+    return list
+  end)
+end
+
+-- Tainted Isaac's item slots (HUD gaps 6): his items in pickup order without
+-- actives, quest items, Birthright and Damocles; 8 of them, 12 with Birthright.
+-- Which one goes next isn't sent: no call gives it.
+function fast.slots(i, p)
+  if p:GetPlayerType() ~= 21 then return nil end
+  local config = Isaac.GetItemConfig()
+  local quest = try(function() return ItemConfig.TAG_QUEST end) or 0
+  local active = enum(ItemType, "ITEM_ACTIVE", 3)
+  local max = p:HasCollectible(619) and 12 or 8 -- Birthright
+  local list = {}
+  for _, id in ipairs(playerBook(i).order) do
+    if id ~= 619 and id ~= 656 then
+      local cfg = config:GetCollectible(id)
+      if cfg and cfg.Type ~= active and (cfg.Tags or 0) & quest == 0 then
+        list[#list + 1] = { id = id, name = configName("item", id) }
+      end
+    end
+  end
+  while #list > max do table.remove(list, 1) end
+  return { max = max, items = list }
+end
+
 local function playerInfo(i, p, curses)
   local healthHidden = curses & K.CURSE_UNKNOWN ~= 0
   local t = {
@@ -2447,6 +2544,8 @@ local function playerInfo(i, p, curses)
     pills = pillsInfo(p),
     items = fast.cached("items" .. i, table.concat(playerBook(i).order, ","), function() return itemsInfo(i) end),
     forms = run.formBook.info(i),
+    smelted = try(fast.smelted, i),
+    slots = try(fast.slots, i, p),
     bag = try(bagInfo, i, p),
   }
   -- co-op: a dead player's ghost, a co-op baby, and helpers such as Strawman's

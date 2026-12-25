@@ -169,6 +169,14 @@ def validate(s):
     for p in players:
         for k in ("index", "type", "lives"):
             need(p, k, int, "player")
+        for k in ("smelted",):  # optional (mod 0.7.21)
+            for it in p.get(k) or []:
+                need(it, "id", int, "player.smelted[]")
+        if "slots" in p:  # optional (mod 0.7.21): Tainted Isaac
+            sl = p["slots"]
+            if not isinstance(sl, dict) or sl.get("max") not in (8, 12) or not _is_list(sl.get("items")) \
+                    or len(sl["items"]) > sl["max"]:
+                errs.append("player.slots needs max 8 or 12 and at most that many items")
         if "book" in p and p["book"] not in ("virtues", "belial", "both"):  # optional (mod 0.7.21)
             errs.append("player.book is not virtues, belial or both")
         need(p, "health", dict, "player")

@@ -739,3 +739,7 @@ Spec and picks: `spec-hud-gaps.md`; mock-ups in art repo `tools/mockups/3dsplus/
 ### T162 Mod and app: the books behind the active, Duality, the victory lap flag `built` (builder; mod, app, protocol, art repo, tests, docs)
 - **Items 10 (pick A), 13 (pick A), 11.** Mod 0.7.21 sends `players[].book` (`virtues`, `belial`, `both`); the app draws the game's book at full size behind slot 0. With Duality (498) held by anyone, Notes draws `stat_duality` and devil + angel as one number, changes tracked under `deal`. `pa_victorylap` when `run.victoryLap` > 0. Art: `cut_hudactives.py`, `cut_passive.py` (now reads `Visible="True"` too).
 - **Acceptance:** `check_passives.lua`, `PassiveCheck`, `StatsCheck`; `Render` still; `tools/check.sh all` passes.
+
+### T163 Mod and app: smelted trinkets and Tainted Isaac's slots on My Stuff! `built` (builder; mod, app, protocol, tests, docs)
+- **Items 12 (pick A) and 6 (pick A, no `next` marker).** Mod 0.7.21: `players[].smelted` (every trinket id asked with `HasTrinket(id, true)`, a tenth each update, held ones skipped) and, for type 21, `players[].slots` (pickup order without actives, quest items, 619, 656). App: smelted trinkets are their own cells after the items (panel with the pickup line); with `slots` the grid is the slots, 4 to a row, smelted after them, opening on the slots.
+- **Acceptance:** `check_passives.lua`, `ItemsCheck`; `Render` still; `tools/check.sh all` passes.
