@@ -669,6 +669,19 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **Code:** `core/Ink.java` (a new layer code for shade, the mode), `core/Hud.java` (pips), `core/Painter.java` and both painters (the third colour). Layers, persistence and clearing are unchanged.
 - **Acceptance:** `tools/check.sh app` passes with `InkCheck` covering the cycle, both widths, shade under line in either drawing order, and erasing shade; a `Render` still with all three looks like the drawing in `out/P1.png`. CHANGELOG under a new 0.8.0 section; `versionName` raised; `docs/thor-queue.md` line (line weights by finger, frame cost with Shade).
 
-### T154 App: map drawings stay with their rooms and clear each floor `needs decision` (builder, Sonnet high; app, app/dev, docs)
-- **Found Dec 24 (from the code):** the Map follows the current room (`TabMap.layout`), but the "map" ink layer is fixed to the screen, so strokes drift off their rooms; it is cleared only at run end or a new seed, so it carries to the next floor.
-- **Proposed:** hold map strokes in map coordinates (they pan and zoom with the rooms) and clear them on a floor change. Sean hasn't decided.
+### T154 App: map drawings stay with their rooms and clear each floor `ready` (builder, Sonnet high; app, app/dev, docs; after T155)
+- **Sean, Dec 24:** in 0.8.0.
+- **Problem (from the code, not seen on the device):** the Map follows the current room (`TabMap.layout`), but the "map" ink layer is fixed to the screen, so strokes drift off their rooms; it is cleared only at run end or a new seed, so it carries to the next floor.
+- **Anchor:** keep "map" strokes (the T155 history) in map units tied to the absolute grid (`index % width`, `index / width`), not to the revealed rooms' box, which grows as the floor is uncovered. Draw them with the current layout's zoom and origin, mirrored or not, clipped like the rooms. A stroke drawn in the follow view shows over the same rooms in the whole-floor view (Select) and back.
+- **Widths:** scale with the map's zoom, so a circle still fits its room. Fine, Bold, Shade and eraser sizes are as picked in the follow view.
+- **Re-rasterize only when the layout or the strokes change,** never every frame. The shade grain stays fixed to the drawing.
+- **Floors:** map strokes clear when `FloorFade`'s floor identity changes (stage, stageType, mirrored), so each side of the mirror starts clean. A missing floor in a state clears nothing. Items, Notes and waiting page layers are unchanged.
+- **No map shown** (hidden map, no rooms): strokes stay fixed to the screen, clearing the same way.
+- **Acceptance:** `tools/check.sh app` passes, with checks that a stroke keeps its room through a follow move, a floor box that grows left and up, a Select toggle, mirroring, and clears on a new floor; `Render` stills before and after a room change; CHANGELOG 0.8.0; `docs/thor-queue.md` line.
+
+### T155 App: two-finger tap undoes the last stroke `ready` (builder, Sonnet high; app, app/dev, docs; after T153)
+- **Sean, Dec 24:** in 0.8.0. No button.
+- **Gesture:** only in draw mode, off the icon column: two fingers down and both lifted within 300 ms without moving more than a small slop. The line the first finger started is discarded, not kept. A second finger resting or landing late in a long stroke does not undo.
+- **What it undoes:** the last pencil or eraser stroke on the page showing, one per tap, at least 20 deep; older strokes stay drawn. No redo.
+- **Code:** `core/Ink.java` keeps each layer's strokes (tool, mode or size, points) so a layer can be replayed (T154 builds on this); `HudView.java` handles the second pointer. History goes when its layer clears.
+- **Acceptance:** `tools/check.sh app` passes, with `InkCheck` covering undo of each tool, the discarded first-finger line, the depth limit, and per-page history; CHANGELOG 0.8.0; `docs/thor-queue.md` line (the gesture by hand, no stray dots).

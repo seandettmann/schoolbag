@@ -30,8 +30,9 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - The README still tells players to restart with Select + X while paused, which failed for Sean. Fix it with T110.
 
 ## Next
+- 0.8.0 draw and erase: T153 (pencil modes, P1), then T155 (two-finger undo), then T154 (map drawings stay with rooms). All `ready`, none built. Room stamps skipped for now.
 - T110, after Sean's test. Item text: needs `info_display.xml`, `stringtable.sta`, `items.xml` and `pocketitems.xml` from the patched game (Sean's PC), then a bundle rebuild and an app release.
-- 0.8.0 (Sean, Dec 24, not started): draw and erase updates, Tainted character HUD parity. Then 1.0. `ROADMAP.md` has both.
+- 0.8.0 also has Tainted character HUD parity (not started). Then 1.0. `ROADMAP.md` has both.
 - The README's pictures are assets of the latest release, drawn by the `readme.yml` workflow; `/release` and `/modupload` now include the docs pass.
 - Sean: update the app to 0.7.7 and re-tick the mod, then the tests in `thor-queue.md` (the "needs a new test build" ones work on 0.7.6), T141's launch fade included. T129 removes the live-readings page after his tests.
 - 1.0 audit (Dec 21): nine changes proposed, waiting on Sean's decisions; no tickets yet. See the project doc `claude/Audit - 1.0 recommendations (Dec 21).md`.
