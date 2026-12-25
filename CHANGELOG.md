@@ -41,6 +41,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - The app now learns which books sit behind your active item.
 - The app now learns your smelted trinkets and Tainted Isaac's item slots.
 - The app now learns when your Necronomicon is powered up.
+- As Tainted Cain, your bag's contents now show at the bottom right of the top screen while the game's HUD is hidden.
 
 #### Fixed
 

@@ -752,3 +752,8 @@ Spec and picks: `spec-hud-gaps.md`; mock-ups in art repo `tools/mockups/3dsplus/
 - **Pick (Sean, Dec 25):** mock B, art repo `tools/mockups/3dsplus/second-pocket-2026-12-25/`. Slot 3 (single-use) beside slot 2 is stacked under it at 3x; the item steps down only when the pair doesn't fit. Slot 3 never has a bar (the mod sends the die's `maxCharge`; the app ignores it) or a charged outline, alone too.
 - **Under the very highest trinkets** (one pair in about 30,000 for Tainted ???) both don't fit at the smallest sizes; the die then laps over the item's foot.
 - **Acceptance:** `PocketActiveCheck`; `Render` still; `tools/check.sh all` passes.
+
+### T166 Mod: Tainted Cain's bag contents on the top screen `built` (builder; mod, tests, docs)
+- **Sean, Dec 25:** the bag's contents on the top screen at the game's own spot, contents only (no arrow, result or bag icon; their space left). Measured from his screenshot (art repo `tools/mockups/3dsplus/pocket-bag-2026-12-25/`): slot centres 127/115/103/91 points from the right, 27 and 15 from the bottom at HUD Offset 10, moved with HUD Offset like Esau's corner. `ui_crafting.anm2` `Idle`, frame 0 for an empty slot.
+- Only for Tainted Cain holding the bag, and only while the game's HUD is hidden (never with a full or unsure bag, or in co-op). No protocol or app change.
+- **Acceptance:** `check_bag_hud.lua`; still over the screenshot; `tools/check.sh all` passes.

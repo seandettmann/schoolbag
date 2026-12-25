@@ -44,6 +44,8 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 
 - [ ] T165 (needs a new test build): with the Dice Bag as Tainted Magdalene, the die shows under Yum Heart, no bar, and goes once used. As Isaac with the Dice Bag, note whether the die shows with no bar (it assumes the game puts it in the single-use slot).
 
+- [ ] T166 (needs mod 0.7.21 uploaded): as Tainted Cain with the app connected, the bag's contents sit at the bottom right of the top screen. Compare with the game's own spot (set "Hide the game’s HUD" to Off), also at HUD Offset 0; at 8 pickups the game's HUD returns with nothing doubled.
+
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.
 - [ ] T142 (needs a new test build): on Downpour II or Dross II, the mirror room next door has no icon on the Map; once you enter it, the icon shows, before and after going through the mirror.

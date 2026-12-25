@@ -5051,6 +5051,40 @@ local function drawTopHearts()
   end
 end
 
+-- Tainted Cain's bag contents (T166), where the game draws them: two rows of four at the bottom right, filled a row
+-- at a time, the game's dot in an empty slot. Contents only: the game's arrow, result and bag aren't drawn, their
+-- space is left. Slot centres measured from a screenshot at HUD Offset 10, in points from the right and bottom edges.
+-- Only while the game's HUD is hidden: with a full or unsure bag, or in co-op, it shows its own.
+local BAG_X, BAG_Y, BAG_STEP = 127, 27, 12
+local bagArt, bagOff, bagModel = nil, false, nil
+
+local function heldBag()
+  for i = 0, game:GetNumPlayers() - 1 do
+    local p = Isaac.GetPlayer(i)
+    if p and try(function() return p:GetPlayerType() end) == PLAYER_CAIN_B and holdsBag(p) then return i + 1 end
+  end
+end
+
+local function drawBag()
+  if bagOff or not SchoolbagHudHidden then return end
+  local frame = game:GetFrameCount()
+  if not bagModel or bagModel.frame ~= frame then bagModel = { frame = frame, holder = heldBag() } end
+  if not bagModel.holder then return end
+  local b = run.bags[bagModel.holder]
+  if (b and not b.sure or not b and not run.bagsKnown) or (b and #b.items >= BAG_SIZE) then return end
+  if bagArt == nil then bagArt = loadSprite("gfx/ui/ui_crafting.anm2") or false end
+  if not bagArt then return end
+  sharedArt()
+  local dx, dy = hudShift("esau") -- the same corner: the same move for HUD Offset
+  local x, y = Isaac.GetScreenWidth() - BAG_X + dx, Isaac.GetScreenHeight() - BAG_Y + dy
+  bagArt.Color = WHITE
+  for n = 1, BAG_SIZE do
+    bagArt:SetFrame("Idle", b and b.items[n] or 0) -- frame 0 is the empty slot's dot
+    bagArt:Render(Vector(x + (n - 1) % 4 * BAG_STEP, y + (n - 1) // 4 * BAG_STEP), zero2, zero2)
+  end
+  block(x - 8, y - 8, x + 3 * BAG_STEP + 8, y + BAG_STEP + 8)
+end
+
 local twinsOff = false
 local function drawTwinCorners()
   signals.twinRowDrawn = false
@@ -5076,11 +5110,13 @@ end
 -- A new run starts from nothing: forget what was read and where the fade stood.
 local function forgetDrawn()
   topModel, cornersModel, ghostFade, ghostFadeAt, cornerSpotsOf = nil, nil, 0, nil, {}
+  bagModel = nil
 end
 
 return { draw = drawTwinCorners, heartRow = heartRow,
   off = function() twinsOff = true signals.twinRowDrawn = false end, reset = forgetDrawn,
-  hearts = drawTopHearts, heartsOff = function() heartsTopOff = true signals.heartsDrawn = false end }
+  hearts = drawTopHearts, heartsOff = function() heartsTopOff = true signals.heartsDrawn = false end,
+  bag = drawBag, bagOff = function() bagOff = true end }
 end)()
 
 local function drawStandIns()
@@ -5093,6 +5129,8 @@ local function drawStandIns()
   if not ok then twins.off() logOnce("couldn't draw the Jacob & Esau corners: " .. shortErr(err)) end
   ok, err = pcall(twins.hearts)
   if not ok then twins.heartsOff() logOnce("couldn't draw the hearts: " .. shortErr(err)) end
+  ok, err = pcall(twins.bag)
+  if not ok then twins.bagOff() logOnce("couldn't draw the bag's contents: " .. shortErr(err)) end
   ok, err = pcall(bossBars.draw)
   if not ok then bossBars.clear() logOnce("couldn't draw the boss bar: " .. shortErr(err)) end
 end
