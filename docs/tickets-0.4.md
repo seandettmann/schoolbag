@@ -430,7 +430,6 @@ Mock-ups are in the private art repo, `tools/mockups/3dsplus/backgrounds-scarred
 ### T102 App: the Ascent's dawn gradient `ready` (evidence in, Dec 24) (builder, Sonnet high)
 - **Sean's pick (Dec 24, 11:19 pm): D, Home stays dark.** Replaces the Dec 18 strength formula. Art repo `tools/mockups/3dsplus/ascent-real-floors-dec24/` (`out/ascent-D.png`, `out/ascent-climb.gif`, `scripts/gradient_cd.diff`).
 - **Spec:** on Ascent floors, after the floor look and its decals (before any curse wash), draw rows of one art pixel (3 px) in colour `0xC9A582`. With `i` = 0 to 6 the floor of the climb, `climb = i / 6`, `H` = box height / 3, `r` = row from the top: `t = clamp(1 - (r + 0.5) / ((0.35 + 0.8 * climb) * H), 0, 1) ^ 0.9`, `alpha = (0.06 + 0.82 * climb) * t`. So each floor is brighter and the light reaches further down. **Home and the Dad's Note floor draw plain.**
-- **Needs (T101):** how the app knows it is on the Ascent (`isAscent`), the floors' order and count (the `7` and `i` above), and each floor's backdrop id, so the floor looks themselves are right. The route in the mock-up (Mausoleum, Depths, Mines, Caves, Downpour, Basement, Home) is unconfirmed.
 - **Evidence (Sean, Thor, Dec 24, mod 0.7.17, one Magdalene run, arrival room = boss room, room type 5, each floor):**
   | Floor | stage, type | backdrop | rooms | isAscent |
   |---|---|---|---|---|
