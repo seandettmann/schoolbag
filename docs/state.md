@@ -2,7 +2,7 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.165 (c7250c2, Dec 25).
-- Mod: 0.7.20 uploaded to the Workshop Dec 25 (public, c7250c2). App 0.7.7 works with it, without the Ascent light. Main's mod is 0.7.21, **not uploaded**.
+- Mod: 0.7.21 uploaded to the Workshop Dec 25 (public, cdb683c). App 0.7.7 gets its top-screen changes (second health row, Magdalene's pulse, Bag contents); the rest needs an 0.8.0 test build.
 ## This session (Dec 24 night, into Dec 25)
 - T156 (mod 0.7.18): transformations never showed on a real game (`GetPlayerFormCounter` doesn't exist there; likely also T84). The mod now counts them itself.
 - T157 (mod 0.7.19): the no-achievements icon now works without REPENTOGON, in challenges and plain typed seeds. Both pushed and uploaded.
