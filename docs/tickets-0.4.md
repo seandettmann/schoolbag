@@ -323,6 +323,7 @@ Mock-ups (map edge options P1 to P4 with a room-to-room GIF; single active again
 - T83 Map: clip to the parchment's exact edge `done` (full text: docs/tickets-0.4-archive.md)
 
 ### T84 Notes: Transformations stay empty after picking up a Rosary `needs evidence`
+- **Likely cause found (Dec 24):** the form counts were always zero on a real game; see T156. Close when T156 passes on the Thor.
 - Sean (Dec 12): with the Bible held and the Rosary picked up (two of the three Seraphim items), the Notes tab's Transformations section showed nothing. Evidence first: a `/watch` capture of the run's items and the progress counts after the Rosary, and `docs/notes-data.md` for what the Transformations section should show (a row appears only at some count? whether the mod sends form counts at all). No code until it is known which side drops it.
 
 ### T85 Notes: "Next goal" always shows "Can't read your save's marks" `needs evidence`
