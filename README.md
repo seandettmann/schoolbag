@@ -176,7 +176,8 @@ banners itself: the name of a floor, item, trinket, card or pill in the
 game's ink, with an item's, trinket's or card's description under it in
 white with a dark outline, and an active curse's name on a paper strip under
 the floor name. Boss health bars are drawn too, one for each boss body, kept
-clear of your hearts.
+clear of your hearts. The Forgotten and The Soul show each other's hearts, faded,
+under their own, and Tainted Cain's bag contents sit at the bottom right.
 
 </details>
 

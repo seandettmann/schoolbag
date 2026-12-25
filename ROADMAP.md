@@ -3,7 +3,7 @@
 What's coming, what's waiting and what's parked. Updated with every release;
 what already shipped is in the [changelog](CHANGELOG.md).
 
-**Now:** app 0.7.7, mod 0.7.20 · **Next:** 0.8.0 · **Then:** 1.0
+**Now:** app 0.7.7, mod 0.7.21 · **Next:** 0.8.0 · **Then:** 1.0
 
 No dates are promised. Plans can change after testing on a real Thor.
 
@@ -13,16 +13,14 @@ No dates are promised. Plans can change after testing on a real Thor.
 |---|---|---|
 | **Draw and erase** | Updates to the pencil and eraser on the bottom screen. | Built, being tested |
 | **The Ascent's dawn background** | A light that grows on each floor of the climb home. | Built, being tested |
-| **Tainted character HUD parity** | What the game's HUD shows for a Tainted character, Schoolbag shows too. | Planned |
+| **Tainted character HUD parity** | What the game's HUD shows for a Tainted character, Schoolbag shows too. | Built, being tested |
+| **More of the game's HUD** | Red rooms, keyholes and special crowns on the map, pocket actives, books behind an active, changing item pictures and smelted trinkets. | Built, being tested |
 
-The known Tainted gaps:
+Still missing for Tainted characters:
 
 | Character | Missing today |
 |---|---|
-| Tainted Magdalene, Judas, ???, Eve, Lazarus, Apollyon, Bethany and Jacob | The pocket active and its charge |
-| Tainted Cain | The pocket active, and the Bag of Crafting's contents and result |
-| Tainted Isaac | The item slots, and which one is swapped out next |
-| Tainted Magdalene | The extra hearts fading as they drain |
+| Tainted Isaac | A marker on the item that will be swapped out next |
 
 ## Before 1.0
 
@@ -38,11 +36,8 @@ The known Tainted gaps:
 
 **The rest of the game's HUD**
 
-- The Forgotten and The Soul: both health bars at once.
 - Fortunes and the Boss Rush wave count, if hiding the game's HUD loses them.
-- Map details: locked-room keyholes, red rooms, special crowns, rooms known
-  only from a map item.
-- Active items whose picture changes, and the books behind a second active.
+- More items whose picture changes.
 
 **Ideas, not designed yet**
 
