@@ -300,8 +300,9 @@ public final class StatsCheck {
         List<String> heads = new ArrayList<>();
         for (Object[] o : rec.sprites) if (((String) o[0]).startsWith("head_") && (Float) o[2] > 400) heads.add(o[0] + "@" + Math.round((Float) o[1]) + "," + Math.round((Float) o[2]) + "x" + Math.round((Float) o[3]));
         ok(heads.toString().equals("[head_jacob@375,468x3, head_esau@751,468x3]"), "their heads over their halves: " + heads);
-        boolean divider = false;
-        for (float[] r : rec.pencil) divider |= r[0] == 594 && r[1] == 476 && r[2] == 4 && r[3] == 238;
+        float end = 476;   // hand-drawn: 4 wide strokes within 3 of the centre, end to end
+        for (float[] r : rec.pencil) if (r[2] == 4 && Math.abs(r[0] - 594) <= 3 && Math.abs(r[1] - end) < 0.1f) end += r[3];
+        boolean divider = Math.abs(end - 714) < 0.1f;
         ok(divider, "a divider between them");
         ok(rec.chanceText().equals("33% 33% 21%"), "the chances once");
         // Esau's tears up: the number takes his marks' place

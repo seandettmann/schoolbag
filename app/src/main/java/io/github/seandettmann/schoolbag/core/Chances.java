@@ -174,7 +174,7 @@ final class Chances {
 
     private static void two(Hud h, Json.J s, Json.J[] tw) {
         Painter p = h.p();
-        p.rect(CX - 2, 476, 4, 238, PENCIL);
+        Hud.pencilDown(p, CX, 476, 238, PENCIL);
         for (int t = 0; t < 2; t++) {
             float mid = CX + (t == 0 ? -TWIN_DX : TWIN_DX);
             String head = t == 0 ? "head_jacob" : "head_esau";

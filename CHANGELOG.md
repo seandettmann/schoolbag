@@ -34,6 +34,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - Performance shows the mod’s cost on volume bars, with every number on a Details page.
 - Drawings on the Map now stay with their rooms as it moves, and clear on each new floor; the mirror world keeps its own.
 - Rooms known only from the Compass or Blue Map are dark squares, and a room looks cleared only once it is cleared.
+- Vertical dividing lines are now a little uneven and hand-drawn, like the horizontal ones.
 
 ### Mod 0.7.22
 

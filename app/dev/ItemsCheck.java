@@ -327,6 +327,13 @@ public final class ItemsCheck {
             titled &= t != null && near((Float) t[1], right - width) && Math.abs((Float) t[1] + width / 2 - 595) <= 1;
         }
 
+        /** A hand-drawn vertical line: 4 wide strokes within 3 of x, adding up to h from top. */
+        static boolean downLine(List<float[]> rects, float x, float top, float h) {
+            float y = top;
+            for (float[] r : rects) if (near(r[2], 4) && Math.abs(r[0] + 1 - x) <= 2.5f && near(r[1], y)) y += r[3];
+            return near(y, top + h);
+        }
+
         /** The panel's item: the 4x picture right of the divider. */
         List<float[]> panelIcon() {
             List<float[]> out = new ArrayList<>();
@@ -413,7 +420,7 @@ public final class ItemsCheck {
             List<float[]> g = p.at(4), held = new ArrayList<>(), look = p.at(3);
             for (float[] q : p.at(2)) held.add(q);
             boolean divider = false;
-            for (float[] r : p.rects) divider |= near(r[0], 649) && near(r[1], 305) && near(r[3], 611);
+            divider = downLine(p.rects, 650, 305, 611);
             ok(g.size() == 12 && near(middle(g), 435) && divider, "a form open: 3 x 4 left of the divider");
             ok(p.find("2/3") == null && held.size() == 2 && near(held.get(0)[2], 367) && held.get(0)[1] > 650, "the shelf is hidden; the panel holds the two items");
             Object[] title = p.find("Spun"), count = p.find("2 of 3");
@@ -523,7 +530,7 @@ public final class ItemsCheck {
             List<float[]> g = p.at(4), left = new ArrayList<>(), right = new ArrayList<>();
             for (float[] q : g) (q[1] < 595 ? left : right).add(q);
             boolean divider = false;
-            for (float[] r : p.rects) divider |= near(r[0], 594) && near(r[1], 306) && near(r[3], 594);
+            divider = downLine(p.rects, 595, 306, 594);
             ok(left.size() == 2 && right.size() == 5 && divider, "twins at rest: each brother's newest page of 9, a divider between (20 and 14 items)");
             ui.twinPage[0] = 0; ui.twinPage[1] = 0;
             draw(state);

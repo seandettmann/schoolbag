@@ -195,7 +195,7 @@ final class TabItems {
             closeOnTap(ui);
             return;
         }
-        p.rect(WIDE_CX - 1, TWIN_DIVIDER_TOP, 3, TWIN_DIVIDER_H, Style.INK_4);
+        Hud.pencilDown(p, WIDE_CX, TWIN_DIVIDER_TOP, TWIN_DIVIDER_H, Style.INK_4);
         for (int k = 0; k < 2; k++) {
             side(h, tw, cells.get(k), k, TWIN_CX[k], false, selIndex);
             if (!h.infoUp()) ItemForms.twinShelf(h, tw[k], k);
@@ -238,7 +238,7 @@ final class TabItems {
     }
 
     private static void divider(Painter p) {
-        p.rect(PANEL_DIVIDER_X - 1, PANEL_DIVIDER_TOP, 3, PANEL_DIVIDER_H, Style.INK_4);   // a plain light line, as the mock-up draws it
+        Hud.pencilDown(p, PANEL_DIVIDER_X, PANEL_DIVIDER_TOP, PANEL_DIVIDER_H, Style.INK_4);
     }
 
     /** A tap anywhere right of the divider closes the panel. */

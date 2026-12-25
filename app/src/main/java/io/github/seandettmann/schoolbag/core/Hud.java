@@ -334,6 +334,20 @@ public final class Hud {
         }
     }
 
+    /** The vertical form of the long pencil stroke, centred on x: the dividing lines. */
+    static void pencilDown(Painter p, float x, float y, float h, int ink) {
+        float[] len = {1.1f, 0.85f, 1.05f, 0.9f, 1.15f, 0.95f}, dx = {1, 0, 2, 1, 0, 2};
+        int n = Math.max(3, Math.round(h / 48));
+        float sum = 0;
+        for (int i = 0; i < n; i++) sum += len[i % len.length];
+        float sy = y;
+        for (int i = 0; i < n; i++) {
+            float sh = h * len[i % len.length] / sum;
+            p.rect(x - 3 + dx[i % dx.length] * 2, sy, Style.UNIT, sh, ink);
+            sy += sh;
+        }
+    }
+
     /** An item's full 32 x 32 picture (untrimmed), as in the item grids. */
     void itemCell(String kind, int id, float x, float y, int zoom, float alpha) {
         if (!p.picture(kind, id, x, y, zoom, alpha, false))

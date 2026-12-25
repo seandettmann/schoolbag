@@ -839,3 +839,11 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 - **After it:** the new run arrives as any other does (Map tab). A run on a typed seed restarts with the same seed, which the app doesn't see as new; the pause ending still leaves Settings.
 - **Replaces Select + X** (assumed from `state.md`; Sean to confirm): remove T110's hold (`signals.watchRestart`), its tests and the README's line, but keep Select ignored while paused. Also remove `restartTest`, `?when=resume` and the two `/watch` buttons. The next mod version; the CHANGELOG says how to restart now.
 - **Acceptance:** both stills match; a check covers 0.99 s and 1.00 s, sliding off, a second finger, the pause ending mid-hold, one post per hold, and no key with an older mod; `check_restart.lua` updated; `tools/check.sh all` passes. Thor: it restarts, and a quick tap doesn't.
+
+### T174 App: hand-drawn vertical dividers (Sean, Dec 25) `built` (mechanical, Sonnet low; app, CHANGELOG, docs)
+Sean picked mock A (`schoolbag-art`, `tools/mockups/3dsplus/vertical-dividers-2026-12-25/`; `scripts/A.diff` is the exact drawing).
+- In `core/Hud.java`, beside `pencil`, add `static void pencilDown(Painter p, float x, float y, float h, int ink)`: the vertical form of the long-stroke pencil. Lengths {1.1, .85, 1.05, .9, 1.15, .95}, offsets {1,0,2,1,0,2} times 2 added to x, n = max(3, round(h/48)) strokes filling h exactly, each `Style.UNIT` (4) wide. Match A.diff: left edge = centre - 3 + offset*2.
+- Use it for all three straight vertical dividers, passing the centre x, same top, height and ink as today: `TabItems.divider` (item and transformation panel), the Jacob and Esau line in `TabItems.drawTwins`, and the one in `Chances.two` (centre CX).
+- CHANGELOG, under 0.8.0 App, Changed: "Vertical dividing lines are now a little uneven and hand-drawn, like the horizontal ones."
+- Accept: `tools/check.sh app` passes; a `Render` still of `items main en open` matches A's divider; stills of Items and Notes for Jacob and Esau show the new lines clear of content. No other change.
+- Commit and push to `main`.
