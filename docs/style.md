@@ -19,6 +19,8 @@ Every colour and stroke weight the app draws with lives in `core/Style.java`. A 
 | `INK_3` | 726C69 | 2.9 / 2.5 | line art and secondary marks (the game's menu grey); not for body text |
 | `INK_4` | 908789 | 1.9 / 1.7 | faint decoration: doodles, scribbles, creases |
 
+The pencil's Shade (T153) is `INK_4` with a lighter speckle, `SHADE_GRAIN` ACA098.
+
 Accents (`HUD_TEXT`, `CURSE_WASH`, `GREED_GOLD`, `PLUS`, `MINUS`, `WHITE`, `HUD_BOX`, `BLACK`) are named in `Style` too. A new colour is added there on purpose, with a reason.
 
 The Map tab's rooms have their own tokens (T53, Dec 7 2026: the game's own greys; the first lavender values were sampled from a tinted TV photo): `MAP_OUTLINE` 2A2828 (every outline pixel of the room pictures and the ring round the group), `MAP_CURRENT` F4F4F4, `MAP_VISITED` A8A8A8 and `MAP_UNSEEN` 666666 (the fills), and `MAP_SHADE` 0.63 (the shade band along a room's top and left edge, as a share of its fill). The "something is left" badge on a type icon is `MAP_BADGE` (a red C4262E): white vanishes on the light fills, and a dark one runs into the outline beside it.
