@@ -3,7 +3,9 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.172 (df780ea) has the HUD work and the new menus.
 - Mod: 0.7.22 (T167) uploaded to the Workshop Dec 25 (public, fcbbd01).
-## Latest (Dec 25): T169 to T171 built and pushed (2629f6d), in test.172, not released
+## Latest (Dec 25): T174
+- Hand-drawn vertical dividers (c8c9d17): Items panel, and Jacob and Esau on Items and Notes. `check.sh app` 36 passed, CI (App) passed, stills checked by eye. Not in any test build, not run on the Thor.
+## Earlier on Dec 25: T169 to T171 built and pushed (2629f6d), in test.172, not released
 - Help (Set up, Controls, Problems), About (Credits), Performance (Details). All nine stills match pixel for pixel; `check.sh app` 36 passed; CI (App, APK build) passed. Not run on the Thor.
 - Not-drawn states for Sean to check: `schoolbag-art` `tools/mockups/3dsplus/menus-built-2026-12-25/` (pushed). T171 shortened the Controller line and cuts long values with "...".
 ## Earlier: menu tickets, T167 and T168 built
@@ -11,8 +13,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T167 (mod 0.7.22) is the two Thor checks: a restart while paused, and the game's language, both on `/watch`. T169 to T171 (Help, About, Performance) don't wait for them; T172 (Settings) and T173 (R Key) do.
 - Found: on the paused Settings page 123 of 170 actives cover the header's star, and 5 touch the title. Sean keeps the header as picked.
 ## Earlier on Dec 25
-- HUD gaps T158 to T166 (`spec-hud-gaps.md`) built: map, pocket actives, books, smelted trinkets, Tainted characters' extras.
-- App 0.7.7 shows the mod's top-screen changes and Book of Secrets' map icons; the rest is in v0.8.0-test.172.
+- HUD gaps T158 to T166 (`spec-hud-gaps.md`) built: map, pocket actives, books, smelted trinkets, Tainted characters' extras. App 0.7.7 shows the mod's top-screen changes and Book of Secrets' map icons; the rest is in v0.8.0-test.172.
 ## Verified
 - T168: the full `build_bundle.py` was not run.
 - bd44570 (T167, T168): `tools/check.sh` app 36 and mod 27 passed, and CI passed (App, Mod). The verifier's one finding on T167 was fixed. `/watch` was tried in Chrome with the live view's style, not in the game.

@@ -10,6 +10,7 @@ Before testing: mod 0.7.22 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T85 (with T111): does Notes' "Next goal" still say it can't read your save's marks? If so, copy `/watch`.
 
 ## In a run
+- [ ] T174 (needs a new test build): the vertical dividers look hand-drawn: Items with an item selected, and Jacob and Esau on Items and Notes.
 - [ ] T169 to T171 (needs a new test build): every link on Help, About and Performance responds and the lit icon steps back up; Performance and Details show live numbers and the battery.
 - [ ] T152 (new test build): with giga bombs, the icon's edge looks round and clear of its number.
 - [ ] T150 (new test build): with a golden bomb, the icon matches the regular bomb's size and place.
