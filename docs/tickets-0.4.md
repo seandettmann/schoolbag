@@ -656,3 +656,19 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **Docs:** CHANGELOG 0.7.6, App, Changed: "The giga bomb icon has a smoother, rounder edge." `docs/thor-queue.md`, In a run: "T152 (new test build): with giga bombs, the icon's edge looks round and clear of its number."
 - **Acceptance:** `tools/check.sh app` passes; the pixel match above. One local commit in each repo; no push.
 
+
+## Draw and erase updates (Sean, Dec 24 2026, 0.8.0)
+
+### T153 App: the pencil has three modes, Fine, Bold and Shade `ready` (builder, Sonnet high; app, app/dev, docs)
+- **Pick (Sean, Dec 24):** P1, tap to cycle. Art repo `tools/mockups/3dsplus/draw-stamps-2026-12-24` (`out/P1.png`). Room stamps are skipped for now.
+- **Cycle:** tapping the pencil goes off → Fine → Bold → Shade → off, in and out of a run. From the eraser, a pencil tap returns to the last pencil mode. The eraser's behaviour is unchanged.
+- **Pips:** three, above the pencil, same art and height as the eraser's (1, 2 or 3 filled for Fine, Bold, Shade). Shown only in draw mode with the pencil; the eraser's show only with the eraser.
+- **Fine:** today's line (8 points). **Bold:** 24 points. Both keep today's ink (`INK_1`) and, in a run only, the 4 point pale edge.
+- **Shade:** 56 points, grey `INK_4` (908789) with a sparse lighter grain fixed to screen position (so going over it doesn't change it), no pale edge. Shade never covers a line or its edge; a line drawn over shade covers it.
+- **Eraser:** removes lines, edges and shade alike.
+- **Code:** `core/Ink.java` (a new layer code for shade, the mode), `core/Hud.java` (pips), `core/Painter.java` and both painters (the third colour). Layers, persistence and clearing are unchanged.
+- **Acceptance:** `tools/check.sh app` passes with `InkCheck` covering the cycle, both widths, shade under line in either drawing order, and erasing shade; a `Render` still with all three looks like the drawing in `out/P1.png`. CHANGELOG under a new 0.8.0 section; `versionName` raised; `docs/thor-queue.md` line (line weights by finger, frame cost with Shade).
+
+### T154 App: map drawings stay with their rooms and clear each floor `needs decision` (builder, Sonnet high; app, app/dev, docs)
+- **Found Dec 24 (from the code):** the Map follows the current room (`TabMap.layout`), but the "map" ink layer is fixed to the screen, so strokes drift off their rooms; it is cleared only at run end or a new seed, so it carries to the next floor.
+- **Proposed:** hold map strokes in map coordinates (they pan and zoom with the rooms) and clear them on a floor change. Sean hasn't decided.
