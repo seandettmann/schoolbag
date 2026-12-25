@@ -18,7 +18,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Transformations fix (T156, Dec 24 late)
 - Mod 0.7.18 committed locally, not pushed or uploaded: the mod counts transformations itself (the game has no `GetPlayerFormCounter`). `check.sh mod` passed (26); verifier found no high defect. Never run in the game.
 - Unconfirmed against the real API: `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `HasPlayerForm`. The Thor line in `thor-queue.md` tests them.
-- Small gaps, no tickets: rewinds can miscount by one; `check_forms` misses the stale-save paths. CHANGELOG 0.8.0 still names mod 0.7.17.
+- Small gaps, no tickets: rewinds can miscount by one; `check_forms` misses the stale-save paths.
 - Separate, not looked at: `AchievementUnlocksDisallowed` is also a missing call.
 ## Open problems
 - T148: the pickups' animation names ("HUD", "HUDSmall"), the order of two trinkets and the tiny ones' fading come from code and other mods; a picture that won't load is left out, the name still shows.

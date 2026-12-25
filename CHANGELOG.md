@@ -6,7 +6,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 ## 0.8.0
 
-Needs the Schoolbag mod 0.7.17 (Workshop).
+Needs the Schoolbag mod 0.7.18 (Workshop).
 
 ### App
 
