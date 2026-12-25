@@ -155,6 +155,16 @@ sl = slots()
 check(sl.max == 8 and ids(sl.items) == "2 3 4 5 6 8 9 10", "without it: the newest 8: " .. ids(sl.items))
 W.playerType = 0
 
+print("the powered Necronomicon (HUD gaps 9)")
+W.actives[0] = 35
+local function active() return state(function() end).players[1].actives[1] end
+check(active().powered == nil, "plain: left out")
+W.forms = { [15] = true }
+check(active().powered == true, "with Necromancer (form 15): powered")
+W.actives[0] = 105
+check(active().powered == nil, "only the Necronomicon")
+W.forms, W.actives[0] = nil, nil
+
 local sec = state(function() end)
 check(SchoolbagFast.encode(SchoolbagBuildState()):find('"passives"') ~= nil, "passives is in the encoded answer")
 

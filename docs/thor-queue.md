@@ -40,6 +40,8 @@ Before testing: mod 0.7.15 loaded (untick and re-tick it in GameNative's Manage 
 
 - [ ] T163 (needs a new test build and mod 0.7.21 uploaded): swallow or smelt trinkets (Smelter, a gulp pill): within a second each follows your items on My Stuff!, stays after quit and continue, and nothing you don't have shows. As Tainted Isaac: the slots match the game's row, with and without Birthright, and actives aren't in them.
 
+- [ ] T164 (needs a new test build and mod 0.7.21 uploaded): compare with the game's HUD: Everything Jar as it charges, Mama Mega with a golden bomb, Flip after switching as Tainted Lazarus, the Necronomicon with three Necromancer items.
+
 ## Specific places
 - [ ] T92: fresh Dross II, visited rooms are lit, also after the white fire.
 - [ ] T142 (needs a new test build): on Downpour II or Dross II, the mirror room next door has no icon on the Map; once you enter it, the icon shows, before and after going through the mirror.

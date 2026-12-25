@@ -23,6 +23,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - A victory lap now shows its flag among the small run icons.
 - Smelted and gulped trinkets now follow your items on My Stuff!, and tapping one shows what it does.
 - As Tainted Isaac, My Stuff! shows his 8 item slots, or 12 with Birthright.
+- Everything Jar, Flip, Mama Mega and the Necronomicon now change their picture as they do in the game.
 
 #### Changed
 
@@ -38,6 +39,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - Tainted Magdalene's draining hearts now pulse on the top screen.
 - The app now learns which books sit behind your active item.
 - The app now learns your smelted trinkets and Tainted Isaac's item slots.
+- The app now learns when your Necronomicon is powered up.
 
 #### Fixed
 

@@ -367,6 +367,7 @@ public final class Hud {
     // ---- header: actives, hearts, lives, floor, clock, curse ----
 
     private void header(Json.J s, Json.J player) {
+        lookPlayer = player;
         Json.J primary = Json.J.NONE, bag = Json.J.NONE;
         for (Json.J a : player.get("actives").items()) {
             if (a.get("slot").integer() == 0) primary = a;
@@ -498,9 +499,12 @@ public final class Hud {
         return b != null ? b : new int[]{0, 0, 32, 32};
     }
 
+    /** Whose actives are being drawn, for the pictures that change with the player (ActiveLook). */
+    private Json.J lookPlayer = Json.J.NONE;
+
     /** An active's picture at the pose, white-outlined when it is fully charged; a modded item shows the "?". */
     private void activePicture(Json.J active, int[] b, Switch.Pose pose) {
-        int id = active.get("id").integer();
+        int id = ActiveLook.picture(p, active, lookPlayer);
         float[] f = frame(pose, b);
         if (p.pictureBounds("items", id) == null) { p.sprite("c_question", f[0], f[1], pose.z, 1f); return; }
         if (charged(active)) chargedOutline("items", id, f[0], f[1], pose.z, false);
@@ -796,6 +800,7 @@ public final class Hud {
     // ---- the pocket active (T160) ----
 
     private void pocketActive(Json.J player, float trinketsTop) {
+        lookPlayer = player;
         Json.J active = PocketActive.of(player);
         if (!active.exists()) return;
         int[] b = activeBounds(p, active.get("id").integer());

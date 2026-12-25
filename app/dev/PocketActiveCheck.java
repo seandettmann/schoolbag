@@ -65,6 +65,14 @@ public final class PocketActiveCheck {
         ok(PocketActive.of(Json.parse("{\"actives\":[{\"slot\":3,\"id\":476}]}")).get("id").integer() == 476, "slot 3 when 2 is empty");
         ok(!PocketActive.of(Json.parse("{\"actives\":[{\"slot\":0,\"id\":105},{\"slot\":1,\"id\":45}]}")).exists(), "the held actives are not pocket actives");
 
+        // HUD gaps 9: the actives whose picture changes, and the item's own where the bundle has no frame
+        Json.J jar = Json.parse("{\"id\":720,\"charge\":20}"), flip = Json.parse("{\"id\":711}"), mama = Json.parse("{\"id\":483}"),
+                necro = Json.parse("{\"id\":35,\"powered\":true}"), plain = Json.parse("{\"type\":0}");
+        ok(ActiveLook.picture(p, jar, plain) == 172013, "Everything Jar at its fullest");
+        ok(ActiveLook.picture(p, flip, plain) == 711 && ActiveLook.picture(p, flip, Json.parse("{\"type\":38}")) == 171101, "Flip turns for the dead Tainted Lazarus");
+        ok(ActiveLook.picture(p, mama, plain) == 483 && ActiveLook.picture(p, mama, Json.parse("{\"pickups\":{\"goldenBomb\":true}}")) == 148301, "Mama Mega is gold with a golden bomb");
+        ok(ActiveLook.picture(p, necro, plain) == 103501 && ActiveLook.picture(p, Json.parse("{\"id\":35}"), plain) == 35, "the powered Necronomicon");
+        ok(ActiveLook.picture(p, Json.parse("{\"id\":105,\"powered\":true}"), plain) == 105, "anything else keeps its picture");
         System.out.println(items + " pictures, trinkets reach y " + trinketsTop + ", smallest zoom " + smallest + ", " + bad + " failures");
         if (bad > 0) System.exit(1);
     }

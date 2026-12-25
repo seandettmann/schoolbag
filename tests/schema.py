@@ -169,6 +169,9 @@ def validate(s):
     for p in players:
         for k in ("index", "type", "lives"):
             need(p, k, int, "player")
+        for a in p.get("actives") or []:
+            if "powered" in a and a["powered"] is not True:  # optional (mod 0.7.21)
+                errs.append("player.actives[].powered is present but not true")
         for k in ("smelted",):  # optional (mod 0.7.21)
             for it in p.get(k) or []:
                 need(it, "id", int, "player.smelted[]")

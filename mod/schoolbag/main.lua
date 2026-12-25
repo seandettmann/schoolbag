@@ -2323,6 +2323,8 @@ local function activesInfo(p)
         chargeType = cfg and try(function() return cfg.ChargeType end) or 0,
         battery = p:GetBatteryCharge(slot),
       }
+      -- the Necronomicon's powered look, with the Necromancer transformation (form 15)
+      if id == 35 and try(function() return p:HasPlayerForm(15) end) == true then list[#list].powered = true end
     end
   end
   return list

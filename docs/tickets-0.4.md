@@ -743,3 +743,7 @@ Spec and picks: `spec-hud-gaps.md`; mock-ups in art repo `tools/mockups/3dsplus/
 ### T163 Mod and app: smelted trinkets and Tainted Isaac's slots on My Stuff! `built` (builder; mod, app, protocol, tests, docs)
 - **Items 12 (pick A) and 6 (pick A, no `next` marker).** Mod 0.7.21: `players[].smelted` (every trinket id asked with `HasTrinket(id, true)`, a tenth each update, held ones skipped) and, for type 21, `players[].slots` (pickup order without actives, quest items, 619, 656). App: smelted trinkets are their own cells after the items (panel with the pickup line); with `slots` the grid is the slots, 4 to a row, smelted after them, opening on the slots.
 - **Acceptance:** `check_passives.lua`, `ItemsCheck`; `Render` still; `tools/check.sh all` passes.
+
+### T164 Mod and app: actives whose picture changes, the "now" ones `built` (builder; mod, app, protocol, art repo, tests, docs)
+- **Item 9, "now" rows only (no probe).** Everything Jar 720 (frame 1 + charge, to 12), Flip 711 (frame 1 for player type 38), Mama Mega 483 (1 with a golden bomb), Necronomicon 35 (mod 0.7.21 sends `actives[].powered` with `HasPlayerForm(15)`). `cut_hudactives.py` writes `items/<100000 + id*100 + frame>.png`; `core/ActiveLook` picks. Smelter, Breath of Life, Jar of Wisps and Glowing Hourglass wait for a probe.
+- **Acceptance:** `check_passives.lua`, `PocketActiveCheck`; `Render` still; `tools/check.sh all` passes.
