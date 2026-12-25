@@ -4,7 +4,8 @@ package io.github.seandettmann.schoolbag.core;
  * The ground behind the page, from Settings > Backgrounds (docs/backgrounds-settings.md), one setting of three
  * values: Pale (the welcome page's pale wall, flat), Dirt (a flat dark brown) and Dynamic (the default: the
  * 24 dark per-floor looks and the 12 dark special-room looks over the brown). Over each, the wall doodle layer.
- * A look comes only from the room the player is in, so it never shows what the game hides. Pure and
+ * A look comes only from the room the player is in, so it never shows what the game hides. On the Ascent's
+ * floors (T102) a dawn light grows from the top, floor by floor. Pure and
  * Painter-only, so the app and the off-device checks share it.
  */
 public final class Backdrops {
@@ -43,6 +44,9 @@ public final class Backdrops {
 
     /** Ends a look that is a floor's look under the curse room's wash. */
     static final String CURSED = "/curse";
+    /** T102: ends a key whose ground has the Ascent's dawn, followed by the climb step, 0 to ASCENT_TOP. */
+    static final String DAWN = "+dawn";
+    static final int ASCENT_TOP = 6;
 
     /** Floor looks by stage pair (basement, caves, depths, womb families), indexed by stageType 0..5. */
     private static final String[][] ROWS = {
@@ -197,7 +201,8 @@ public final class Backdrops {
 
     /**
      * What the ground looks like this frame, as one string: mode, look and wall doodle ("pale:default+scatter",
-     * "dynamic:caves/curse+scatter"). The cache and the cross-fade are keyed by it, and draw() reads it.
+     * "dynamic:caves/curse+scatter"), and on an Ascent floor the dawn's step ("...+scatter+dawn3"). The cache and the
+     * cross-fade are keyed by it, and draw() reads it.
      * s is null when there is no live run (the welcome page): the look is then the default.
      */
     public static String key(Json.J s, Ui ui) {
@@ -208,7 +213,19 @@ public final class Backdrops {
             if (seed != 0 && DECAL_LOOKS.contains(base) && base.equals(floorLook(s)))
                 look = look + "@" + Integer.toHexString(seed) + (ui.decals.count() == Decals.VERY_SPARSE ? "~" : "");
         }
-        return mode(ui) + ":" + look + "+" + WALL_DOODLE;
+        return mode(ui) + ":" + look + "+" + WALL_DOODLE + dawn(s, look);
+    }
+
+    /**
+     * T102: the key's dawn part. Only over a floor's own look (an ordinary or a curse room, never a special room's),
+     * only in a look (so never Pale or Dirt), and only when the mod sends floor.ascent: not on the Dad's Note floor
+     * or at Home.
+     */
+    private static String dawn(Json.J s, String look) {
+        if (DEFAULT.equals(look) || !s.get("floor").get("ascent").exists()) return "";
+        String t = lookOfType(s.get("room").get("type").integer());
+        if (!DEFAULT.equals(t) && !"curse".equals(t)) return "";
+        return DAWN + Math.max(0, Math.min(ASCENT_TOP, s.get("floor").get("ascent").integer()));
     }
 
     /**
@@ -221,6 +238,11 @@ public final class Backdrops {
         int c = key.indexOf(':');
         String mode = c < 0 ? PALE : key.substring(0, c);
         String rest = c < 0 ? key : key.substring(c + 1);
+        int step = -1, dawnAt = rest.indexOf(DAWN);
+        if (dawnAt >= 0) {
+            step = Integer.parseInt(rest.substring(dawnAt + DAWN.length()));
+            rest = rest.substring(0, dawnAt);
+        }
         int plus = rest.indexOf('+');
         String look = plus < 0 ? rest : rest.substring(0, plus);
         int seed = 0, count = Decals.SPARSE;
@@ -248,6 +270,7 @@ public final class Backdrops {
                 p.tile(region, x, y, w, h, 3);
                 if (seed != 0) stamp(p, base, seed, count, x, y, w, h);
             }
+            if (step >= 0) dawnLight(p, step, x, y, w, h);
             if (cursed) p.rect(x, y, w, h, Style.CURSE_WASH_DARK);
         }
         if (plus >= 0 && WALL_DOODLES) {
@@ -256,6 +279,20 @@ public final class Backdrops {
             if (size == null) return;
             if (dark) p.spritePartAdd(region, 0, 0, size[0], size[1], x, y, 4, Style.WALL_DOODLE_DARK, Style.DOODLE_LIGHT_ADD);
             else p.sprite(region, x, y, 4, Style.WALL_DOODLE_PALE);
+        }
+    }
+
+    /**
+     * T102: the dawn at the end of the Ascent, rows of one art pixel from the top of the box. Each step is brighter
+     * and reaches further down: from the top third's third to past the whole box.
+     */
+    static void dawnLight(Painter p, int step, float x, float y, float w, float h) {
+        float rows = h / 3f, climb = step / (float) ASCENT_TOP;
+        float peak = 0.06f + 0.82f * climb, reach = (0.35f + 0.8f * climb) * rows;
+        for (int r = 0; r < rows; r++) {
+            float t = (float) Math.pow(Math.max(0, Math.min(1, 1 - (r + 0.5f) / reach)), 0.9);
+            int alpha = Math.round(peak * t * 255);
+            if (alpha > 0) p.rect(x, y + r * 3, w, Math.min(3, h - r * 3), (alpha << 24) | Style.DAWN);
         }
     }
 

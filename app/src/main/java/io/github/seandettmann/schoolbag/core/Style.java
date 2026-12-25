@@ -93,6 +93,8 @@ public final class Style {
     public static final int PLUS_DARK = 0xFF63D64A, MINUS_DARK = 0xFFFF6A60;
     /** The curse room's wash over a dark ground. */
     public static final int CURSE_WASH_DARK = 0x59180010;
+    /** T102: the Ascent's dawn light, drawn over the floor's look at the dawn's own alphas (Backdrops.dawnLight). */
+    public static final int DAWN = 0xC9A582;
     /** Added to a wall doodle (drawn in INK_1) to bring it up to WALL's tone over a dark ground: INK_1 + this = WALL. */
     public static final int DOODLE_LIGHT_ADD = 0x95938E;
     /** How strong a wall doodle is over the pale wall, and over a dark ground. */

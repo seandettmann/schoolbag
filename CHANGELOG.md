@@ -6,18 +6,25 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 ## 0.8.0
 
-Needs the Schoolbag mod 0.7.19 (Workshop).
+Needs the Schoolbag mod 0.7.20 (Workshop).
 
 ### App
 
 #### Added
 
+- With Dynamic backgrounds, a dawn light fills more of the screen, and grows brighter, with each floor of the Ascent.
 - The pencil has three modes, a fine line, a bold line and grey shading; tap it to go through them, with pips showing which.
 - In draw mode, tapping with two fingers undoes your last pencil or eraser stroke on that page.
 
 #### Changed
 
 - Drawings on the Map now stay with their rooms as it moves, and clear on each new floor; the mirror world keeps its own.
+
+### Mod 0.7.20
+
+#### Added
+
+- The app now learns how far up the Ascent you are, so its background can brighten floor by floor.
 
 ### Mod 0.7.19
 

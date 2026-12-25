@@ -189,10 +189,10 @@ local itemConfig = {
 }
 
 local function newRooms()
-  if W.floorRooms then -- a test's own floor: { index, shape, type, subtype, display }, index being SafeGridIndex
+  if W.floorRooms then -- a test's own floor: { index, shape, type, subtype, display, flags }, index being SafeGridIndex
     local list = {}
     for i, r in ipairs(W.floorRooms) do
-      list[i] = { GridIndex = r.index, SafeGridIndex = r.index, DisplayFlags = r.display or 0, VisitedCount = 0,
+      list[i] = { GridIndex = r.index, SafeGridIndex = r.index, DisplayFlags = r.display or 0, VisitedCount = 0, Flags = r.flags,
         Clear = false, Data = { Shape = r.shape or 1, Type = r.type or 1, Subtype = r.subtype or 0 } }
     end
     return { Size = #list, Get = function(_, i) return list[i + 1] end }

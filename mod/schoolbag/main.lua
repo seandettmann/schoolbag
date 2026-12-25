@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.19"
+local VERSION = "0.7.20"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -143,6 +143,7 @@ local K = {
   COLLECTIBLE    = enum(PickupVariant, "PICKUP_COLLECTIBLE", 100),
   -- rooms and stages
   ROOM_BOSS      = enum(RoomType, "ROOM_BOSS", 5),
+  FLAG_RED_ROOM  = enum(RoomDescriptor, "FLAG_RED_ROOM", 1024),
   STAGE_ALT_A    = enum(StageType, "STAGETYPE_REPENTANCE", 4),
   STAGE_ALT_B    = enum(StageType, "STAGETYPE_REPENTANCE_B", 5),
   NUM_FORMS      = enum(PlayerForm, "NUM_PLAYER_FORMS", 16),
@@ -1269,15 +1270,25 @@ local function floorInfo(level, curses)
   }
   f.ascentProbe = fast.ascentProbe(level)
   local rooms = level:GetRooms()
-  local bosses, cleared = 0, 0
+  local bosses, cleared, red = 0, 0, {}
   for i = 0, rooms.Size - 1 do
     local d = rooms:Get(i)
+    if d and type(d.Flags) == "number" and d.Flags & K.FLAG_RED_ROOM ~= 0 then red[d.SafeGridIndex] = true end
     if d and d.Data and d.Data.Type == K.ROOM_BOSS then
       bosses = bosses + 1
       if d.Clear then cleared = cleared + 1 end
     end
   end
   f.bossCleared = bosses > 0 and cleared == bosses
+  -- T102: the step of the Ascent's climb, 0 to 6. The floors have 8 rooms, then one more each
+  -- (Sean's Thor run, Dec 24); red rooms the player opened don't count.
+  if try(function() return level:IsAscent() end) == true then
+    local count = try(function() return level:GetRoomCount() end)
+    if type(count) == "number" then
+      for _ in pairs(red) do count = count - 1 end
+      f.ascent = math.max(0, math.min(6, count - 8))
+    end
+  end
   if try(function() return game:IsGreedMode() end) then
     f.greedWave = try(function() return level.GreedModeWave end)
     f.greedWaves = try(function() return game:GetGreedWavesNum() end)

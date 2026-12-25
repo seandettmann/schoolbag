@@ -10,6 +10,6 @@ Schoolbag is a dual-screen companion for The Binding of Isaac: Repentance+ on ha
 While the app is open, the game's HUD is hidden, so the main screen is mostly just the game. It doesn't change gameplay.
 
 Add --luadebug to your launch options. Boss health bars use Enhanced Boss Bars by wofsauge.</description>
-    <version>0.7.19</version>
+    <version>0.7.20</version>
     <visibility>Public</visibility>
 </metadata>

@@ -47,6 +47,7 @@ import java.util.Map;
  *   bg=pale|dirt|dynamic   Settings > Backgrounds (default dynamic); backdrop=0 is the old name for pale
  *   stage=<n>         the floor (floor.stage), for the floor's look (1 Basement ... 12 Void, 13 Home)
  *   stagetype=<n>     floor.stageType (0 normal, 1 and 2 alternates, 4 and 5 the Repentance path)
+ *   ascent=<i>        T102: the Ascent floor's climb step, 0 to 6 (floor.ascent), for the dawn light
  *   greed=1           a Greed Mode run (run.difficulty 2)
  *   mirrored=1        the mirror world (map.mirrored)
  *   mapzoom=follow|full   the Map tab's view (Select toggles): follow (the default) keeps the current room centred at zoom 7, full is the whole floor (ui.mapFollow)
@@ -151,6 +152,7 @@ public final class Render {
         if (state != null && opt.containsKey("roomtype")) ((Map<String, Object>) state.get("room").raw()).put("type", Double.valueOf(opt.get("roomtype")));
         if (state != null && opt.containsKey("stage")) ((Map<String, Object>) state.get("floor").raw()).put("stage", Double.valueOf(opt.get("stage")));
         if (state != null && opt.containsKey("stagetype")) ((Map<String, Object>) state.get("floor").raw()).put("stageType", Double.valueOf(opt.get("stagetype")));
+        if (state != null && opt.containsKey("ascent")) ((Map<String, Object>) state.get("floor").raw()).put("ascent", Double.valueOf(opt.get("ascent")));
         if (state != null && opt.containsKey("greed")) ((Map<String, Object>) state.get("run").raw()).put("difficulty", Double.valueOf(2));
         if (state != null && opt.containsKey("mirrored")) ((Map<String, Object>) state.get("map").raw()).put("mirrored", Boolean.TRUE);
         if (state != null && opt.containsKey("current")) ((Map<String, Object>) state.get("map").raw()).put("current", Double.valueOf(opt.get("current")));

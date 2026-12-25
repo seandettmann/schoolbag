@@ -137,6 +137,10 @@ def validate(s):
         need(s["run"], k, int, "run")
     for k in ("stage", "stageType", "curses"):
         need(s["floor"], k, int, "floor")
+    if "ascent" in s["floor"]:  # optional (mod 0.7.20): the Ascent's climb step
+        a = s["floor"]["ascent"]
+        if isinstance(a, bool) or not isinstance(a, int) or not 0 <= a <= 6:
+            errs.append("state.floor.ascent is not an integer from 0 to 6")
     need(s["map"], "hidden", bool, "map")
     if "mirrored" in s["map"] and not isinstance(s["map"]["mirrored"], bool):
         errs.append("map.mirrored is not a bool")

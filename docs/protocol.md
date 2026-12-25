@@ -317,6 +317,7 @@ Not sent, because the game's Lua API offers no way to read them: `daily` and `de
 | `curses` | Curse bit flags: 1 Darkness, 2 Labyrinth, 4 Lost, 8 Unknown, 16 Cursed, 32 Maze, 64 Blind, 128 Giant. |
 | `bossCleared` | Every boss room on this floor has been cleared. |
 | `greedWave`, `greedWaves` | Greed modes only: current wave and total waves. |
+| `ascent` | (mod 0.7.20, T102; additive, `protocol` stays 1) The floor's place in the Ascent's climb, 0 (the first floor up from the Dad's Note) to 6 (the last before Home). Sent only while `Level:IsAscent()` is true, so never on the Dad's Note floor or at Home; left out when the game gives no room count. Worked out as `Level:GetRoomCount()` less the floor's red rooms, less 8, clamped. The app draws its dawn light from it (Dynamic backgrounds only); an older mod has none, so no light. |
 | `ascentProbe` | Testing only (T101, mod 0.7.0), to be removed once the evidence is in; the app ignores it, `/watch` shows it on its floor line. Raw readings for the Ascent, each through `try()` and left out when the game gives nothing: `isAscent` (`Level:IsAscent()`), `stage`, `stageType` (as above), `backdrop` (`Room:GetBackdropType()`), `name` (`Level:GetName()`), `rooms` (`Level:GetRoomCount()`). The whole object is left out when nothing could be read. |
 
 **Boss Rush / Hush countdowns** are worked out by the app from `timeFrames`,

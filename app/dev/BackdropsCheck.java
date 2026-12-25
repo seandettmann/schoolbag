@@ -279,6 +279,13 @@ public final class BackdropsCheck {
             for (String st : new String[]{basement, shop, curse, caves, run(3, 0, 10, false), run(1, 4, 1, true), run(12, 0, 24, false), runBackdrop(3, 0, 2, 20)})
                 is(Backdrops.key(Json.parse(st), settings(mode)), mode + ":default" + wd, mode + " has no look (state " + i++ + ")");
         }
+        // T102: the Ascent's dawn step ends the key over a floor's own look only, and only when the mod sends floor.ascent
+        String climb = basement.replace("\"stage\":1,", "\"stage\":1,\"ascent\":3,");
+        is(Backdrops.key(Json.parse(climb), settings("dynamic")), "dynamic:basement" + wd + "+dawn3", "Dynamic, an Ascent floor");
+        is(Backdrops.key(Json.parse(curse.replace("\"stage\":1,", "\"stage\":1,\"ascent\":6,")), settings("dynamic")), "dynamic:basement/curse" + wd + "+dawn6", "Dynamic, a curse room on the Ascent");
+        is(Backdrops.key(Json.parse(shop.replace("\"stage\":1,", "\"stage\":1,\"ascent\":3,")), settings("dynamic")), "dynamic:shop" + wd, "a special room on the Ascent has no dawn");
+        is(Backdrops.key(Json.parse(basement.replace("\"stage\":1,", "\"stage\":1,\"ascent\":9,")), settings("dynamic")), "dynamic:basement" + wd + "+dawn6", "the step is clamped");
+        for (String mode : new String[]{"pale", "dirt"}) is(Backdrops.key(Json.parse(climb), settings(mode)), mode + ":default" + wd, mode + " has no dawn");
         // Dynamic: the floor's look, the special room's look, the curse's wash on the floor's look
         is(Backdrops.key(Json.parse(basement), settings("dynamic")), "dynamic:basement" + wd, "Dynamic, a Basement room");
         is(Backdrops.key(Json.parse(shop), settings("dynamic")), "dynamic:shop" + wd, "Dynamic, a shop in the Basement");
@@ -542,6 +549,31 @@ public final class BackdropsCheck {
                     if (lum > lumMax) { lumMax = lum; lumAt = key; }
                     check(lum <= 45, key + ": mean luminance " + lum + " is over 45");
                 }
+        // T102: the Ascent's dawn over every floor look an Ascent floor can have, plain and under the curse's wash, every step: the same floors.
+        // The header band (the top 150 px, under the floor's name and the clock) is measured on its own as well.
+        double[] dawnWorst = {99, 99, 99, 99, 99, 99};
+        String[] dawnAt = new String[6];
+        String[] dawnMetric = {metric[0], metric[1], metric[2], metric[3], "main on the header band's mean", "main on the header band's worst tenth"};
+        double[] dawnFloor = {floor[1][0], floor[1][1], floor[1][2], floor[1][3], floor[1][0], floor[1][3]};
+        int dawnBad = 0;
+        for (String look : Backdrops.FLOOR_LOOKS)
+            for (String cur : new String[]{"", "/curse"})
+                for (int step = 0; step <= Backdrops.ASCENT_TOP; step++) {
+                    String key = "dynamic:" + look + cur + "+" + Backdrops.WALL_DOODLE + Backdrops.DAWN + step;
+                    Backdrops.draw(p, key, 0, 0, 1240, 1080);
+                    n++;
+                    int mean = meanOf(img);
+                    BufferedImage head = img.getSubimage(0, 0, 1240, 150);
+                    double[] c = {StyleCheck.contrast(gd.main, mean), StyleCheck.contrast(gd.line, mean), StyleCheck.contrast(gd.minus, mean), worstTenth(img, gd.main),
+                            StyleCheck.contrast(gd.main, meanOf(head)), worstTenth(head, gd.main)};
+                    for (int i = 0; i < 6; i++) {
+                        if (c[i] < dawnWorst[i]) { dawnWorst[i] = c[i]; dawnAt[i] = key; }
+                        if (i < 4 && c[i] < dawnFloor[i]) dawnBad++;
+                    }
+                }
+        for (int i = 0; i < 6; i++)
+            System.out.printf("  dawn  %-38s %.2f (%.1f) at %s%n", dawnMetric[i], dawnWorst[i], dawnFloor[i], dawnAt[i]);
+        check(dawnBad == 0, "the Ascent's dawn: " + dawnBad + " measures under the dark floors' contrast limits");
         System.out.printf("decals: highest mean luminance %.1f (limit 45) at %s%n", lumMax, lumAt);
         System.out.println("contrast over " + n + " grounds, the least of each (floor):");
         for (int k = 0; k < 2; k++)
