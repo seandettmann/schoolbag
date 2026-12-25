@@ -103,14 +103,19 @@ Their items sit side by side down here. Their hearts, actives and trinkets stay 
 - Coins, bombs and keys in a column under the active item, in the game's own
   number font.
 - Your trinkets in the bottom left corner.
+- A pocket active, such as Yum Heart or the Bag of Crafting, above your
+  trinkets with its charge bar. The Book of Virtues or Belial sits behind your
+  active item, as in the game.
 - Your pocket item on the right, above the tab icons; a second pocket item
   tucks in beside it, and swapping them slides them to each other's place
-  (cards turn over).
+  (cards turn over). A Dice Bag die shows under it.
 - The run's clock at the bottom of the parchment (the wave, in Greed mode).
-- Small icons for the floor's curses, map items and challenge; tap one for
-  its name.
-- **Draw and erase:** a pencil and an eraser (three sizes) for scribbling on
-  any page. Drawings are not saved once the run or the app ends.
+- Small icons for the floor's curses, map items, challenge and victory lap;
+  tap one for its name.
+- **Draw and erase:** a pencil (fine, bold or grey shading) and an eraser
+  (three sizes) for scribbling on any page; a two-finger tap undoes a stroke.
+  Map drawings stay with their rooms and clear on each new floor. Nothing is
+  saved once the run or the app ends.
 - Hearts, shields and extra lives are not down here: the mod draws them on
   the top screen.
 - With Jacob & Esau, their trinkets, pocket items and names are on the top
@@ -124,8 +129,11 @@ switches page and buzzes the Thor):
   switches between that and the whole floor. Rooms show what's still lying in
   them, as you last saw it, with the game's own icons: pedestal items as their
   pictures (or "?" under Curse of the Blind), pickups, chests, beggars,
-  machines, crawlspaces and portals.
+  machines, crawlspaces and portals. Red Key rooms are red, locked rooms next
+  door show a keyhole, and treasure rooms can show their crown.
 - **Items** ("My Stuff!"): everything you've picked up, in order, five across.
+  Smelted and gulped trinkets follow them, and Tainted Isaac's item slots are
+  shown.
   Tap one to narrow the grid and see its name, room icons for the item pools
   it can come from (treasure, shop, boss, devil, angel, secret, library,
   curse, planetarium, ultra secret) and its description. Once something counts
@@ -133,7 +141,8 @@ switches page and buzzes the Thor):
   tap it for the items to look for (only ones you've unlocked, when the mod
   sends your save's progress). Jacob and Esau stand side by side, each with
   their own items and transformations.
-- **Notes:** the devil, angel and Planetarium chances, your speed, tears,
+- **Notes:** the devil, angel and Planetarium chances (devil and angel as one
+  with Duality), your speed, tears,
   damage, range, shot speed and luck as pause-screen marks (a change shows as a
   number for a moment), and the next completion mark to go for with what it unlocks. Tap an
   icon to read its name.
@@ -148,7 +157,8 @@ switches page and buzzes the Thor):
   look (the Basement's tile, the Caves, the Depths, and so on, down to the Dark Room and Home); the special
   rooms (shop, secret room, arcade, library, sacrifice room, devil room, angel room, Isaac's room,
   barren room, dice room, Planetarium, I AM ERROR) show their own floor instead; a curse room shows the floor
-  under a red tint. Light text.
+  under a red tint. Light text. On the Ascent, a dawn light grows with each
+  floor.
 
 Backgrounds fade when you walk into a room and crossfade when you change the
 setting (also between runs, though the welcome page always shows the pale wall). The pages
@@ -157,8 +167,8 @@ sit on the New 3DS parchment, which has doodles of its own; the app draws no wal
 **More:**
 
 - **Characters:** Jacob & Esau stand side by side on My Stuff! and Notes.
-  Some Tainted characters' extras, such as pocket actives, aren't shown yet
-  (see the [roadmap](ROADMAP.md)).
+  Tainted Isaac's marker for the item swapped out next isn't shown yet (see
+  the [roadmap](ROADMAP.md)).
 - **When you die,** the tabs keep your run until you restart or leave.
 - **Screen care:** the picture shifts very slightly over time. Brightness and
   sleep are the Thor's own.

@@ -26,10 +26,10 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). On My Stuff! the curse or goal name can cover the scroll-down arrow (no ticket).
 - T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
-- The README still says to restart with Select + X while paused, which failed for Sean. T173 replaces it, or T110 if the R Key is dropped.
+- README now describes 0.8.0 (not yet released; checked against the changelog, not the code) and has no restart line; T173 or T110 adds one. ROADMAP lists the new menus.
 ## Next
 - **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banners in the game's language) and T173 (hold the R Key to restart), after T167's two Thor checks.
-- Sean looks over the not-drawn states before release.
+- Sean looks over the not-drawn states, and confirms the R Key replaces Select + X (T173), before release. New README pictures are not drawn.
 - Sean runs T167's two checks (`thor-queue.md`), which decide T172 and T173.
 - Sean: re-tick the mod (0.7.22) in GameNative, then the tests in `thor-queue.md`. Then the tests on v0.8.0-test.172.
 - T110 after his test. Item text needs four files from the patched game (Sean's PC), a bundle rebuild and a release.
