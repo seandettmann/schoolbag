@@ -475,6 +475,7 @@ Sean: holding R on the keyboard restarts the run; he wants a held controller com
   - Sean wants a method that changes nothing on screen. Ruled out: Select + X during play (Select flips the app to the Map at once); L3 alone (since Isaac's Dec 24 patch, holding L3 for 1 second toggles Item Descriptions).
   - Repentance+ on PC has its own controller restart (its 1.9.7.6 notes mention the combo). Players report L1 + R1 + L3 + R3 held about 2 seconds; no official list of the buttons found. Sean tests it first (docs/thor-queue.md).
   - Then: if the game's combo works, propose removing our combo and documenting the game's. If not, propose a `/watch` readout (pause seen, each button seen, command sent) to find the cause. Neither is approved yet.
+  - Sean, Dec 25: picked a design for a restart button on the app's Settings tab while paused (the R Key, held for 1 second). It skips the controller, but still depends on `restart` working from the render callback while paused. Not ticketed.
 
 ## Save not found under GameNative (Sean, Dec 19 2026)
 
