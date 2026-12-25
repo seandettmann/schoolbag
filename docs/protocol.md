@@ -344,8 +344,8 @@ Not sent, because the game's Lua API offers no way to read them: `daily` and `de
 | `rooms[].shape` | `RoomShape` number (1 = 1×1, 8 = 2×2, 9–12 = L shapes…). |
 | `rooms[].type` | `RoomType` number (1 normal, 2 shop, 4 treasure, 5 boss…). |
 | `rooms[].subtype` | (mod 0.7.5) `RoomDescriptorData.Subtype`, sent only for types 1 and 11, the two the app reads (mod 0.7.16; a boss room's is its boss id, which the game hides): for a challenge room (type 11) 1 means the boss challenge; for a normal room (type 1) on Mines II 10 means the minecart room (icon once entered); on Downpour or Dross 34 means the room with the mirror (the app shows its icon only once that room has been entered). Left out when 0. |
-| `rooms[].display` | The game's minimap flags: 1 shown, 2 shadow, 4 icon shown. |
-| `rooms[].red` | (mod 0.7.21) `true` for a room opened with the Red Key (`FLAG_RED_ROOM`); left out otherwise. The app does not draw it yet. |
+| `rooms[].display` | The game's minimap flags: 1 shown, 2 shadow, 4 icon shown. The app draws a room without bit 1 (Compass or Blue Map only) as a dark square, and a keyhole on an unentered locked room type (2, 12, 18 to 21) with bit 2 and not 4. |
+| `rooms[].red` | (mod 0.7.21) `true` for a room opened with the Red Key (`FLAG_RED_ROOM`); left out otherwise. The app fills such a room red. |
 | `rooms[].crown` | (mod 0.7.21) A treasure room's crown where it isn't gold: `"red"` (`FLAG_DEVIL_TREASURE`) or `"silver"` (Greed Mode, a treasure room away from grid index 85); left out otherwise. |
 | `rooms[].left` | (mod 0.4.0) What is still lying in the room, as the player last saw it. Only on rooms already in `rooms` that the player has stood in and that have something left; left out otherwise. A room's record only changes while the player is in it, so rooms the player left show what they left behind. Records are kept per floor and per dimension (the mirror world has its own; only the current dimension's are sent), and are wiped when the floor changes. Never sent for off-map rooms (devil, angel, crawlspace, black market) or under Curse of the Lost. See below. |
 

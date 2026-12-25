@@ -16,10 +16,12 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - With Dynamic backgrounds, a dawn light fills more of the screen, and grows brighter, with each floor of the Ascent.
 - The pencil has three modes, a fine line, a bold line and grey shading; tap it to go through them, with pips showing which.
 - In draw mode, tapping with two fingers undoes your last pencil or eraser stroke on that page.
+- The Map fills Red Key rooms red and shows a keyhole on locked rooms next door.
 
 #### Changed
 
 - Drawings on the Map now stay with their rooms as it moves, and clear on each new floor; the mirror world keeps its own.
+- Rooms known only from the Compass or Blue Map are dark squares, and a room looks cleared only once it is cleared.
 
 ### Mod 0.7.21
 

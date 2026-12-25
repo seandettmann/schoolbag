@@ -22,7 +22,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Open problems
 - T148: the pickups' animation names ("HUD", "HUDSmall"), the order of two trinkets and the tiny ones' fading come from code and other mods; a picture that won't load is left out, the name still shows.
-- **HUD gaps** (`spec-hud-gaps.md`, picks in it): T158 built (verified off-device). T159 (red rooms, keyholes, dark squares) picked, not built. Other items picked Dec 25, not built; Bag contents go on the top screen lower right (still to Sean first). `check_boss_layout` failed once, passed on reruns.
+- **HUD gaps** (`spec-hud-gaps.md`, picks in it): T158 built (verified off-device). T159 (red rooms, keyholes, dark squares) built, not seen on the Thor. Other items picked Dec 25, not built; Bag contents go on the top screen lower right (still to Sean first). `check_boss_layout` failed once, passed on reruns.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden: Thor check queued. On the Items tab the curse or goal name can cover the scroll-down arrow (Sean told, no ticket).
 - T125: the first run after a game launch gets no early fade; closing the game on the death screen leaves that run showing until the next one. T123 self-pausing: seemed fixed after a full restart, but the loaded mod version wasn't confirmed. SpotCheck's 10 ms limit fails now and then off CI, then passes on reruns.
 - The README still tells players to restart with Select + X while paused, which failed for Sean. Fix it with T110.

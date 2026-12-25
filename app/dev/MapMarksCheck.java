@@ -340,6 +340,42 @@ public final class MapMarksCheck {
      * and the L missing its bottom-right (47, shape 12) share a cell if the index is taken as the box's
      * top-left for both. No two rooms may cover one cell, and the L must sit over rooms 84 and 85.
      */
+    /** T159 and the HUD gaps: each room's look and fill, the keyhole and the Compass-only square. */
+    static void looks() {
+        // index, type, visited, clear ("-": not sent), display, red
+        Object[][] cases = {
+            {46, 1, true, "true", 5, false}, {47, 1, true, "false", 5, false}, {48, 1, true, "-", 5, false},
+            {49, 2, false, "false", 3, false}, {50, 12, false, "false", 3, false}, {51, 7, false, "false", 3, false},
+            {52, 5, false, "false", 4, false}, {53, 5, false, "false", 6, false}, {54, 1, false, "false", 1, true},
+            {55, 2, false, "false", 7, false}, {56, 2, true, "true", 3, false}};
+        List<String> got = new ArrayList<>();
+        Rec p = new Rec(true) {
+            @Override public void spriteTinted(String region, float x, float y, float z, float a, int outline, int fill, int shade) {
+                calls.add(region + " " + Integer.toHexString(fill));
+            }
+        };
+        StringBuilder rooms = new StringBuilder("[");
+        for (Object[] c : cases)
+            rooms.append(rooms.length() > 1 ? "," : "").append("{\"index\":" + c[0] + ",\"shape\":1,\"type\":" + c[1] + ",\"visited\":" + c[2]
+                    + (c[3].equals("-") ? "" : ",\"clear\":" + c[3]) + ",\"display\":" + c[4] + ",\"red\":" + c[5] + "}");
+        String st = "{\"inRun\":true,\"players\":[{\"type\":0,\"name\":\"Isaac\",\"health\":{\"hidden\":true},\"trinkets\":[],\"pockets\":[],\"actives\":[],\"items\":[]}],"
+                + "\"run\":{},\"floor\":{},\"death\":{\"gameOver\":false},\"room\":{\"pedestals\":[]},"
+                + "\"map\":{\"hidden\":false,\"mirrored\":false,\"width\":13,\"current\":45,\"rooms\":" + rooms + "]}}";
+        Ui ui = new Ui();
+        ui.tab = "map";
+        ui.firstDone = true;
+        Hud.draw(p, Json.parse(st), ui, new Words(new HashMap<>(), Json.J.NONE), 1000);
+        for (String c : p.calls) {
+            if (c.startsWith("mr-")) got.add(c);
+            if (c.startsWith("part i-")) got.add(got.remove(got.size() - 1) + " " + c.substring(5));
+        }
+        expect("room looks", got, Arrays.asList(
+                "mr-v1 ffa8a8a8", "mr-u1 ff666666", "mr-v1 ffa8a8a8",
+                "mr-u1 ff666666 i-lockedroom", "mr-u1 ff666666 i-lockedroom", "mr-u1 ff666666",
+                "mr-u1 ff201d1d i-boss", "mr-u1 ff201d1d i-boss", "mr-u1 ff661919",
+                "mr-u1 ff666666 i-shop", "mr-v1 ffa8a8a8"));
+    }
+
     static void overlaps() {
         int[][] rooms = {{82, 2}, {86, 1}, {96, 1}, {84, 1}, {83, 1}, {85, 1}, {98, 1}, {59, 9}, {47, 12}};
         Set<Integer> seen = new HashSet<>();
@@ -763,6 +799,7 @@ public final class MapMarksCheck {
             }
         }
 
+        looks();
         overlaps();
         mirroredIcons();
 

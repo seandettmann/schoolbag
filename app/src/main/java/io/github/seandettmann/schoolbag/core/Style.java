@@ -74,6 +74,8 @@ public final class Style {
     public static final int MAP_CURRENT = 0xFFF4F4F4, MAP_VISITED = 0xFFA8A8A8, MAP_UNSEEN = 0xFF666666;
     /** A room's shade band (its top and left edge) as a share of its fill, as in the game's own room pictures. */
     public static final float MAP_SHADE = 0.63f;
+    /** A room known only from the Compass or Blue Map. */
+    public static final int MAP_DARK_EDGE = 0xFF141212, MAP_DARK = 0xFF201D1D;
 
     /** The "something is left" badge on a room that shows a type icon: red, so it reads on the light fills and not as part of the dark outline beside it. */
     public static final int MAP_BADGE = 0xFFC4262E;

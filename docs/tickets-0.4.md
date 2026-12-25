@@ -716,6 +716,6 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **Acceptance:** `tools/check.sh all` passes; an older mod's state draws as before; additive protocol; `Render` shows the three icons; nothing hidden by the game is revealed.
 - **Waiting on Sean:** red rooms (A/B/C), keyholes (A/B), Compass-only rooms (A/B): art repo `tools/mockups/3dsplus/map-looks-2026-12-25/`.
 
-### T159 Mod and app: red rooms, locked-room keyholes, Compass-only dark squares `ready after T158` (mod, app, protocol, tests, docs)
+### T159 Mod and app: red rooms, locked-room keyholes, Compass-only dark squares `built` (Dec 25) (mod, app, protocol, tests, docs)
 - **Picks (Sean, Dec 25):** red rooms full red (the mod already sends `rooms[].red`; multiply the room's art by 1, 0.25, 0.25 as MinimapAPI does); keyhole full-size on locked rooms; a room known only from the Compass or Blue Map sits on a solid dark square. Mock-ups: art repo `tools/mockups/3dsplus/map-looks-2026-12-25/`.
 - **Acceptance:** matches the picked mock-ups in a `Render` still; only what the game's own map shows is sent; older mod draws as before; `tools/check.sh all` passes.

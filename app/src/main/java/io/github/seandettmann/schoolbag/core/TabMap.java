@@ -275,14 +275,28 @@ final class TabMap {
                 x = cols - x - sw;
                 drawShape = MapMarks.mirrorShape(shape);
             }
-            String look = isCurrent ? "c" : r.get("visited").bool() ? "v" : "u";
+            boolean visited = r.get("visited").bool();
+            // cleared, not merely entered, is what the game's map shows as done; a mod without `clear` sends visited only
+            boolean cleared = r.get("clear").exists() ? r.get("clear").bool() : visited;
+            String look = isCurrent ? "c" : cleared ? "v" : "u";
             float rx = ox + x * PITCH_X * ms, ry = oy + y * PITCH_Y * ms;
-            int fill = isCurrent ? Style.MAP_CURRENT : r.get("visited").bool() ? Style.MAP_VISITED : Style.MAP_UNSEEN;
-            p.spriteTinted("mr-" + look + drawShape, rx, ry, ms, 1f, Style.MAP_OUTLINE, fill, Style.scale(fill, Style.MAP_SHADE));
+            int fill = isCurrent ? Style.MAP_CURRENT : cleared ? Style.MAP_VISITED : Style.MAP_UNSEEN;
+            if (r.get("red").bool()) fill = red(fill);
+            int display = r.get("display").integer();
+            // known only from the Compass or Blue Map (not "shown"): a solid dark square under its icon
+            if ((display & 1) == 0 && !isCurrent)
+                p.spriteTinted("mr-u" + drawShape, rx, ry, ms, 1f, Style.MAP_DARK_EDGE, Style.MAP_DARK, Style.MAP_DARK);
+            else p.spriteTinted("mr-" + look + drawShape, rx, ry, ms, 1f, Style.MAP_OUTLINE, fill, Style.scale(fill, Style.MAP_SHADE));
             String icon = icon(r, r.get("type").integer(), r.get("subtype").exists() ? r.get("subtype").integer() : 0, floor);
             // the game can flag an icon on a room only seen from next door: the mirror stays unknown until entered (T142)
-            boolean found = !"mirrorroom".equals(icon) && !"minecartroom".equals(icon) || isCurrent || r.get("visited").bool();
-            boolean showIcon = found && icon != null && (r.get("display").integer() & 4) != 0;
+            boolean found = !"mirrorroom".equals(icon) && !"minecartroom".equals(icon) || isCurrent || visited;
+            boolean showIcon = found && icon != null && (display & 4) != 0;
+            // a locked door seen from next door: the game's keyhole, one picture for every locked kind
+            if (!isCurrent && !visited && (display & 2) != 0 && (display & 4) == 0 && lockable(r.get("type").integer())) {
+                int[] b = p.regionBounds("i-lockedroom");
+                if (b != null) MapMarks.icon(p, "i-lockedroom", b, MapMarks.iconRect(b, rx, ry, ms, shape), mirrored);
+                continue;
+            }
             // what's still lying in the room (the mod's `left`): marks inside the room, or, when the room
             // shows a type icon, the icon as ever plus one small badge
             if (r.get("left").exists() && MapMarks.draw(p, r.get("left"), showIcon ? "i-" + icon : null, rx, ry, ms, shape, mirrored)) continue;
@@ -298,6 +312,16 @@ final class TabMap {
         }
         p.restore();
         return new float[]{ox, oy, mapW, mapH};
+    }
+
+    /** The room types whose door is locked: shop, library, bedrooms (18, 19), vault, dice. Never the secret rooms. */
+    private static boolean lockable(int type) {
+        return type == 2 || type == 12 || type >= 18 && type <= 21;
+    }
+
+    /** A Red Key room's fill: the colour times (1, 0.25, 0.25), as MinimapAPI draws it. */
+    static int red(int c) {
+        return (c >>> 16) << 16 | (((c >> 8) & 255) / 4) << 8 | (c & 255) / 4;
     }
 
     /** How far the ring reaches past the rooms' own outline, in game pixels. */
