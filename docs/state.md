@@ -29,7 +29,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 
 ## Next
 - 0.8.0 draw and erase is built (T153 to T155): `/prerelease` for a test build, then the Drawing tests in `thor-queue.md`. Room stamps skipped for now.
-- T102 (Ascent dawn gradient) is ready, Sean picked mock D, Home dark: Sean captured every Ascent floor on the Thor (Dec 24); table in the ticket. Needs a small mod field too.
+- T102 (Ascent dawn gradient) is ready, Sean picked mock D, Home dark: Sean captured every Ascent floor on the Thor (Dec 24); table in the ticket. Needs a small mod field too. No code yet; header contrast unchecked for D (art `ascent-real-floors-dec24`).
 - Launch fade, noted only (Sean, Dec 24): after skipping the intro the welcome screen faded in within 2 to 3 s; he might want it about 5 s earlier. Do not change yet.
 - T110, after Sean's test. Item text: needs `info_display.xml`, `stringtable.sta`, `items.xml` and `pocketitems.xml` from the patched game (Sean's PC), then a bundle rebuild and an app release.
 - 0.8.0 also has Tainted character HUD parity (not started). Then 1.0. `ROADMAP.md` has both.
