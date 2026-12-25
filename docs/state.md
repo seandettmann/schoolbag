@@ -3,8 +3,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.165 (c7250c2) predates the HUD work below.
 - Mod: 0.7.21 uploaded to the Workshop Dec 25 (public, cdb683c). Main is 0.7.22 (T167), pushed, not uploaded.
-## Latest (Dec 25): T169 to T171 built, committed, NOT pushed (waiting on Sean's `/push`)
-- Help (Set up, Controls, Problems), About (Credits), Performance (Details). All nine stills match pixel for pixel; `check.sh app` 36 passed. The Android layer wasn't compiled (no SDK in the session), so watch CI.
+## Latest (Dec 25): T169 to T171 built and pushed (2629f6d), not released
+- Help (Set up, Controls, Problems), About (Credits), Performance (Details). All nine stills match pixel for pixel; `check.sh app` 36 passed; CI (App, APK build) passed. Not run on the Thor.
 - Not-drawn states for Sean to check: `schoolbag-art` `tools/mockups/3dsplus/menus-built-2026-12-25/` (pushed). T171 shortened the Controller line and cuts long values with "...".
 ## Earlier: menu tickets, T167 and T168 built
 - T167 to T173 written in `tickets-0.4.md` ("New menus") from the twelve picked stills (`schoolbag-art`, `tools/mockups/3dsplus/menus-final-2026-12-25/`). T167 and T168 are built.
@@ -28,7 +28,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - The README still says to restart with Select + X while paused, which failed for Sean. T173 replaces it, or T110 if the R Key is dropped.
 ## Next
-- `/push` for T169 to T171 when Sean says.
+- Sean looks over the not-drawn states before release.
 - Upload mod 0.7.22 when Sean says (`/modupload`); he then runs T167's two checks (`thor-queue.md`), which decide T172 and T173.
 - Sean: re-tick the mod (0.7.21) in GameNative, then the tests in `thor-queue.md`. An 0.8.0 test build when he asks.
 - T110 after his test. Item text needs four files from the patched game (Sean's PC), a bundle rebuild and a release.

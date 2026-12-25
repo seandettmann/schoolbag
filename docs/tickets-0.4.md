@@ -794,7 +794,7 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 - **No visible change:** no page uses any of this yet.
 - **Acceptance:** each `mw_` picture is pixel-identical to the mock-up scripts' own output; a new `MenuCheck` finds every region and draws every helper; `tools/check.sh app` passes; `Render` stills of today's pages are unchanged. Art repo pushed before the app commit.
 
-### T169 App: Help, with Set up, Controls and Problems `built` (Dec 25), not pushed (builder, Sonnet medium; app, app/dev, docs)
+### T169 App: Help, with Set up, Controls and Problems `built` (Dec 25), pushed (builder, Sonnet medium; app, app/dev, docs)
 - **Stills:** `help.png`, `help_set_up.png`, `help_controls.png`, `help_problems.png`. Source: `menu3D`, `setup`, `controlsD`, `problemsD` in `help-tune-2026-12-25/scripts/MHelp2.java`. Header doodles `sc_coin` and `sc_xface`, y 212, out from the title by min(90, 600 - half its width - 272).
 - **Pages** (`Ui.settings`): `help`, and new `setup`, `controls`, `problems`. All light the Magic 8 Ball.
 - **Help:** three links at y 312, 532 and 752 (name's base +60, line's top +80). Set up shows a green tick and "Done" when every step is done; Controls "What the taps and buttons do"; Problems "Fixes, and performance".
@@ -805,7 +805,7 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 - **Not drawn:** a step not done: the red cross and "Not yet", on Set up and beside Set up on Help.
 - **Acceptance:** the four pages match their stills; `WelcomeCheck` covers every link, every way up, the lit icon and both states of the steps; opening Help still sets `firstDone`; `tools/check.sh app` passes.
 
-### T170 App: About and Credits `built` (Dec 25), not pushed (builder, Sonnet medium; app, app/dev, docs)
+### T170 App: About and Credits `built` (Dec 25), pushed (builder, Sonnet medium; app, app/dev, docs)
 - **Stills:** `about.png`, `about_credits.png`. Source: `front` and `credits` in `about-tune-2026-12-25/scripts/MAbout2.java`. Header doodles `sc_smile` (y 206) and `sc_guy` (y 220), 90 out from the title.
 - **About:** the Schoolbag (item 534) at 8x centred on 606, 366; its name on base 546; "App <version> · Mod <version>" (`?` until the mod is read) at 562; tick and "Connected to the mod" at 634; a pencil rule at 730; "Unofficial and fan-made. GPL-3.0." at 758; link Credits, middle 884.
 - **Credits** (new page `credits`, goes up to About, lights the Polaroid): The game (item 105) "Art and words © Edmund McMillen and Nicalis"; Inspired by (381) "isaac-hud and Eden Duo"; Boss bars (a boss room tile) "Enhanced Boss Bars by wofsauge (MIT), sprites by Blind and Ferry"; Made with AI (95) "Claude by Anthropic". The boss bars wording is a licence credit: never shorten it.
@@ -813,7 +813,7 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 - **Not drawn:** "Not connected to the mod" with the red cross.
 - **Acceptance:** both pages match their stills; `WelcomeCheck` covers Credits, the way up, both connection states and that About has no Performance link; `tools/check.sh app` passes.
 
-### T171 App: Performance and its Details `built` (Dec 25), not pushed (builder, Sonnet medium; app, app/dev, docs)
+### T171 App: Performance and its Details `built` (Dec 25), pushed (builder, Sonnet medium; app, app/dev, docs)
 - **Stills:** `performance.png`, `performance_busy.png`, `performance_details.png`. Source: `a` and `groups` in `performance-tune-2026-12-25/scripts/MPerf.java`. "Performance" has no header doodles; "Details" has Help's, at 90.
 - **Performance:** The mod: the game's ten volume bars (`mw_tally<n>`, 6x, middle 420), n = the mod's cost out of 16.7 ms in tenths, rounded, 1 to 10; the verdict at 482; "<n> ms of each 16.7 ms frame" at 544 (whole ms, at least 1). The app: "Drawing smoothly", or "Drawing slowly" from 16 ms a frame (today's rule on About), at 712; "Battery 78%, 31 °C" at 774. Link Details, middle 906.
 - **Verdicts and limits stay** (`modCostMs`, `verdictLevel`): Light on the game, green with a tick; Noticeable, INK_1 with no mark; Busy right now, red with a cross.
