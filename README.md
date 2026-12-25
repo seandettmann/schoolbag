@@ -139,8 +139,6 @@ switches page and buzzes the Thor):
   icon to read its name.
 - **Switching tabs:** tap a tab or swipe sideways. Select jumps to the Map;
   otherwise the tabs stay where you put them.
-- **Restart the run:** with the game paused, hold Select and X together for a
-  second, like holding R on a keyboard.
 
 **Backgrounds:** one setting, **Settings > Backgrounds**, with three values (tap it to cycle):
 

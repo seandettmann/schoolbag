@@ -14,6 +14,7 @@ No dates are promised. Plans can change after testing on a real Thor.
 | **Draw and erase** | Updates to the pencil and eraser on the bottom screen. | Built, being tested |
 | **The Ascent's dawn background** | A light that grows on each floor of the climb home. | Built, being tested |
 | **Tainted character HUD parity** | What the game's HUD shows for a Tainted character, Schoolbag shows too. | Built, being tested |
+| **New menus** | Redrawn Help, About and Performance pages, with bigger writing and pictures. | Built, being tested |
 | **More of the game's HUD** | Red rooms, keyholes and special crowns on the map, pocket actives, books behind an active, changing item pictures and smelted trinkets. | Built, being tested |
 
 Still missing for Tainted characters:
