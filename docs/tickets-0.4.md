@@ -675,7 +675,7 @@ The pickup font has its own outline and shadow, so the eight extra black copies 
 - **Anchor:** keep "map" strokes (the T155 history) in map units tied to the absolute grid (`index % width`, `index / width`), not to the revealed rooms' box, which grows as the floor is uncovered. Draw them with the current layout's zoom and origin, mirrored or not, clipped like the rooms. A stroke drawn in the follow view shows over the same rooms in the whole-floor view (Select) and back.
 - **Widths:** scale with the map's zoom, so a circle still fits its room. Fine, Bold, Shade and eraser sizes are as picked in the follow view.
 - **Re-rasterize only when the layout or the strokes change,** never every frame. The shade grain stays fixed to the drawing.
-- **Floors:** map strokes clear when `FloorFade`'s floor identity changes (stage, stageType, mirrored), so each side of the mirror starts clean. A missing floor in a state clears nothing. Items, Notes and waiting page layers are unchanged.
+- **Floors:** map strokes clear when `FloorFade`'s floor identity changes, ignoring `mirrored`. Each side of the mirror has its own map strokes and history, hidden (not cleared) while on the other side. A missing floor in a state clears nothing. Items, Notes and waiting page layers are unchanged.
 - **No map shown** (hidden map, no rooms): strokes stay fixed to the screen, clearing the same way.
 - **Acceptance:** `tools/check.sh app` passes, with checks that a stroke keeps its room through a follow move, a floor box that grows left and up, a Select toggle, mirroring, and clears on a new floor; `Render` stills before and after a room change; CHANGELOG 0.8.0; `docs/thor-queue.md` line.
 
