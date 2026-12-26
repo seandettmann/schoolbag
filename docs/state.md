@@ -6,7 +6,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Latest (Dec 25 and 26): transformations and My Stuff! paging
 - T178 (fe50d9b; art fee9c2f): two item rows for a transformed brother; side arrows page My Stuff! (by the names for Jacob and Esau); one player with a panel open keeps up and down arrows. `check.sh app` 36 passed, App workflow passed; in test.178, not run on the Thor. Stills in `schoolbag-art` `.../paging-2026-12-26/built/`.
 - T176 (3d29ef3; art df7dc4d): new transformation shelf and Items page layout, from Sean's picks. `check.sh app` 36 passed, App workflow passed; in test.178, not run on the Thor. Stills in `schoolbag-art` `.../transformations-g-variants-2026-12-25/built/`.
-- T175: the mod's transformation banner (0.7.23). `check.sh mod` 27 passed; not run in the game. Uploaded Dec 26. English names until `stringtable.sta` (`pc-files.md`).
+- T175: the mod's transformation banner (0.7.23). `check.sh mod` 27 passed; not run in the game. Uploaded Dec 26. English names until the art bundle is rebuilt.
 - T177 built (J1, F1, E1, P1; art fa1baf3): brothers' shelf, Stompy and Necromancer figures, even gaps. `check.sh app` 36 passed; in test.178, not run on the Thor. Stills in `schoolbag-art` `.../transformations-twins-2026-12-25/built/`. Limit: tallest column figures have 4 to 7 px (not 12) over their pips.
 ## Earlier on Dec 25: Workshop page
 - Mock-ups in `schoolbag-art` `tools/mockups/3dsplus/workshop-page-2026-12-25/`. Sean picked B (its description is 8d9108b; CI Mod passed). Open: C or D (ten images, longer text). Several images show 0.8.0 features.
@@ -35,4 +35,4 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T167 on the Thor (Dec 26): *Restart now* works while paused; language reads `en`, and Repentance+ has no language setting. Korean, Japanese and Chinese banners drop characters, so T172 sends English for them.
 - Sean looks over the not-drawn states, before release. New README pictures are not drawn.
 - Sean: re-tick the mod (0.7.23) in GameNative, then the tests in `thor-queue.md`.
-- Files to grab from Sean's PC are listed in `pc-files.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (the readable `--luadebug` on Help is in the new design); project doc `claude/Audit - 1.0 recommendations (Dec 21).md`. `ROADMAP.md` has 0.8.0 and 1.0.
+- **Art bundle rebuild pending:** `schoolbag-art` `extraction/` has the Dec 24 patch's `info_display.xml` and `stringtable.sta` (c65f0c6; `items.xml`, `pocketitems.xml` unchanged). Rebuild the bundle, then release, for the new item text and transformation names. Nothing waiting on Sean's PC. 1.0 audit (Dec 21): nine proposals waiting on Sean (the readable `--luadebug` on Help is in the new design); project doc `claude/Audit - 1.0 recommendations (Dec 21).md`. `ROADMAP.md` has 0.8.0 and 1.0.
