@@ -29,7 +29,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). On My Stuff! the curse or goal name can cover the scroll-down arrow (no ticket).
 - README now describes 0.8.0 (not yet released; checked against the changelog, not the code) and has no restart line; T173 or T110 adds one. ROADMAP lists the new menus.
 ## Next
-- T175 and T176 are in no test build (test.172 is older); /prerelease makes one. Then design Jacob and Esau's shelf and Stompy and Necromancer art.
+- T175 and T176 are in no test build (test.172 is older); /prerelease makes one. T177 (their shelf and figures) is ready and not built.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
 - **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banners in the game's language) and T173 (hold the R Key to restart), after T167's two Thor checks.
 - Sean looks over the not-drawn states, and confirms the R Key replaces Select + X (T173), before release. New README pictures are not drawn.
