@@ -66,8 +66,6 @@ Before testing: mod 0.7.23 loaded (untick and re-tick it in GameNative's Manage 
 ## Menus and waiting page
 - [ ] T125 (mod 0.7.9 + new test build): exit to the menu: the waiting screen comes at once, no long black. Die and wait 30 s: the tabs stay. Then leave: fades at once. Die and restart: straight to the new run. Restart mid-run (R, or the game's controller combo if T110's test finds one): note any black. Start a new run and continue one: note when the welcome screen starts to fade, against the game's loading screen (the first run after launching the game gets no early fade).
 - [ ] T121: no Back on Settings, Help, About, Language; Performance page from About.
-- [ ] T167, restart (needs mod 0.7.22 uploaded; the released app is enough): start a throwaway run, pause, hold the time line and tap "Restart now". If nothing happens, tap "Restart on resume", close, and unpause. Note which one restarted, what the "Restart test" line says, whether Schoolbag picked up the new run, and send Copy state. Decides T173 (the R Key).
-- [ ] T167, language (same upload): hold the time line in a run and note the game language it shows. Then set the game to Japanese in its Options (main menu only), start a run, look again, and send Copy state. Japanese because its code is the likeliest to differ from the app's. Decides T172 (Banner language).
 - [ ] Passive icons (needs a new test build): pause with no card or pill, icons keep their size; on a cursed floor no curse icon at top right, and tapping the passive one shows its name; same for a challenge goal; Greed Mode header has text only.
 - [ ] T114: the redrawn Gamekid icon.
 - [ ] T119, T120: waiting drawings have even line weight and no doodle showing through.

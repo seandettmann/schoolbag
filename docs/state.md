@@ -15,7 +15,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Earlier on Dec 25: T169 to T171 built and pushed (2629f6d), in test.172, not released
 - Help (Set up, Controls, Problems), About (Credits), Performance (Details). All nine stills match pixel for pixel; `check.sh app` 36 passed; CI (App, APK build) passed. Not run on the Thor.
 - Not-drawn states for Sean to check: `schoolbag-art` `tools/mockups/3dsplus/menus-built-2026-12-25/` (pushed). T171 shortened the Controller line and cuts long values with "...".
-- T167 to T173 ("New menus") written; T167 to T171 and T174 built. T167's two Thor checks decide T172 and T173. HUD gaps T158 to T166 built.
+- T167 to T173 ("New menus") written; T167 done, T168 to T171 and T174 built. HUD gaps T158 to T166 built.
 ## Verified
 - T168's full `build_bundle.py` was not run. bd44570 (T167, T168): `tools/check.sh` app 36 and mod 27 passed, and CI passed (App, Mod). The verifier's one finding on T167 was fixed. `/watch` was tried in Chrome with the live view's style, not in the game.
 - T158 to T166: `tools/check.sh all` passed for each, CI passed, the verifier found no defects. None of it has run in the game.
@@ -30,10 +30,10 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178; no ticket).
 - README now describes 0.8.0 (not yet released; checked against the changelog, not the code) and has no restart line; T173 or T110 adds one. ROADMAP lists the new menus.
 ## Next
-- Test on v0.8.0-test.178 with mod 0.7.23, T167's two checks first. Closed Dec 26: T13, T85, T111 (Next goal shows on the Thor); dropped T21, T27, T29, T33.
+- Test on v0.8.0-test.178 with mod 0.7.23. Closed Dec 26: T13, T85, T111 (Next goal shows on the Thor); dropped T21, T27, T29, T33.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
-- **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banners in the game's language) and T173 (hold the R Key to restart), after T167's two Thor checks.
+- **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banner language) then T173 (hold the R Key to restart). Neither is built, uploaded or released until Sean says.
+- T167 on the Thor (Dec 26): *Restart now* works while paused; language reads `en`, and Repentance+ has no language setting. T172 needs Sean's banner-language decision (ticket); T173 is ready.
 - Sean looks over the not-drawn states, and confirms the R Key replaces Select + X (T173), before release. New README pictures are not drawn.
-- Sean runs T167's two checks (`thor-queue.md`), which decide T172 and T173.
-- Sean: re-tick the mod (0.7.23) in GameNative, then the tests in `thor-queue.md`. Then the tests on v0.8.0-test.178.
+- Sean: re-tick the mod (0.7.23) in GameNative, then the tests in `thor-queue.md`.
 - T110 after his test. Files to grab from Sean's PC are listed in `pc-files.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (the readable `--luadebug` on Help is in the new design); project doc `claude/Audit - 1.0 recommendations (Dec 21).md`. `ROADMAP.md` has 0.8.0 and 1.0.
