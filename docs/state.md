@@ -14,16 +14,15 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Earlier: menu tickets, T167 and T168 built
 - T167 to T173 written in `tickets-0.4.md` ("New menus") from the twelve picked stills (`schoolbag-art`, `tools/mockups/3dsplus/menus-final-2026-12-25/`). T167 and T168 are built.
 - T167 (mod 0.7.22) is the two Thor checks: a restart while paused, and the game's language, both on `/watch`. T169 to T171 (Help, About, Performance) don't wait for them; T172 (Settings) and T173 (R Key) do.
-- Found: on the paused Settings page 123 of 170 actives cover the header's star, and 5 touch the title. Sean keeps the header as picked.
 ## Earlier on Dec 25
 - HUD gaps T158 to T166 (`spec-hud-gaps.md`) built: map, pocket actives, books, smelted trinkets, Tainted characters' extras. App 0.7.7 shows the mod's top-screen changes and Book of Secrets' map icons; the rest is in v0.8.0-test.172.
 ## Verified
-- T168: the full `build_bundle.py` was not run.
-- bd44570 (T167, T168): `tools/check.sh` app 36 and mod 27 passed, and CI passed (App, Mod). The verifier's one finding on T167 was fixed. `/watch` was tried in Chrome with the live view's style, not in the game.
+- T168's full `build_bundle.py` was not run. bd44570 (T167, T168): `tools/check.sh` app 36 and mod 27 passed, and CI passed (App, Mod). The verifier's one finding on T167 was fixed. `/watch` was tried in Chrome with the live view's style, not in the game.
 - T158 to T166: `tools/check.sh all` passed for each, CI passed, the verifier found no defects. None of it has run in the game.
 - Unconfirmed against the real game: `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total.
 - Still unconfirmed from T156, T157: `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`. T102's brightness step was seen in one run only.
 ## Open problems
+- Kept as is (Sean): the paused Settings header overlaps; `main.lua` until after 1.0; the launch fade (he might want the welcome screen ~5 s earlier).
 - Not built: Tainted Isaac's "swapped next" marker and more changing actives (need a Thor probe). The Bag's result and the Urn of Souls count aren't possible without REPENTOGON.
 - `STATE_FULL_MAP_EFFECT` isn't read, so The World and the like may not light the map icons.
 - `check_boss_layout`, SpotCheck and TuckCheck have each failed once and passed on reruns.
@@ -38,6 +37,4 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Sean runs T167's two checks (`thor-queue.md`), which decide T172 and T173.
 - Sean: re-tick the mod (0.7.22) in GameNative, then the tests in `thor-queue.md`. Then the tests on v0.8.0-test.172.
 - T110 after his test. Item text needs four files from the patched game (Sean's PC), a bundle rebuild and a release.
-- Launch fade, noted only (Sean, Dec 24): he might want the welcome screen about 5 s earlier. Don't change yet.
 - 1.0 audit (Dec 21): nine proposals waiting on Sean (the readable `--luadebug` on Help is in the new design); project doc `claude/Audit - 1.0 recommendations (Dec 21).md`. `ROADMAP.md` has 0.8.0 and 1.0.
-- `main.lua`: leave as is until after 1.0 (Sean, Dec 22).
