@@ -1306,3 +1306,26 @@ Research, sources and measurements: Project doc "Requirements - Jacob & Esau", s
 - **Floors:** map strokes clear when `FloorFade`'s floor identity changes, ignoring `mirrored`. Each side of the mirror has its own map strokes and history, hidden (not cleared) while on the other side. A missing floor in a state clears nothing. Items, Notes and waiting page layers are unchanged.
 - **No map shown** (hidden map, no rooms): strokes stay fixed to the screen, clearing the same way.
 - **Acceptance:** `tools/check.sh app` passes, with checks that a stroke keeps its room through a follow move, a floor box that grows left and up, a Select toggle, mirroring, and clears on a new floor; `Render` stills before and after a room change; CHANGELOG 0.8.0; `docs/thor-queue.md` line.
+
+### T13 Map misalignment and missing treasure room `done`
+- **Agent:** schoolbag-builder (medium) to diagnose; schoolbag-architect if two attempts fail.
+- **Seen so far (Sean's photos and a 21 s clip, Dec 4; the photos aren't in the repo, they show game art):** Burning Basement I: a vertical group at the left (a skull-icon room over a tall 1x2 room) sits apart from the main cluster, with no rooms drawn between. The clip shows that group appear as the player moves, and it stays disconnected. An L-shaped room is drawn bottom-centre with a coin-icon room under it. No treasure-room icon is on that floor's map. Flooded Caves: a wide 2x1 room draws as one long bar; two crown-icon rooms; one cell shows a pale blurry circle.
+- **What the code does (read Dec 4, not yet proven to be the cause):**
+  - The mod (`mapInfo`, `main.lua`) sends a room only if `DisplayFlags ~= 0` or it's the current room, with `index = SafeGridIndex`, `shape` and `type` from the room data.
+  - The app (`TabMap.rooms`) draws every cell from `CELLS[shape]` at `index`, and draws a room's icon only when `display & 4`.
+- **Hypotheses, most likely first:**
+  1. **The game itself shows the same thing** (a Compass or similar reveals special rooms without the rooms between). Compare against the game's own minimap with "Hide the game's HUD" turned off.
+  2. A room the game shows is dropped by the `DisplayFlags ~= 0` filter (the missing treasure room); an unvisited neighbour may be shown by the game through something other than `DisplayFlags`.
+  3. `SafeGridIndex` isn't the bounding box's top-left cell for some L shapes, shifting those rooms in the app.
+- **Found (Dec 5, state from Basement II):** hypothesis 3 for the L missing its top-left (shape 9): index 59 and the L at 47 (shape 12) overlapped at one cell. Fixed in app 0.4.3 (`TabMap.origin`, check in `MapMarksCheck`). The other symptoms above (disconnected group, missing treasure room, 2x1 bar) are not explained by this and still need a state and photo.
+- **Evidence still needed:** `/watch` → **Copy state** captured on that floor, with a photo of the game's own minimap (HUD on) at the same moment. Photos alone can't separate the three.
+- **Acceptance:** the captured state reproduces in Render before any fix; the fix makes the map match the game's own minimap.
+- Closed Dec 26: Sean reports it resolved.
+
+### T21 Reference captures `dropped`
+- Claude can't watch video. For timing and behaviour checks, Sean supplies stills or short clips of the game and Schoolbag side by side; they go to schoolbag-verifier.
+- Closed Dec 26: Sean says it is no longer relevant.
+
+### T85 Notes: "Next goal" always shows "Can't read your save's marks" `done`
+- Sean (Dec 12): on the Thor the Next goal line shows this fallback text all hour. Evidence first: whether the mod's `progress` object (E0, M1, N2) reaches the app on the Thor, and what the app's check for readable marks is (`NextGoalCheck`, `NotesCheck`). The chances stack's 0% / 0% / 1% is a different thing (the deal chances), not save progress.
+- Closed Dec 26: Sean reports Next goal now shows on the Thor.

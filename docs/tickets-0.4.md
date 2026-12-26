@@ -56,19 +56,7 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 
 - T12 Challenge icon: tap for more information `done` (full text: docs/tickets-0.4-archive.md)
 
-### T13 Map misalignment and missing treasure room `needs evidence`
-- **Agent:** schoolbag-builder (medium) to diagnose; schoolbag-architect if two attempts fail.
-- **Seen so far (Sean's photos and a 21 s clip, Dec 4; the photos aren't in the repo, they show game art):** Burning Basement I: a vertical group at the left (a skull-icon room over a tall 1x2 room) sits apart from the main cluster, with no rooms drawn between. The clip shows that group appear as the player moves, and it stays disconnected. An L-shaped room is drawn bottom-centre with a coin-icon room under it. No treasure-room icon is on that floor's map. Flooded Caves: a wide 2x1 room draws as one long bar; two crown-icon rooms; one cell shows a pale blurry circle.
-- **What the code does (read Dec 4, not yet proven to be the cause):**
-  - The mod (`mapInfo`, `main.lua`) sends a room only if `DisplayFlags ~= 0` or it's the current room, with `index = SafeGridIndex`, `shape` and `type` from the room data.
-  - The app (`TabMap.rooms`) draws every cell from `CELLS[shape]` at `index`, and draws a room's icon only when `display & 4`.
-- **Hypotheses, most likely first:**
-  1. **The game itself shows the same thing** (a Compass or similar reveals special rooms without the rooms between). Compare against the game's own minimap with "Hide the game's HUD" turned off.
-  2. A room the game shows is dropped by the `DisplayFlags ~= 0` filter (the missing treasure room); an unvisited neighbour may be shown by the game through something other than `DisplayFlags`.
-  3. `SafeGridIndex` isn't the bounding box's top-left cell for some L shapes, shifting those rooms in the app.
-- **Found (Dec 5, state from Basement II):** hypothesis 3 for the L missing its top-left (shape 9): index 59 and the L at 47 (shape 12) overlapped at one cell. Fixed in app 0.4.3 (`TabMap.origin`, check in `MapMarksCheck`). The other symptoms above (disconnected group, missing treasure room, 2x1 bar) are not explained by this and still need a state and photo.
-- **Evidence still needed:** `/watch` → **Copy state** captured on that floor, with a photo of the game's own minimap (HUD on) at the same moment. Photos alone can't separate the three.
-- **Acceptance:** the captured state reproduces in Render before any fix; the fix makes the map match the game's own minimap.
+- T13 Map misalignment and missing treasure room `done` (full text: docs/tickets-0.4-archive.md)
 
 ## 0.4.1: fidelity pass
 
@@ -88,8 +76,7 @@ Jacob & Esau (app 0.3.0, mod 0.3.4) hasn't run on the Thor yet. Anything the Tho
 
 - T20 New app icon `done` (full text: docs/tickets-0.4-archive.md)
 
-### T21 Reference captures `needs evidence`
-- Claude can't watch video. For timing and behaviour checks, Sean supplies stills or short clips of the game and Schoolbag side by side; they go to schoolbag-verifier.
+- T21 Reference captures `dropped` (full text: docs/tickets-0.4-archive.md)
 
 - T22 Loading drawings for welcome and death `done` (full text: docs/tickets-0.4-archive.md)
 
@@ -326,8 +313,7 @@ Mock-ups (map edge options P1 to P4 with a room-to-room GIF; single active again
 - **Likely cause found (Dec 24):** the form counts were always zero on a real game; see T156. Close when T156 passes on the Thor.
 - Sean (Dec 12): with the Bible held and the Rosary picked up (two of the three Seraphim items), the Notes tab's Transformations section showed nothing. Evidence first: a `/watch` capture of the run's items and the progress counts after the Rosary, and `docs/notes-data.md` for what the Transformations section should show (a row appears only at some count? whether the mod sends form counts at all). No code until it is known which side drops it.
 
-### T85 Notes: "Next goal" always shows "Can't read your save's marks" `needs evidence`
-- Sean (Dec 12): on the Thor the Next goal line shows this fallback text all hour. Evidence first: whether the mod's `progress` object (E0, M1, N2) reaches the app on the Thor, and what the app's check for readable marks is (`NextGoalCheck`, `NotesCheck`). The chances stack's 0% / 0% / 1% is a different thing (the deal chances), not save progress.
+- T85 Notes: "Next goal" always shows "Can't read your save's marks" `done` (full text: docs/tickets-0.4-archive.md)
 
 ### Open: smoother, more automatic map behaviour (Sean, Dec 12; not designed or ticketed)
 Sean sent photos of odd map behaviour and wants it smoother, easier to understand, automatic and reactive. Candidate ideas, each needing a pick and mock-ups first: fit the whole floor when it fits and follow only when it does not; a follow dead zone with eased moves, not a snap on every room; a brief whole-floor view on arriving at a new floor; drag to look around with an automatic return after a few idle seconds; double-tap to recentre. Ask Sean which photo showed which behaviour before designing.
