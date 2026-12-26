@@ -3,7 +3,10 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.172 (df780ea) has the HUD work and the new menus.
 - Mod: 0.7.22 (T167) uploaded to the Workshop Dec 25 (public, fcbbd01). New Workshop description pushed, not uploaded; Sean adds the gallery images on Steam.
-## Latest (Dec 25): T174
+## Latest (Dec 25): Workshop page
+- Mock-ups in `schoolbag-art` `tools/mockups/3dsplus/workshop-page-2026-12-25/`. Sean picked B (its description is 8d9108b; CI Mod passed). Open: C or D (ten images, longer text). Several images show 0.8.0 features.
+- The readme-moments scripts are stale against mod 0.7.22: the server refuses `Host: x`, and the stand-in game gives no transformation counts.
+## Earlier on Dec 25: T174
 - Hand-drawn vertical dividers (c8c9d17): Items panel, and Jacob and Esau on Items and Notes. `check.sh app` 36 passed, CI (App) passed, stills checked by eye. Not in any test build, not run on the Thor.
 ## Earlier on Dec 25: T169 to T171 built and pushed (2629f6d), in test.172, not released
 - Help (Set up, Controls, Problems), About (Credits), Performance (Details). All nine stills match pixel for pixel; `check.sh app` 36 passed; CI (App, APK build) passed. Not run on the Thor.
@@ -29,6 +32,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - README now describes 0.8.0 (not yet released; checked against the changelog, not the code) and has no restart line; T173 or T110 adds one. ROADMAP lists the new menus.
 ## Next
+- Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
 - **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banners in the game's language) and T173 (hold the R Key to restart), after T167's two Thor checks.
 - Sean looks over the not-drawn states, and confirms the R Key replaces Select + X (T173), before release. New README pictures are not drawn.
 - Sean runs T167's two checks (`thor-queue.md`), which decide T172 and T173.
