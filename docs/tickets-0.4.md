@@ -866,3 +866,29 @@ Sean picked mock A (`schoolbag-art`, `tools/mockups/3dsplus/vertical-dividers-20
 - **Both:** arrows show only with more than one page, dimmed at the first and last (no wrapping). Each has a generous tap area that covers no item, figure or other arrow. The brothers' shelf arrows (T177) stay as they are.
 - **Docs:** CHANGELOG `## 0.8.0`, `### App`, Changed. `docs/thor-queue.md` one line. Mark `built`; update the G1 line in `docs/state.md`.
 - **Acceptance:** `tools/check.sh app` passes, with the paging checks updated. `Render` stills (`heartsOnTop` true) on a middle page: Isaac with and without forms, panel open, Tainted Isaac, and Jacob and Esau with both, one and neither transformed and long names. Check by pixels that each arrow's ink is at least 8 px from items, figures, slots, names, divider and paper edge, and that no full item row touches a figure. Save the stills under `paging-2026-12-26/built/`. Commit and push to `main`; no release.
+
+## HOHOHO update support (game 1.9.7.21 and 1.9.7.22, Sean, Dec 26 2026, 0.8.0)
+
+Evidence: art repo `schoolbag-art/extraction/` (Dec 26). `items.xml` gained no entries: the Christmas items are reskins of existing ids, shown with the seed H0H0 H0H0 (seed effect 54, `SeedEffect.SEED_CHRISTMAS`; the enum name is unconfirmed, so fall back to 54). Art is in `gfx/promo/xmas/`, names in `stringtable.sta`. No mock-ups for T181 and T182: they copy the game exactly (Sean's go, Dec 26). The Christmas title screen showed only on Dec 25; the welcome page stays as it is.
+
+### T180 App: rebuild the art bundle from the Dec 26 extraction `todo` (builder, Sonnet medium; art repo)
+- Run `tools/artbundle/build_bundle.py` (all its flags, sources in `schoolbag-art/extraction/`) onto `schoolbag-art/art`. It picks up the Dec 24 item descriptions (`info_display.xml`), the new strings and the transformation names, and new `hudpickups`/`minimap_icons` sheets.
+- Compare old and new bundle before committing: list what changed and why. Anything lost or changed that the game update doesn't explain (hand-added or mock-up-made sheets the script doesn't regenerate) is kept or reported, not dropped. The mock-up sheets (`--sheets`) come from the existing bundle or art repo.
+- **Acceptance:** `tools/check.sh app` passes with the new bundle; spot-check `Render` stills of Items with an open description and of the transformation shelf. Commit and push `schoolbag-art`.
+
+### T181 App and mod: Christmas reskins and the no-achievements trophy `todo` (builder, Sonnet medium; then verifier: protocol; mod, app, tools/artbundle, art repo, tests, app/dev, docs)
+- Reskins (id: Christmas name, over): 150 Christmas Love (Tough Love), 362 Stocking (Lil Chest), 436 Eggnog (Milk!), 530 Naughty List (Death's List), 544 Candy Cane (Pointy Rib), 658 North Pole (Giant Cell). Collectibles only, not the trinkets with those numbers.
+- Mod: while the seed effect is on, send an additive, optional flag in the state (in `docs/protocol.md`; `protocol` stays 1), and have the mod's own pickup banner use the Christmas name and line (the game's strings) for those six.
+- App: while the flag is on, those six use the Christmas icon (`gfx/promo/xmas/items/collectibles/`, added to the bundle by the build script) and names/lines wherever a collectible's icon or name is drawn, including map leftovers and Next goal. A string the game doesn't have keeps the normal one. Info lines stay the normal item's (same effect). An older bundle without the art shows the normal item.
+- Trophy: 1.9.7.22 made the Christmas seed disable achievements. Without REPENTOGON, `achievementsOff` is true when the effect is on.
+- **Acceptance:** `tools/check.sh all` passes with checks for the flag, the swap and the trophy; `Render` still (`heartsOnTop` true) of Items with all six and the flag on, and unchanged with it off. CHANGELOG under `## 0.8.0` (App and Mod 0.7.24, not uploaded yet). `docs/thor-queue.md`: start a run with H0H0 H0H0.
+
+### T182 App and mod: tree and present icons on the Map `todo` (builder, Sonnet medium; then verifier with T181; mod, app, tools/artbundle, art repo, tests, app/dev, docs)
+- The game added `IconPresent` and `IconChristmasTree` to `minimap_icons.anm2`. Cut both in `cut_mapicons.py` (names as its others).
+- Mod: the leftovers record marks rooms holding the XMas Present (entity 894, any variant) and the XMas Tree (entity 960, variant 10), by the existing leftovers rules (what was last seen there; a gone present stops counting). Sent in `left.icons` as additive groups; old app and old save data must still work.
+- **Acceptance:** `tools/check.sh all` passes with a check for both; `Render` still of a map with each, alone and among other leftovers. CHANGELOG, `docs/leftovers.md`, `docs/thor-queue.md`.
+
+### T183 Book icon while item descriptions are on `needs evidence`
+- The game now draws a book (`hudpickups.anm2` `Idle` frame 17, crop 16,32) beside the hard mode icon when item descriptions are on; the toggle is holding L Shift or L3 for 1 second, with a popup. Sean wants it in the app's passive icons next to the hard mode icon, shown when on.
+- **Unknown:** whether a mod can read the setting. **Probe (builder, with T181):** on the testing data page's passives line, show what `Options` exposes for item descriptions (the metatable's property names containing "desc" or "info", and likely names such as `ItemDescriptions`, `EnableItemDescriptions`, `ShowItemDescriptions`), with their values. Read-only, `pcall`ed, temporary with that page.
+- **Sean on the Thor:** read that line with descriptions on and off; and check whether the game's ON/OFF popup still shows while Schoolbag hides the HUD.
