@@ -7,7 +7,8 @@ import java.util.Map;
 
 /**
  * The Items tab ("My Stuff!"): every item in pickup order, the transformations started (ItemForms) under them, and a panel for the
- * item or transformation tapped. Title, grids and shelves are centred; Jacob and Esau stand side by side (T134).
+ * item or transformation tapped. Title, grids and shelves are centred; Jacob and Esau stand side by side (T134). One player's
+ * page is spread over the parchment (T176); Jacob and Esau's and Tainted Isaac's keep the earlier, tighter layout.
  */
 final class TabItems {
     private TabItems() {}
@@ -62,14 +63,18 @@ final class TabItems {
     // ---- one player's page: 5 x 4 items, 5 x 3 above the transformations once one is started, 3 x 4 beside a panel ----
     static final int ROWS = 4, SHELF_ROWS = 3, WIDE_COLS = 5, NARROW_COLS = 3;
     static final float ZOOM = 4, STEP = 124, FRAME = 128;           // an item's picture at 4x is 128 square; cells 124 apart (tight)
+    static final float WIDE_STEP = 148, WIDE_SHELF_STEP = 132;       // T176: the 5-wide page's columns, and rows without and with a shelf
     static final int SLOT_COLS = 4;                                  // Tainted Isaac's slots: 4 to a row,
     static final float SLOT_STEP = 148, SLOT_TOP = 326;              // spread out while they fit on one page
-    static final float TOP = 314;                                    // the first row's top (T72, the 3DS mock-up); four rows end at 814
-    static final float WIDE_CX = 595, NARROW_CX = 435;               // the grid's middle: the content area's, then the left half's (x 205 to 650)
+    static final float TOP = 300;                                    // the first row's top; four rows 148 apart end at 872
+    static final float WIDE_CX = 612, NARROW_CX = 435;               // the grid's middle: the parchment's, then the left half's (x 205 to 650)
     static final float PANEL_DIVIDER_X = 650, PANEL_DIVIDER_TOP = 305, PANEL_DIVIDER_H = 611;
     static final float PANEL_X = 672, PANEL_X1 = 960, BAR_X = 950, BAR_W = 9;
-    static final float ARROW_UP_Y = 256, ARROW_DOWN_Y = 806;         // the 4x arrow's 128 x 64 frame; its ink is 80 x 28, 20 down in it (so 276 to 304, 826 to 854)
-    static final float SHELF_ARROW_DOWN_Y = 674;                     // the down arrow under three rows
+    static final float ARROW_UP_Y = 236, ARROW_DOWN_Y = 872;         // the 4x arrow's 128 x 64 frame; its ink is 80 x 28, 20 down in it (so 256 to 284, 892 to 920)
+    static final float SHELF_ARROW_DOWN_Y = 684;                     // the down arrow under three rows
+    // the earlier layout, which Jacob and Esau (their middle and title) and Tainted Isaac's slot page keep
+    static final float MID_CX = 595, OLD_TOP = 314, OLD_TITLE_TOP = 198;
+    static final float OLD_ARROW_UP_Y = 256, OLD_ARROW_DOWN_Y = 806, OLD_SHELF_ARROW_DOWN_Y = 674;
     static final float ARROW_DIM = 0.35f;
     static final float ICON_X = 832, ICON_Y = 196;                   // the panel's 4x item sits in the corner, clear of "My Stuff!"
     static final float NAME_TOP = 325, NAME_SIZE = 78, NAME_LEAD = 61;   // the name in the big face, wrapping to two lines
@@ -77,7 +82,9 @@ final class TabItems {
     static final float TITLE_TRACK = 4.1f, NAME_TRACK = 2.5f;        // letter spacing of the big face (px)
     static final float FADE = 0.4f;                                  // the items that are not the selected one, while the panel is open
     static final int SCROLL_STEP = 90;                               // two lines of the description
-    static final float TITLE_CX = WIDE_CX, TITLE_TOP = 198, TITLE_SIZE = 76;   // "My Stuff!" in the big hand face, centred
+    static final float TITLE_CX = WIDE_CX, TITLE_TOP = 172, TITLE_SIZE = 76;   // "My Stuff!" in the big hand face, centred
+    static final String NOTE = "Nothing yet!";                        // no items and no transformations
+    static final float NOTE_SIZE = 60, NOTE_TRACK = 3, NOTE_TOP = 540;
     // ---- Jacob and Esau: each brother's head and name over a 3 x 3 grid on his side ----
     static final int TWIN_COLS = 3, TWIN_ROWS = 3, TWIN_PER = TWIN_COLS * TWIN_ROWS;
     static final float[] TWIN_CX = {395, 795};
@@ -98,9 +105,9 @@ final class TabItems {
         float w = spacedWidth(p, Face.TITLE, TITLE_SIZE, TITLE_TRACK, "My Stuff!");
         return Math.round(TITLE_CX - w / 2) + w;
     }
-    private static void title(Hud h) {
+    private static void title(Hud h, float cx, float top) {
         float w = spacedWidth(h.p(), Face.TITLE, TITLE_SIZE, TITLE_TRACK, "My Stuff!");
-        spaced(h, Face.TITLE, TITLE_SIZE, TITLE_TRACK, TITLE_SIZE, "My Stuff!", Math.round(TITLE_CX - w / 2), TITLE_TOP);
+        spaced(h, Face.TITLE, TITLE_SIZE, TITLE_TRACK, TITLE_SIZE, "My Stuff!", Math.round(cx - w / 2), top);
     }
 
     static void draw(Hud h, Json.J s, Json.J player) {
@@ -109,9 +116,9 @@ final class TabItems {
         if (ui.itemsTwins) { drawTwins(h, s, h.twins()); return; }
         Painter p = h.p();
         Hud.sheet(p);
-        title(h);
         Json.J slots = player.get("slots");
         boolean slotted = slots.exists();
+        title(h, slotted ? MID_CX : TITLE_CX, slotted ? OLD_TITLE_TOP : TITLE_TOP);
         List<Cell> cells = slotted ? slotCells(slots, player) : cells(player);
         // a new item: jump to it
         if (filled(cells) != ui.itemCountSeen) {
@@ -124,7 +131,7 @@ final class TabItems {
             selIndex = cells.size() - 1;
             while (selIndex >= 0 && cells.get(selIndex) == null) selIndex--;
         }
-        List<Integer> forms = TabNotes.rows(player.get("forms"));
+        List<Integer> forms = ItemForms.ordered(ui, player);
         // a tapped transformation closes when its count drops to zero
         if (ui.formOpen >= 0 && (ui.formTwin != 0 || !forms.contains(ui.formOpen))) ui.formOpen = -1;
         boolean detail = ui.detail && selIndex >= 0 && ui.formOpen < 0;
@@ -137,23 +144,28 @@ final class TabItems {
         int page = shownPage(chosen, selIndex, cells.size(), per), pages = pageCount(cells.size(), per);
         ui.itemsPages = pages;
         ui.itemsPageShown = page;
-        float cx = open ? NARROW_CX : WIDE_CX;
+        float cx = open ? NARROW_CX : slotted ? MID_CX : WIDE_CX;
         boolean spread = slotted && !open && pages == 1;
-        float step = spread ? SLOT_STEP : STEP, top = spread ? SLOT_TOP : TOP;
+        boolean wide = !slotted && !open;
+        float top = spread ? SLOT_TOP : slotted ? OLD_TOP : TOP;
+        float step = spread ? SLOT_STEP : wide ? WIDE_STEP : STEP;
+        float rowStep = wide && shelf ? WIDE_SHELF_STEP : step;
         float left = Math.round(cx - ((cols - 1) * step + FRAME) / 2f);
         for (int i = page * per; i < cells.size() && i < (page + 1) * per; i++) {
             int k = i - page * per;
-            if (cells.get(i) != null) cell4(h, cells.get(i), 0, i, detail && i == selIndex, detail, left + (k % cols) * step, top + (k / cols) * step);
+            if (cells.get(i) != null) cell4(h, cells.get(i), 0, i, detail && i == selIndex, detail, left + (k % cols) * step, top + (k / cols) * rowStep);
         }
         // the game's pause-menu arrows over and under the grid, dimmed at either end
-        float downY = rows == SHELF_ROWS ? SHELF_ARROW_DOWN_Y : ARROW_DOWN_Y;
+        float upY = slotted ? OLD_ARROW_UP_Y : ARROW_UP_Y;
+        float downY = rows == SHELF_ROWS ? slotted ? OLD_SHELF_ARROW_DOWN_Y : SHELF_ARROW_DOWN_Y : slotted ? OLD_ARROW_DOWN_Y : ARROW_DOWN_Y;
         boolean back = page > 0, more = page < pages - 1;
-        if (!spread) {
-            p.sprite("arrow_up", cx - 64, ARROW_UP_Y, 4, back ? 1f : ARROW_DIM);
+        if (pages > 1) {
+            p.sprite("arrow_up", cx - 64, upY, 4, back ? 1f : ARROW_DIM);
             p.sprite("arrow_down", cx - 64, downY, 4, more ? 1f : ARROW_DIM);
         }
-        if (back) ui.hit(Hud.MX + cx - 100, Hud.MY + ARROW_UP_Y, 200, TOP - ARROW_UP_Y, () -> ui.page(-1));
-        if (more) ui.hit(Hud.MX + cx - 100, Hud.MY + TOP + (rows - 1) * STEP + FRAME, 200, 50, () -> ui.page(1));
+        float gridEnd = top + (rows - 1) * rowStep + FRAME;
+        if (back) ui.hit(Hud.MX + cx - 100, Hud.MY + upY, 200, top - upY, () -> ui.page(-1));
+        if (more) ui.hit(Hud.MX + cx - 100, Hud.MY + gridEnd, 200, Math.max(50, downY + 56 - gridEnd), () -> ui.page(1));
         if (open) {
             divider(p);
             if (detail) panel(h, cells.get(selIndex));
@@ -161,7 +173,12 @@ final class TabItems {
                 ItemForms.panel(h, s, player, ui.formOpen);
                 closeOnTap(ui);
             }
-        } else if (shelf && !h.infoUp()) ItemForms.shelf(h, player, forms);   // the curse's or challenge's name takes the shelf's place
+        } else if (shelf) {
+            if (!h.infoUp()) ItemForms.shelf(h, player, forms);   // the curse's or challenge's name takes the shelf's place
+        } else if (cells.isEmpty()) {
+            float w = spacedWidth(p, Face.TITLE, NOTE_SIZE, NOTE_TRACK, NOTE);
+            spaced(h, Face.TITLE, NOTE_SIZE, NOTE_TRACK, NOTE_SIZE, NOTE, Math.round(cx - w / 2), NOTE_TOP);
+        }
     }
 
     // Jacob and Esau: both brothers side by side; with an item or transformation tapped, that brother on the left and its panel
@@ -169,7 +186,7 @@ final class TabItems {
         Painter p = h.p();
         Ui ui = h.ui();
         Hud.sheet(p);
-        title(h);
+        title(h, MID_CX, OLD_TITLE_TOP);
         List<List<Cell>> cells = new ArrayList<>();
         for (Json.J t : tw) cells.add(cells(t));
         // a new item: jump to it, on whichever brother's side it came
@@ -195,7 +212,7 @@ final class TabItems {
             closeOnTap(ui);
             return;
         }
-        Hud.pencilDown(p, WIDE_CX, TWIN_DIVIDER_TOP, TWIN_DIVIDER_H, Style.INK_4);
+        Hud.pencilDown(p, MID_CX, TWIN_DIVIDER_TOP, TWIN_DIVIDER_H, Style.INK_4);
         for (int k = 0; k < 2; k++) {
             side(h, tw, cells.get(k), k, TWIN_CX[k], false, selIndex);
             if (!h.infoUp()) ItemForms.twinShelf(h, tw[k], k);

@@ -35,6 +35,8 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - Drawings on the Map now stay with their rooms as it moves, and clear on each new floor; the mirror world keeps its own.
 - Rooms known only from the Compass or Blue Map are dark squares, and a room looks cleared only once it is cleared.
 - Vertical dividing lines are now a little uneven and hand-drawn, like the horizontal ones.
+- My Stuff! shows transformations as Isaac in costume with three pips, in the order you started them.
+- My Stuff! spreads over the whole page, hides arrows when there is one page, and says "Nothing yet!" when empty.
 
 ### Mod 0.7.23
 

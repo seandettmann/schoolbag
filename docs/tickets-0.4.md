@@ -861,7 +861,7 @@ Sean picked mock A (`schoolbag-art`, `tools/mockups/3dsplus/vertical-dividers-20
 
 ## Transformations on My Stuff! (Sean, Dec 25 2026)
 
-### T176 App: the new transformation section and Items page layout `ready` (builder, Sonnet medium; app, art repo, docs)
+### T176 App: the new transformation section and Items page layout `built` (builder, Sonnet medium; app, art repo, docs)
 - **Approved look (Sean, Dec 25):** art repo `tools/mockups/3dsplus/transformations-g-variants-2026-12-25/`: `out/balance-1.png` to `balance-4.png` are the target (state 2, with the "Nothing yet!" note, over state 1). `scripts/bal.py`, `scripts/duo.py`, `scripts/core-vs-mock.diff` and the costume composer `scripts/make.py` give the exact positions and sizes. The scripts are throwaway: match the stills, write clean code.
 - **Art first:** new `tools/artbundle/cut_forms.py` (wired into `build_bundle.py`, uses `--characters`) adds to the bundle: a figure per form 0-13 and 15 (Isaac wearing that transformation's costume) and three pips (empty, filled, done) made from the game font's letter O (`duo.py` `opip`, style P1: done = gold centre with a glint). Run it on `schoolbag-art/art`, commit and **push schoolbag-art before the app push**. No game art in this repo.
   - Stompy (13) and Necromancer (15) have no costume art: use plain Isaac. Look at the Seraphim figure: it came out faceless in the mock composer. Fix it if the costume files show how, else say so.

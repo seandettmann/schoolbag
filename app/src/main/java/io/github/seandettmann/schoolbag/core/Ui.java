@@ -44,6 +44,9 @@ public final class Ui {
     public int formOpen = -1, formTwin = 0;
     /** The first transformation on each brother's shelf (one player's: 0); the "+" moves it on and wraps. */
     public final int[] shelfFirst = new int[2];
+    /** T176: the order this run's transformations first appeared in, per character (ItemForms.ordered), and the last one used. */
+    final Map<Integer, List<Integer>> formOrder = new HashMap<>();
+    List<Integer> formOrderLast = new ArrayList<>();
 
     /**
      * The welcome page's page open: "none" (the page itself), "main" (Settings),
@@ -268,7 +271,7 @@ public final class Ui {
         goalTap = -1;
     }
 
-    /** A new run: the Items tab's panels close and its pages and shelves start over. */
+    /** A new run: the Items tab's panels close, its pages and shelves start over, and the transformations' order is forgotten. */
     public void restItems() {
         detail = false;
         detailScroll = 0;
@@ -277,6 +280,8 @@ public final class Ui {
         formOpen = -1;
         formTwin = 0;
         shelfFirst[0] = shelfFirst[1] = 0;
+        formOrder.clear();
+        formOrderLast = new ArrayList<>();
     }
 
     /**
@@ -293,7 +298,7 @@ public final class Ui {
         if (x >= TabItems.PANEL_DIVIDER_X && formOpen >= 0) return false;
         if (x >= TabItems.PANEL_DIVIDER_X && detail) return scrollDetail(dir);
         if (!itemsTwins) return page(dir);
-        return pageTwin(formOpen >= 0 ? formTwin : detail ? selTwin : x >= TabItems.WIDE_CX ? 1 : 0, dir);
+        return pageTwin(formOpen >= 0 ? formTwin : detail ? selTwin : x >= TabItems.MID_CX ? 1 : 0, dir);
     }
 
     /**

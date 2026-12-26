@@ -19,7 +19,7 @@ folding those scripts in here, so the whole bundle comes from one extraction,
 is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
 data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, the Map tab's rooms from cut_maprooms.py, its extra room icons from cut_roomicons.py and its leftover icons from cut_mapicons.py, and the two twins' heads from
-cut_twins.py (given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), the floor decals from cut_decals.py (given --backdrop and --grid, after the backdrops), and the loading-screen drawings (docs/loading-drawings.md) from
+cut_twins.py and the transformation figures from cut_forms.py (both given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), the floor decals from cut_decals.py (given --backdrop and --grid, after the backdrops), and the loading-screen drawings (docs/loading-drawings.md) from
 cut_drawings.py, and the wall doodles from cut_walldoodles.py, and the books behind the active item from cut_hudactives.py, the menu pages' words from cut_menuwords.py, data/unlocks.json from cut_unlocks.py (given --marks), all run at the end (each can also add to a
 bundle on its own).
 
@@ -80,7 +80,7 @@ def main():
     ap = argparse.ArgumentParser()
     for k in ('out', 'ui', 'collectibles', 'trinkets', 'data', 'sheets', 'fonts', 'pickups'):
         ap.add_argument('--' + k, required=True)
-    ap.add_argument('--characters', help="the game's gfx/characters folder: adds Jacob's and Esau's heads (cut_twins.py)")
+    ap.add_argument('--characters', help="the game's gfx/characters folder: adds Jacob's and Esau's heads (cut_twins.py) and the transformation figures (cut_forms.py)")
     ap.add_argument('--ui3ds', help="the art repo's extraction/3ds/gfx/ui folder: adds the 3DS parchment (cut_paper3ds.py)")
     ap.add_argument('--font', help="the art repo's extraction/font folder (with --ui3ds): adds the pickup font and the 3DS pickup icons (cut_pickups3ds.py)")
     ap.add_argument('--clockfont', help="the art repo's tools/mockups/3dsplus/data/font folder (needs --pcx2png): adds the Time line's Team Meat 12 font (cut_clockfont.py)")
@@ -252,6 +252,9 @@ def main():
     if a.characters:
         import cut_twins
         cut_twins.add(a.ui, a.characters, out)
+        # the Items tab's transformation figures and pips (needs the fonts)
+        import cut_forms
+        cut_forms.add(a.characters, out)
     # the special rooms' floors (docs/backgrounds.md)
     if a.backdrop:
         import cut_backdrops

@@ -1,29 +1,30 @@
 package io.github.seandettmann.schoolbag.core;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.IntPredicate;
 
 /**
- * The transformations on the Items tab (T134): a shelf of chips under the grid (the name, the items held toward it, and "N/3"
- * when fewer icons than the count: pills, trinkets, Stompy and Adult), and the panel for a tapped one (what is held, and what
- * to look for). A form shows once its count is above zero, in TabNotes.rows' order.
+ * The transformations on the Items tab: the shelf under the grid and the panel for a tapped one (what is held, and what to look
+ * for). One player's shelf (T176) is Isaac in each form's costume with three pips and the name: one big, two side by side, three
+ * or four in columns, "+" for the next four. Jacob and Esau keep the chips (T134: the name, the items held toward it, and "N/3"
+ * when fewer icons than the count). A form shows once its count is above zero.
  */
 final class ItemForms {
     private ItemForms() {}
 
-    static final float SHELF_TOP = 752, TWIN_SHELF_TOP = 790, LINE_STEP = 74, PLUS_DY = 54;   // the "+" sits halfway down two lines
-    static final float SHELF_CX = TabItems.WIDE_CX, SHELF_ROOM = TabItems.PANEL_X1 - 230;   // the content's width, x 230 to 960
+    static final float TWIN_SHELF_TOP = 790, LINE_STEP = 74, PLUS_DY = 54;         // the "+" sits halfway down two lines
     static final float TWIN_ROOM = 390;                                             // a brother's column at rest, centred on it
-    static final int PER_LINE = 2, SHELF_SHOWN = 4, TWIN_SHOWN = 2;
+    static final int TWIN_SHOWN = 2;
     static final float GAP = 64, MIN_GAP = 24, NAME_TO_ICON = 10, ICON_END = 56;    // between chips; the last icon's share of its 64 px frame
     static final float TRACK = 0.6f;
     // {lettering size, icons' step}: the first that fits every line shown; long names with three icons take the later ones
     static final float[][] FITS = {{46, 48}, {38, 48}, {38, 40}, {38, 36}};
     // the "+" (TabNotes' old stepped one): x, y, width, height of its blocks; 33 x 33
     static final int[][] PLUS = {{12, 0, 6, 3}, {12, 3, 9, 6}, {12, 9, 15, 3}, {0, 12, 33, 6}, {3, 18, 18, 3}, {12, 21, 9, 6}, {12, 27, 6, 3}};
-    static final float PLUS_W = 33, PLUS_X = 972, TWIN_PLUS_GAP = 8, TWIN_PLUS_ROOM = 45;
+    static final float PLUS_W = 33, TWIN_PLUS_GAP = 8, TWIN_PLUS_ROOM = 45;
     static final int LOOK_SHOWN = 4;
     // the panel's lettering, at the mock-ups' sizes: the count, then "Look for" and its names
     static final float COUNT_SIZE = 46, LOOK_SIZE = TabNotes.SMALL_SIZE;
@@ -52,9 +53,125 @@ final class ItemForms {
         }
     }
 
-    /** One player's shelf: up to two centred lines of two, and "+" for the next four. */
+    // ---- one player's shelf (T176) ----
+    static final int SHELF_SHOWN = 4;
+    static final float SHELF_CX = TabItems.WIDE_CX, SHELF_W = 765;          // the columns share x 230 to 995
+    static final float HIT_TOP = 738, HIT_BOTTOM = 930;                     // from under the down arrow to the time line
+    static final float BIG_BOTTOM = 922, PAIR_BOTTOM = 915, COL_BOTTOM = 862;   // the figures' feet
+    static final float PAIR_APART = 392, PAIR_ROOM = 380, NAME_GAP = 18;
+    static final float COL_PIPS_Y = 879, COL_NAME_Y = 898, COL_NAME_SIZE = 38, COL_NAME_PAD = 9;
+    static final float PIP_PITCH = 11.5f;                                   // from one pip to the next, per zoom step
+    static final float SHELF_PLUS_X = 972, SHELF_PLUS_Y = 800;
+    static final float FAINT = 0.35f;                                       // a form not yet taken
+
+    /**
+     * The forms in the order each first appeared in this run (a form that drops to zero leaves). Kept per character, a new one
+     * starting from the last one's (Lazarus rising keeps the order; Tainted Lazarus's two sides each have their own after). With
+     * nothing remembered, after a restart, TabNotes.rows' order.
+     */
+    static List<Integer> ordered(Ui ui, Json.J player) {
+        List<Integer> now = TabNotes.rows(player.get("forms"));
+        int type = player.get("type").integer();
+        List<Integer> order = ui.formOrder.get(type);
+        if (order == null) {
+            order = new ArrayList<>(ui.formOrderLast);
+            ui.formOrder.put(type, order);
+        }
+        order.retainAll(now);
+        for (Integer f : now) if (!order.contains(f)) order.add(f);
+        ui.formOrderLast = order;
+        return order;
+    }
+
     static void shelf(Hud h, Json.J player, List<Integer> forms) {
-        lines(h, player, forms, 0, SHELF_CX, SHELF_ROOM, SHELF_TOP, PER_LINE, SHELF_SHOWN, PLUS_X);
+        if (forms.isEmpty()) return;
+        Ui ui = h.ui();
+        int first = ui.shelfFirst[0];
+        if (first >= forms.size() || first % SHELF_SHOWN != 0) first = 0;
+        ui.shelfFirst[0] = first;
+        int n = Math.min(SHELF_SHOWN, forms.size() - first);
+        boolean more = forms.size() > SHELF_SHOWN;   // then every page is in columns, so it keeps its size while paging
+        for (int k = 0; k < n; k++) {
+            int form = forms.get(first + k);
+            if (!more && n <= 2) large(h, player, form, k, n);
+            else column(h, player, form, k, n, more ? SHELF_SHOWN : n, more);
+        }
+        if (!more) return;
+        for (int[] b : PLUS) h.p().rect(SHELF_PLUS_X + b[0], SHELF_PLUS_Y + b[1], b[2], b[3], Style.INK_3);
+        final int next = first + SHELF_SHOWN >= forms.size() ? 0 : first + SHELF_SHOWN;
+        ui.hit(Hud.MX + SHELF_PLUS_X - 8, Hud.MY + SHELF_PLUS_Y - 24, PLUS_W + 24, PLUS_W + 48, () -> ui.shelfFirst[0] = next);
+    }
+
+    /** One of one or two forms: the figure, with the name and pips to its right. */
+    private static void large(Hud h, Json.J player, int form, int k, int n) {
+        Painter p = h.p();
+        boolean one = n == 1;
+        float figW = one ? 180 : 140, size = one ? 68 : 48, pipsW = one ? 140 : 132;
+        String name = TabNotes.formName(form);
+        float nameW = TabItems.spacedWidth(p, Face.SMALL, size, TRACK, name);
+        float room = one ? 2 * PAIR_ROOM : PAIR_ROOM;
+        if (figW + NAME_GAP + nameW > room) {   // a long name shrinks to fit
+            size *= (room - figW - NAME_GAP) / nameW;
+            nameW = room - figW - NAME_GAP;
+        }
+        float block = figW + NAME_GAP + Math.max(nameW, pipsW);
+        float cx = one ? SHELF_CX : SHELF_CX + (k - 0.5f) * PAIR_APART;
+        float x = Math.round(cx - block / 2), textX = x + figW + NAME_GAP;
+        figure(h, player, form, x + figW / 2, one ? BIG_BOTTOM : PAIR_BOTTOM, one ? 5 : 4);
+        TabItems.spaced(h, Face.SMALL, size, TRACK, size, name, textX, one ? 788 : 800);
+        pips(h, player, form, textX, one ? 880 : 876, 4);
+        hit(h, form, x, x + block);
+    }
+
+    /** One of three or four forms (or a page of more): the figure over its pips and name. */
+    private static void column(Hud h, Json.J player, int form, int k, int n, int slots, boolean plus) {
+        Painter p = h.p();
+        float w = SHELF_W / slots, cx = Math.round(SHELF_CX + (k - (n - 1) / 2f) * w);
+        figure(h, player, form, cx, COL_BOTTOM, 3);
+        pips(h, player, form, cx - 48, COL_PIPS_Y, 3);
+        String name = TabNotes.formName(form);
+        float size = COL_NAME_SIZE, nameW = TabItems.spacedWidth(p, Face.SMALL, size, TRACK, name);
+        if (nameW > w - COL_NAME_PAD) {
+            size *= (w - COL_NAME_PAD) / nameW;
+            nameW = w - COL_NAME_PAD;
+        }
+        TabItems.spaced(h, Face.SMALL, size, TRACK, COL_NAME_SIZE, name, Math.round(cx - nameW / 2), COL_NAME_Y);
+        float right = cx + w / 2 - 2;
+        hit(h, form, cx - w / 2 + 2, plus ? Math.min(right, SHELF_PLUS_X - 8) : right);
+    }
+
+    /** Isaac in the form's costume, feet at bottom; a tall one at a big zoom steps down, so its head stays under the arrow. */
+    private static void figure(Hud h, Json.J player, int form, float cx, float bottom, int zoom) {
+        String region = "form_" + form;
+        int[] s = h.p().size(region);
+        if (s == null) return;
+        bottom = Math.max(bottom, HIT_TOP + s[1] * zoom);
+        h.p().sprite(region, Math.round(cx - s[0] * zoom / 2f), bottom - s[1] * zoom, zoom, full(player, form) ? 1f : FAINT);
+    }
+
+    /** The three pips from x, their middles at cy: filled ones up to the count, all gold once taken. */
+    private static void pips(Hud h, Json.J player, int form, float x, float cy, int zoom) {
+        int count = player.get("forms").at(form).integer();
+        for (int i = 0; i < TabNotes.FULL; i++) {
+            String region = full(player, form) ? "pip_done" : i < count ? "pip_filled" : "pip_empty";
+            int[] s = h.p().size(region);
+            if (s != null) h.p().sprite(region, x + (int) (i * PIP_PITCH * zoom), (float) Math.floor(cy - s[1] * zoom / 2f), zoom, 1f);
+        }
+    }
+
+    private static boolean full(Json.J player, int form) { return player.get("forms").at(form).integer() >= TabNotes.FULL; }
+
+    private static void hit(Hud h, int form, float x0, float x1) {
+        final Ui ui = h.ui();
+        ui.hit(Hud.MX + x0, Hud.MY + HIT_TOP, x1 - x0, HIT_BOTTOM - HIT_TOP, () -> open(ui, form, 0));
+    }
+
+    private static void open(Ui ui, int form, int twin) {
+        ui.formOpen = form;
+        ui.formTwin = twin;
+        ui.detail = false;
+        ui.itemsPage = -1;
+        ui.detailScroll = 0;
     }
 
     /** A brother's shelf: one form a line, two shown, "+" for the rest (which moves the lines left to make room). */
@@ -62,7 +179,7 @@ final class ItemForms {
         List<Integer> forms = TabNotes.rows(player.get("forms"));
         boolean more = forms.size() > TWIN_SHOWN;
         float cx = TabItems.TWIN_CX[twin], half = TWIN_ROOM / 2;
-        float right = twin == 0 ? TabItems.WIDE_CX - TWIN_PLUS_GAP : TabItems.PANEL_X1 + 26;
+        float right = twin == 0 ? TabItems.MID_CX - TWIN_PLUS_GAP : TabItems.PANEL_X1 + 26;
         lines(h, player, forms, twin, more ? cx - TWIN_PLUS_ROOM / 2 : cx, more ? 2 * half - TWIN_PLUS_ROOM : 2 * half,
                 TWIN_SHELF_TOP, 1, TWIN_SHOWN, right - PLUS_W);
     }
@@ -88,13 +205,7 @@ final class ItemForms {
                 chip(h, chips[k], fit, x, y);
                 float w = chips[k].width(p, fit);
                 final int form = chips[k].form;
-                ui.hit(Hud.MX + x - 8, Hud.MY + y - 4, w + 16, LINE_STEP - 2, () -> {
-                    ui.formOpen = form;
-                    ui.formTwin = twin;
-                    ui.detail = false;
-                    ui.itemsPage = -1;
-                    ui.detailScroll = 0;
-                });
+                ui.hit(Hud.MX + x - 8, Hud.MY + y - 4, w + 16, LINE_STEP - 2, () -> open(ui, form, twin));
                 x += w + gap;
             }
         }
