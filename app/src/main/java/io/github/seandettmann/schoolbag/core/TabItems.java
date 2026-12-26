@@ -70,11 +70,13 @@ final class TabItems {
     static final float WIDE_CX = 612, NARROW_CX = 435;               // the grid's middle: the parchment's, then the left half's (x 205 to 650)
     static final float PANEL_DIVIDER_X = 650, PANEL_DIVIDER_TOP = 305, PANEL_DIVIDER_H = 611;
     static final float PANEL_X = 672, PANEL_X1 = 960, BAR_X = 950, BAR_W = 9;
-    static final float ARROW_UP_Y = 236, ARROW_DOWN_Y = 872;         // the 4x arrow's 128 x 64 frame; its ink is 80 x 28, 20 down in it (so 256 to 284, 892 to 920)
-    static final float SHELF_ARROW_DOWN_Y = 668;                     // the down arrow under three rows, 8 px clear of the shelf
     // the earlier layout, which Jacob and Esau (their middle and title) and Tainted Isaac's slot page keep
     static final float MID_CX = 595, OLD_TOP = 314, OLD_TITLE_TOP = 198;
-    static final float OLD_ARROW_UP_Y = 256, OLD_ARROW_DOWN_Y = 806, OLD_SHELF_ARROW_DOWN_Y = SHELF_ARROW_DOWN_Y;   // the slot page's shelf is the same one
+    // T178: the side arrows that page, 7 x 20 art. One player: at 4x, SIDE_GAP outside the grid's frames, centred on its height
+    static final int PAGE_ZOOM = 4, SIDE_W = 7, SIDE_H = 20;
+    static final float SIDE_GAP = 10, SIDE_HIT_OUT = 30, SIDE_HIT_IN = 6, SIDE_HIT_H = 200;
+    // beside a panel they need room between the paper's edge and the divider: the 3 columns close up and move left
+    static final float NARROW_PAGED_CX = 418, NARROW_PAGED_STEP = 118;
     static final float ARROW_DIM = 0.35f;
     static final float ICON_X = 832, ICON_Y = 196;                   // the panel's 4x item sits in the corner, clear of "My Stuff!"
     static final float NAME_TOP = 325, NAME_SIZE = 78, NAME_LEAD = 61;   // the name in the big face, wrapping to two lines
@@ -90,7 +92,13 @@ final class TabItems {
     static final float[] TWIN_CX = {395, 795};
     static final float TWIN_TOP = 372, HEAD_TOP = 294, HEAD_ZOOM = 3, HEAD_NAME_SIZE = 46, HEAD_NAME_TRACK = 2, HEAD_GAP = 14;
     static final float TWIN_DIVIDER_TOP = 306, TWIN_DIVIDER_H = 594;
-    static final float TWIN_ARROW_UP_Y = 324, TWIN_ARROW_DOWN_Y = 728;   // the up arrow only past the first page, in the gap under the head
+    // T178: a brother with a transformation shows two rows, lower and further apart, clear of the figures
+    static final int TWIN_FORM_ROWS = 2, TWIN_FORM_PER = TWIN_COLS * TWIN_FORM_ROWS;
+    static final float TWIN_FORM_TOP = 384, TWIN_FORM_STEP = 148;
+    // and each pages with 3x side arrows either side of his name; a name too long to fit between them shrinks
+    static final int HEAD_ARROW_ZOOM = 3;
+    static final float HEAD_ARROW_L = 160, HEAD_ARROW_R = 139, HEAD_ARROW_Y = HEAD_TOP - 8;   // its left edge, from his middle
+    static final float HEAD_ROOM = 2 * (HEAD_ARROW_R - 8);
 
     /** Items a page: 12 (3 x 4) beside a panel, else 15 (5 x 3) with transformations under the grid, else 20 (5 x 4). */
     static int perPage(boolean panel, boolean shelf) { return panel ? NARROW_COLS * ROWS : WIDE_COLS * (shelf ? SHELF_ROWS : ROWS); }
@@ -144,28 +152,29 @@ final class TabItems {
         int page = shownPage(chosen, selIndex, cells.size(), per), pages = pageCount(cells.size(), per);
         ui.itemsPages = pages;
         ui.itemsPageShown = page;
-        float cx = open ? NARROW_CX : slotted ? MID_CX : WIDE_CX;
+        boolean tight = open && pages > 1;
+        float cx = tight ? NARROW_PAGED_CX : open ? NARROW_CX : slotted ? MID_CX : WIDE_CX;
         boolean spread = slotted && !open && pages == 1;
         boolean wide = !slotted && !open;
         float top = spread ? SLOT_TOP : slotted ? OLD_TOP : TOP;
-        float step = spread ? SLOT_STEP : wide ? WIDE_STEP : STEP;
-        float rowStep = wide && shelf ? WIDE_SHELF_STEP : step;
+        float step = spread ? SLOT_STEP : wide ? WIDE_STEP : tight ? NARROW_PAGED_STEP : STEP;
+        float rowStep = wide && shelf ? WIDE_SHELF_STEP : tight ? STEP : step;
         float left = Math.round(cx - ((cols - 1) * step + FRAME) / 2f);
         for (int i = page * per; i < cells.size() && i < (page + 1) * per; i++) {
             int k = i - page * per;
-            if (cells.get(i) != null) cell4(h, cells.get(i), 0, i, detail && i == selIndex, detail, left + (k % cols) * step, top + (k / cols) * rowStep);
+            if (cells.get(i) != null) cell4(h, cells.get(i), 0, i, detail && i == selIndex, detail, left + (k % cols) * step, top + (k / cols) * rowStep, Math.min(STEP, step));
         }
-        // the game's pause-menu arrows over and under the grid, dimmed at either end
-        float upY = slotted ? OLD_ARROW_UP_Y : ARROW_UP_Y;
-        float downY = rows == SHELF_ROWS ? slotted ? OLD_SHELF_ARROW_DOWN_Y : SHELF_ARROW_DOWN_Y : slotted ? OLD_ARROW_DOWN_Y : ARROW_DOWN_Y;
-        boolean back = page > 0, more = page < pages - 1;
+        // the pause menu's side arrows either side of the grid, dimmed at either end
         if (pages > 1) {
-            p.sprite("arrow_up", cx - 64, upY, 4, back ? 1f : ARROW_DIM);
-            p.sprite("arrow_down", cx - 64, downY, 4, more ? 1f : ARROW_DIM);
+            float right = left + (cols - 1) * step + FRAME, mid = top + ((rows - 1) * rowStep + FRAME) / 2f;
+            float lx = left - SIDE_GAP - SIDE_W * PAGE_ZOOM, rx = right + SIDE_GAP;
+            float y = Math.round(mid - SIDE_H * PAGE_ZOOM / 2f), hy = mid - SIDE_HIT_H / 2;
+            // the taps reach out from the grid, and the right one stops at an open panel's divider
+            float rEnd = rx + SIDE_W * PAGE_ZOOM + SIDE_HIT_OUT;
+            if (open) rEnd = Math.min(rEnd, PANEL_DIVIDER_X - 4);
+            arrow(h, "side_l", lx, y, PAGE_ZOOM, page > 0, lx - SIDE_HIT_OUT, hy, left - SIDE_GAP + SIDE_HIT_IN - (lx - SIDE_HIT_OUT), SIDE_HIT_H, () -> ui.page(-1));
+            arrow(h, "side_r", rx, y, PAGE_ZOOM, page < pages - 1, right + SIDE_GAP - SIDE_HIT_IN, hy, rEnd - (right + SIDE_GAP - SIDE_HIT_IN), SIDE_HIT_H, () -> ui.page(1));
         }
-        float gridEnd = top + (rows - 1) * rowStep + FRAME;
-        if (back) ui.hit(Hud.MX + cx - 100, Hud.MY + upY, 200, top - upY, () -> ui.page(-1));
-        if (more) ui.hit(Hud.MX + cx - 100, Hud.MY + gridEnd, 200, Math.max(50, downY + 56 - gridEnd), () -> ui.page(1));
         if (open) {
             divider(p);
             if (detail) panel(h, cells.get(selIndex));
@@ -219,27 +228,34 @@ final class TabItems {
         }
     }
 
-    /** One brother's head and name, 3 x 3 items and arrows, centred on cx. Each brother pages on his own. */
+    /** One brother's head and name, his items (3 x 3, or 3 x 2 once transforming) and arrows, centred on cx. Each pages on his own. */
     private static void side(Hud h, Json.J[] tw, List<Cell> cells, int k, float cx, boolean detail, int selIndex) {
-        Painter p = h.p();
         Ui ui = h.ui();
         head(h, tw[k], k, cx);
+        boolean forms = !TabNotes.rows(tw[k].get("forms")).isEmpty();
+        int per = forms ? TWIN_FORM_PER : TWIN_PER;
+        float top = forms ? TWIN_FORM_TOP : TWIN_TOP, rowStep = forms ? TWIN_FORM_STEP : STEP;
         int shown = k == ui.selTwin ? selIndex : cells.size() - 1;
-        int page = shownPage(ui.twinPage[k], shown, cells.size(), TWIN_PER), pages = pageCount(cells.size(), TWIN_PER);
+        int page = shownPage(ui.twinPage[k], shown, cells.size(), per), pages = pageCount(cells.size(), per);
         ui.twinPages[k] = pages;
         ui.twinShown[k] = page;
         float left = Math.round(cx - ((TWIN_COLS - 1) * STEP + FRAME) / 2f);
-        for (int i = page * TWIN_PER; i < cells.size() && i < (page + 1) * TWIN_PER; i++) {
-            int n = i - page * TWIN_PER;
-            cell4(h, cells.get(i), k, i, detail && i == selIndex, detail, left + (n % TWIN_COLS) * STEP, TWIN_TOP + (n / TWIN_COLS) * STEP);
+        for (int i = page * per; i < cells.size() && i < (page + 1) * per; i++) {
+            int n = i - page * per;
+            cell4(h, cells.get(i), k, i, detail && i == selIndex, detail, left + (n % TWIN_COLS) * STEP, top + (n / TWIN_COLS) * rowStep, STEP);
         }
-        boolean back = page > 0, more = page < pages - 1;
-        if (back) {
-            p.sprite("arrow_up", cx - 64, TWIN_ARROW_UP_Y, 4, 1f);
-            ui.hit(Hud.MX + cx - 80, Hud.MY + TWIN_ARROW_UP_Y - 8, 160, TWIN_TOP - TWIN_ARROW_UP_Y + 6, () -> ui.pageTwin(k, -1));
-        }
-        p.sprite("arrow_down", cx - 64, TWIN_ARROW_DOWN_Y, 4, more ? 1f : ARROW_DIM);
-        if (more) ui.hit(Hud.MX + cx - 100, Hud.MY + TWIN_TOP + (TWIN_ROWS - 1) * STEP + FRAME, 200, 42, () -> ui.pageTwin(k, 1));
+        if (pages <= 1) return;
+        float lx = cx - HEAD_ARROW_L, rx = cx + HEAD_ARROW_R, w = SIDE_W * HEAD_ARROW_ZOOM;
+        // the taps: the head's row, above the items, stopping short of the middle and of an open panel
+        float hy = HEAD_TOP - 24, hh = TWIN_TOP - 4 - hy;
+        arrow(h, "side_l", lx, HEAD_ARROW_Y, HEAD_ARROW_ZOOM, page > 0, lx - 30, hy, w + 60, hh, () -> ui.pageTwin(k, -1));
+        arrow(h, "side_r", rx, HEAD_ARROW_Y, HEAD_ARROW_ZOOM, page < pages - 1, rx - 30, hy, w + 60, hh, () -> ui.pageTwin(k, 1));
+    }
+
+    /** A paging arrow, faint and with nothing to tap when there is no page that way. */
+    private static void arrow(Hud h, String region, float x, float y, int zoom, boolean on, float hx, float hy, float hw, float hh, Runnable turn) {
+        h.p().sprite(region, x, y, zoom, on ? 1f : ARROW_DIM);
+        if (on) h.ui().hit(Hud.MX + hx, Hud.MY + hy, hw, hh, turn);
     }
 
     private static void head(Hud h, Json.J pl, int k, float cx) {
@@ -249,9 +265,11 @@ final class TabItems {
         if (name.isEmpty()) name = k == 0 ? "Jacob" : "Esau";
         int[] hs = p.size(sprite);
         float headW = hs == null ? 0 : hs[0] * HEAD_ZOOM + HEAD_GAP;
-        float x = Math.round(cx - (headW + spacedWidth(p, Face.TITLE, HEAD_NAME_SIZE, HEAD_NAME_TRACK, name)) / 2);
+        float nameW = spacedWidth(p, Face.TITLE, HEAD_NAME_SIZE, HEAD_NAME_TRACK, name);
+        float fit = Math.min(1, (HEAD_ROOM - headW) / nameW);
+        float x = Math.round(cx - (headW + nameW * fit) / 2);
         if (hs != null) p.sprite(sprite, x, HEAD_TOP + 20 - hs[1] * HEAD_ZOOM / 2f, HEAD_ZOOM, 1f);
-        spaced(h, Face.TITLE, HEAD_NAME_SIZE, HEAD_NAME_TRACK, HEAD_NAME_SIZE, name, x + headW, HEAD_TOP);
+        spaced(h, Face.TITLE, HEAD_NAME_SIZE * fit, HEAD_NAME_TRACK * fit, HEAD_NAME_SIZE, name, x + headW, HEAD_TOP + (1 - fit) * HEAD_NAME_SIZE * 0.4f);
     }
 
     private static void divider(Painter p) {
@@ -410,8 +428,8 @@ final class TabItems {
         p.rect(x + 2, y, w - 4, h, color);
     }
 
-    /** One cell of the 4x grid, cells 124 apart: the picture, "x2" for repeats. */
-    private static void cell4(Hud h, Cell c, int twin, int i, boolean selected, boolean detail, float x, float y) {
+    /** One cell of the 4x grid: the picture, "x2" for repeats; its tap is hitW wide (the columns' step, at most 124). */
+    private static void cell4(Hud h, Cell c, int twin, int i, boolean selected, boolean detail, float x, float y, float hitW) {
         Painter p = h.p();
         Ui ui = h.ui();
         // with an item's panel open the other items fade, so the chosen one stands out (no underline at rest or open, T72)
@@ -425,7 +443,7 @@ final class TabItems {
             p.text(Face.SMALL, fs, t, tx, base, Style.INK_1);
         }
         // a tap on a cell opens its panel (the grid reflows to 3 wide); on the open one, closes it
-        ui.hit(Hud.MX + x - 2, Hud.MY + y - 2, STEP, STEP, () -> {
+        ui.hit(Hud.MX + x - 2, Hud.MY + y - 2, hitW, STEP, () -> {
             if (selected) ui.detail = false;
             else { ui.sel = i; ui.selTwin = twin; ui.detail = true; }
             ui.formOpen = -1;

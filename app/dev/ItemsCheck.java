@@ -107,15 +107,15 @@ public final class ItemsCheck {
         draw(art, state, ui, w);
         ok(ui.itemsPages == 3 && ui.itemsPageShown == 2, "45 items, nothing chosen: 3 pages, the newest's (the last) showing");
         // arrows: the last page's down arrow has no target, the up arrow turns back one page
-        float cx = TabItems.WIDE_CX;
-        ok(!tap(ui, cx, 900), "last page: the dimmed down arrow does nothing");
-        ok(tap(ui, cx, 270) && ui.itemsPage == 1, "up arrow: page 2");
+        float l = 228, r = 984, y = 586;
+        ok(!tap(ui, r, y), "last page: the dimmed right arrow does nothing");
+        ok(tap(ui, l, y) && ui.itemsPage == 1, "left arrow: page 2");
         draw(art, state, ui, w);
         ok(ui.itemsPageShown == 1, "page 2 drawn");
-        ok(tap(ui, cx, 270) && ui.itemsPage == 0, "up arrow: page 1");
+        ok(tap(ui, l, y) && ui.itemsPage == 0, "left arrow: page 1");
         draw(art, state, ui, w);
-        ok(!tap(ui, cx, 270), "first page: the dimmed up arrow does nothing");
-        ok(tap(ui, cx, 900) && ui.itemsPage == 1, "down arrow: page 2");
+        ok(!tap(ui, l, y), "first page: the dimmed left arrow does nothing");
+        ok(tap(ui, r, y) && ui.itemsPage == 1, "right arrow: page 2");
         // a swipe pages too
         draw(art, state, ui, w);
         ok(ui.scroll(1) && ui.itemsPage == 2, "swipe up: the next page");
@@ -129,12 +129,13 @@ public final class ItemsCheck {
         ok(ui.itemsPages == 4 && ui.itemsPageShown == 1, "3 wide: 4 pages, and item 20 (index 20) is on page 2 (12 a page)");
         ok(ui.itemsPageShown == TabItems.pageOf(20, 12), "the shown page holds the selected item");
         // 3 wide: the second cell of the first row; the panel stays open, the selection moves
-        float left = Math.round(TabItems.NARROW_CX - ((TabItems.NARROW_COLS - 1) * TabItems.STEP + TabItems.FRAME) / 2f);
+        float step = TabItems.NARROW_PAGED_STEP;
+        float left = Math.round(TabItems.NARROW_PAGED_CX - ((TabItems.NARROW_COLS - 1) * step + TabItems.FRAME) / 2f);
         int second = ui.itemsPageShown * 12 + 1;   // the page's second cell
-        ok(tap(ui, left + TabItems.STEP + 60, TabItems.TOP + 60) && ui.detail && ui.sel == second, "a tap on another cell moves the selection, the panel stays");
+        ok(tap(ui, left + step + 60, TabItems.TOP + 60) && ui.detail && ui.sel == second, "a tap on another cell moves the selection, the panel stays");
         draw(art, state, ui, w);
         // a tap on the selected cell closes the panel and the grid goes back to 5 wide, with the item on screen
-        ok(tap(ui, left + TabItems.STEP + 60, TabItems.TOP + 60) && !ui.detail && ui.sel == second, "a tap on the selected cell closes the panel");
+        ok(tap(ui, left + step + 60, TabItems.TOP + 60) && !ui.detail && ui.sel == second, "a tap on the selected cell closes the panel");
         draw(art, state, ui, w);
         ok(ui.itemsPages == 3 && ui.itemsPageShown == TabItems.pageOf(second, 20), "5 wide again, on the selected item's page");
         // paging in the 3-wide view keeps the panel; the swipe over the right half scrolls the text, over the left pages
@@ -162,7 +163,7 @@ public final class ItemsCheck {
         Ui u2 = new Ui();
         u2.firstDone = true;
         draw(art, few, u2, w);
-        ok(u2.itemsPages == 1 && !tap(u2, cx, 270) && !tap(u2, cx, 900), "8 items: one page, no arrow targets");
+        ok(u2.itemsPages == 1 && !tap(u2, l, y - 60) && !tap(u2, r, y - 60), "8 items: one page, no arrow targets");
     }
 
     private static boolean tap(Ui ui, float x, float y) { return ui.tap(x, y); }
@@ -246,7 +247,7 @@ public final class ItemsCheck {
             boolean c = true;
             for (float[] q : pics) c &= !(q[1] < 345 && q[2] < 300);
             // (a twins run draws no active item there, and the picked mock-up has Jacob's head start at x 302, y 282)
-            for (Object[] q : sprites) if (!q[0].equals("head_jacob")) c &= !((Float) q[1] < 345 && (Float) q[2] < 300);
+            for (Object[] q : sprites) if (!q[0].equals("head_jacob") && !(q[0].equals("side_l") && ((Number) q[3]).intValue() == 3)) c &= !((Float) q[1] < 345 && (Float) q[2] < 300);
             for (float[] q : rects) c &= !(q[0] < 345 && q[1] < 300);
             for (Object[] q : texts) c &= !((Float) q[1] < 345 && (Float) q[2] < 300);
             return c;
@@ -323,7 +324,7 @@ public final class ItemsCheck {
             corner &= p.cornerClear();
             // "My Stuff!" centred on the parchment (x 612), Jacob and Esau's on 595
             pair = state.get("players").size() > 1;
-            float mid = pair ? TabItems.MID_CX : TabItems.WIDE_CX;
+            float mid = pair || state.get("players").at(0).get("slots").exists() ? TabItems.MID_CX : TabItems.WIDE_CX;
             float right = TabItems.titleRight(sizes), width = TabItems.spacedWidth(sizes, Face.TITLE, TabItems.TITLE_SIZE, TabItems.TITLE_TRACK, "My Stuff!");
             Object[] t = p.find("My Stuff!");
             titled &= t != null && near((Float) t[1], right - width - (TabItems.WIDE_CX - mid)) && Math.abs((Float) t[1] + width / 2 - mid) <= 1;
@@ -367,6 +368,7 @@ public final class ItemsCheck {
             order();
             twinsPage();
             twinShelves();
+            paging();
             fits();
             ok(titled, "every page drawn has \"My Stuff!\" centred on its middle (" + frames + " frames)");
             ok(corner, "nothing any of them draws is in the active item's corner (x < 345, y < 300)");
@@ -413,12 +415,13 @@ public final class ItemsCheck {
             ui.sel = 0;
             draw(single(new int[0], range(1, 45)));
             g = p.at(4);
-            Object[] down = p.sprite("arrow_down", 0, 1240);
-            ok(g.size() == 20 && near(middle(g), 612) && near(g.get(19)[2], 300 + 3 * 148) && near((Float) down[2], 872) && figures().isEmpty(),
-                    "no forms: 5 x 4 centred on 612, the down arrow at y 872, no shelf");
+            Object[] lt = p.sprite("side_l", 0, 1240), rt = p.sprite("side_r", 0, 1240);
+            ok(g.size() == 20 && near(middle(g), 612) && near(g.get(19)[2], 300 + 3 * 148) && near((Float) lt[1], 214) && near((Float) rt[1], 982)
+                            && near((Float) rt[2], 546) && near((Float) rt[4], 1f) && figures().isEmpty(),
+                    "no forms: 5 x 4 centred on 612, side arrows 10 px outside it at its middle, no shelf");
             fresh();
             draw(single(new int[0], range(1, 3)));
-            ok(p.sprite("arrow_down", 0, 1240) == null && p.sprite("arrow_up", 0, 1240) == null && p.find("Nothing yet!") == null, "one page: no arrows, no note");
+            ok(p.sprite("side_l", 0, 1240) == null && p.sprite("side_r", 0, 1240) == null && p.find("Nothing yet!") == null, "one page: no arrows, no note");
             fresh();
             draw(single(new int[0]));
             ok(p.find("Nothing yet!") != null && figures().isEmpty() && p.at(4).isEmpty(), "no items and no forms: \"Nothing yet!\"");
@@ -437,14 +440,14 @@ public final class ItemsCheck {
             ui.sel = 0;
             draw(state);
             List<float[]> g = p.at(4);
-            Object[] down = p.sprite("arrow_down", 0, 1240);
-            ok(g.size() == 15 && near(middle(g), 612) && near(g.get(14)[2], 300 + 2 * 132) && near((Float) down[2], 668), "one form: 5 x 3 centred, the down arrow at y 668");
+            Object[] rt = p.sprite("side_r", 0, 1240);
+            ok(g.size() == 15 && near(middle(g), 612) && near(g.get(14)[2], 300 + 2 * 132) && near((Float) rt[2], 456), "one form: 5 x 3 centred, the arrows at its middle");
             Object[] f = figures().get(0), name = p.find("Spun");
             ok(figures().size() == 1 && f[0].equals("form_5") && ((Number) f[3]).intValue() == 5 && near(box(f)[3], 912) && near((Float) f[4], 0.35f),
                     "a big faint figure, feet at y 912");
             ok(name != null && (Float) name[1] > box(f)[2] && p.at(2).isEmpty() && p.find("2/3") == null, "the name to its right, no item icons and no \"2/3\"");
             ok(count("pip_filled") == 2 && count("pip_empty") == 1 && count("pip_done") == 0, "two of three pips filled");
-            ok(ui.tap(612, 718) && ui.itemsPage == 1, "the down arrow under the three rows pages");
+            ok(ui.tap(996, 496) && ui.itemsPage == 1, "the right arrow beside the three rows pages");
             ui.sel = -1; ui.itemsPage = 0;
             draw(state);
             draw(single(new int[]{5, 2}, range(1, 46)));
@@ -464,7 +467,7 @@ public final class ItemsCheck {
             ui.sel = 0;
             draw(state);
             List<float[]> g = p.at(4), held = p.at(2), look = p.at(3);
-            ok(g.size() == 12 && near(middle(g), 435) && downLine(p.rects, 650, 305, 611), "a form open: 3 x 4 left of the divider");
+            ok(g.size() == 12 && near(middle(g), TabItems.NARROW_PAGED_CX) && downLine(p.rects, 650, 305, 611), "a form open: 3 x 4 left of the divider");
             ok(figures().isEmpty() && held.size() == 2 && near(held.get(0)[2], 367) && held.get(0)[1] > 650, "the shelf is hidden; the panel holds the two items");
             Object[] title = p.find("Spun"), count = p.find("2 of 3");
             float tw = TabItems.spacedWidth(sizes, Face.TITLE, TabItems.NAME_SIZE, TabItems.NAME_TRACK, "Spun");
@@ -583,13 +586,13 @@ public final class ItemsCheck {
             for (float[] q : g) (q[1] < 595 ? left : right).add(q);
             boolean divider = false;
             divider = downLine(p.rects, 595, 306, 594);
-            ok(left.size() == 2 && right.size() == 5 && divider, "twins at rest: each brother's newest page of 9, a divider between (20 and 14 items)");
+            ok(left.size() == 2 && right.size() == 2 && divider, "twins at rest: each brother's newest page of 6, a divider between (20 and 14 items)");
             ui.twinPage[0] = 0; ui.twinPage[1] = 0;
             draw(state);
             g = p.at(4); left.clear(); right.clear();
             for (float[] q : g) (q[1] < 595 ? left : right).add(q);
-            ok(left.size() == 9 && right.size() == 9 && near(middle(left), 395) && near(middle(right), 795) && near(left.get(0)[2], 372) && near(left.get(8)[2], 372 + 248),
-                    "3 x 3 each, centred at x 395 and 795 from y 372");
+            ok(left.size() == 6 && right.size() == 6 && near(middle(left), 395) && near(middle(right), 795) && near(left.get(0)[2], 384) && near(left.get(5)[2], 384 + 148),
+                    "3 x 2 each once transforming, centred at x 395 and 795 from y 384, rows 148 apart");
             for (int k = 0; k < 2; k++) {
                 Object[] head = p.sprite(k == 0 ? "head_jacob" : "head_esau", k == 0 ? 0 : 595, k == 0 ? 595 : 1240);
                 String name = k == 0 ? "Jacob" : "Esau";
@@ -606,14 +609,16 @@ public final class ItemsCheck {
             ok(figures(195, 595).equals("0") && Math.abs((box(last)[0] + box(last)[2]) / 2 - 290) <= 1 && sideArrows("side_l", 0, 1240) == 1,
                     "his third form, alone, keeps the left column and the arrow");
             ok(ui.tap(210, 835) && ui.shelfFirst[0] == 0, "and round again");
-            // paging: each his own
+            // paging: each his own, by the arrows either side of his name
             draw(state);
-            Object[] jd = p.sprite("arrow_down", 0, 595), ed = p.sprite("arrow_down", 595, 1240);
-            ok(near((Float) jd[2], 728) && near((Float) ed[2], 728) && p.sprite("arrow_up", 0, 1240) == null, "a down arrow under each grid at y 728, no up arrow on the first pages");
-            ok(ui.tap(395, 760) && ui.twinPage[0] == 1 && ui.twinPage[1] == 0, "Jacob's down arrow turns his page only");
+            Object[] jl = p.sprite("side_l", 200, 260), jr = p.sprite("side_r", 500, 580), el = p.sprite("side_l", 600, 660), er = p.sprite("side_r", 900, 960);
+            ok(jl != null && jr != null && el != null && er != null && near((Float) jl[1], 235) && near((Float) jr[1], 534) && near((Float) el[1], 635)
+                    && near((Float) er[1], 934) && near((Float) jr[2], 286) && ((Number) jr[3]).intValue() == 3, "3x side arrows 160 left and 139 right of each name");
+            ok(near((Float) jl[4], TabItems.ARROW_DIM) && near((Float) jr[4], 1f) && p.sprite("arrow_up", 0, 1240) == null && p.sprite("arrow_down", 0, 1240) == null,
+                    "first page: left dimmed, and no up or down arrows");
+            ok(!ui.tap(245, 316) && ui.tap(544, 316) && ui.twinPage[0] == 1 && ui.twinPage[1] == 0, "Jacob's right arrow turns his page only");
             draw(state);
-            ok(p.sprite("arrow_up", 0, 595) != null && p.sprite("arrow_up", 595, 1240) == null, "his up arrow shows past the first page");
-            ok(ui.tap(395, 344) && ui.twinPage[0] == 0, "and turns it back");
+            ok(ui.tap(245, 316) && ui.twinPage[0] == 0, "and his left one turns it back");
             draw(state);
             ok(ui.scroll(1, 800) && ui.twinPage[1] == 1 && ui.twinPage[0] == 0 && ui.scroll(1, 300) && ui.twinPage[0] == 1, "a swipe turns the page of the side it began on");
             ui.twinPage[0] = 0; ui.twinPage[1] = 0;
@@ -624,7 +629,7 @@ public final class ItemsCheck {
             ok(ui.tap(fx, fy) && ui.formOpen == 5 && ui.formTwin == 1, "a tap on Esau's figure opens his form");
             draw(state);
             Object[] head = p.sprite("head_esau", 0, 650);
-            ok(head != null && p.sprite("head_jacob", 0, 1240) == null && p.at(4).size() == 9 && near(middle(p.at(4)), 435) && p.at(3).size() == 4 && p.find("Spun") != null,
+            ok(head != null && p.sprite("head_jacob", 0, 1240) == null && p.at(4).size() == 6 && near(middle(p.at(4)), 435) && p.at(3).size() == 4 && p.find("Spun") != null,
                     "Esau's head and 3 x 3 on the left, the panel on the right");
             boolean own = true;
             for (float[] q : p.at(3)) own &= (int) q[0] != 13 && (int) q[0] != 14;
@@ -633,7 +638,7 @@ public final class ItemsCheck {
             ok(ui.tap(800, 600) && ui.formOpen == -1, "a tap on the panel closes back to both");
             ui.twinPage[0] = 0; ui.twinPage[1] = 0;
             draw(state);
-            ok(p.at(4).size() == 18, "both again");
+            ok(p.at(4).size() == 12, "both again");
             // a tapped item
             ok(ui.tap(270, 450) && ui.detail && ui.selTwin == 0 && ui.sel == 0, "a tap on Jacob's first item opens it");
             draw(state);
@@ -654,7 +659,7 @@ public final class ItemsCheck {
             draw(state);
             int[] ei2 = range(1, 19);
             draw(twins(jf, ji, ef, ei2));
-            ok(ui.selTwin == 1 && ui.sel == -1 && ui.twinShown[1] == 2 && ui.twinShown[0] == 0, "a new item of Esau's jumps to his page, Jacob's stays");
+            ok(ui.selTwin == 1 && ui.sel == -1 && ui.twinShown[1] == 3 && ui.twinShown[0] == 0, "a new item of Esau's jumps to his page, Jacob's stays");
             ui.formOpen = 5; ui.formTwin = 1;
             draw(twins(jf, ji, new int[0], ei2));
             ok(ui.formOpen == -1, "his form closes when its count drops to zero");
@@ -666,6 +671,10 @@ public final class ItemsCheck {
             fresh();
             draw(twins(new int[0], ji, new int[0], ei));
             ok(figures().isEmpty() && sideArrows("side_l", 0, 1240) + sideArrows("side_r", 0, 1240) == 0, "no forms: no shelf");
+            ui.twinPage[0] = 0; ui.twinPage[1] = 0;
+            draw(twins(new int[0], ji, new int[]{5, 1}, ei));
+            ok(p.at(4).size() == 9 + 6 && ui.twinPages[0] == 2 && ui.twinPages[1] == 3, "a brother with no form keeps 3 x 3; the transforming one has 6 a page");
+            fresh();
             draw(twins(new int[]{3, 1}, ji, new int[]{15, 3, 13, 2}, ei));
             Object[] one = figures().get(0), name = p.find("Seraphim");
             ok(((Number) one[3]).intValue() == 3 && name != null && near((Float) name[1] - box(one)[2], 12) && box(one)[2] < 595,
@@ -675,16 +684,16 @@ public final class ItemsCheck {
                     && Math.abs((box(figures().get(2))[0] + box(figures().get(2))[2]) / 2 - 900) <= 1, "Esau's columns 105 either side of x 795");
             ui.twinPage[0] = 0;
             draw(twins(new int[]{3, 1}, ji, new int[]{15, 3, 13, 2}, ei));
-            ok(ui.tap(395, 760) && ui.twinPage[0] == 1 && ui.formOpen == -1, "the grid's down arrow is not taken by a lone form under it");
+            ok(p.at(4).size() == 6 + 2 && ui.tap(544, 316) && ui.twinPage[0] == 1 && ui.formOpen == -1, "Jacob's page of 6 (two rows) beside Esau's last, and his right arrow pages him");
             // more than two on each side: the arrows at the outer edges
             fresh();
             draw(twins(new int[]{3, 1, 0, 1, 7, 1}, ji, new int[]{15, 1, 13, 1, 2, 1}, ei));
-            Object[] l = p.sprite("side_l", 0, 1240), r = p.sprite("side_r", 0, 1240);
+            Object[] l = shelfArrow("side_l", 0, 1240), r = shelfArrow("side_r", 0, 1240);
             ok(l != null && r != null && near(box(l)[2], 395 - 172) && near(box(r)[0], 795 + 172) && near((box(l)[1] + box(l)[3]) / 2, 835),
                     "a sideways arrow 172 out from each brother's middle, centred on y 835");
             ui.twinPage[0] = 0;
             draw(twins(new int[]{3, 1, 0, 1, 7, 1}, ji, new int[]{15, 1, 13, 1, 2, 1}, ei));
-            ok(ui.tap(395, 770) && ui.twinPage[0] == 1 && ui.formOpen == -1, "the grid's down arrow still works between the columns");
+            ok(ui.tap(544, 316) && ui.twinPage[0] == 1 && ui.formOpen == -1, "his name's arrow pages the grid with the shelf's arrows showing");
             ok(ui.tap(980, 835) && ui.shelfFirst[1] == 2 && ui.shelfFirst[0] == 0, "Esau's arrow pages his own");
 
             // the order each brother's forms first appeared in, kept apart from the other's
@@ -716,18 +725,84 @@ public final class ItemsCheck {
             ok(bad == 0, "the brothers' shelves: nothing overlaps or leaves x 180 to 1010, y 721 to 928 (" + bad + " bad)");
         }
 
+        /** T178: the paging arrows stay 8 px clear of everything, and their taps cover no item, figure or other arrow. */
+        void paging() throws Exception {
+            int bad = 0, taps = 0, n = 0;
+            int[] some = {0, 3, 5, 2, 2, 1}, many = range(1, 45), j = range(20, 30), e = range(60, 30);
+            List<Json.J> states = new ArrayList<>();
+            states.add(single(new int[0], many));
+            states.add(single(some, many));
+            states.add(tainted(new int[0]));
+            states.add(tainted(some));
+            states.add(twins(some, j, some, e));
+            states.add(twins(some, j, new int[0], e));
+            states.add(twins(new int[0], j, new int[0], e));
+            for (Json.J state : states) for (boolean panel : new boolean[]{false, true}) {
+                fresh();
+                ui.detail = panel;
+                ui.sel = 13;
+                draw(state);
+                List<float[]> solid = new ArrayList<>(), arrows = new ArrayList<>();
+                for (float[] c : p.pics) if (c[3] >= 3) solid.add(new float[]{c[1], c[2], c[1] + 32 * c[3], c[2] + 32 * c[3]});
+                for (Object[] q : p.sprites) {
+                    String name = (String) q[0];
+                    boolean turn = name.startsWith("side_") && (((Number) q[3]).intValue() == 4 ? !twinShelfArrow(q) : true);
+                    if (turn) arrows.add(box(q));
+                    else if (name.startsWith("form_") || name.startsWith("head_")) solid.add(box(q));
+                }
+                n += arrows.size();
+                for (float[] a : arrows) {
+                    if (a[0] < 196 || a[2] > 1010 || (panel && a[0] < TabItems.PANEL_DIVIDER_X && a[2] > TabItems.PANEL_DIVIDER_X - 11)) bad++;
+                    for (float[] b : solid) if (a[0] < b[2] + 8 && b[0] < a[2] + 8 && a[1] < b[3] + 8 && b[1] < a[3] + 8) bad++;
+                    for (Ui.Hit h : ui.hits) {
+                        if (a[0] < h.x || a[2] > h.x + h.w || a[1] < h.y || a[3] > h.y + h.h) continue;
+                        for (float[] b : solid) if (b[3] - b[1] > 80 && h.x < b[2] - 6 && b[0] + 6 < h.x + h.w && h.y < b[3] - 6 && b[1] + 6 < h.y + h.h) taps++;
+                        for (float[] o : arrows) if (o != a && h.x < o[2] && o[0] < h.x + h.w && h.y < o[3] && o[1] < h.y + h.h) taps++;
+                    }
+                }
+            }
+            ok(n > 20 && bad == 0, "the paging arrows (" + n + " drawn) keep 8 px from items, figures and heads, inside the paper and left of the divider (" + bad + " bad)");
+            ok(taps == 0, "their taps cover no item, figure or other arrow (" + taps + " bad)");
+        }
+
+        /** A brother's shelf arrow (T177): 4x, beside the figures at the bottom. */
+        private static boolean twinShelfArrow(Object[] q) { return (Float) q[2] > 750; }
+
+        @SuppressWarnings("unchecked")
+        private Json.J tainted(int[] forms) throws Exception {
+            Json.J state = single(forms);
+            List<Object> slots = new ArrayList<>();
+            for (int id = 1; id <= 30; id++) {
+                Map<String, Object> it = new java.util.LinkedHashMap<>();
+                it.put("id", (double) id);
+                it.put("name", "#ITEM" + id);
+                slots.add(it);
+            }
+            Map<String, Object> m = new HashMap<>();
+            m.put("max", 30.0);
+            m.put("items", slots);
+            ((Map<String, Object>) state.get("players").at(0).raw()).put("slots", m);
+            return state;
+        }
+
         String figures(float x0, float x1) {
             StringBuilder b = new StringBuilder();
             for (Object[] q : figures()) if ((Float) q[1] >= x0 && (Float) q[1] < x1) b.append(((String) q[0]).substring(5)).append(' ');
             return b.toString().trim();
         }
 
-        int sideArrows(String region, float x0, float x1) { return p.sprite(region, x0, x1) == null ? 0 : 1; }
+        int sideArrows(String region, float x0, float x1) { return shelfArrow(region, x0, x1) == null ? 0 : 1; }
+
+        /** A brother's shelf arrow (not the paging ones higher up). */
+        Object[] shelfArrow(String region, float x0, float x1) {
+            for (Object[] s : p.sprites) if (s[0].equals(region) && (Float) s[1] >= x0 && (Float) s[1] < x1 && twinShelfArrow(s)) return s;
+            return null;
+        }
 
         /** The figures, pips, side arrows and names at the bottom of the page. */
         List<float[]> shelfBoxes() {
             List<float[]> boxes = new ArrayList<>();
-            for (Object[] q : p.sprites) if (((String) q[0]).startsWith("form_") || ((String) q[0]).startsWith("pip_") || ((String) q[0]).startsWith("side_")) boxes.add(box(q));
+            for (Object[] q : p.sprites) if (((String) q[0]).startsWith("form_") || ((String) q[0]).startsWith("pip_") || ((String) q[0]).startsWith("side_") && twinShelfArrow(q)) boxes.add(box(q));
             for (Object[] t : p.texts) {
                 float x = (Float) t[1], base = (Float) t[2], size = (Float) t[4];
                 if (base > 750 && base < 940 && !t[0].equals(" ")) boxes.add(new float[]{x, base - size * 0.6f, x + sizes.width(Face.SMALL, size, (String) t[0]), base});

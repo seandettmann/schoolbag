@@ -39,8 +39,8 @@ final class ItemForms {
     // ---- one player's shelf (T176) ----
     static final int SHELF_SHOWN = 4;
     static final float SHELF_CX = TabItems.WIDE_CX, SHELF_W = 765;          // the columns share x 230 to 995
-    static final float HIT_TOP = 730, HIT_BOTTOM = 930;                     // from under the down arrow to the time line
-    static final float TALL_TOP = 724;                                      // a tall figure's top: 8 px under the arrow's ink
+    static final float HIT_TOP = 730, HIT_BOTTOM = 930;                     // from under the grid to the time line
+    static final float TALL_TOP = 724;                                      // a tall figure's top: under the grid
     static final float FEET_LOWEST = 926;                                   // 20 px above the run timer's ink, even if a head then passes TALL_TOP
     static final float BIG_BOTTOM = 912, PAIR_BOTTOM = 905, COL_BOTTOM = 839;   // the figures' feet
     static final float PAIR_APART = 392, PAIR_ROOM = 380, NAME_GAP = 18;
@@ -51,12 +51,12 @@ final class ItemForms {
     static final float EVEN = 12;                                           // figure to pips to name, ink to ink (T177)
     static final float PIPS_H = 44;                                         // the pips' height beside a large figure
 
-    // ---- Jacob and Esau (T177): each the same shelf in his own half, centred under his down arrow ----
+    // ---- Jacob and Esau (T177): each the same shelf in his own half, centred under his grid ----
     static final int TWIN_SHOWN = 2;
     static final float TWIN_APART = 210, TWIN_NAME_W = 174, TWIN_ROOM = 380;  // between the columns; a name clear of the divider; the lone form's row
     static final float TWIN_FIG_W = 105, TWIN_NAME_SIZE = 46;
-    static final float TWIN_HIT_TOP = 748, TWIN_ONE_HIT_TOP = 780;           // under the grid; under the arrow, which a lone form sits below
-    static final float ARROW_HIT_HALF = 48;                                  // the columns' hits leave the down arrow this much each way
+    static final float TWIN_HIT_TOP = 748, TWIN_ONE_HIT_TOP = 780;           // under the grid; lower for a lone form
+    static final float ARROW_HIT_HALF = 48;                                  // the columns' hits leave the middle of his half this much each way
     static final float SIDE_OUT = 172, SIDE_Y = 835, SIDE_HIT_IN = 164, SIDE_HIT_W = 48;
 
     /**

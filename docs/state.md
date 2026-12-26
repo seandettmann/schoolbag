@@ -29,7 +29,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). On My Stuff! the curse or goal name can cover the scroll-down arrow (no ticket).
 - README now describes 0.8.0 (not yet released; checked against the changelog, not the code) and has no restart line; T173 or T110 adds one. ROADMAP lists the new menus.
 ## Next
-- A brother's full third item row touches tall figures (T177). Sean picked G1; build it with his left/right paging pick (H1 or H2, `schoolbag-art` `.../paging-2026-12-26/`). T175 to T177 are in no test build (test.172 is older); /prerelease makes one.
+- T178 built (G1 two rows for a transformed brother; H1 and H2 side-arrow paging; stills in `schoolbag-art` `.../paging-2026-12-26/built/`; `check.sh app` 36 passed). Sean has not seen the panel-open or Tainted Isaac views. T175 to T178 are in no test build (test.172 is older); /prerelease makes one.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
 - **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banners in the game's language) and T173 (hold the R Key to restart), after T167's two Thor checks.
 - Sean looks over the not-drawn states, and confirms the R Key replaces Select + X (T173), before release. New README pictures are not drawn.
