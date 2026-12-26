@@ -857,3 +857,17 @@ Sean picked mock A (`schoolbag-art`, `tools/mockups/3dsplus/vertical-dividers-20
 - `main.lua` has little room for new main-chunk locals: put this inside a function or an existing block.
 - Mod 0.7.23 (`main.lua`, `metadata.xml`, `tests/check_ebb.lua`). CHANGELOG, under `## 0.8.0`: `### Mod 0.7.23` block, Fixed. `docs/thor-queue.md`: one line to check the banner appears once, HUD hidden and HUD shown, and not on continue.
 - **Acceptance:** `tools/check.sh mod` passes with a test for: the banner on gaining a form, none on the first look (continued run), none while already transformed. `tests/check_workshop.py` passes. Commit and push to `main`; **no** Workshop upload.
+
+
+## Transformations on My Stuff! (Sean, Dec 25 2026)
+
+### T176 App: the new transformation section and Items page layout `ready` (builder, Sonnet medium; app, art repo, docs)
+- **Approved look (Sean, Dec 25):** art repo `tools/mockups/3dsplus/transformations-g-variants-2026-12-25/`: `out/balance-1.png` to `balance-4.png` are the target (state 2, with the "Nothing yet!" note, over state 1). `scripts/bal.py`, `scripts/duo.py`, `scripts/core-vs-mock.diff` and the costume composer `scripts/make.py` give the exact positions and sizes. The scripts are throwaway: match the stills, write clean code.
+- **Art first:** new `tools/artbundle/cut_forms.py` (wired into `build_bundle.py`, uses `--characters`) adds to the bundle: a figure per form 0-13 and 15 (Isaac wearing that transformation's costume) and three pips (empty, filled, done) made from the game font's letter O (`duo.py` `opip`, style P1: done = gold centre with a glint). Run it on `schoolbag-art/art`, commit and **push schoolbag-art before the app push**. No game art in this repo.
+  - Stompy (13) and Necromancer (15) have no costume art: use plain Isaac. Look at the Seraphim figure: it came out faceless in the mock composer. Fix it if the costume files show how, else say so.
+- **Shelf** (one player): figures full colour with gold pips once transformed, otherwise about 35% alpha with filled/empty pips. 1: big, centred as a group, name and pips to its right. 2: two of those side by side, smaller. 3 and 4: columns with figure, smaller pips, name under. More than 4: "+" pages by 4 as now, placed so it overlaps nothing. No item icons or "N/3" on the shelf. Tapping a form still opens today's panel.
+- **Order:** forms keep the order they first appeared in during the run (per player, in `Ui`; a form that drops to 0 leaves; new run resets). After an app restart, today's sort is the starting order.
+- **Page:** title higher, wider columns centred on the parchment (x 612), rows spaced wider with no shelf; still 15 items a page with the shelf and 20 without. Page arrows hidden when there is one page. No items and no forms: "Nothing yet!".
+- **Leave as they are:** Jacob & Esau's page and shelf, the right-hand panel's content, Tainted Isaac's slot page. Shared constants may affect them: give them their own where needed and look at a still of each.
+- **Docs:** CHANGELOG `## 0.8.0`, `### App`, Changed. `docs/thor-queue.md` one line. Mark `built`.
+- **Acceptance:** `tools/check.sh app` passes, with a check for the fixed order. `Render` stills (`heartsOnTop` true) for empty, a few items, 20 items, 1, 2, 3, 4 and 6 forms with a full grid, the tapped panel, Jacob & Esau and Tainted Isaac: nothing overlaps (arrows, names, timer). A state with all-zero `forms` shows no shelf. Stills and notes saved under the mock-up folder's `built/`. Commit and push to `main`; no release.
