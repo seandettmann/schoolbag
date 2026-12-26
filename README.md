@@ -333,7 +333,8 @@ itself to the bottom one.
 - **Items:** the items you have picked up, in the order you picked them
   up, five across. Tap one to narrow the grid and see it with its name, rooms
   and description (the others fade). With more than one page, tap the arrows
-  beside the items (for Jacob and Esau, beside each name) or swipe up or down. Transformations you have
+  beside the items (for Jacob and Esau, beside each name; above and below the
+  items while one is open, except for them) or swipe up or down. Transformations you have
   something toward are listed under the items; tap one for what to look for,
   and tap the panel to close it. With more than four, tap the "+".
 - **Notes:** the chances and stats, then the next completion mark to go for.

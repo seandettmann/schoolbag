@@ -11,7 +11,7 @@ Before testing: mod 0.7.22 loaded (untick and re-tick it in GameNative's Manage 
 
 ## In a run
 - [ ] T176 (needs a new test build): My Stuff! with 0 to 5+ transformations: figures and pips are clear of arrows and time, order holds, tapping a figure opens its panel.
-- [ ] T178 (needs a new test build): My Stuff!'s side arrows are easy to hit and page the right way (Isaac, panel open, Jacob and Esau by their names); two item rows clear the figures.
+- [ ] T178 (needs a new test build): My Stuff!'s side arrows are easy to hit and page the right way (Isaac, Jacob and Esau by their names), and with Isaac's panel open the up and down arrows still work; two item rows clear the figures.
 - [ ] T177 (needs a new test build): Jacob and Esau's transformations (side arrows page and wrap, figures open the panel); Stompy and Necromancer figures.
 - [ ] T174 (needs a new test build): the vertical dividers look hand-drawn: Items with an item selected, and Jacob and Esau on Items and Notes.
 - [ ] T169 to T171 (needs a new test build): every link on Help, About and Performance responds and the lit icon steps back up; Performance and Details show live numbers and the battery.

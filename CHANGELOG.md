@@ -41,6 +41,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - Transformations on My Stuff! sit a little higher, with even gaps, clear of the arrows and the timer.
 - My Stuff! spreads over the whole page, hides arrows when there is one page, and says "Nothing yet!" when empty.
 - My Stuff! now pages left and right, with arrows beside the items, or beside each name for Jacob and Esau.
+- With an item or transformation open, Isaac’s My Stuff! still pages with arrows above and below.
 - A brother with a transformation started shows two rows of items on My Stuff!, clear of the figures.
 
 #### Fixed

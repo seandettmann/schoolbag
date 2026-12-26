@@ -129,8 +129,8 @@ public final class ItemsCheck {
         ok(ui.itemsPages == 4 && ui.itemsPageShown == 1, "3 wide: 4 pages, and item 20 (index 20) is on page 2 (12 a page)");
         ok(ui.itemsPageShown == TabItems.pageOf(20, 12), "the shown page holds the selected item");
         // 3 wide: the second cell of the first row; the panel stays open, the selection moves
-        float step = TabItems.NARROW_PAGED_STEP;
-        float left = Math.round(TabItems.NARROW_PAGED_CX - ((TabItems.NARROW_COLS - 1) * step + TabItems.FRAME) / 2f);
+        float step = TabItems.STEP;
+        float left = Math.round(TabItems.NARROW_CX - ((TabItems.NARROW_COLS - 1) * step + TabItems.FRAME) / 2f);
         int second = ui.itemsPageShown * 12 + 1;   // the page's second cell
         ok(tap(ui, left + step + 60, TabItems.TOP + 60) && ui.detail && ui.sel == second, "a tap on another cell moves the selection, the panel stays");
         draw(art, state, ui, w);
@@ -152,6 +152,22 @@ public final class ItemsCheck {
         ok(ui.scroll(-1, 800) && ui.detailScroll == 300 - TabItems.SCROLL_STEP, "and scrolls back");
         draw(art, state, ui, w);
         ok(ui.detailScroll >= 0 && ui.detailScroll <= ui.detailScrollMax, "the scroll stays inside the text drawn (max " + ui.detailScrollMax + ")");
+        // T178: beside a panel one player pages with the up and down arrows, not the side ones
+        ui.detail = true;
+        ui.sel = 20;
+        ui.itemsPage = -1;
+        draw(art, state, ui, w);
+        float nx = TabItems.NARROW_CX;
+        ok(ui.itemsPageShown == 1 && tap(ui, nx, 270) && ui.itemsPage == 0, "panel open: the up arrow turns back");
+        ui.itemsPage = 1;
+        draw(art, state, ui, w);
+        ok(tap(ui, nx, 900) && ui.itemsPage == 2, "panel open: the down arrow goes on");
+        Rec shown = new Rec(art);
+        ui.itemsPage = 1;
+        Hud.draw(shown, state, ui, w, 1000);
+        Object[] up = shown.sprite("arrow_up", 0, 1240), dn = shown.sprite("arrow_down", 0, 1240);
+        ok(up != null && dn != null && near((Float) up[1], 371) && near((Float) up[2], 236) && near((Float) dn[2], 872)
+                && shown.sprite("side_l", 0, 1240) == null && shown.sprite("side_r", 0, 1240) == null, "panel open: up at 236, down at 872, no side arrows");
         // a new item: back to the newest, on its page
         ui.itemsPage = 0;
         ui.sel = 0;
@@ -467,7 +483,7 @@ public final class ItemsCheck {
             ui.sel = 0;
             draw(state);
             List<float[]> g = p.at(4), held = p.at(2), look = p.at(3);
-            ok(g.size() == 12 && near(middle(g), TabItems.NARROW_PAGED_CX) && downLine(p.rects, 650, 305, 611), "a form open: 3 x 4 left of the divider");
+            ok(g.size() == 12 && near(middle(g), 435) && downLine(p.rects, 650, 305, 611), "a form open: 3 x 4 left of the divider");
             ok(figures().isEmpty() && held.size() == 2 && near(held.get(0)[2], 367) && held.get(0)[1] > 650, "the shelf is hidden; the panel holds the two items");
             Object[] title = p.find("Spun"), count = p.find("2 of 3");
             float tw = TabItems.spacedWidth(sizes, Face.TITLE, TabItems.NAME_SIZE, TabItems.NAME_TRACK, "Spun");
@@ -748,6 +764,8 @@ public final class ItemsCheck {
                     String name = (String) q[0];
                     boolean turn = name.startsWith("side_") && (((Number) q[3]).intValue() == 4 ? !twinShelfArrow(q) : true);
                     if (turn) arrows.add(box(q));
+                    else if (name.equals("arrow_up") || name.equals("arrow_down"))   // by the ink: 80 x 28, inside a 128 x 64 frame
+                        arrows.add(new float[]{(Float) q[1] + 24, (Float) q[2] + 20, (Float) q[1] + 104, (Float) q[2] + 48});
                     else if (name.startsWith("form_") || name.startsWith("head_")) solid.add(box(q));
                 }
                 n += arrows.size();
