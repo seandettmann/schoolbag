@@ -25,7 +25,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Not built: Tainted Isaac's "swapped next" marker and more changing actives (need a Thor probe). The Bag's result and the Urn of Souls count aren't possible without REPENTOGON.
 - `STATE_FULL_MAP_EFFECT` isn't read, so The World and the like may not light the map icons.
 - `check_boss_layout`, SpotCheck and TuckCheck have each failed once and passed on reruns.
-- T148: pickup animation names, two-trinket order and fading come from code and other mods.
+- T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). On My Stuff! the curse or goal name can cover the scroll-down arrow (no ticket).
 - README now describes 0.8.0 (not yet released; checked against the changelog, not the code) and has no restart line; T173 or T110 adds one. ROADMAP lists the new menus.
 ## Next
