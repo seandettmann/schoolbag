@@ -339,7 +339,7 @@ public final class StatsCheck {
         ok(u.tap(Hud.COL_CX, 448), "the Gamekid opens Settings");
         draw(u, s, 1400);
         int choices = 0;
-        for (Ui.Hit h : u.hits) if (h.x < 1060 && h.h == SettingsPages.HIT_H) choices++;
+        for (Ui.Hit h : u.hits) if (h.x >= Menu.LEFT && h.x + h.w <= Menu.RIGHT && h.y >= 300 && h.y < 920) choices++;
         ok(u.tab.equals("settings") && choices == 5, "the run's Settings has five choices, none for Stats: " + choices);
         Ui v = new Ui();
         v.firstDone = true;

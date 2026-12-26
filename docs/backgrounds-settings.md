@@ -32,7 +32,7 @@ Add to `Style`: `DIRT 0xFF734136` (3F231D until Dec 12), `ON_DIRT`, `HUD_DIM 0xF
 `Hud.sketches(table, dead, paper)` draws a page's pencil sketches and scribbles in a layer clipped to the page's paper. `TabItems` and `TabRoom` call it, always. `TabMap` does not: the Map page's paper is plain (T49 adds scratch marks drawn into that paper layer). The tab scraps' own scribbles (`sc_s3` on the Map's, `sc_s7` on the Room's) are not in any table and stay.
 
 ## (e) Settings
-Since T172: `SettingsPages` draws **Background** as three words side by side (Dynamic, Dirt, Pale), the pointer and full ink on the one in use; tapping one sets `ui.bgMode`. There is no sub-page: `Pages.draw` has no `backgrounds` case, and the page's title word is gone from `Pages.WORDS`.
+Since T172: `SettingsPages` draws **Background** as three words (Dynamic, Dirt, Pale): stacked, or side by side when the R Key is below, the pointer and full ink on the one in use; tapping one sets `ui.bgMode`. There is no sub-page: `Pages.draw` has no `backgrounds` case, and the page's title word is gone from `Pages.WORDS`.
 
 ## (f) Art (do first, push to schoolbag-art before any app code)
 1. `tools/artbundle/cut_backdrops.py`: add `FLOOR_LOOKS`: copy the 24 rows `cellar`..`home` verbatim from `v0.4.0:tools/artbundle/cut_backdrops.py` (`DARKROOM` and `mirror` mode already exist). Build the pale sheet exactly as today (`backdrops.png` sha256 unchanged). Then pack the 12 room patches **before tinting** plus the 24 floor patches (shelf packing at 640 wide) into `sheets/backdrops_dark.png`, regions `bdd_<name>`; assert luminance <= 45 and seams on all 36; region cleanup drops `bd_` and `bdd_`.

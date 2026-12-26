@@ -369,7 +369,7 @@ public final class BackdropsCheck {
         check(ui.hits.size() == 10, "Settings has five choices, the three icons, Draw and Erase (" + ui.hits.size() + ")");   // the page's taps come first; no Back
         if (ui.hits.size() != 10) return;
         List<Ui.Hit> hits = new ArrayList<>(ui.hits.subList(0, 5));
-        for (Ui.Hit r : hits) check(r.h >= 100 && r.w >= 100, "a choice is big enough to tap (" + r.w + " x " + r.h + ")");
+        for (Ui.Hit r : hits) check(r.h >= 80 && r.w >= 100, "a choice is big enough to tap (" + r.w + " x " + r.h + ")");
         // the last three are Background's: Dynamic (the default), Dirt, Pale
         check("dynamic".equals(ui.bgMode), "Backgrounds starts at Dynamic");
         String[] want = {"dynamic", "dirt", "pale"};
@@ -386,13 +386,13 @@ public final class BackdropsCheck {
             shots[i] = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
             Hud.draw(painter(shots[i]), null, u, words(), 1000);
         }
-        Ui.Hit row = hits.get(2);
+        Ui.Hit row = hits.get(2), last = hits.get(4);   // the stacked choices, top and bottom
         for (int i = 1; i < 3; i++) {
             int inside = 0, outside = 0;
             for (int y = 0; y < 1080; y++)
                 for (int x = 0; x < 1240; x++)
                     if (shots[0].getRGB(x, y) != shots[i].getRGB(x, y)) {
-                        if (y >= row.y && y < row.y + row.h) inside++; else outside++;
+                        if (y >= row.y && y < last.y + last.h) inside++; else outside++;
                     }
             check(inside > 0, "Settings shows " + Backdrops.MODES[i] + " in the Background row");
             check(outside == 0, "Settings' " + Backdrops.MODES[i] + " differs from Pale outside the Background row in " + outside + " px");

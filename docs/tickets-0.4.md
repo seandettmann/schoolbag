@@ -852,6 +852,11 @@ Sean picked mock A (`schoolbag-art`, `tools/mockups/3dsplus/vertical-dividers-20
 - **Acceptance:** `tools/check.sh app` passes, with a check for each brother's order. `Render` stills (`heartsOnTop` true) for 1, 2, 3, 4 and 6 forms with a full grid, and Jacob and Esau with 0, 1, 2 and 3+ forms (one brother complete, long names): gaps and timer clearance measured, nothing overlapping. Stills saved under the mock-up folder's `built/`. Commit and push to `main`; no release.
 - **Built (Dec 25):** all as above, with three limits. The two tallest figures at 5x reach y 721 to keep the 20 px over the timer; 40 to 41 px tall figures at 3x have 4 to 7 px (not 12) to their pips; a brother's full third row of items can touch or overlap a tall figure under it.
 
+### T179 App: Settings rebalanced, bigger and stacked `built` (Dec 26), pushed (builder, Sonnet medium; app, app/dev, docs)
+- **Pick (Sean, Dec 26):** mock-up D, art repo `tools/mockups/3dsplus/settings-rebalance-2026-12-26/` (`out/D.png`).
+- **Look:** without the R Key, Game HUD and Background at 5x, Background's three choices stacked, the block centred on y 630 between runs and 594 paused (clear of the time), bottom doodles covered. The paused page with the key is unchanged.
+- **Taps:** full text width, meeting halfway between neighbours; some are under 100 high.
+
 ### T178 App: My Stuff! pages left and right, two item rows for a transformed brother `built` (builder, Sonnet medium; app, art repo, docs)
 - **Picks (Sean, Dec 25-26):** art repo `tools/mockups/3dsplus/`. G1 from `twin-grid-2026-12-26/` (`out/G1-two-rows.png`). H2 for Jacob and Esau and H1 for everyone else, from `paging-2026-12-26/` (`out/H2-twins.png`, `out/H1-isaac.png`; `scripts/h-vs-core.diff` has the positions, `g` = 1 and `h` = 1 or 2; the twins' stills used G1). Scripts are throwaway: match the stills, write clean code, no system properties, no forced middle page.
 - **G1:** a brother with at least one form shows two rows of 4x items, 6 a page (top 384, row step 148). A brother with none keeps 3x3. Page counts and the jump to the selected item follow the page size.

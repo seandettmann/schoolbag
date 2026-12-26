@@ -174,17 +174,19 @@ public final class TabsCheck {
             ui.tap(GX, GY);
             draw(art, state, ui, items, 1400);
             int left = 0;
-            for (Ui.Hit h : ui.hits) if (h.x < 1060) { left++; if (h.x < 230 || h.x + h.w > 982 || h.y < 280 || h.h < 100 || h.w < 100) bad += fail("a tap target out of place: " + h.x + "," + h.y + " " + h.w + "x" + h.h); }
+            for (Ui.Hit h : ui.hits) if (h.x < 1060) { left++; if (h.x < 230 || h.x + h.w > 982 || h.y < 280 || h.h < (key ? 100 : 80) || h.w < 100) bad += fail("a tap target out of place: " + h.x + "," + h.y + " " + h.w + "x" + h.h); }
             if (left != 5) bad += fail("Settings has " + left + " tap targets on the page, want its 5 choices (no Back)");
-            float hud = key ? 406 : 460, bg = key ? 612 : 668;
-            ui.tap(490, hud);
+            // with the R Key the choices are side by side; without it (T179) Background's are stacked
+            float hud = key ? 406 : 437;
+            ui.tap(key ? 490 : 459, hud);
             if (ui.hideHud) bad += fail("On did not show the game's HUD");
-            ui.tap(700, hud);
+            ui.tap(key ? 700 : 751, hud);
             if (!ui.hideHud) bad += fail("Off did not hide the game's HUD");
-            float[] xs = {680, 895, 385};
+            float[] xs = key ? new float[]{680, 895, 385} : new float[]{606, 606, 606};
+            float[] ys = key ? new float[]{612, 612, 612} : new float[]{780, 869, 694};
             String[] modes = {"dirt", "pale", "dynamic"};
             for (int i = 0; i < 3; i++) {
-                ui.tap(xs[i], bg);
+                ui.tap(xs[i], ys[i]);
                 if (!ui.bgMode.equals(modes[i])) bad += fail("tapping " + modes[i] + " left Background at " + ui.bgMode);
                 draw(art, state, ui, items, 1500 + i);
             }
