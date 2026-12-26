@@ -36,5 +36,5 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Sean looks over the not-drawn states, and confirms the R Key replaces Select + X (T173), before release. New README pictures are not drawn.
 - Sean runs T167's two checks (`thor-queue.md`), which decide T172 and T173.
 - Sean: re-tick the mod (0.7.22) in GameNative, then the tests in `thor-queue.md`. Then the tests on v0.8.0-test.172.
-- T110 after his test. Item text needs four files from the patched game (Sean's PC), a bundle rebuild and a release.
+- T110 after his test. Files to grab from Sean's PC are listed in `pc-files.md`.
 - 1.0 audit (Dec 21): nine proposals waiting on Sean (the readable `--luadebug` on Help is in the new design); project doc `claude/Audit - 1.0 recommendations (Dec 21).md`. `ROADMAP.md` has 0.8.0 and 1.0.
