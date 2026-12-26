@@ -111,3 +111,6 @@ Before testing: mod 0.7.22 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T149 (needs a new test build too): playing as Jacob and Esau with the game's HUD hidden, the bottom screen has no trinkets, pocket items or names on any tab, paused too; with the HUD shown (or an older mod) the two rows are there.
 
 - **0.7.17 mod + 0.7.7 app:** the app still connects and draws; `http://127.0.0.1:8089/watch` still opens in the Thor's browser; Technology's description reads in full, and pool icons without names are recognisable.
+
+## Transformation banner (needs mod 0.7.23 uploaded)
+- [ ] T175: become a transformation: its name shows once with the HUD hidden and once (the game's own) with the HUD shown; continuing that run doesn't show it again.

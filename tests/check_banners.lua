@@ -462,6 +462,42 @@ W.paused = false
 c = frames(1)
 check(streak(c) == "layer Text:" .. (was + 1), "and carries on where it was")
 
+print("transformations")
+run(80)
+W.forms = { [0] = true } -- a continued run: already Guppy at the first look
+fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+c = run(20)
+check(words(c) == "" and not streak(c), "a form held at the first look isn't announced")
+W.forms = { [0] = true, [2] = true }
+c = run(10)
+check(words(c) == "Fun Guy" and (streak(c) or ""):match("^layer Text:"),
+  "a form gained: its name alone (the key in words without the game's text)")
+c = run(80)
+check(words(c) == "" and not streak(c), "shown once, not again while transformed")
+request("POST", "/strings", json.encode({ TRANSFORMATION_NECROMANCER = "Necromancien !" }))
+W.forms[15] = true
+c = run(10)
+check(words(c) == "Necromancien !", "the game's words for it when the app sent them")
+run(80)
+P.QueuedItem = { Item = { Type = 1, ID = 7, Name = "Third Item" } }
+W.forms[9] = true
+c = run(10)
+check(words(c) == "Oh Crap", "it takes the spot from the item's own banner")
+P.QueuedItem = nil
+run(80)
+W.forms = nil
+run(2)
+W.forms = { [0] = true }
+c = run(10)
+check(words(c) == "Guppy", "lost and regained: shown again")
+run(80)
+W.playerType, W.forms = 29, { [2] = true } -- Tainted Lazarus's other half, say
+c = run(10)
+check(words(c) == "", "another character in the same place isn't announced")
+W.playerType = nil
+W.forms = nil
+run(80)
+
 print("boss bar")
 local function bar(c)
   local back = find(c, "sprite", "gfx/ui/schoolbag_bossbar.anm2")

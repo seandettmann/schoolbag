@@ -201,10 +201,11 @@ def main():
     langs = {l.get('index'): l.get('name') for l in st.find('languages')}
     words = {code: {} for code in LANGS.values()}
     for cat in st.iter('category'):
-        if cat.get('name') not in CATEGORIES:
-            continue
         for key in cat.iter('key'):
             k = key.get('name')
+            # the mod's transformation banner (T175), whichever category they're in
+            if cat.get('name') not in CATEGORIES and not k.startswith('TRANSFORMATION_'):
+                continue
             for i, s in enumerate(key.iter('string')):
                 code = LANGS.get(langs.get(str(i + 1)))  # index 0 is the key itself
                 if code and s.text:

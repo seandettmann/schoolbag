@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.22"
+local VERSION = "0.7.23"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -3927,6 +3927,44 @@ local function watchPockets()
   end
 end
 
+-- T175: a player becomes a transformation and the game names it in the banner
+-- spot. The words are the game's own, sent by the app with the rest; without
+-- them, the game's key in words ("#TRANSFORMATION_FUN_GUY" -> "Fun Guy").
+do
+  local FORMS = { [0] = "GUPPY", "BEELZEBUB", "FUN_GUY", "SERAPHIM", "BOB", "SPUN", "YES_MOTHER", "CONJOINED",
+    "LEVIATHAN", "OH_CRAP", "BOOK_WORM", "ADULT", "SPIDER_BABY", "STOMPY", [15] = "NECROMANCER" } -- playerforms.xml
+  local seen = {} -- per player index: the character and the forms they had at the last look
+
+  local function title(stem)
+    return strings["TRANSFORMATION_" .. stem]
+      or stem:lower():gsub("_", " "):gsub("%f[%a]%a", string.upper)
+  end
+
+  function run.watchForms()
+    for i = 0, game:GetNumPlayers() - 1 do
+      local p = Isaac.GetPlayer(i)
+      if p then
+        -- a changed character (Tainted Lazarus, the Clicker) is a first look too
+        local kind, last, has = p:GetPlayerType(), seen[i], {}
+        local before = last and last.kind == kind and last.has
+        for f = 0, 15 do
+          local stem = FORMS[f]
+          if stem and p:HasPlayerForm(f) then
+            has[f] = true
+            if before and not before[f] then -- the first look is what they started with
+              reminderStepAside()
+              showBanner((title(stem)))
+            end
+          end
+        end
+        seen[i] = { kind = kind, has = has }
+      end
+    end
+  end
+
+  function run.forgetForms() seen = {} end
+end
+
 local function drawBanner()
   local k = now() - banner.t0
   if k < 0 or k >= BANNER_FRAMES then banner = nil return end
@@ -5228,6 +5266,7 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   pcall(leftovers.newRoom) -- so the room being continued in is recorded
   run.inRun = true
   pockets = {}
+  run.forgetForms()
   if serverProblem == "bind" then serverProblem = nil end -- the port may be free now
   startServer()
   remind.phase, remind.resumeAt = nil, nil
@@ -5336,6 +5375,8 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     if not ok then logOnce("couldn't watch pickups: " .. shortErr(err)) end
     ok, err = pcall(watchPockets)
     if not ok then logOnce("couldn't watch pockets: " .. shortErr(err)) end
+    ok, err = pcall(run.watchForms) -- after the pickups: it takes the spot from the item's banner
+    if not ok then logOnce("couldn't watch transformations: " .. shortErr(err)) end
     ok, err = pcall(watchBag)
     if not ok then logOnce("couldn't watch the Bag of Crafting: " .. shortErr(err)) end
     local tLeft = perf.clock()

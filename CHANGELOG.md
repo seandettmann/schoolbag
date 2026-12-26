@@ -36,6 +36,12 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - Rooms known only from the Compass or Blue Map are dark squares, and a room looks cleared only once it is cleared.
 - Vertical dividing lines are now a little uneven and hand-drawn, like the horizontal ones.
 
+### Mod 0.7.23
+
+#### Fixed
+
+- With the game's HUD hidden, becoming a transformation now shows its name in the banner again.
+
 ### Mod 0.7.22
 
 #### Added

@@ -847,3 +847,13 @@ Sean picked mock A (`schoolbag-art`, `tools/mockups/3dsplus/vertical-dividers-20
 - CHANGELOG, under 0.8.0 App, Changed: "Vertical dividing lines are now a little uneven and hand-drawn, like the horizontal ones."
 - Accept: `tools/check.sh app` passes; a `Render` still of `items main en open` matches A's divider; stills of Items and Notes for Jacob and Esau show the new lines clear of content. No other change.
 - Commit and push to `main`.
+
+### T175 Mod: the transformation banner while the HUD is hidden `built` (Sean, Dec 25) (builder, Sonnet medium; mod, tests, docs)
+- **Why:** while Schoolbag hides the game's HUD, the mod redraws the floor, item, card and pill banners (`showBanner`, `main.lua`) but not the one the game shows when a player transforms. Not yet seen on the Thor: that the game's own is hidden.
+- **Want:** when `player:HasPlayerForm(f)` turns true during a run, show the transformation's name through `showBanner` (name only, no description), in the game's language, the same text the game's own banner uses. Forms in `playerforms.xml`: 0 to 13 and 15. Each player (co-op, Jacob and Esau).
+- **Not** on the first look at a player: a continued run, a save-and-quit, or the mod loading mid-run must not replay it. A form lost and regained (e.g. a swapped or rerolled item) may show again, as the game would.
+- It takes the spot over the third item's own banner, as the game does. Call `reminderStepAside()` like the other banners. The HUD-shown case is already handled by the banner drawing path (never drawn twice); check that it is.
+- How the name is resolved: find out how `readable` turns a `#KEY` into text and use the game's own strings; don't invent an English table if the game can give it. If it can't, say so.
+- `main.lua` has little room for new main-chunk locals: put this inside a function or an existing block.
+- Mod 0.7.23 (`main.lua`, `metadata.xml`, `tests/check_ebb.lua`). CHANGELOG, under `## 0.8.0`: `### Mod 0.7.23` block, Fixed. `docs/thor-queue.md`: one line to check the banner appears once, HUD hidden and HUD shown, and not on continue.
+- **Acceptance:** `tools/check.sh mod` passes with a test for: the banner on gaining a form, none on the first look (continued run), none while already transformed. `tests/check_workshop.py` passes. Commit and push to `main`; **no** Workshop upload.

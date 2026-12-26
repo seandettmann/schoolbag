@@ -26,6 +26,6 @@ Play Isaac with the map, items and stats below the game. Schoolbag is a free dua
 Bottom screen not updating? Check that the mod is ticked and the launch option is set. Report bugs on [url=https://github.com/seandettmann/schoolbag]GitHub[/url].
 
 Boss health bars use Enhanced Boss Bars by wofsauge.</description>
-    <version>0.7.22</version>
+    <version>0.7.23</version>
     <visibility>Public</visibility>
 </metadata>
