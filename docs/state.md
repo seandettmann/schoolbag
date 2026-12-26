@@ -33,7 +33,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Test on v0.8.0-test.178 with mod 0.7.23. Closed Dec 26: T13, T85, T111 (Next goal shows on the Thor); dropped T21, T27, T29, T33.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
 - **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banner language) then T173 (hold the R Key to restart). Neither is built, uploaded or released until Sean says.
-- T167 on the Thor (Dec 26): *Restart now* works while paused; language reads `en`, and Repentance+ has no language setting. T172 needs the banner font test (`thor-queue.md`), then Sean's banner-language decision; T173 is ready. Select + X goes with it (Sean).
+- T167 on the Thor (Dec 26): *Restart now* works while paused; language reads `en`, and Repentance+ has no language setting. Banner fonts: Spanish and Russian draw, Korean doesn't. T172 needs Sean's banner-language decision (ticket); T173 is ready. Select + X goes with it (Sean).
 - Sean looks over the not-drawn states, before release. New README pictures are not drawn.
 - Sean: re-tick the mod (0.7.23) in GameNative, then the tests in `thor-queue.md`.
 - Files to grab from Sean's PC are listed in `pc-files.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (the readable `--luadebug` on Help is in the new design); project doc `claude/Audit - 1.0 recommendations (Dec 21).md`. `ROADMAP.md` has 0.8.0 and 1.0.

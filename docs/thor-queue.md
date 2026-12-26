@@ -8,7 +8,6 @@ Before testing: mod 0.7.23 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
 
 ## In a run
-- [ ] T172, banner fonts (test.178; Hide the game's HUD on): set Settings, Banner language to Chinese, then Russian, then Spanish. For each, pick up an item with an accented or non-Latin name and photograph the top screen. Set it back to Auto. Decides T172.
 - [ ] T176: My Stuff! with 0 to 5+ transformations: figures and pips are clear of arrows and time, order holds, tapping a figure opens its panel.
 - [ ] T178: My Stuff!'s side arrows are easy to hit and page the right way (Isaac, Jacob and Esau by their names), and with Isaac's panel open the up and down arrows still work; two item rows clear the figures.
 - [ ] T177: Jacob and Esau's transformations (side arrows page and wrap, figures open the panel); Stompy and Necromancer figures.
