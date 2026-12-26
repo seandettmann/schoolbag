@@ -6,7 +6,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Latest (Dec 25, evening): transformations
 - T176 (3d29ef3; art df7dc4d): new transformation shelf and Items page layout, from Sean's picks. `check.sh app` 36 passed, App workflow passed; not in a test build or on the Thor. Stills in `schoolbag-art` `.../transformations-g-variants-2026-12-25/built/`.
 - T175: the mod's transformation banner (0.7.23). `check.sh mod` 27 passed; not run in the game. English names until `stringtable.sta` (`pc-files.md`).
-- Open: Stompy and Necromancer show plain Isaac; Seraphim has no face layer (unchecked against the game); Jacob and Esau keep the old shelf.
+- Open: Stompy and Necromancer show plain Isaac, and the shelf names Necromancer "Form 15" (`TabNotes.formName`); Jacob and Esau keep the old shelf. Mock-ups J1/J2 and F1/F2 (`schoolbag-art` `.../transformations-twins-2026-12-25/`) wait on Sean.
 ## Earlier on Dec 25: Workshop page
 - Mock-ups in `schoolbag-art` `tools/mockups/3dsplus/workshop-page-2026-12-25/`. Sean picked B (its description is 8d9108b; CI Mod passed). Open: C or D (ten images, longer text). Several images show 0.8.0 features.
 - The readme-moments scripts are stale against mod 0.7.22: the server refuses `Host: x`, and the stand-in game gives no transformation counts.
