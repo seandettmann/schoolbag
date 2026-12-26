@@ -2,11 +2,11 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.172 (df780ea) has the HUD work and the new menus.
-- Mod: 0.7.22 (T167) uploaded to the Workshop Dec 25 (public, fcbbd01). Main has 0.7.23 (T175), not uploaded. New Workshop description not uploaded; Sean adds the gallery images on Steam.
+- Mod: 0.7.23 (T175) uploaded to the Workshop Dec 26 (public, f1874ad). New Workshop description not uploaded; Sean adds the gallery images on Steam.
 ## Latest (Dec 25 and 26): transformations and My Stuff! paging
 - T178 (fe50d9b; art fee9c2f): two item rows for a transformed brother; side arrows page My Stuff! (by the names for Jacob and Esau); one player with a panel open keeps up and down arrows. `check.sh app` 36 passed, App workflow passed; not in a test build or on the Thor. Stills in `schoolbag-art` `.../paging-2026-12-26/built/`.
 - T176 (3d29ef3; art df7dc4d): new transformation shelf and Items page layout, from Sean's picks. `check.sh app` 36 passed, App workflow passed; not in a test build or on the Thor. Stills in `schoolbag-art` `.../transformations-g-variants-2026-12-25/built/`.
-- T175: the mod's transformation banner (0.7.23). `check.sh mod` 27 passed; not run in the game. English names until `stringtable.sta` (`pc-files.md`).
+- T175: the mod's transformation banner (0.7.23). `check.sh mod` 27 passed; not run in the game. Uploaded Dec 26. English names until `stringtable.sta` (`pc-files.md`).
 - T177 built (J1, F1, E1, P1; art fa1baf3): brothers' shelf, Stompy and Necromancer figures, even gaps. `check.sh app` 36 passed; not in a test build or on the Thor. Stills in `schoolbag-art` `.../transformations-twins-2026-12-25/built/`.
 - T177 limit: the tallest figures in columns have 4 to 7 px (not 12) over their pips. Its third-row overlap is fixed by T178.
 ## Earlier on Dec 25: Workshop page
@@ -35,5 +35,5 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banners in the game's language) and T173 (hold the R Key to restart), after T167's two Thor checks.
 - Sean looks over the not-drawn states, and confirms the R Key replaces Select + X (T173), before release. New README pictures are not drawn.
 - Sean runs T167's two checks (`thor-queue.md`), which decide T172 and T173.
-- Sean: re-tick the mod (0.7.22) in GameNative, then the tests in `thor-queue.md`. Then the tests on v0.8.0-test.172.
+- Sean: re-tick the mod (0.7.23) in GameNative, then the tests in `thor-queue.md`. Then the tests on v0.8.0-test.172.
 - T110 after his test. Files to grab from Sean's PC are listed in `pc-files.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (the readable `--luadebug` on Help is in the new design); project doc `claude/Audit - 1.0 recommendations (Dec 21).md`. `ROADMAP.md` has 0.8.0 and 1.0.
