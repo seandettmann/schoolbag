@@ -445,15 +445,7 @@ Sean's decisions: EBB (github.com/Wofsauge/Enhanced-Boss-Bars, MIT, Copyright (c
 
 ## Hold to restart the run (Sean, Dec 19 2026)
 
-Sean: holding R on the keyboard restarts the run; he wants a held controller combination to do the same. Decisions: **Select + X**, held about **1 second** (like R), **no on-screen indicator**, **always on** (no setting, no protocol change), and **documented as a feature** so players know how to do it. No visual change, so no mock-up. A Help-page line in the app is *not* part of this ticket (it is a visual change; Sean decides after this).
-
-- T110 Mod: hold Select + X to restart the run `failed on the Thor (Dec 24 2026), needs evidence` (full text: docs/tickets-0.4-archive.md)
-  - Sean, Dec 24: holding Select + X while paused does not restart. Planned as the first fix for 0.7.8. Cause not found: `check_restart.lua` passes but fakes the buttons and the command. Unproven on the device: that the mod sees the pause menu, that his X arrives as shoot up, that `restart` works from the render callback while paused.
-  - Sean wants a method that changes nothing on screen. Ruled out: Select + X during play (Select flips the app to the Map at once); L3 alone (since Isaac's Dec 24 patch, holding L3 for 1 second toggles Item Descriptions).
-  - Repentance+ on PC has its own controller restart (its 1.9.7.6 notes mention the combo). Players report L1 + R1 + L3 + R3 held about 2 seconds; no official list of the buttons found. Sean tests it first (docs/thor-queue.md).
-  - Then: if the game's combo works, propose removing our combo and documenting the game's. If not, propose a `/watch` readout (pause seen, each button seen, command sent) to find the cause. Neither is approved yet.
-  - Thor, Dec 26 (T167): `restart` from the render callback works while paused, so the failure was in reading Select + X. T173 replaces the combo.
-  - Sean, Dec 25: picked a design for a restart button on the app's Settings tab while paused (the R Key, held for 1 second). It skips the controller, but still depends on `restart` working from the render callback while paused. Ticketed: T167 tests that, T173 builds the button and retires this combo.
+- T110 Mod: hold Select + X to restart the run `superseded` by T173 (Sean, Dec 26): the R Key replaces the combo, and T173 removes what is left of it (full text: docs/tickets-0.4-archive.md)
 
 ## Save not found under GameNative (Sean, Dec 19 2026)
 
@@ -793,6 +785,7 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 
 ### T172 App: the new Settings, and banners in the game's language `needs decision` (banner language, see Evidence) (after T168) (builder, Sonnet medium; app, app/dev, docs)
 - **Evidence (Thor, Dec 26):** `options.language` reads `en`, and Repentance+ on PC has no language setting. As written below, every player would get English banners, including a non-English Thor that gets its own language today. **Sean decides** before the Banner language bullet is built: (a) as written; (b) drop the row and follow the Thor's language; (c) keep a choice on the page (not in the picked mock-ups: new ones first).
+- **Banner fonts (checked Dec 26, not seen on the Thor):** the mod draws names in `upheaval.fnt` and descriptions in `pftempestasevencondensed.fnt`. In the art repo's copies (`tools/mockups/3dsplus/data/font/`, which may be older than Repentance+) the first is ASCII only and the second stops at Latin-1: neither has Cyrillic, Japanese, Korean or Chinese. So translated banners may show gaps today, and option (b) would leave no way to pick English. Test first: `docs/thor-queue.md`.
 - **Stills:** `settings_between_runs.png`, `settings_paused.png` (without the key: T173). Source: `row`, `top`, `between` and `key` in `settings-tune-2026-12-25/scripts/MRun.java`.
 - **Two settings, every choice in sight.** Game HUD: On, Off (On is today's `hideHud` false). Background: Dynamic, Dirt, Pale (`bgMode`). The pointer and full ink mark the one in use, the rest are the same ink at 68%; words never move when the choice does. Tapping a choice sets it (targets meet halfway between neighbours, at least 100 high). Saved values and defaults are unchanged.
 - **Places:** between runs, names on base 392 and 614, choices' middles 460 and 668. Paused with the key, 346, 406, 560 and 612; paused without it (T173 not built, or an older mod), the between-runs places. The clock stays.
@@ -807,7 +800,7 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 - **Hold:** 1 second from touch-down on the key or its words, then one `POST /restart` off the UI thread, with a buzz. Nothing is sent if the finger lifts early or slides off, a second finger lands, or the pause ends. The key stays down until the finger lifts and never fires twice. If the mod answers anything but 200, or nothing, the key just comes back up. Build on `LongPress`; the time line's own hold still works.
 - **Shown** only while paused and only when the mod sends `mod.canRestart`.
 - **After it:** the new run arrives as any other does (Map tab). A run on a typed seed restarts with the same seed, which the app doesn't see as new; the pause ending still leaves Settings.
-- **Replaces Select + X** (assumed from `state.md`; Sean to confirm): remove T110's hold (`signals.watchRestart`), its tests and the README's line, but keep Select ignored while paused. Also remove `restartTest`, `?when=resume` and the two `/watch` buttons. The next mod version; the CHANGELOG says how to restart now.
+- **Replaces Select + X** (Sean, Dec 26: cut everything left of it): remove `signals.watchRestart` with its counters and `ACTION_X`, its call in the render callback, its cases in `tests/check_restart.lua`, and the comments naming it. `docs/thor-checklist-0.7.2-restart.md` and the queued combo test are already gone. Keep Select ignored while paused (it stops a pause-menu press flipping the app to the Map), with its comment no longer naming T110. CHANGELOG history stays. Also remove `restartTest`, `?when=resume` and the two `/watch` buttons. The next mod version; the CHANGELOG says how to restart now.
 - **Acceptance:** both stills match; a check covers 0.99 s and 1.00 s, sliding off, a second finger, the pause ending mid-hold, one post per hold, and no key with an older mod; `check_restart.lua` updated; `tools/check.sh all` passes. Thor: it restarts, and a quick tap doesn't.
 
 ### T174 App: hand-drawn vertical dividers (Sean, Dec 25) `built` (mechanical, Sonnet low; app, CHANGELOG, docs)
