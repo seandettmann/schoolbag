@@ -102,6 +102,16 @@ check(s.run.christmas == true, "the Christmas seed is flagged on the run")
 W.christmas = nil
 check(state(function() end).run.christmas == nil, "other seeds: no flag")
 
+-- T183 probe: what Options shows for item descriptions
+local plain = Options
+Options = setmetatable({ ItemDescriptions = true }, { __propget = { ExtraInfo = true } })
+local probe = state(function() end).passives.descProbe
+check(probe == "EnableItemDescriptions=nil, ExtraInfo=nil, ItemDescriptions=true, ShowItemDescriptions=nil",
+  "the probe lists the likely names and the desc/info properties: " .. tostring(probe))
+Options = nil
+check(state(function() end).passives.descProbe == nil, "no Options: no probe")
+Options = plain
+
 s = state(function() W.noAchApi = true end)
 check(not json.encode(SchoolbagBuildState()):find("AchievementUnlocksDisallowed"), "no miss naming AchievementUnlocksDisallowed")
 

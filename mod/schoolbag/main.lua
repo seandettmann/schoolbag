@@ -2754,6 +2754,37 @@ end
 fast.christmasNames = { [150] = "CHRISTMAS_LOVE", [362] = "STOCKING", [436] = "EGGNOG", [530] = "NAUGHTY_LIST",
   [544] = "CANDY_CANE", [658] = "NORTH_POLE" }
 
+-- T183 probe (testing only, goes with the testing data page): what Options shows for the item
+-- descriptions setting, as "name=value" for the likely names and any property mentioning desc or info.
+function fast.descProbe()
+  if Options == nil then return nil end
+  local names = { ItemDescriptions = true, EnableItemDescriptions = true, ShowItemDescriptions = true }
+  local function gather(t)
+    if type(t) ~= "table" then return end
+    for k in pairs(t) do
+      local low = type(k) == "string" and k:lower() or ""
+      if low:find("desc", 1, true) or low:find("info", 1, true) then names[k] = true end
+    end
+  end
+  pcall(gather, Options)
+  local ok, mt = pcall(getmetatable, Options)
+  if ok and type(mt) == "table" then
+    pcall(gather, mt)
+    pcall(function() gather(mt.__propget) end)
+    pcall(function() gather(mt.__class) end)
+    pcall(function() gather(mt.__class.__propget) end)
+    pcall(function() gather(mt.__index) end)
+  end
+  local list = {}
+  for k in pairs(names) do list[#list + 1] = k end
+  table.sort(list)
+  for i, k in ipairs(list) do
+    local read, v = pcall(function() return Options[k] end)
+    list[i] = k .. "=" .. (read and tostring(v) or "error")
+  end
+  return table.concat(list, ", ")
+end
+
 -- The run's passive icons (T95): what the app's icon area needs besides run.difficulty,
 -- run.challenge and floor.curses. Only what the game itself shows the player; a field that
 -- can't be read is left out, never guessed. Not sent, because the Lua API gives no way to
@@ -2798,6 +2829,7 @@ function fast.passives(curses)
     if try(function() return game:IsGreedMode() end) then maps.restock, known = true, true end
     if known then out.maps = maps end
   end
+  out.descProbe = try(fast.descProbe) -- T183, testing
   if next(out) == nil then return nil end
   return out
 end
@@ -3102,7 +3134,8 @@ function lines(s) {
   var f = s.floor;
   var pa = s.passives;
   out.push("passives: " + (pa ? "achievementsOff " + (pa.achievementsOff != null ? pa.achievementsOff : "?") + ", maps " +
-    (pa.maps ? ["treasure","blue","compass","restock","mind"].filter(function (k) { return pa.maps[k]; }).join("+") || "none" : "hidden/?") : "none sent"));
+    (pa.maps ? ["treasure","blue","compass","restock","mind"].filter(function (k) { return pa.maps[k]; }).join("+") || "none" : "hidden/?") +
+    (pa.descProbe ? "   item descriptions probe: " + pa.descProbe : "") : "none sent"));
   if (f && f.ascentProbe) out.push("  ascent probe (testing only): " + JSON.stringify(f.ascentProbe));
   out.push(f ? "floor: stage " + f.stage + " type " + f.stageType + ", curses " + f.curses +
     (s.map && s.map.mirrored ? ", MIRROR WORLD" : "") + (s.transition ? ", leaving by " + s.transition : "")

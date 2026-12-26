@@ -117,3 +117,4 @@ Before testing: mod 0.7.23 loaded (untick and re-tick it in GameNative's Manage 
 
 ## HOHOHO update (needs mod 0.7.24 uploaded and a new test build)
 - [ ] T181: start a run with the seed H0H0 H0H0: Christmas Love, Stocking, Eggnog, Naughty List, Candy Cane and North Pole show their Christmas pictures and names (My Stuff!, Map leftovers, pickup banner with the HUD hidden), and the no-achievements trophy shows.
+- [ ] T183 probe: open `/watch` in a run, read the "item descriptions probe" part of the passives line with descriptions on, then off (hold L3 for 1 second); and see whether the game's ON/OFF popup still shows with the HUD hidden.
