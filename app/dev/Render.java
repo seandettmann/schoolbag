@@ -66,7 +66,9 @@ import java.util.Map;
  *   easefrom=<n>,<ms> T97: the pocket items were only the first n of them until <ms> ago (the passive icon area's top is mid-ease)
  *   launch=<ms>       T141: the launch fade <ms> after it began (negative: the black hold); use with no run (-)
  *   pause=1           T88: the game's pause menu up (state.pauseMenu), the Settings icon shown above Map (tab "settings" is the Settings tab)
- *   key=1             T172: the paused Settings tab's places with the R Key under them (ui.restartKey)
+ *   key=1             T173: the mod can restart (state.mod.canRestart), so the paused Settings tab has the R Key
+ *   keyheld=<ms>      with key=1 and a paused run on tab settings: the key touched that long ago;
+ *   keyup=<ms>        ...and let go that long ago (after keyheld)
  *   change=<key>:<n>,...  T135: those stats just went up by n (down if negative), so their change shows: speed:0.1, planetarium:0.03
  *                     (Esau's own: tears/1:0.5)
  *   decals=<hex>[~]|off  T103: the floor's ground decals on, with that seed (the roll Ui.decals would make), or off (the default)
@@ -276,7 +278,7 @@ public final class Render {
             g.translate(sx, sy);
         }
         DesktopPainter p = new DesktopPainter(art, g);
-        ui.restartKey = "1".equals(opt.get("key"));
+        if (state != null && "1".equals(opt.get("key"))) ((Map<String, Object>) state.get("mod").raw()).put("canRestart", Boolean.TRUE);
         if (state != null && opt.containsKey("easefrom")) {   // T97: a frame drawn with fewer pocket items, then the real ones `ms` ago
             String[] k = opt.get("easefrom").split(",");
             java.util.List<Object> pk = (java.util.List<Object>) state.get("players").at(0).get("pockets").raw();
@@ -327,6 +329,13 @@ public final class Render {
         // a page open outside a run: a frame a second before, so the tab icons' Pop is over
         if (state == null && !"none".equals(ui.settings))
             Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - 1000);
+        if (state != null && opt.containsKey("keyheld")) {   // T173: a frame to find the key, then a touch on it
+            Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now);
+            long up = Long.parseLong(opt.getOrDefault("keyup", "-1")), held = Long.parseLong(opt.get("keyheld"));
+            long downAt = now - held - Math.max(0, up);
+            if (!ui.restart.down(400, 800, 0, downAt)) throw new IllegalStateException("no R Key to hold");
+            if (up >= 0) ui.restart.up(now - up);
+        }
         Hud.draw(p, state, ui, new Words(w, items), now);
         g.dispose();
         DesktopPainter.applyGamma(img, opt.containsKey("gamma") ? Double.parseDouble(opt.get("gamma")) : 1);

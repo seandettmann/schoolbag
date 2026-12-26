@@ -12,6 +12,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 
 #### Added
 
+- While the game is paused, Settings has an R Key: hold it for a second to restart the run.
 - The Map shows a red crown on Devil's Crown treasure rooms, a silver one in Greed Mode, and Mines II's minecart room once entered.
 - With Dynamic backgrounds, a dawn light fills more of the screen, and grows brighter, with each floor of the Ascent.
 - The pencil has three modes, a fine line, a bold line and grey shading; tap it to go through them, with pips showing which.
@@ -50,6 +51,12 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 #### Fixed
 
 - My Stuff! now calls the Necromancer transformation by its name.
+
+### Mod 0.7.24
+
+#### Removed
+
+- Holding Select + X on the pause menu no longer restarts the run; hold the R Key on the app's paused Settings instead.
 
 ### Mod 0.7.23
 

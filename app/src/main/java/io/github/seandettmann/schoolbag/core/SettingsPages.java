@@ -21,9 +21,33 @@ final class SettingsPages {
         page(h, false, false);
     }
 
-    /** The run's tab, while the game is paused; key: the R Key is below (T173), so the rows move up. */
-    static void paused(Hud h) {
-        page(h, true, h.ui().restartKey);
+    /** The R Key (T173): its zoom, top, the gap to its words and their middle. */
+    static final int KEY_Z = 8;
+    static final float KEY_TOP = 726, KEY_GAP = 28, KEY_MID = 812, RULE_Y = 686;
+
+    /** The run's tab, while the game is paused; with a mod that can restart, the R Key is below and the rows move up. */
+    static void paused(Hud h, Json.J state) {
+        boolean key = RestartKey.offered(state);
+        h.ui().restart.area = null;
+        page(h, true, key);
+        if (key) key(h);
+    }
+
+    /** A rule, then the key over its shadow with "hold to restart" beside it, the pair centred. */
+    private static void key(Hud h) {
+        Ui ui = h.ui();
+        Painter p = h.p();
+        Menu m = new Menu(h);
+        Hud.pencil(p, Menu.LEFT, RULE_Y, Menu.RIGHT - Menu.LEFT, 0, Style.INK_3);
+        int[] b = p.regionBounds("mw_rkey");
+        float w = b == null ? 0 : b[2] * KEY_Z, ht = b == null ? 0 : b[3] * KEY_Z;
+        float words = m.width("mw_hold"), x = Menu.CX - (w + KEY_GAP + words) / 2f;
+        p.sprite("mw_rkeys", x + KEY_Z, KEY_TOP + 3 * KEY_Z, KEY_Z, 1f);
+        p.sprite("mw_rkey", x, KEY_TOP + ui.restart.depth(h.now()) * KEY_Z, KEY_Z, 1f);
+        m.middle("mw_hold", x + w + KEY_GAP, KEY_MID, 1f);
+        // the key, its shadow and its words
+        ui.restart.area = new float[]{x, KEY_TOP, w + KEY_GAP + words, ht + 3 * KEY_Z};
+        if (ui.restart.moving(h.now())) ui.wake(h.now() + 16);
     }
 
     private static void page(Hud h, boolean paused, boolean key) {

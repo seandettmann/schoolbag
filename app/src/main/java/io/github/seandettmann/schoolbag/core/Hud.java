@@ -199,7 +199,7 @@ public final class Hud {
         switch (ui.tab) {
             case "map": TabMap.draw(this, s, player); break;
             case "notes": TabNotes.draw(this, s, player); break;
-            case "settings": sheet(p); SettingsPages.paused(this); break;
+            case "settings": sheet(p); SettingsPages.paused(this, s); break;
             default: TabItems.draw(this, s, player);
         }
         p.restore();

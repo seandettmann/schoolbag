@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.23"
+local VERSION = "0.7.24"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -968,91 +968,33 @@ do
     local p = Isaac.GetPlayer(0)
     local ci = p and try(function() return p.ControllerIndex end)
     local held = mapDown(-1) or (ci ~= nil and mapDown(ci))
-    -- T110: Select pressed while the game is paused (the pause menu) isn't a Map press for the app;
-    -- mapHeld still follows the button, so one held through the resume isn't a fresh press.
+    -- Select pressed while the game is paused (the pause menu) isn't a Map press for the app, so it
+    -- doesn't flip the app to the Map; mapHeld still follows the button, so one held through the resume isn't a fresh press.
     if held and not signals.mapHeld and signals.pausedFrames == 0 then signals.mapAt = Isaac.GetFrameCount() end
     signals.mapHeld = held
   end
-  -- T110: with the pause menu open (signals.pauseScreen, not a boss intro or floor change), hold
-  -- Select (Map) + X (shoot up: the Thor is Nintendo-laid-out, so its X is the game's Y) on one gamepad for 60 render frames to restart
-  -- the run, like holding R. Gamepads only (keyboard is -2). The render callback counts, queues and
-  -- runs the command (the update callback doesn't run while paused).
-  local ACTION_X = enum(ButtonAction, "ACTION_SHOOTUP", 6)
-  signals.restartHold, signals.restartQueued, signals.restartArmed = 0, false, true
-  function signals.watchRestart(active)
-    local held = false
-    if active then
-      for i = 0, game:GetNumPlayers() - 1 do
-        local p = Isaac.GetPlayer(i)
-        local ci = p and try(function() return p.ControllerIndex end)
-        if type(ci) == "number" and ci >= 0 and mapDown(ci)
-            and try(function() return Input.IsActionPressed(ACTION_X, ci) end) == true then
-          held = true
-          break
-        end
-      end
-    end
-    if not held then
-      signals.restartHold, signals.restartArmed = 0, true
-    elseif signals.restartArmed then
-      signals.restartHold = signals.restartHold + 1
-      if signals.restartHold >= 60 then
-        signals.restartQueued, signals.restartArmed, signals.restartHold = true, false, 0
-      end
-    end
+  -- POST /restart, only with the pause menu open (the app's R Key): the game's restart command on the next
+  -- render frame, after the answer has gone (the update callback doesn't run while the pause menu is open).
+  signals.restartQueued = false
+  function signals.askRestart()
+    if not (run.inRun and signals.pauseScreen()) then return false end
+    -- a post while one is waiting, or within a second of it running, adds nothing
+    if signals.restartQueued or (signals.restartAt and signals.renderN - signals.restartAt < 60) then return true end
+    signals.restartQueued = true
+    return true
   end
   function signals.runRestart()
     if not signals.restartQueued then return end
-    signals.restartQueued = false
-    local asked = signals.restartAsked -- queued by POST /restart, so what happens goes in restartTest
-    signals.restartAsked = nil
-    signals.restartAt = asked and signals.renderN or nil -- a restart by Select + X isn't the app's
-    local ok, result = pcall(function() return Isaac.ExecuteCommand("restart") end)
+    signals.restartQueued, signals.restartAt = false, signals.renderN
+    local ok = pcall(function() return Isaac.ExecuteCommand("restart") end)
     if not ok and not signals.restartLogged then
       signals.restartLogged = true
       log("hold-to-restart: the restart command failed")
     end
-    if asked then
-      local t = signals.restartTest
-      t.ran, t.ok, t.result = true, ok, shortErr(result):sub(1, 120)
-    end
   end
-
-  -- T167: POST /restart, only with the pause menu open. when is "now" (the next render frame, after
-  -- the answer has gone) or "resume" (testing: the first render frame the game isn't paused).
-  -- signals.restartTest (testing) is what became of the last one; it outlasts the restart.
-  function signals.askRestart(when)
-    if not (run.inRun and signals.pauseScreen()) then return false end
-    -- the same post again while it is waiting, or just after it ran, adds nothing
-    local last = signals.restartTest
-    if last and last.when == when and (signals.restartAsked or signals.restartOnResume
-        or (signals.restartAt and signals.renderN - signals.restartAt < 60)) then
-      return true
-    end
-    if signals.restartAsked then signals.restartQueued, signals.restartAsked = false, nil end -- replaced
-    signals.restartTest = { when = when, ran = false }
-    signals.restartAt = nil
-    signals.restartOnResume = when == "resume"
-    if when == "now" then signals.restartQueued, signals.restartAsked = true, true end
-    return true
-  end
-  function signals.watchResume(paused)
-    if signals.restartOnResume and run.inRun and not paused then
-      signals.restartOnResume = false
-      signals.restartQueued, signals.restartAsked = true, true
-    end
-  end
-  -- A run started (newRun: not a continued one) or ended (newRun nil; saved: save and quit).
-  -- Nothing asked for carries over, and a new run within 2 s of the command is counted as its
-  -- doing; save and quit means it wasn't (an exit without saving may be the restart's own).
-  function signals.restartRunChanged(newRun, saved)
-    local at = signals.restartAt
-    if newRun and at and signals.renderN - at <= 120 then
-      signals.restartTest.newRunFrames = signals.renderN - at
-    end
-    if newRun ~= nil or saved then signals.restartAt = nil end
-    signals.restartOnResume = false
-    if signals.restartAsked then signals.restartQueued, signals.restartAsked = false, nil end
+  -- A run started or ended: nothing asked for carries over.
+  function signals.restartDrop()
+    signals.restartQueued, signals.restartAt = false, nil
   end
   function signals.pauseMenu()
     return signals.pausedFrames >= signals.PAUSE_MENU
@@ -2851,8 +2793,7 @@ end
 local function buildState()
   local s = {
     protocol = PROTOCOL,
-    mod = { name = "Schoolbag", version = VERSION, saysExit = true, canRestart = true }, -- canRestart: POST /restart (T167)
-    restartTest = signals.restartTest, -- T167, testing: the last POST /restart (left out until one)
+    mod = { name = "Schoolbag", version = VERSION, saysExit = true, canRestart = true }, -- canRestart: POST /restart
     session = signals.session, -- W2: this game launch's id (new every launch)
     inRun = run.inRun,
     loading = signals.loading, -- a run is being set up (left out otherwise)
@@ -3093,15 +3034,11 @@ label { display: block; margin: 6px 0 10px; }
 pre { white-space: pre-wrap; word-break: break-word; margin: 0; }
 summary { margin-top: 12px; cursor: pointer; }
 button { font: inherit; padding: 6px 14px; }
-button.rs { background: #000; color: #fff; border: 1px solid #fff; margin: 0 8px 8px 0; }
 p { margin: 6px 0 10px; }
 </style></head><body>
 <h1>Schoolbag watch</h1>
 <label><input type="checkbox" id="keep"> Keep the game's HUD (reads with ?hud=keep)</label>
 <p><button id="copy" type="button">Copy state</button> <span id="copied"></span></p>
-<div><button class="rs" id="rnow" type="button">Restart now</button><button class="rs" id="rresume" type="button">Restart on resume</button>
-<span id="rreply"></span>
-<div id="rlast">Restart test: none yet</div></div>
 <pre id="sum">Waiting for the mod...</pre>
 <details><summary id="missHead">Game calls that didn't answer</summary><pre id="miss"></pre></details>
 <details><summary>Full state</summary><pre id="raw"></pre></details>
@@ -3237,19 +3174,6 @@ el("copy").onclick = function () {
     fallback();
   }
 };
-function restartLine(t) {
-  if (!t) return "Restart test: none yet";
-  return "Restart test: " + t.when + ", " + (t.ran ? "command ran, ok " + t.ok + ", result \"" + t.result + "\"" : "waiting") +
-    (t.newRunFrames != null ? ", new run after " + t.newRunFrames + " frames" : t.ran ? ", no new run" : "");
-}
-function restart(query) {
-  fetch("/restart" + query, { method: "POST", cache: "no-store" })
-    .then(function (r) { return r.text(); })
-    .then(function (t) { el("rreply").textContent = "Restart: " + t; })
-    .catch(function () { el("rreply").textContent = "Restart: no answer"; });
-}
-el("rnow").onclick = function () { restart(""); };
-el("rresume").onclick = function () { restart("?when=resume"); };
 // One read at a time, given up after 1.5 seconds, so a game that can't answer
 // shows "No answer" instead of a page that stops moving.
 var waiting = false;
@@ -3284,7 +3208,6 @@ function tick() {
       stale = false;
       lastAt = new Date().toLocaleTimeString();
       el("sum").textContent = lines(s).concat(notes(s)).join("\n");
-      if (s.restartTest) el("rlast").textContent = restartLine(s.restartTest);
       var m = s.misses || [];
       el("missHead").textContent = "Game calls that didn't answer: " + m.length + " (often fine)";
       el("miss").textContent = m.join("\n");
@@ -3332,7 +3255,7 @@ local function handle(c, req)
       respond(c, "400 Bad Request", "text/plain", "expected a JSON object of strings", close)
     end
   elseif method == "POST" and path == "/restart" then
-    if signals.askRestart(query:find("when=resume", 1, true) and "resume" or "now") then
+    if signals.askRestart() then
       respond(c, "200 OK", "text/plain", "ok", close)
     else
       respond(c, "409 Conflict", "text/plain", "not paused", close)
@@ -5262,7 +5185,7 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   pcall(twins.reset)
   pcall(bossBars.reset)
   if isContinued then loadRun() end
-  signals.restartRunChanged(not isContinued)
+  signals.restartDrop()
   pcall(leftovers.newRoom) -- so the room being continued in is recorded
   run.inRun = true
   pockets = {}
@@ -5291,7 +5214,7 @@ mod:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT, function(_, shouldSave)
   sawLifecycle = true
   if shouldSave then saveRun() end
   run.inRun = false
-  signals.restartRunChanged(nil, shouldSave)
+  signals.restartDrop()
   signals.loading = nil
   remind.phase, remind.resumeAt = nil, nil
   if SchoolbagHudHidden then setGameHud(true) end
@@ -5432,8 +5355,6 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
     end
   end
   if run.inRun then pcall(signals.watchMap) end
-  pcall(function() signals.watchRestart(run.inRun and signals.pauseScreen()) end)
-  pcall(signals.watchResume, paused)
   pcall(signals.runRestart) -- from render: the update callback doesn't run while the pause menu is open
   serve()
   if run.inRun and not game:IsPaused() then pcall(watchBagCycle) end

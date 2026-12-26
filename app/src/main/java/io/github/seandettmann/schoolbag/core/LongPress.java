@@ -9,9 +9,19 @@ public final class LongPress {
     public static final long HOLD_MS = 600;
     public static final float SLOP = 30;
 
+    private final long hold;
+    private final float slop;
     private boolean down, armed, fired;
     private float x0, y0;
     private long at;
+
+    public LongPress() { this(HOLD_MS, SLOP); }
+
+    /** A hold of another length, and how far the finger may wander. */
+    LongPress(long holdMs, float slopPx) {
+        hold = holdMs;
+        slop = slopPx;
+    }
 
     /** A touch began at x, y (view pixels) at time t (ms); eligible: it began on the time line. */
     public void down(float x, float y, long t, boolean eligible) {
@@ -21,12 +31,12 @@ public final class LongPress {
 
     /** The finger moved to x, y: wandering SLOP or more from where it began ends the chance. */
     public void move(float x, float y) {
-        if (down && Math.hypot(x - x0, y - y0) >= SLOP) armed = false;
+        if (down && Math.hypot(x - x0, y - y0) >= slop) armed = false;
     }
 
     /** True once, when the finger has stayed put for HOLD_MS (asked at time t). */
     public boolean due(long t) {
-        if (!down || !armed || fired || t - at < HOLD_MS) return false;
+        if (!down || !armed || fired || t - at < hold) return false;
         fired = true;
         return true;
     }

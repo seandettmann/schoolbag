@@ -245,6 +245,24 @@ final class Poller extends Thread {
         }
     }
 
+    /** POST /restart, once; true only if the mod answered 200. Blocks: not for the main thread. */
+    static boolean postRestart() {
+        HttpURLConnection c = null;
+        try {
+            c = open("/restart");
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setFixedLengthStreamingMode(0);   // no silent retry: one hold, one post
+            c.getOutputStream().close();
+            boolean ok = c.getResponseCode() == 200;
+            if (ok) try (InputStream in = c.getInputStream()) { App.read(in); }
+            return ok;
+        } catch (Exception e) {
+            if (c != null) c.disconnect();
+            return false;
+        }
+    }
+
     /** True if the mod took the words; otherwise they are tried again on the next read. */
     private boolean postWords(Map<String, String> w) {
         if (w.isEmpty()) return false;

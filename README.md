@@ -180,6 +180,7 @@ sit on the New 3DS parchment, which has doodles of its own; the app draws no wal
   Schoolbag follows the game's language if it's one it has, and otherwise the
   Thor's. The top screen's banners show in English for Japanese, Korean and
   Chinese, whose characters the game's banner fonts lack.
+- **Restart:** pause the game, open Settings and hold the **R Key** for a second.
 
 **On the top screen,** while the game's HUD is hidden, the mod draws the
 banners itself: the name of a floor, item, trinket, card or pill in the

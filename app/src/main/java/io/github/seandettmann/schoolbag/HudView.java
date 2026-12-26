@@ -22,6 +22,7 @@ import io.github.seandettmann.schoolbag.core.Gamma;
 import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
 import io.github.seandettmann.schoolbag.core.LongPress;
+import io.github.seandettmann.schoolbag.core.RestartKey;
 import io.github.seandettmann.schoolbag.core.RunFade;
 import io.github.seandettmann.schoolbag.core.Ui;
 import io.github.seandettmann.schoolbag.core.Words;
@@ -103,6 +104,7 @@ final class HudView extends View implements Poller.Listener {
     // T128: the long-press on the time line that opens the live readings view (LongPress is the rule)
     private final LongPress press = new LongPress();
     private final Runnable longTick = this::onLongTick;
+    private final Runnable keyTick = this::onKeyTick;
 
     HudView(Context c) {
         super(c);
@@ -201,6 +203,7 @@ final class HudView extends View implements Poller.Listener {
         paused = pausedNow;
         if (seed != null) lastSeed = seed;
         state = s;
+        if (!RestartKey.offered(s)) ui.restart.cancel(now);
         lastAnswer = now;
         if (!ui.everAnswered) ui.welcomeFresh = true; // the next time the welcome page shows, a line for it
         ui.everAnswered = true;
@@ -229,6 +232,7 @@ final class HudView extends View implements Poller.Listener {
             if (state.get("inRun").bool()) runEnded(state);
             ui.ink.silence(now, lastAnswer);   // W2: the same grace: a run's strokes go with it
             state = null;
+            ui.restart.cancel(now);
             signature = "";
             clockSecond = -1;
             paused = false;
@@ -484,10 +488,17 @@ final class HudView extends View implements Poller.Listener {
                     press.down(downX, downY, e.getEventTime(), eligible);
                     removeCallbacks(longTick);
                     if (eligible) postDelayed(longTick, LongPress.HOLD_MS);
+                    // T173: the R Key, held
+                    removeCallbacks(keyTick);
+                    if (RestartKey.available(state, ui) && ui.restart.down(hudX(downX), hudY(downY), e.getEventTime(), System.currentTimeMillis())) {
+                        postDelayed(keyTick, RestartKey.HOLD_MS);
+                        invalidate();
+                    }
                 }
                 return true;
             case MotionEvent.ACTION_MOVE:
                 press.move(e.getX(), e.getY());
+                ui.restart.move(hudX(e.getX()), hudY(e.getY()), System.currentTimeMillis());
                 if (stroking) {
                     int f = e.findPointerIndex(strokeFinger), o = e.findPointerIndex(otherFinger);   // T155: by finger, not by place in the event
                     if (f >= 0) {
@@ -499,6 +510,8 @@ final class HudView extends View implements Poller.Listener {
                 }
                 return true;
             case MotionEvent.ACTION_POINTER_DOWN:
+                ui.restart.cancel(System.currentTimeMillis());   // T173: a second finger
+                invalidate();
                 if (stroking) {
                     int i = e.getActionIndex();
                     if (e.getPointerCount() == 2 && otherFinger < 0) {
@@ -523,6 +536,9 @@ final class HudView extends View implements Poller.Listener {
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 press.cancel();
+                removeCallbacks(keyTick);
+                ui.restart.up(System.currentTimeMillis());
+                invalidate();
                 removeCallbacks(longTick);
                 if (stroking) { stroking = false; ui.ink.noTap(); ui.ink.end(); invalidate(); }
                 return true;
@@ -542,6 +558,8 @@ final class HudView extends View implements Poller.Listener {
         }
         removeCallbacks(longTick);
         if (press.up()) { invalidate(); return true; }   // T128: the long-press already did its work: the lift is not a tap
+        removeCallbacks(keyTick);
+        if (ui.restart.up(System.currentTimeMillis())) { invalidate(); return true; }   // T173: the R Key's touch is no tap
         float dx = e.getX() - downX, dy = e.getY() - downY;
         long held = e.getEventTime() - downAt;
         String before = settingsKey();
@@ -571,6 +589,20 @@ final class HudView extends View implements Poller.Listener {
         if (!press.due(android.os.SystemClock.uptimeMillis())) return;
         if (onLive != null) onLive.run();
         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+    }
+
+    /** T173: the R Key has been down for a second: one POST /restart, off this thread, and a buzz. */
+    private void onKeyTick() {
+        int send = ui.restart.due(android.os.SystemClock.uptimeMillis(), System.currentTimeMillis(), RestartKey.available(state, ui));
+        invalidate();
+        if (send == 0) return;
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        new Thread(() -> {
+            if (!Poller.postRestart()) post(() -> {
+                ui.restart.failed(send, System.currentTimeMillis());
+                invalidate();
+            });
+        }, "schoolbag-restart").start();
     }
 
     @Override public boolean performClick() { return super.performClick(); }

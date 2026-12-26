@@ -59,6 +59,7 @@ app_checks() {
     java_check MapMarksCheck
     java_check LoadCheck
     java_check LanguageCheck
+    java_check RestartKeyCheck
 
     if [ -z "$art" ]; then
         # their logic runs without the art; the drawn pages need it

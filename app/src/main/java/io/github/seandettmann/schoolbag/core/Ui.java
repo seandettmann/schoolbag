@@ -352,8 +352,8 @@ public final class Ui {
 
     /** T88: the Settings tab (a run's, shown while the game is paused): the tab it was opened from. */
     public String settingsFrom = "map";
-    /** T172: the paused Settings tab has the R Key under its rows (T173 sets it; Render's key=1 shows the places). */
-    public boolean restartKey = false;
+    /** T173: the paused Settings tab's R Key. */
+    public final RestartKey restart = new RestartKey();
 
     /** T88: the Gamekid icon's fade: where it was heading (shown), the opacity it left from, and when it turned. */
     boolean gkShown = false;

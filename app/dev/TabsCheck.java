@@ -1,5 +1,6 @@
 import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
+import io.github.seandettmann.schoolbag.core.RestartKey;
 import io.github.seandettmann.schoolbag.core.Ui;
 import io.github.seandettmann.schoolbag.core.Words;
 
@@ -41,12 +42,49 @@ public final class TabsCheck {
         bad += pop(art, state, items);
         bad += settingsTab(art, state, items);
         bad += pauseScreenCheck(art, state, items);
+        bad += restartKey(art, state, items);
         System.out.println(bad == 0 ? "TabsCheck ok" : "TabsCheck FAILED");
         if (bad > 0) System.exit(1);
     }
 
     @SuppressWarnings("unchecked")
     private static void pause(Json.J state, boolean on) { ((java.util.Map<String, Object>) state.raw()).put("pauseMenu", on); }
+
+    @SuppressWarnings("unchecked")
+    private static void canRestart(Json.J state, boolean on) {
+        java.util.Map<String, Object> mod = (java.util.Map<String, Object>) state.get("mod").raw();
+        if (on) mod.put("canRestart", true); else mod.remove("canRestart");
+    }
+
+    /** T173: the R Key is there only paused and with a mod that can restart, and a hold ends with the pause. */
+    private static int restartKey(File art, Json.J state, Json.J items) throws Exception {
+        int bad = 0;
+        final float GX = 1160, GY = 448, KX = 400, KY = 800;
+        for (boolean can : new boolean[]{false, true}) {
+            Ui ui = new Ui();
+            canRestart(state, can);
+            pause(state, false); draw(art, state, ui, items, 1000);
+            pause(state, true); draw(art, state, ui, items, 2000); draw(art, state, ui, items, 2200);
+            ui.tap(GX, GY);
+            draw(art, state, ui, items, 2300);
+            boolean took = ui.restart.down(KX, KY, 0, 2300);
+            if (took != can) bad += fail((can ? "no R Key with a mod that can restart" : "an R Key with an older mod"));
+            if (!can) continue;
+            if (ui.restart.due(999, 3299, RestartKey.available(state, ui)) != 0) bad += fail("the R Key fired at 0.99 s");
+            pause(state, false);
+            if (ui.restart.due(1000, 3300, RestartKey.available(state, ui)) != 0) bad += fail("the R Key fired after the pause ended");
+            draw(art, state, ui, items, 3300);
+            ui.restart.up(3300);
+            pause(state, true); draw(art, state, ui, items, 4000); draw(art, state, ui, items, 4200);
+            ui.tap(GX, GY);
+            draw(art, state, ui, items, 4300);
+            if (!ui.restart.down(KX, KY, 5000, 4300) || ui.restart.due(6000, 5300, RestartKey.available(state, ui)) == 0) bad += fail("the R Key did not fire after 1.00 s");
+            ui.restart.up(5300);
+        }
+        canRestart(state, false);
+        pause(state, false);
+        return bad;
+    }
 
     @SuppressWarnings("unchecked")
     private static void screen(Json.J state, Object on) {
@@ -130,7 +168,7 @@ public final class TabsCheck {
         // the choices: five taps and no back button; each sets its value, at both sets of places (without and with the R Key)
         for (boolean key : new boolean[]{false, true}) {
             ui = new Ui();
-            ui.restartKey = key;
+            canRestart(state, key);
             pause(state, true);
             draw(art, state, ui, items, 1000); draw(art, state, ui, items, 1300);
             ui.tap(GX, GY);
