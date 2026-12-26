@@ -65,6 +65,9 @@ public final class Hud {
         ui.hits.clear();
         ui.timeArea = null;   // T128: set again by a frame that draws the time line
         ui.wakeAt = Long.MAX_VALUE;
+        boolean christmas = state != null && state.get("run").get("christmas").bool();   // T181
+        p.christmas(christmas);
+        words.christmas(christmas);
         Hud h = new Hud(p, ui, words, nowMs);
         h.background = background;
         h.frame(state);

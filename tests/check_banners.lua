@@ -274,7 +274,26 @@ P.QueuedItem = { Item = { Type = 2, ID = 5, Name = "Modded Trinket", Description
 c = run(10)
 check(words(c) == "Modded Trinket / Does a thing" and onInk(c, "Does a thing", MEASURE("Does a thing")),
   "modded names are shown as they are")
+-- T181: under the Christmas seed six collectibles go by the game's other strings
+local function held(type, id)
+  P.QueuedItem = nil
+  run(80)
+  P.QueuedItem = { Item = { Type = type, ID = id, Name = "#TOUGH_LOVE_NAME", Description = "#TOUGH_LOVE_DESCRIPTION" } }
+  return words(run(10))
+end
+request("POST", "/strings", json.encode({ TOUGH_LOVE_NAME = "Tough Love", TOUGH_LOVE_DESCRIPTION = "Tooth shot",
+  CHRISTMAS_LOVE_NAME = "Christmas Love", CHRISTMAS_LOVE_DESCRIPTION = "Bauble shot" }))
+check(held(1, 150) == "Tough Love / Tooth shot", "no Christmas seed: the normal name")
+W.christmas = true
+check(held(1, 150) == "Christmas Love / Bauble shot", "Christmas seed: the Christmas name and line")
+check(held(2, 150) == "Tough Love / Tooth shot", "a trinket with that number keeps its own")
+check(held(1, 151) == "Tough Love / Tooth shot", "any other collectible keeps its own")
+SchoolbagStrings.CHRISTMAS_LOVE_NAME, SchoolbagStrings.CHRISTMAS_LOVE_DESCRIPTION = nil, nil
+check(held(1, 150) == "Tough Love / Tooth shot", "a language without the Christmas strings: the normal ones")
+W.christmas = nil
+
 P.QueuedItem = nil
+run(80)
 fire(ModCallbacks.MC_USE_PILL, 2, P, 0)
 c = run(10)
 check(words(c) == "Bad Trip" and (streak(c) or ""):match("^layer Text:"), "pill used: its name alone (its effect has no line)")

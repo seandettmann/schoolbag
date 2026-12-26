@@ -294,7 +294,7 @@ Additive (T95, mod 0.6.0; `protocol` stays 1): what the app's passive icon area 
 
 | Field | Meaning |
 |---|---|
-| `achievementsOff` | `true` when the run cannot unlock achievements (a challenge, a seeded run, etc.), from REPENTOGON's `Game():AchievementUnlocksDisallowed()`. Without REPENTOGON, `true` for challenges and for typed seeds with no special effect, else left out. |
+| `achievementsOff` | `true` when the run cannot unlock achievements (a challenge, a seeded run, etc.), from REPENTOGON's `Game():AchievementUnlocksDisallowed()`. Without REPENTOGON, `true` for challenges, for typed seeds with no special effect and for the Christmas seed (T181), else left out. |
 | `maps` | `treasure`, `blue`, `compass`, `restock`, `mind`: `true` when any player holds Treasure Map, Blue Map, Compass, Restock (item 376; added T99) or The Mind (item ownership, as the game's minimap shows them), else `false`. (mod 0.7.21) `treasure`, `blue` and `compass` are also `true` when the floor's map, blue map or compass effect flag is set (Book of Secrets and the like), and `restock` is always `true` in Greed Mode. The whole object is left out under the Curse of the Lost, which hides the minimap. Not checked: other effects that can switch these off. |
 
 Not sent, because the game's Lua API offers no way to read them: `daily` and `dest` (the run's destination; the app takes a challenge run's destination from `run.challenge`). The app must treat their absence as "unknown", not "no". An older mod sends no `maps.restock`: the app draws nothing for it.
@@ -310,6 +310,7 @@ Not sent, because the game's Lua API offers no way to read them: `daily` and `de
 | `timeFrames` | Run time in game frames (30 per second). |
 | `bossRushDone`, `blueWombDone` | The game's own state flags. |
 | `ended` | Present once the run is over: `"win"` or `"loss"`. |
+| `christmas` | Additive (T181, mod 0.7.24; `protocol` stays 1): `true` while the Christmas seed (H0H0 H0H0, seed effect 54) is on, else left out. The app then draws Christmas Love, Stocking, Eggnog, Naughty List, Candy Cane and North Pole (collectibles 150, 362, 436, 530, 544, 658) with their Christmas pictures, names and pickup lines. |
 
 ## `floor`
 

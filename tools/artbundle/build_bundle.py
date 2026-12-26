@@ -29,7 +29,7 @@ What comes out:
                      card-<id>: every card's and soul stone's pocket picture
     sheets/          the sprite sheets
     fonts/           the game's fonts, as TrueType
-    items/<id>.png   every collectible; trinkets/<id>.png every trinket
+    items/<id>.png   every collectible (900000 + id: its Christmas picture); trinkets/<id>.png every trinket
     data/items.json  names, pickup lines and info lines for items, trinkets,
                      cards and pill effects (as the game's string keys)
     strings/<lang>.json  the game's words the app and the mod need
@@ -197,6 +197,14 @@ def main():
         if kind == 'collectibles' and info.get(gid):
             entry['lines'] = info[gid]
         data[kind][gid] = entry
+    # T181: the Christmas seed's reskins as items/<900000 + id>.png (the app's Christmas.ART), from
+    # gfx/promo/xmas beside the collectibles; their names are the string table's own keys, below
+    xmas = os.path.join(a.collectibles, '..', '..', 'promo', 'xmas', 'items', 'collectibles')
+    if os.path.isdir(xmas):
+        for f in os.listdir(xmas):
+            m = re.match(r'collectibles_(\d+)_.*\.png$', f, re.I)
+            if m:
+                shutil.copyfile(os.path.join(xmas, f), os.path.join(out, 'items', '%d.png' % (900000 + int(m.group(1)))))
     pocket = ET.parse(find(a.data, 'pocketitems.xml')).getroot()
     for e in pocket:
         if e.tag in ('card', 'rune') and e.get('id'):

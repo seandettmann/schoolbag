@@ -30,6 +30,27 @@ public final class Words {
 
     public static Words empty() { return new Words(null, null); }
 
+    /** T181: the reskinned collectibles' normal keys -> the Christmas ones; null while the Christmas seed is off. */
+    private Map<String, String> swapped;
+    private Map<String, String> christmasKeys;
+
+    /** T181: while on, those names and pickup lines come out as the Christmas ones, where the words have them. */
+    public void christmas(boolean on) {
+        if (on && christmasKeys == null) {
+            christmasKeys = new HashMap<>();
+            for (int id : Christmas.IDS) {
+                Json.J e = entry("collectibles", id);
+                swap(e.get("name").str(""), Christmas.key(id) + "_NAME");
+                swap(e.get("desc").str(""), Christmas.key(id) + "_DESCRIPTION");
+            }
+        }
+        swapped = on ? christmasKeys : null;
+    }
+
+    private void swap(String code, String other) {
+        if (code.startsWith("#") && words.containsKey(other)) christmasKeys.put(code.substring(1), other);
+    }
+
     /** All the words, for sending to the mod with POST /strings. */
     public Map<String, String> all() { return words; }
 
@@ -38,6 +59,7 @@ public final class Words {
         if (code == null || code.isEmpty()) return "";
         if (code.charAt(0) != '#') return code;
         String key = code.substring(1);
+        if (swapped != null && swapped.containsKey(key)) key = swapped.get(key);
         String w = words.get(key);
         if (w != null) return w;
         return fromKey(key);

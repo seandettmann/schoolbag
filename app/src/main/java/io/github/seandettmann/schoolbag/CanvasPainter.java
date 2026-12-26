@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 
+import io.github.seandettmann.schoolbag.core.Christmas;
 import io.github.seandettmann.schoolbag.core.Face;
 import io.github.seandettmann.schoolbag.core.Json;
 import io.github.seandettmann.schoolbag.core.Ink;
@@ -241,7 +242,17 @@ final class CanvasPainter implements Painter {
         return r;
     }
 
-    private Bitmap picture(String kind, int id) { return bitmap(kind + "/" + id + ".png"); }
+    private boolean christmas;
+
+    @Override public void christmas(boolean on) { christmas = on; }
+
+    // T181: the ID whose file holds the picture to draw: the Christmas one while it's on and in the bundle
+    private int look(String kind, int id) {
+        int other = Christmas.picture(christmas, kind, id);
+        return other != id && bitmap(kind + "/" + other + ".png") != null ? other : id;
+    }
+
+    private Bitmap picture(String kind, int id) { return bitmap(kind + "/" + look(kind, id) + ".png"); }
 
     @Override public boolean picture(String kind, int id, float x, float y, float zoom, float alpha, boolean trim) {
         Bitmap b = picture(kind, id);
@@ -276,7 +287,7 @@ final class CanvasPainter implements Painter {
     }
 
     @Override public int[] pictureBounds(String kind, int id) {
-        String k = kind + "/" + id;
+        String k = kind + "/" + look(kind, id);
         if (bounds.containsKey(k)) return bounds.get(k);
         Bitmap b = picture(kind, id);
         int[] r = null;

@@ -1283,6 +1283,7 @@ local function runInfo()
     bossRushDone = stateFlag("STATE_BOSSRUSH_DONE"),
     blueWombDone = stateFlag("STATE_BLUEWOMB_DONE"),
     ended = run.ended,
+    christmas = fast.christmas() or nil, -- T181: the Christmas seed's reskins are on
   }
 end
 
@@ -2743,6 +2744,16 @@ signals.session = (function()
   return string.format("%08x%08x", math.floor(hash(5381)), math.floor(hash(52711)))
 end)()
 
+-- T181: is the Christmas seed (H0H0 H0H0) on? The seed effect's name is unconfirmed, so 54 stands in.
+function fast.christmas()
+  local effect = enum(SeedEffect, "SEED_CHRISTMAS", 54)
+  return try(function() return game:GetSeeds():HasSeedEffect(effect) end) == true
+end
+
+-- T181: what that seed renames, collectible ID -> the game's string keys (without _NAME and _DESCRIPTION)
+fast.christmasNames = { [150] = "CHRISTMAS_LOVE", [362] = "STOCKING", [436] = "EGGNOG", [530] = "NAUGHTY_LIST",
+  [544] = "CANDY_CANE", [658] = "NORTH_POLE" }
+
 -- The run's passive icons (T95): what the app's icon area needs besides run.difficulty,
 -- run.challenge and floor.curses. Only what the game itself shows the player; a field that
 -- can't be read is left out, never guessed. Not sent, because the Lua API gives no way to
@@ -2758,7 +2769,8 @@ function fast.passives(curses)
   if game.AchievementUnlocksDisallowed then -- REPENTOGON
     local off = try(function() return game:AchievementUnlocksDisallowed() end)
     if type(off) == "boolean" then out.achievementsOff = off end
-  elseif try(function() return game.Challenge > 0 end)
+  elseif fast.christmas() -- 1.9.7.22: the Christmas seed turns achievements off (T181)
+    or try(function() return game.Challenge > 0 end)
     or (try(function() return game:GetSeeds():IsCustomRun() end) == true
       and try(function() return game:GetSeeds():CountSeedEffects() end) == 0) then
     out.achievementsOff = true
@@ -3802,7 +3814,14 @@ local function watchPickups()
     local item = p and try(function() return p.QueuedItem.Item end)
     local id = item and try(function() return tostring(item.Type) .. ":" .. tostring(item.ID) end)
     if id and id ~= heldItem[i] then
-      showBanner(readable(try(function() return item.Name end)), readable(try(function() return item.Description end)))
+      local title = readable(try(function() return item.Name end))
+      local line = readable(try(function() return item.Description end))
+      -- T181: under the Christmas seed six collectibles go by other names (a trinket with their number doesn't)
+      local stem = try(function() return item.Type ~= enum(ItemType, "ITEM_TRINKET", 2) and fast.christmasNames[item.ID] end)
+      if stem and fast.christmas() then
+        title, line = strings[stem .. "_NAME"] or title, strings[stem .. "_DESCRIPTION"] or line
+      end
+      showBanner(title, line)
     end
     heldItem[i] = id
   end

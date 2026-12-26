@@ -93,6 +93,15 @@ check(noApi(function() Game().Challenge = 5 end) == true, "without the method: c
 check(noApi(function() W.customRun = true end) == true, "without the method: typed seed true")
 check(noApi(function() W.customRun = true W.seedEffects = 1 end) == nil, "without the method: seed with an effect left out")
 check(noApi(function() W.customRun = true W.noSeedCount = true end) == nil, "without the method: no CountSeedEffects, left out")
+-- T181: the Christmas seed
+check(noApi(function() W.christmas = true end) == true, "without the method: the Christmas seed turns achievements off")
+W.christmas = true
+s = state(function() end)
+check(s.passives.achievementsOff == false, "with the method, its answer stands")
+check(s.run.christmas == true, "the Christmas seed is flagged on the run")
+W.christmas = nil
+check(state(function() end).run.christmas == nil, "other seeds: no flag")
+
 s = state(function() W.noAchApi = true end)
 check(not json.encode(SchoolbagBuildState()):find("AchievementUnlocksDisallowed"), "no miss naming AchievementUnlocksDisallowed")
 

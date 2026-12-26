@@ -58,6 +58,12 @@ public interface Painter {
     /** The drawn part of an item picture: {x, y, w, h} in its own pixels, or null. */
     int[] pictureBounds(String kind, int id);
 
+    /**
+     * T181: while on, the item picture calls answer with a reskinned collectible's Christmas picture (Christmas),
+     * where the bundle has it, and the normal one where it doesn't. Nothing by default.
+     */
+    default void christmas(boolean on) {}
+
     /** Whether the item picture has a drawn (not see-through) pixel at x, y of its 32 x 32 frame. True by default. */
     default boolean pictureOpaque(String kind, int id, int x, int y) { return true; }
 

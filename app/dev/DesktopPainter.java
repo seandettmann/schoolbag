@@ -1,3 +1,4 @@
+import io.github.seandettmann.schoolbag.core.Christmas;
 import io.github.seandettmann.schoolbag.core.Face;
 import io.github.seandettmann.schoolbag.core.Json;
 import io.github.seandettmann.schoolbag.core.Painter;
@@ -203,7 +204,17 @@ public final class DesktopPainter implements Painter {
         return r;
     }
 
-    private BufferedImage picture(String kind, int id) { return sheet(kind + "/" + id + ".png"); }
+    private boolean christmas;
+
+    @Override public void christmas(boolean on) { christmas = on; }
+
+    // T181: the ID whose file holds the picture to draw: the Christmas one while it's on and in the bundle
+    private int look(String kind, int id) {
+        int other = Christmas.picture(christmas, kind, id);
+        return other != id && sheet(kind + "/" + other + ".png") != null ? other : id;
+    }
+
+    private BufferedImage picture(String kind, int id) { return sheet(kind + "/" + look(kind, id) + ".png"); }
 
     @Override public boolean picture(String kind, int id, float x, float y, float zoom, float alpha, boolean trim) {
         BufferedImage img = picture(kind, id);
@@ -218,7 +229,7 @@ public final class DesktopPainter implements Painter {
     @Override public void silhouette(String kind, int id, float x, float y, float zoom, int argb, boolean trim) {
         BufferedImage img = picture(kind, id);
         if (img == null) return;
-        BufferedImage f = flats.computeIfAbsent(kind + "/" + id + "/" + argb, k -> {
+        BufferedImage f = flats.computeIfAbsent(kind + "/" + look(kind, id) + "/" + argb, k -> {
             BufferedImage o = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
             for (int yy = 0; yy < img.getHeight(); yy++)
                 for (int xx = 0; xx < img.getWidth(); xx++) {
@@ -237,7 +248,7 @@ public final class DesktopPainter implements Painter {
     }
 
     @Override public int[] pictureBounds(String kind, int id) {
-        String k = kind + "/" + id;
+        String k = kind + "/" + look(kind, id);
         if (bounds.containsKey(k)) return bounds.get(k);
         BufferedImage img = picture(kind, id);
         int[] b = null;

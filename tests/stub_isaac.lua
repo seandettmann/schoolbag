@@ -363,6 +363,7 @@ function game:GetSeeds()
   local seeds = {
     GetStartSeedString = function() return W.seed end,
     IsCustomRun = function() return W.customRun == true end,
+    HasSeedEffect = function(_, e) return W.christmas == true and e == 54 end, -- T181
   }
   if not W.noSeedCount then seeds.CountSeedEffects = function() return W.seedEffects or 0 end end
   return seeds

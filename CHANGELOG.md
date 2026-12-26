@@ -27,6 +27,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - As Tainted Isaac, My Stuff! shows his 8 item slots, or 12 with Birthright.
 - Everything Jar, Flip, Mama Mega and the Necronomicon now change their picture as they do in the game.
 - Stompy and Necromancer now have their own figures on My Stuff!.
+- With the Christmas seed, the six renamed items show their Christmas pictures and, in English, their Christmas names.
 
 #### Changed
 
@@ -54,6 +55,14 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - My Stuff! now calls the Necromancer transformation by its name.
 
 ### Mod 0.7.24
+
+#### Added
+
+- With the Christmas seed, the banner and app use the six items’ Christmas names and pictures.
+
+#### Fixed
+
+- The Christmas seed now shows the no-achievements trophy, as the game now turns achievements off for it.
 
 #### Removed
 
