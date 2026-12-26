@@ -2,20 +2,19 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.172 (df780ea) has the HUD work and the new menus.
-- Mod: 0.7.22 (T167) uploaded to the Workshop Dec 25 (public, fcbbd01). New Workshop description pushed, not uploaded; Sean adds the gallery images on Steam.
-## Latest (Dec 25): Workshop page
+- Mod: 0.7.22 (T167) uploaded to the Workshop Dec 25 (public, fcbbd01). Main has 0.7.23 (T175), not uploaded. New Workshop description not uploaded; Sean adds the gallery images on Steam.
+## Latest (Dec 25, evening): transformations
+- T176 (3d29ef3; art df7dc4d): new transformation shelf and Items page layout, from Sean's picks. `check.sh app` 36 passed, App workflow passed; not in a test build or on the Thor. Stills in `schoolbag-art` `.../transformations-g-variants-2026-12-25/built/`.
+- T175: the mod's transformation banner (0.7.23). `check.sh mod` 27 passed; not run in the game. English names until `stringtable.sta` (`pc-files.md`).
+- Open: Stompy and Necromancer show plain Isaac; Seraphim has no face layer (unchecked against the game); Jacob and Esau keep the old shelf.
+## Earlier on Dec 25: Workshop page
 - Mock-ups in `schoolbag-art` `tools/mockups/3dsplus/workshop-page-2026-12-25/`. Sean picked B (its description is 8d9108b; CI Mod passed). Open: C or D (ten images, longer text). Several images show 0.8.0 features.
 - The readme-moments scripts are stale against mod 0.7.22: the server refuses `Host: x`, and the stand-in game gives no transformation counts.
-## Earlier on Dec 25: T174
-- Hand-drawn vertical dividers (c8c9d17): Items panel, and Jacob and Esau on Items and Notes. `check.sh app` 36 passed, CI (App) passed, stills checked by eye. Not in any test build, not run on the Thor.
 ## Earlier on Dec 25: T169 to T171 built and pushed (2629f6d), in test.172, not released
 - Help (Set up, Controls, Problems), About (Credits), Performance (Details). All nine stills match pixel for pixel; `check.sh app` 36 passed; CI (App, APK build) passed. Not run on the Thor.
 - Not-drawn states for Sean to check: `schoolbag-art` `tools/mockups/3dsplus/menus-built-2026-12-25/` (pushed). T171 shortened the Controller line and cuts long values with "...".
-## Earlier: menu tickets, T167 and T168 built
-- T167 to T173 written in `tickets-0.4.md` ("New menus") from the twelve picked stills (`schoolbag-art`, `tools/mockups/3dsplus/menus-final-2026-12-25/`). T167 and T168 are built.
-- T167 (mod 0.7.22) is the two Thor checks: a restart while paused, and the game's language, both on `/watch`. T169 to T171 (Help, About, Performance) don't wait for them; T172 (Settings) and T173 (R Key) do.
-## Earlier on Dec 25
-- HUD gaps T158 to T166 (`spec-hud-gaps.md`) built: map, pocket actives, books, smelted trinkets, Tainted characters' extras. App 0.7.7 shows the mod's top-screen changes and Book of Secrets' map icons; the rest is in v0.8.0-test.172.
+## Earlier
+- T167 to T173 ("New menus") written; T167 to T171 and T174 built. T167's two Thor checks decide T172 and T173. HUD gaps T158 to T166 built.
 ## Verified
 - T168's full `build_bundle.py` was not run. bd44570 (T167, T168): `tools/check.sh` app 36 and mod 27 passed, and CI passed (App, Mod). The verifier's one finding on T167 was fixed. `/watch` was tried in Chrome with the live view's style, not in the game.
 - T158 to T166: `tools/check.sh all` passed for each, CI passed, the verifier found no defects. None of it has run in the game.
