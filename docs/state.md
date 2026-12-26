@@ -30,7 +30,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178; no ticket).
 - README now describes 0.8.0 (not yet released; checked against the changelog, not the code) and has no restart line; T173 or T110 adds one. ROADMAP lists the new menus.
 ## Next
-- Test on v0.8.0-test.178 with mod 0.7.23.
+- Test on v0.8.0-test.178 with mod 0.7.23, T167's two checks first. Closed Dec 26: T13, T85, T111 (Next goal shows on the Thor); dropped T21, T27, T29, T33.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
 - **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banners in the game's language) and T173 (hold the R Key to restart), after T167's two Thor checks.
 - Sean looks over the not-drawn states, and confirms the R Key replaces Select + X (T173), before release. New README pictures are not drawn.
