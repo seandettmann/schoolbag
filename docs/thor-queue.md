@@ -2,7 +2,7 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.7.22 loaded (untick and re-tick it in GameNative's Manage Workshop) and app v0.7.6-test.150 or later.
+Before testing: mod 0.7.23 loaded (untick and re-tick it in GameNative's Manage Workshop) and app v0.8.0-test.178 or later.
 
 ## Start and continue a run
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
@@ -10,10 +10,10 @@ Before testing: mod 0.7.22 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T85 (with T111): does Notes' "Next goal" still say it can't read your save's marks? If so, copy `/watch`.
 
 ## In a run
-- [ ] T176 (needs a new test build): My Stuff! with 0 to 5+ transformations: figures and pips are clear of arrows and time, order holds, tapping a figure opens its panel.
-- [ ] T178 (needs a new test build): My Stuff!'s side arrows are easy to hit and page the right way (Isaac, Jacob and Esau by their names), and with Isaac's panel open the up and down arrows still work; two item rows clear the figures.
-- [ ] T177 (needs a new test build): Jacob and Esau's transformations (side arrows page and wrap, figures open the panel); Stompy and Necromancer figures.
-- [ ] T174 (needs a new test build): the vertical dividers look hand-drawn: Items with an item selected, and Jacob and Esau on Items and Notes.
+- [ ] T176: My Stuff! with 0 to 5+ transformations: figures and pips are clear of arrows and time, order holds, tapping a figure opens its panel.
+- [ ] T178: My Stuff!'s side arrows are easy to hit and page the right way (Isaac, Jacob and Esau by their names), and with Isaac's panel open the up and down arrows still work; two item rows clear the figures.
+- [ ] T177: Jacob and Esau's transformations (side arrows page and wrap, figures open the panel); Stompy and Necromancer figures.
+- [ ] T174: the vertical dividers look hand-drawn: Items with an item selected, and Jacob and Esau on Items and Notes.
 - [ ] T169 to T171 (needs a new test build): every link on Help, About and Performance responds and the lit icon steps back up; Performance and Details show live numbers and the battery.
 - [ ] T152 (new test build): with giga bombs, the icon's edge looks round and clear of its number.
 - [ ] T150 (new test build): with a golden bomb, the icon matches the regular bomb's size and place.
@@ -115,5 +115,5 @@ Before testing: mod 0.7.22 loaded (untick and re-tick it in GameNative's Manage 
 
 - **0.7.17 mod + 0.7.7 app:** the app still connects and draws; `http://127.0.0.1:8089/watch` still opens in the Thor's browser; Technology's description reads in full, and pool icons without names are recognisable.
 
-## Transformation banner (needs mod 0.7.23 uploaded)
+## Transformation banner
 - [ ] T175: become a transformation: its name shows once with the HUD hidden and once (the game's own) with the HUD shown; continuing that run doesn't show it again.
