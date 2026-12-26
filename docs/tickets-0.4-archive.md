@@ -841,7 +841,7 @@ P1 is done. Picks (Dec 18): fade; dim **A** (the assistant's lean, Sean named on
 - **Risks:** `ExecuteCommand` behaviour inside this game build is documented but untested here; X may not be shoot-up on Sean's GameNative binding; Select also flips the app to its Map tab during the hold (harmless). Stop and report evidence after two failed attempts.
 - **Paths:** `mod/schoolbag/main.lua`, `mod/schoolbag/metadata.xml`, `tests/check_restart.lua`, `README.md`, `CHANGELOG.md`, `docs/thor-checklist-0.7.2-restart.md`.
 
-### T111 Mod: find the save under GameNative `built (aef15c4, mod 0.7.3); Thor test pending` (builder, Sonnet medium; mod only; no verifier)
+### T111 Mod: find the save under GameNative `done` (Dec 26: Sean closed it; Next goal shows on the Thor, so the save is read) (builder, Sonnet medium; mod only; no verifier)
 - **Objective:** `collection.places` / `collection.load` find `rep+persistentgamedataN.dat` when Steam's `loginusers.vdf` is missing, and `/watch` shows enough to see where to look next if it still isn't found.
 - **Decisions:**
   - The Documents fallback tries `rep+persistentgamedataN.dat` first, then the old `persistentgamedataN.dat` (kept for plain Repentance-style folders).

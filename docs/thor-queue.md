@@ -6,7 +6,6 @@ Before testing: mod 0.7.23 loaded (untick and re-tick it in GameNative's Manage 
 
 ## Start and continue a run
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
-- [ ] T111: Notes shows your marks; `/watch` `collection:` says `read` with a path.
 
 ## In a run
 - [ ] T176: My Stuff! with 0 to 5+ transformations: figures and pips are clear of arrows and time, order holds, tapping a figure opens its panel.

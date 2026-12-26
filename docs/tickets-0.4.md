@@ -467,7 +467,7 @@ Sean: holding R on the keyboard restarts the run; he wants a held controller com
 
 Thor `/watch` (Dec 19): `collection: save not found`, looked in `C:\users\xuser\AppData\Roaming\GSE Saves\...`, `...\Goldberg SteamEmu Saves\...` (both `rep+persistentgamedata1.dat`) and `C:\users\xuser\Documents\My Games\Binding of Isaac Repentance+\persistentgamedata1.dat` (no `rep+`). So Notes says the save can't be read and `progress` is never sent. The Wine prefix is private to GameNative (Android/data shows only crash_logs, powercontrol, wine_logs), so Sean can't find the file by hand. GameNative maps Steam's userdata to `C:\Program Files (x86)\Steam\userdata\<id>\...` in the prefix, but the mod only searches there for accounts listed in `Steam\config\loginusers.vdf`, which GameNative probably lacks. Unconfirmed: the real location.
 
-- T111 Mod: find the save under GameNative `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
+- T111 Mod: find the save under GameNative `done` (full text: docs/tickets-0.4-archive.md)
 
 ## White-fire ghost form read from the player (Sean, Dec 19 2026)
 
