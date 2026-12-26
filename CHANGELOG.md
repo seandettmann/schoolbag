@@ -47,6 +47,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - My Stuff! now pages left and right, with arrows beside the items, or beside each name for Jacob and Esau.
 - With an item or transformation open, Isaac’s My Stuff! still pages with arrows above and below.
 - A brother with a transformation started shows two rows of items on My Stuff!, clear of the figures.
+- Item descriptions, such as D Infinity’s, follow the game’s latest wording.
 
 #### Fixed
 

@@ -20,8 +20,9 @@ is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
 data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, the Map tab's rooms from cut_maprooms.py, its extra room icons from cut_roomicons.py and its leftover icons from cut_mapicons.py, and the two twins' heads from
 cut_twins.py and the transformation figures from cut_forms.py (both given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), the floor decals from cut_decals.py (given --backdrop and --grid, after the backdrops), and the loading-screen drawings (docs/loading-drawings.md) from
-cut_drawings.py, and the wall doodles from cut_walldoodles.py, and the books behind the active item from cut_hudactives.py, the menu pages' words from cut_menuwords.py, data/unlocks.json from cut_unlocks.py (given --marks), all run at the end (each can also add to a
-bundle on its own).
+cut_drawings.py (with the waiting page's source-grid cuts), and the wall doodles from cut_walldoodles.py, and the books behind the active item from cut_hudactives.py, the menu pages' words from cut_menuwords.py, data/unlocks.json from cut_unlocks.py (given --marks), all run at the end (each can also add to a
+bundle on its own). Build onto the existing bundle: our own drawings (sheets/gamekid.png, sheets/pa_mirror.png)
+are only there, and are kept from it.
 
 What comes out:
     regions.json     every named sprite: [sheet file, x, y, w, h], including
@@ -124,6 +125,14 @@ def main():
         sheet(find(a.ui, png), png)
         for anim, (x, y, w, h) in anm2_frames(find(a.ui, anm)).items():
             regions[prefix + anim] = [png, x, y, w, h]
+
+    # the completion widget's marks (Next goal), the whole sheet
+    sheet(find(a.ui, 'completion_widget.png'), 'completion_widget.png')
+    regions['completion_widget'] = ['completion_widget.png', 0, 0, 384, 384]
+    # our own Gamekid drawing (T114), not cut from the game: kept when its sheet is already in the bundle
+    if os.path.exists(os.path.join(out, 'sheets', 'gamekid.png')):
+        from PIL import Image
+        regions['gamekid'] = ['gamekid.png', 0, 0, *Image.open(os.path.join(out, 'sheets', 'gamekid.png')).size]
 
     # the pause screen's stat tally marks (the Notes tab's stats): 32 x 16 frames, cut by the app
     sheet(find(a.ui, 'pausescreen.png'), 'pausescreen.png')
@@ -247,7 +256,7 @@ def main():
         cut_unlocks.add(a.data, a.marks, out, a.ui)
     # the loading-screen drawings for the welcome and death pages (docs/loading-drawings.md)
     import cut_drawings
-    cut_drawings.add(a.ui, out)
+    cut_drawings.add(a.ui, out, big=True)
     # Jacob's and Esau's heads (Jacob & Esau's header rows, stats and My Stuff!)
     if a.characters:
         import cut_twins

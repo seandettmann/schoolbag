@@ -16,7 +16,8 @@ earlier run added):
                      (hudpickups.anm2 Destination, the same frame order as cut_goals.py)
 Which frame is which icon: the destination frames and the curses' order are the game's (see the docs); the
 anm2 does not name the Idle frames or the map icons, so those are identified from the sheet (see the report of T94).
-Idle frames 6 (gold bomb), 9 (a chest) and 16 (poop) and the icons frame 3 (a red pentagram) are not used.
+Idle frames 6 (gold bomb), 9 (a chest), 16 (poop) and 17 (1.9.7.22's book: item descriptions on, T183) and the icons
+frame 3 (a red pentagram) are not used.
 
 pa_mirror (16 x 16, T143) is not cut here: it is added back when sheets/pa_mirror.png is already in the bundle.
 
@@ -57,7 +58,7 @@ def add(ui, bundle):
     dest = frames(find(ui, 'hudpickups.anm2'), 'Destination')
     icons = frames(find(ui, 'mapitemicons.anm2'), 'icons')
     curses = frames(find(ui, 'mapitemicons.anm2'), 'curses')
-    assert len(idle) == 17 and len(dest) == len(GOALS) and len(icons) == 6 and len(curses) == 8, 'the .anm2 files changed'
+    assert len(idle) == 18 and len(dest) == len(GOALS) and len(icons) == 6 and len(curses) == 8, 'the .anm2 files changed'
     new = {}
     for n, i in STATUS.items():
         new[n] = ('hudpickups.png', idle[i])

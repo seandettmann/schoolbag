@@ -871,7 +871,7 @@ Sean picked mock A (`schoolbag-art`, `tools/mockups/3dsplus/vertical-dividers-20
 
 Evidence: art repo `schoolbag-art/extraction/` (Dec 26). `items.xml` gained no entries: the Christmas items are reskins of existing ids, shown with the seed H0H0 H0H0 (seed effect 54, `SeedEffect.SEED_CHRISTMAS`; the enum name is unconfirmed, so fall back to 54). Art is in `gfx/promo/xmas/`, names in `stringtable.sta`. No mock-ups for T181 and T182: they copy the game exactly (Sean's go, Dec 26). The Christmas title screen showed only on Dec 25; the welcome page stays as it is.
 
-### T180 App: rebuild the art bundle from the Dec 26 extraction `todo` (builder, Sonnet medium; art repo)
+### T180 App: rebuild the art bundle from the Dec 26 extraction `built` (builder, Sonnet medium; art repo)
 - Run `tools/artbundle/build_bundle.py` (all its flags, sources in `schoolbag-art/extraction/`) onto `schoolbag-art/art`. It picks up the Dec 24 item descriptions (`info_display.xml`), the new strings and the transformation names, and new `hudpickups`/`minimap_icons` sheets.
 - Compare old and new bundle before committing: list what changed and why. Anything lost or changed that the game update doesn't explain (hand-added or mock-up-made sheets the script doesn't regenerate) is kept or reported, not dropped. The mock-up sheets (`--sheets`) come from the existing bundle or art repo.
 - **Acceptance:** `tools/check.sh app` passes with the new bundle; spot-check `Render` stills of Items with an open description and of the transformation shelf. Commit and push `schoolbag-art`.
