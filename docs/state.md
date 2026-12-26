@@ -14,7 +14,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Earlier on Dec 25: T169 to T171 built and pushed (2629f6d), in test.172, not released
 - Help (Set up, Controls, Problems), About (Credits), Performance (Details). All nine stills match pixel for pixel; `check.sh app` 36 passed; CI (App, APK build) passed. Not run on the Thor.
 - Not-drawn states for Sean to check: `schoolbag-art` `tools/mockups/3dsplus/menus-built-2026-12-25/` (pushed). T171 shortened the Controller line and cuts long values with "...".
-## Earlier
 - T167 to T173 ("New menus") written; T167 to T171 and T174 built. T167's two Thor checks decide T172 and T173. HUD gaps T158 to T166 built.
 ## Verified
 - T168's full `build_bundle.py` was not run. bd44570 (T167, T168): `tools/check.sh` app 36 and mod 27 passed, and CI passed (App, Mod). The verifier's one finding on T167 was fixed. `/watch` was tried in Chrome with the live view's style, not in the game.
