@@ -63,7 +63,7 @@ Before testing: mod 0.7.23 loaded (untick and re-tick it in GameNative's Manage 
 - [ ] T154: circle a room, move around, press Select, go through the mirror, take the stairs: the drawing stays with its room, then clears. Heavy shading, then change rooms: any hitch?
 
 ## Menus and waiting page
-- [ ] T173 (needs a new test build and mod 0.7.24 uploaded): paused, holding the R Key or its words for a second restarts the run; a quick tap, sliding off or unpausing doesn't; Select + X does nothing.
+- [ ] T173 (needs a new test build; mod 0.7.23 is enough): paused, holding the R Key or its words for a second restarts the run; a quick tap, sliding off or unpausing doesn't. With mod 0.7.24 uploaded: Select + X does nothing.
 - [ ] T172 (needs a new test build): every Settings choice responds, between runs and paused; with the Thor set to another language (try Spanish, then Japanese) banners follow it (English for Japanese) with no missing characters.
 - [ ] T125 (mod 0.7.9 + new test build): exit to the menu: the waiting screen comes at once, no long black. Die and wait 30 s: the tabs stay. Then leave: fades at once. Die and restart: straight to the new run. Restart mid-run (R, or the game's controller combo if T110's test finds one): note any black. Start a new run and continue one: note when the welcome screen starts to fade, against the game's loading screen (the first run after launching the game gets no early fade).
 - [ ] T121: no Back on Settings, Help, About, Language; Performance page from About.
