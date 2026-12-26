@@ -32,6 +32,7 @@ final class TabNotes {
     static String formName(int form) {
         String[] names = {"Guppy", "Beelzebub", "Fun Guy", "Seraphim", "Bob", "Spun", "Yes Mother?", "Conjoined", "Leviathan",
                 "Oh Crap", "Book Worm", "Adult", "Spider Baby", "Stompy"};
+        if (form == 15) return "Necromancer";   // PlayerForm 14 is not one the game gives
         return form >= 0 && form < names.length ? names[form] : "Form " + form;
     }
 

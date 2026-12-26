@@ -366,6 +366,7 @@ public final class ItemsCheck {
             noIcons();
             order();
             twinsPage();
+            twinShelves();
             fits();
             ok(titled, "every page drawn has \"My Stuff!\" centred on its middle (" + frames + " frames)");
             ok(corner, "nothing any of them draws is in the active item's corner (x < 345, y < 300)");
@@ -437,10 +438,10 @@ public final class ItemsCheck {
             draw(state);
             List<float[]> g = p.at(4);
             Object[] down = p.sprite("arrow_down", 0, 1240);
-            ok(g.size() == 15 && near(middle(g), 612) && near(g.get(14)[2], 300 + 2 * 132) && near((Float) down[2], 684), "one form: 5 x 3 centred, the down arrow at y 684");
+            ok(g.size() == 15 && near(middle(g), 612) && near(g.get(14)[2], 300 + 2 * 132) && near((Float) down[2], 668), "one form: 5 x 3 centred, the down arrow at y 668");
             Object[] f = figures().get(0), name = p.find("Spun");
-            ok(figures().size() == 1 && f[0].equals("form_5") && ((Number) f[3]).intValue() == 5 && near(box(f)[3], 922) && near((Float) f[4], 0.35f),
-                    "a big faint figure, feet at y 922");
+            ok(figures().size() == 1 && f[0].equals("form_5") && ((Number) f[3]).intValue() == 5 && near(box(f)[3], 912) && near((Float) f[4], 0.35f),
+                    "a big faint figure, feet at y 912");
             ok(name != null && (Float) name[1] > box(f)[2] && p.at(2).isEmpty() && p.find("2/3") == null, "the name to its right, no item icons and no \"2/3\"");
             ok(count("pip_filled") == 2 && count("pip_empty") == 1 && count("pip_done") == 0, "two of three pips filled");
             ok(ui.tap(612, 718) && ui.itemsPage == 1, "the down arrow under the three rows pages");
@@ -596,22 +597,15 @@ public final class ItemsCheck {
                 float nw = TabItems.spacedWidth(sizes, Face.TITLE, 46, 2, name);
                 ok(head != null && t != null && Math.abs(((Float) head[1] + (Float) t[1] + nw) / 2 - (k == 0 ? 395 : 795)) <= 1, name + "'s head and name are centred over his side");
             }
-            List<float[]> chips = p.at(2);
-            boolean sides = false, mine = true;
-            for (float[] q : chips) {
-                boolean syringe = (int) q[0] == 13 || (int) q[0] == 14;
-                sides |= !syringe;
-                mine &= syringe ? q[1] > 595 : q[1] < 595;
-            }
-            sides &= mine;
-            String jt = p.text(195, 595, 790, 940), et = p.text(595, 1000, 790, 940);
-            ok(sides && jt.startsWith("Fun Guy") && jt.indexOf("Guppy") < 0 && jt.indexOf("Yes Mother?") > 0 && et.startsWith("Spun"),
-                    "each brother's own forms under him, one a line, two shown: " + jt + " / " + et);
-            ok(p.plus(554, 844) && !p.plus(953, 844), "a \"+\" for Jacob's third form, none for Esau");
-            ok(ui.tap(570, 860) && ui.shelfFirst[0] == 2 && ui.shelfFirst[1] == 0, "his \"+\" moves only his shelf");
+            ok(figures(195, 595).equals("2 6") && figures(595, 1000).equals("5") && p.at(2).isEmpty(),
+                    "each brother's own forms under him, two shown, no item icons: " + figures(195, 595) + " / " + figures(595, 1000));
+            ok(!p.plus(554, 844) && sideArrows("side_l", 0, 1240) == 1 && sideArrows("side_r", 0, 1240) == 0, "no \"+\": a left arrow for Jacob's third form, none for Esau");
+            ok(ui.tap(210, 835) && ui.shelfFirst[0] == 2 && ui.shelfFirst[1] == 0, "his arrow moves only his shelf");
             draw(state);
-            ok(p.text(195, 595, 790, 940).startsWith("Guppy"), "his third form");
-            ok(ui.tap(570, 860) && ui.shelfFirst[0] == 0, "and round again");
+            Object[] last = figures().get(0);
+            ok(figures(195, 595).equals("0") && Math.abs((box(last)[0] + box(last)[2]) / 2 - 290) <= 1 && sideArrows("side_l", 0, 1240) == 1,
+                    "his third form, alone, keeps the left column and the arrow");
+            ok(ui.tap(210, 835) && ui.shelfFirst[0] == 0, "and round again");
             // paging: each his own
             draw(state);
             Object[] jd = p.sprite("arrow_down", 0, 595), ed = p.sprite("arrow_down", 595, 1240);
@@ -626,8 +620,8 @@ public final class ItemsCheck {
             draw(state);
             // a tapped form: that brother and the panel
             float fx = 0, fy = 0;
-            for (float[] q : p.at(2)) if ((int) q[0] == 13) { fx = q[1] + 20; fy = q[2] + 30; }
-            ok(ui.tap(fx, fy) && ui.formOpen == 5 && ui.formTwin == 1, "a tap on Esau's chip opens his form");
+            for (Object[] q : figures()) if (q[0].equals("form_5")) { fx = box(q)[0] + 20; fy = box(q)[3] - 20; }
+            ok(ui.tap(fx, fy) && ui.formOpen == 5 && ui.formTwin == 1, "a tap on Esau's figure opens his form");
             draw(state);
             Object[] head = p.sprite("head_esau", 0, 650);
             ok(head != null && p.sprite("head_jacob", 0, 1240) == null && p.at(4).size() == 9 && near(middle(p.at(4)), 435) && p.at(3).size() == 4 && p.find("Spun") != null,
@@ -666,47 +660,110 @@ public final class ItemsCheck {
             ok(ui.formOpen == -1, "his form closes when its count drops to zero");
         }
 
-        /** Every name fits a twin's column, nothing on the shelf overlaps, and every form's panel stays inside its half. */
-        void fits() throws Exception {
-            Json.J unlocks = GameData.unlocks(sizes);
-            int chips = 0;
-            boolean alone = true;
-            for (int f = 0; f < 14; f++) {
-                // the widest a chip gets: three icons
-                Json.J state = single(new int[]{f, 3}, holding(unlocks, f));
-                ItemForms.Chip c = new ItemForms.Chip(unlocks, state.get("players").at(0), f);
-                if (c.icons.size() != 3) continue;
-                chips++;
-                float room = ItemForms.TWIN_ROOM - ItemForms.TWIN_PLUS_ROOM;
-                alone &= c.width(sizes, ItemForms.fit(sizes, new ItemForms.Chip[]{c}, 1, room)) <= room;
-            }
-            ok(chips >= 10 && alone, "any one chip fits a twin's column beside a \"+\" (" + chips + " forms)");
+        /** Jacob and Esau's shelf with none, one, two and more forms: the layout, the order each keeps, and the taps. */
+        void twinShelves() throws Exception {
+            int[] ji = range(20, 14), ei = range(1, 14);
+            fresh();
+            draw(twins(new int[0], ji, new int[0], ei));
+            ok(figures().isEmpty() && sideArrows("side_l", 0, 1240) + sideArrows("side_r", 0, 1240) == 0, "no forms: no shelf");
+            draw(twins(new int[]{3, 1}, ji, new int[]{15, 3, 13, 2}, ei));
+            Object[] one = figures().get(0), name = p.find("Seraphim");
+            ok(((Number) one[3]).intValue() == 3 && name != null && near((Float) name[1] - box(one)[2], 12) && box(one)[2] < 595,
+                    "one form: a 3x figure, its name 12 px to the right");
+            ok(p.find("Necromancer") != null && p.find("Stompy") != null && figures(595, 1000).equals("15 13"), "two forms: columns, Necromancer by name");
+            ok(Math.abs((box(figures().get(1))[0] + box(figures().get(1))[2]) / 2 - 690) <= 1
+                    && Math.abs((box(figures().get(2))[0] + box(figures().get(2))[2]) / 2 - 900) <= 1, "Esau's columns 105 either side of x 795");
+            ui.twinPage[0] = 0;
+            draw(twins(new int[]{3, 1}, ji, new int[]{15, 3, 13, 2}, ei));
+            ok(ui.tap(395, 760) && ui.twinPage[0] == 1 && ui.formOpen == -1, "the grid's down arrow is not taken by a lone form under it");
+            // more than two on each side: the arrows at the outer edges
+            fresh();
+            draw(twins(new int[]{3, 1, 0, 1, 7, 1}, ji, new int[]{15, 1, 13, 1, 2, 1}, ei));
+            Object[] l = p.sprite("side_l", 0, 1240), r = p.sprite("side_r", 0, 1240);
+            ok(l != null && r != null && near(box(l)[2], 395 - 172) && near(box(r)[0], 795 + 172) && near((box(l)[1] + box(l)[3]) / 2, 835),
+                    "a sideways arrow 172 out from each brother's middle, centred on y 835");
+            ui.twinPage[0] = 0;
+            draw(twins(new int[]{3, 1, 0, 1, 7, 1}, ji, new int[]{15, 1, 13, 1, 2, 1}, ei));
+            ok(ui.tap(395, 770) && ui.twinPage[0] == 1 && ui.formOpen == -1, "the grid's down arrow still works between the columns");
+            ok(ui.tap(980, 835) && ui.shelfFirst[1] == 2 && ui.shelfFirst[0] == 0, "Esau's arrow pages his own");
 
-            // every form in every place: figures, pips and names clear of each other, the down arrow and the time line
-            int[] all = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15};
+            // the order each brother's forms first appeared in, kept apart from the other's
+            fresh();
+            draw(twins(new int[]{0, 1}, ji, new int[]{5, 1}, ei));
+            draw(twins(new int[]{0, 1, 5, 2}, ji, new int[]{5, 1, 0, 2}, ei));
+            ok(figures(195, 595).equals("0 5") && figures(595, 1000).equals("5 0"), "each brother keeps his own order: " + figures(195, 595) + " / " + figures(595, 1000));
+            ok(ui.formOrderLast.isEmpty(), "and neither sets the order a lone character starts from");
+            fresh();
+            draw(twins(new int[]{5, 1, 0, 1}, ji, new int[0], ei));
+            draw(twins(new int[]{5, 1, 0, 1}, ji, new int[]{0, 1, 5, 2}, ei));
+            ok(figures(595, 1000).equals("5 0"), "Esau's first look does not start from Jacob's order: " + figures(595, 1000));
+            // noted on every tab
+            fresh();
+            ui.tab = "map";
+            Hud.draw(new Rec(art), twins(new int[]{0, 1}, ji, new int[0], ei), ui, w, 1000);
+            draw(twins(new int[]{0, 1, 5, 2}, ji, new int[0], ei));
+            ok(figures(195, 595).equals("0 5"), "the brothers' order is noted while another tab shows");
+
+            // every form in every place on a brother's shelf: clear of each other, in his half, 20 px above the clock
             int bad = 0;
-            for (int n = 1; n <= 5; n++) for (int start = 0; start < all.length; start++) {
+            for (int n = 1; n <= 3; n++) for (int start = 0; start < ALL.length; start++) {
+                int[] f = new int[2 * n];
+                for (int k = 0; k < n; k++) { f[2 * k] = ALL[(start + k * 7) % ALL.length]; f[2 * k + 1] = 3; }
+                fresh();
+                draw(twins(f, ji, f, ei));
+                bad += overlapping(shelfBoxes(), 180, 1010);
+            }
+            ok(bad == 0, "the brothers' shelves: nothing overlaps or leaves x 180 to 1010, y 721 to 928 (" + bad + " bad)");
+        }
+
+        String figures(float x0, float x1) {
+            StringBuilder b = new StringBuilder();
+            for (Object[] q : figures()) if ((Float) q[1] >= x0 && (Float) q[1] < x1) b.append(((String) q[0]).substring(5)).append(' ');
+            return b.toString().trim();
+        }
+
+        int sideArrows(String region, float x0, float x1) { return p.sprite(region, x0, x1) == null ? 0 : 1; }
+
+        /** The figures, pips, side arrows and names at the bottom of the page. */
+        List<float[]> shelfBoxes() {
+            List<float[]> boxes = new ArrayList<>();
+            for (Object[] q : p.sprites) if (((String) q[0]).startsWith("form_") || ((String) q[0]).startsWith("pip_") || ((String) q[0]).startsWith("side_")) boxes.add(box(q));
+            for (Object[] t : p.texts) {
+                float x = (Float) t[1], base = (Float) t[2], size = (Float) t[4];
+                if (base > 750 && base < 940 && !t[0].equals(" ")) boxes.add(new float[]{x, base - size * 0.6f, x + sizes.width(Face.SMALL, size, (String) t[0]), base});
+            }
+            return boxes;
+        }
+
+        static int overlapping(List<float[]> boxes, float left, float right) {
+            int bad = 0;
+            for (int i = 0; i < boxes.size(); i++) {
+                float[] a = boxes.get(i);
+                if (a[0] < left || a[2] > right || a[1] < ItemForms.TALL_TOP - 3 || a[3] > 928) bad++;
+                for (int j = 0; j < i; j++) {
+                    float[] b = boxes.get(j);
+                    if (a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1) bad++;
+                }
+            }
+            return bad;
+        }
+
+        static final int[] ALL = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15};
+
+        /** Every name fits, nothing on the shelf overlaps, and every form's panel stays inside its half. */
+        void fits() throws Exception {
+            // every form in every place: figures, pips and names clear of each other, the down arrow and the clock
+            int bad = 0;
+            for (int n = 1; n <= 5; n++) for (int start = 0; start < ALL.length; start++) {
                 int[] forms = new int[2 * n];
-                for (int k = 0; k < n; k++) { forms[2 * k] = all[(start + k * (n == 2 ? 7 : 3)) % all.length]; forms[2 * k + 1] = 3; }
+                for (int k = 0; k < n; k++) { forms[2 * k] = ALL[(start + k * (n == 2 ? 7 : 3)) % ALL.length]; forms[2 * k + 1] = 3; }
                 fresh();
                 draw(single(forms, range(1, 45)));
-                List<float[]> boxes = new ArrayList<>();
-                for (Object[] q : p.sprites) if (((String) q[0]).startsWith("form_") || ((String) q[0]).startsWith("pip_")) boxes.add(box(q));
-                for (Object[] t : p.texts) {
-                    float x = (Float) t[1], base = (Float) t[2], size = (Float) t[4];
-                    if (base > 700 && !t[0].equals(" ")) boxes.add(new float[]{x, base - size * 0.6f, x + sizes.width(Face.SMALL, size, (String) t[0]), base});
-                }
-                for (int i = 0; i < boxes.size(); i++) {
-                    float[] a = boxes.get(i);
-                    if (a[0] < 225 || a[2] > 1010 || a[1] < 732 || a[3] > 946) bad++;
-                    if (n > 4 && a[2] > ItemForms.SHELF_PLUS_X && a[1] < ItemForms.SHELF_PLUS_Y + 33 && a[3] > ItemForms.SHELF_PLUS_Y) bad++;
-                    for (int j = 0; j < i; j++) {
-                        float[] b = boxes.get(j);
-                        if (a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1) bad++;
-                    }
-                }
+                List<float[]> boxes = shelfBoxes();
+                bad += overlapping(boxes, 225, 1010);
+                if (n > 4) for (float[] a : boxes) if (a[2] > ItemForms.SHELF_PLUS_X && a[1] < ItemForms.SHELF_PLUS_Y + 33 && a[3] > ItemForms.SHELF_PLUS_Y) bad++;
             }
-            ok(bad == 0, "the shelf: nothing overlaps or leaves x 225 to 1010, y 732 to 946 (" + bad + " bad)");
+            ok(bad == 0, "the shelf: nothing overlaps or leaves x 225 to 1010, y 721 to 928 (" + bad + " bad)");
 
             boolean inside = true;
             for (int f = 0; f < 14; f++) {

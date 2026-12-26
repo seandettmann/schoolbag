@@ -43,7 +43,7 @@ libraries.
   chooses the death page's picture.
 
   On the Items tab `Render` also takes `formtap=<form>[/1]` (that transformation's panel; /1 is Esau's), `shelf=<n>[/1]`
-  (the first transformation listed, as the "+" steps), `sel=<n>`, `page=<n>`, `twin=<0|1>` and `open` as the 6th argument
+  (the first transformation listed, as the "+" or a brother's side arrow steps), `sel=<n>`, `page=<n>`, `twin=<0|1>` and `open` as the 6th argument
   (an item's panel).
 
   `../tools/check.sh app` compiles and runs every check at once. Newer checks, all run the same way (`<art folder>` first, then a state file where one is needed; `tools/check.sh`

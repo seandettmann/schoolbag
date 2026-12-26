@@ -11,6 +11,7 @@ Before testing: mod 0.7.22 loaded (untick and re-tick it in GameNative's Manage 
 
 ## In a run
 - [ ] T176 (needs a new test build): My Stuff! with 0 to 5+ transformations: figures and pips are clear of arrows and time, order holds, tapping a figure opens its panel.
+- [ ] T177 (needs a new test build): Jacob and Esau's transformations (side arrows page and wrap, figures open the panel, the grid's down arrow still works); with 9 items each, does any item crowd a tall figure; Stompy and Necromancer figures.
 - [ ] T174 (needs a new test build): the vertical dividers look hand-drawn: Items with an item selected, and Jacob and Esau on Items and Notes.
 - [ ] T169 to T171 (needs a new test build): every link on Help, About and Performance responds and the lit icon steps back up; Performance and Details show live numbers and the battery.
 - [ ] T152 (new test build): with giga bombs, the icon's edge looks round and clear of its number.

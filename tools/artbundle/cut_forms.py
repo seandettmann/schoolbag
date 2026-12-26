@@ -3,11 +3,12 @@
     python3 tools/artbundle/cut_forms.py --characters <extraction/gfx/characters> --bundle <art bundle>
 
 Adds to the bundle (replacing what an earlier run added):
-    sheets/forms.png   the figures and pips side by side, at the game's own size
+    sheets/forms.png   the figures, pips and side arrows side by side, at the game's own size
     regions.json       form_0 ... form_13 and form_15: Isaac wearing that transformation's costume, facing us
-                       (Stompy, 13, and Necromancer, 15, have no costume art and are plain Isaac);
+                       (Stompy, 13, has no costume of its own and wears Leo's; Necromancer, 15, wears The Forgotten's bones);
                        pip_empty, pip_filled, pip_done: the letter O of the game's own lettering (from the
-                       bundle's fonts/isaac-teammeat16.ttf), coloured in
+                       bundle's fonts/isaac-teammeat16.ttf), coloured in;
+                       side_l, side_r: the bundle's arrow_down turned to point left and right (Jacob and Esau's shelves)
 
 Seraphim's (3) costume has a head sheet that is a plain skin circle with no face. Drawn over Isaac it
 leaves him faceless, so that one layer is left out and he has his face and the wings.
@@ -21,12 +22,13 @@ INK = (54, 47, 45, 255)
 GOLD = (214, 160, 40, 255)
 CREAM = (244, 237, 226, 255)
 
-# form number -> costume; 13 (Stompy) and 15 (Necromancer) have none
+# form number -> costume; 13 (Stompy) and 15 (Necromancer) borrow Leo's and The Forgotten's
 COSTUMES = {0: 'n005_guppy', 1: '263_lordoftheflies', 2: 'n020_transformation mushroom',
             3: 'n021_transformation_angel', 4: 'n022_transformation_bob', 5: 'n023_transformation_drugs',
             6: 'n024_transformation_mom', 7: 'n025_transformation_baby', 8: 'n026_transformation_evilangel',
             9: 'n027_transformation_poop', 10: 'n032_transformation_bookworm', 11: 'n033_transformation_adulthood',
-            12: 'n034_transformation_spiderbaby'}
+            12: 'n034_transformation_spiderbaby',
+            13: '302_leo', 15: 'character_b15_theforgotten'}
 FORMS = list(range(14)) + [15]
 WINGS = (3, 8)              # their body layers go behind Isaac
 BLANK_HEADS = (3,)          # their head layer is left out (see above)
@@ -117,12 +119,20 @@ def pips(bundle):
     return out
 
 
+def side_arrows(bundle, regions):
+    sheet, x, y, w, h = regions['arrow_down']
+    down = Image.open(os.path.join(bundle, 'sheets', sheet)).convert('RGBA').crop((x, y, x + w, y + h))
+    down = down.crop(down.getbbox())
+    return {'side_l': down.transpose(Image.Transpose.ROTATE_270), 'side_r': down.transpose(Image.Transpose.ROTATE_90)}
+
+
 def add(characters, bundle):
     pictures = {'form_%d' % f: figure(characters, f) for f in FORMS}
     pictures.update(pips(bundle))
-    sheet = Image.new('RGBA', (sum(p.width + 1 for p in pictures.values()), max(p.height for p in pictures.values())))
     rpath = os.path.join(bundle, 'regions.json')
     regions = json.load(open(rpath)) if os.path.exists(rpath) else {}
+    pictures.update(side_arrows(bundle, regions))
+    sheet = Image.new('RGBA', (sum(p.width + 1 for p in pictures.values()), max(p.height for p in pictures.values())))
     x = 0
     for name, p in pictures.items():
         sheet.paste(p, (x, 0))
@@ -131,7 +141,7 @@ def add(characters, bundle):
     os.makedirs(os.path.join(bundle, 'sheets'), exist_ok=True)
     sheet.save(os.path.join(bundle, 'sheets', 'forms.png'))
     json.dump(regions, open(rpath, 'w'))
-    print('forms: %d figures (up to %d x %d) and 3 pips of %d x %d' % (
+    print('forms: %d figures (up to %d x %d), 2 side arrows and 3 pips of %d x %d' % (
         len(FORMS), max(pictures['form_%d' % f].width for f in FORMS), max(pictures['form_%d' % f].height for f in FORMS),
         pictures['pip_empty'].width, pictures['pip_empty'].height))
 

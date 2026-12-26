@@ -6,7 +6,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Latest (Dec 25, evening): transformations
 - T176 (3d29ef3; art df7dc4d): new transformation shelf and Items page layout, from Sean's picks. `check.sh app` 36 passed, App workflow passed; not in a test build or on the Thor. Stills in `schoolbag-art` `.../transformations-g-variants-2026-12-25/built/`.
 - T175: the mod's transformation banner (0.7.23). `check.sh mod` 27 passed; not run in the game. English names until `stringtable.sta` (`pc-files.md`).
-- Open: Stompy and Necromancer show plain Isaac, and the shelf names Necromancer "Form 15" (`TabNotes.formName`); Jacob and Esau keep the old shelf. Sean picked J1 and F1 with even gaps; then E1. P1 for the brothers' paging: T177 is ready to build.
+- T177 built (J1, F1, E1, P1; art fa1baf3): brothers' shelf, Stompy and Necromancer figures, even gaps. `check.sh app` 36 passed; not in a test build or on the Thor. Stills in `schoolbag-art` `.../transformations-twins-2026-12-25/built/`.
+- Sean to check (T177): a brother's full third row can touch or overlap a tall figure; the tallest figures in columns have 4 to 7 px (not 12) over their pips.
 ## Earlier on Dec 25: Workshop page
 - Mock-ups in `schoolbag-art` `tools/mockups/3dsplus/workshop-page-2026-12-25/`. Sean picked B (its description is 8d9108b; CI Mod passed). Open: C or D (ten images, longer text). Several images show 0.8.0 features.
 - The readme-moments scripts are stale against mod 0.7.22: the server refuses `Host: x`, and the stand-in game gives no transformation counts.
@@ -29,7 +30,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). On My Stuff! the curse or goal name can cover the scroll-down arrow (no ticket).
 - README now describes 0.8.0 (not yet released; checked against the changelog, not the code) and has no restart line; T173 or T110 adds one. ROADMAP lists the new menus.
 ## Next
-- T175 and T176 are in no test build (test.172 is older); /prerelease makes one. T177 (their shelf and figures) is ready, not built.
+- T175 to T177 are in no test build (test.172 is older); /prerelease makes one.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
 - **To do before the 0.8.0 release (Sean, Dec 25):** T172 (new Settings, banners in the game's language) and T173 (hold the R Key to restart), after T167's two Thor checks.
 - Sean looks over the not-drawn states, and confirms the R Key replaces Select + X (T173), before release. New README pictures are not drawn.

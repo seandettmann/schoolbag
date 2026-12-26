@@ -42,9 +42,10 @@ public final class Ui {
     public int itemCountSeenEsau = -1;
     /** The Items tab's tapped transformation (its form), or -1, and whose it is (0; 1 Esau). Its panel and an item's are never both up. */
     public int formOpen = -1, formTwin = 0;
-    /** The first transformation on each brother's shelf (one player's: 0); the "+" moves it on and wraps. */
+    /** The first transformation on each brother's shelf (one player's: 0); the "+" (the brothers' side arrow) moves it on and wraps. */
     public final int[] shelfFirst = new int[2];
-    /** T176: the order this run's transformations first appeared in, per character (ItemForms.ordered), and the last one used. */
+    /** T176: the order this run's transformations first appeared in, per character (ItemForms.ordered), and the last
+     *  one used by a lone character (Jacob and Esau neither read nor set it). */
     final Map<Integer, List<Integer>> formOrder = new HashMap<>();
     List<Integer> formOrderLast = new ArrayList<>();
 

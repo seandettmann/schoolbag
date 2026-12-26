@@ -15,71 +15,67 @@ import java.util.function.IntPredicate;
 final class ItemForms {
     private ItemForms() {}
 
-    static final float TWIN_SHELF_TOP = 790, LINE_STEP = 74, PLUS_DY = 54;         // the "+" sits halfway down two lines
-    static final float TWIN_ROOM = 390;                                             // a brother's column at rest, centred on it
-    static final int TWIN_SHOWN = 2;
-    static final float GAP = 64, MIN_GAP = 24, NAME_TO_ICON = 10, ICON_END = 56;    // between chips; the last icon's share of its 64 px frame
     static final float TRACK = 0.6f;
-    // {lettering size, icons' step}: the first that fits every line shown; long names with three icons take the later ones
-    static final float[][] FITS = {{46, 48}, {38, 48}, {38, 40}, {38, 36}};
     // the "+" (TabNotes' old stepped one): x, y, width, height of its blocks; 33 x 33
     static final int[][] PLUS = {{12, 0, 6, 3}, {12, 3, 9, 6}, {12, 9, 15, 3}, {0, 12, 33, 6}, {3, 18, 18, 3}, {12, 21, 9, 6}, {12, 27, 6, 3}};
-    static final float PLUS_W = 33, TWIN_PLUS_GAP = 8, TWIN_PLUS_ROOM = 45;
+    static final float PLUS_W = 33;
     static final int LOOK_SHOWN = 4;
     // the panel's lettering, at the mock-ups' sizes: the count, then "Look for" and its names
     static final float COUNT_SIZE = 46, LOOK_SIZE = TabNotes.SMALL_SIZE;
     static final float PANEL_CX = (TabItems.PANEL_X + TabItems.PANEL_X1) / 2, PANEL_NAME_W = 308;
     static final float COUNT_Y = 381, HELD_Y = 367, HELD_STEP = 56, LOOK_Y = 457, ENTRY_Y = 505, ENTRY_STEP = 106, ENTRY_NAME_DX = 106, ENTRY_NAME_W = 180;
 
-    /** One form on a shelf. */
+    /** A form's name, and the items held toward it (up to three). */
     static final class Chip {
-        final int form;
         final List<Integer> icons;
-        final String name, count;   // count: "N/3", or null when the icons say it
+        final String name;
         Chip(Json.J unlocks, Json.J player, int form) {
-            this.form = form;
             List<Integer> held = TabNotes.heldFor(unlocks, player, form);
             icons = held.subList(0, Math.min(held.size(), TabNotes.FULL));
             name = TabNotes.formName(form);
-            int n = Math.min(player.get("forms").at(form).integer(), TabNotes.FULL);
-            count = icons.size() < n ? n + "/" + TabNotes.FULL : null;
-        }
-
-        float width(Painter p, float[] fit) {
-            float w = TabItems.spacedWidth(p, Face.SMALL, fit[0], TRACK, name);
-            if (!icons.isEmpty()) w += NAME_TO_ICON + (icons.size() - 1) * fit[1] + ICON_END;
-            if (count != null) w += (icons.isEmpty() ? 2 * NAME_TO_ICON : NAME_TO_ICON) + TabItems.spacedWidth(p, Face.SMALL, fit[0], TRACK, count);
-            return w;
         }
     }
 
     // ---- one player's shelf (T176) ----
     static final int SHELF_SHOWN = 4;
     static final float SHELF_CX = TabItems.WIDE_CX, SHELF_W = 765;          // the columns share x 230 to 995
-    static final float HIT_TOP = 738, HIT_BOTTOM = 930;                     // from under the down arrow to the time line
-    static final float BIG_BOTTOM = 922, PAIR_BOTTOM = 915, COL_BOTTOM = 862;   // the figures' feet
+    static final float HIT_TOP = 730, HIT_BOTTOM = 930;                     // from under the down arrow to the time line
+    static final float TALL_TOP = 724;                                      // a tall figure's top: 8 px under the arrow's ink
+    static final float FEET_LOWEST = 926;                                   // 20 px above the run timer's ink, even if a head then passes TALL_TOP
+    static final float BIG_BOTTOM = 912, PAIR_BOTTOM = 905, COL_BOTTOM = 839;   // the figures' feet
     static final float PAIR_APART = 392, PAIR_ROOM = 380, NAME_GAP = 18;
-    static final float COL_PIPS_Y = 879, COL_NAME_Y = 898, COL_NAME_SIZE = 38, COL_NAME_PAD = 9;
+    static final float COL_PIPS_Y = 867.5f, COL_NAME_Y = 894, COL_NAME_SIZE = 38, COL_NAME_PAD = 9;
     static final float PIP_PITCH = 11.5f;                                   // from one pip to the next, per zoom step
     static final float SHELF_PLUS_X = 972, SHELF_PLUS_Y = 800;
     static final float FAINT = 0.35f;                                       // a form not yet taken
+    static final float EVEN = 12;                                           // figure to pips to name, ink to ink (T177)
+    static final float PIPS_H = 44;                                         // the pips' height beside a large figure
+
+    // ---- Jacob and Esau (T177): each the same shelf in his own half, centred under his down arrow ----
+    static final int TWIN_SHOWN = 2;
+    static final float TWIN_APART = 210, TWIN_NAME_W = 174, TWIN_ROOM = 380;  // between the columns; a name clear of the divider; the lone form's row
+    static final float TWIN_FIG_W = 105, TWIN_NAME_SIZE = 46;
+    static final float TWIN_HIT_TOP = 748, TWIN_ONE_HIT_TOP = 780;           // under the grid; under the arrow, which a lone form sits below
+    static final float ARROW_HIT_HALF = 48;                                  // the columns' hits leave the down arrow this much each way
+    static final float SIDE_OUT = 172, SIDE_Y = 835, SIDE_HIT_IN = 164, SIDE_HIT_W = 48;
 
     /**
      * The forms in the order each first appeared in this run (a form that drops to zero leaves). Kept per character, a new one
      * starting from the last one's (Lazarus rising keeps the order; Tainted Lazarus's two sides each have their own after). With
-     * nothing remembered, after a restart, TabNotes.rows' order.
+     * nothing remembered, after a restart, TabNotes.rows' order. Jacob and Esau are two players: each keeps his own order.
      */
     static List<Integer> ordered(Ui ui, Json.J player) {
         List<Integer> now = TabNotes.rows(player.get("forms"));
         int type = player.get("type").integer();
         List<Integer> order = ui.formOrder.get(type);
+        boolean brother = player.get("twin").exists();
         if (order == null) {
-            order = new ArrayList<>(ui.formOrderLast);
+            order = brother ? new ArrayList<>() : new ArrayList<>(ui.formOrderLast);
             ui.formOrder.put(type, order);
         }
         order.retainAll(now);
         for (Integer f : now) if (!order.contains(f)) order.add(f);
-        ui.formOrderLast = order;
+        if (!brother) ui.formOrderLast = order;
         return order;
     }
 
@@ -94,7 +90,13 @@ final class ItemForms {
         for (int k = 0; k < n; k++) {
             int form = forms.get(first + k);
             if (!more && n <= 2) large(h, player, form, k, n);
-            else column(h, player, form, k, n, more ? SHELF_SHOWN : n, more);
+            else {
+                int slots = more ? SHELF_SHOWN : n;
+                float w = SHELF_W / slots, cx = Math.round(SHELF_CX + (k - (n - 1) / 2f) * w);
+                column(h, player, form, cx, w - COL_NAME_PAD);
+                float right = cx + w / 2 - 2;
+                hit(h, form, 0, cx - w / 2 + 2, more ? Math.min(right, SHELF_PLUS_X - 8) : right, HIT_TOP);
+            }
         }
         if (!more) return;
         for (int[] b : PLUS) h.p().rect(SHELF_PLUS_X + b[0], SHELF_PLUS_Y + b[1], b[2], b[3], Style.INK_3);
@@ -116,37 +118,46 @@ final class ItemForms {
         }
         float block = figW + NAME_GAP + Math.max(nameW, pipsW);
         float cx = one ? SHELF_CX : SHELF_CX + (k - 0.5f) * PAIR_APART;
-        float x = Math.round(cx - block / 2), textX = x + figW + NAME_GAP;
-        figure(h, player, form, x + figW / 2, one ? BIG_BOTTOM : PAIR_BOTTOM, one ? 5 : 4);
-        TabItems.spaced(h, Face.SMALL, size, TRACK, size, name, textX, one ? 788 : 800);
-        pips(h, player, form, textX, one ? 880 : 876, 4);
-        hit(h, form, x, x + block);
+        float x = Math.round(cx - block / 2);
+        beside(h, player, form, x, figW, one ? 5 : 4, one ? BIG_BOTTOM : PAIR_BOTTOM, name, size);
+        hit(h, form, 0, x, x + block, HIT_TOP);
     }
 
-    /** One of three or four forms (or a page of more): the figure over its pips and name. */
-    private static void column(Hud h, Json.J player, int form, int k, int n, int slots, boolean plus) {
-        Painter p = h.p();
-        float w = SHELF_W / slots, cx = Math.round(SHELF_CX + (k - (n - 1) / 2f) * w);
+    /** The figure in a slot figW wide at x, then EVEN to its right the name over the pips, EVEN apart and centred on the figure. */
+    private static void beside(Hud h, Json.J player, int form, float x, float figW, int zoom, float bottom, String name, float size) {
+        int[] s = h.p().size("form_" + form);
+        float figure = s == null ? figW : s[0] * zoom, height = s == null ? 0 : s[1] * zoom;
+        float inkTop = Math.round(size * 0.045f), inkH = Math.round(size * 0.72f);   // the small hand face's capitals
+        float textX = x + (figW + figure) / 2 + EVEN;
+        float y = Math.round(feet(bottom, height) - height / 2 - (inkH + EVEN + PIPS_H) / 2);
+        figure(h, player, form, x + figW / 2, bottom, zoom);
+        TabItems.spaced(h, Face.SMALL, size, TRACK, size, name, textX, y - inkTop);
+        pips(h, player, form, textX, y + inkH + EVEN + PIPS_H / 2, 4);
+    }
+
+    /** A form in a column, centred on cx: the figure over its pips and name; a name wider than nameRoom shrinks. */
+    private static void column(Hud h, Json.J player, int form, float cx, float nameRoom) {
         figure(h, player, form, cx, COL_BOTTOM, 3);
         pips(h, player, form, cx - 48, COL_PIPS_Y, 3);
         String name = TabNotes.formName(form);
-        float size = COL_NAME_SIZE, nameW = TabItems.spacedWidth(p, Face.SMALL, size, TRACK, name);
-        if (nameW > w - COL_NAME_PAD) {
-            size *= (w - COL_NAME_PAD) / nameW;
-            nameW = w - COL_NAME_PAD;
+        float size = COL_NAME_SIZE, nameW = TabItems.spacedWidth(h.p(), Face.SMALL, size, TRACK, name);
+        if (nameW > nameRoom) {
+            size *= nameRoom / nameW;
+            nameW = nameRoom;
         }
-        TabItems.spaced(h, Face.SMALL, size, TRACK, COL_NAME_SIZE, name, Math.round(cx - nameW / 2), COL_NAME_Y);
-        float right = cx + w / 2 - 2;
-        hit(h, form, cx - w / 2 + 2, plus ? Math.min(right, SHELF_PLUS_X - 8) : right);
+        // a shrunk name keeps its gap under the pips
+        TabItems.spaced(h, Face.SMALL, size, TRACK, size, name, Math.round(cx - nameW / 2), COL_NAME_Y - (COL_NAME_SIZE - size) * 0.35f);
     }
 
-    /** Isaac in the form's costume, feet at bottom; a tall one at a big zoom steps down, so its head stays under the arrow. */
+    /** Where a figure's feet go: at bottom, lower for one so tall that its head would pass TALL_TOP, never below FEET_LOWEST. */
+    private static float feet(float bottom, float height) { return Math.min(FEET_LOWEST, Math.max(bottom, TALL_TOP + height)); }
+
+    /** Isaac in the form's costume, feet at bottom (see feet). */
     private static void figure(Hud h, Json.J player, int form, float cx, float bottom, int zoom) {
         String region = "form_" + form;
         int[] s = h.p().size(region);
         if (s == null) return;
-        bottom = Math.max(bottom, HIT_TOP + s[1] * zoom);
-        h.p().sprite(region, Math.round(cx - s[0] * zoom / 2f), bottom - s[1] * zoom, zoom, full(player, form) ? 1f : FAINT);
+        h.p().sprite(region, Math.round(cx - s[0] * zoom / 2f), feet(bottom, s[1] * zoom) - s[1] * zoom, zoom, full(player, form) ? 1f : FAINT);
     }
 
     /** The three pips from x, their middles at cy: filled ones up to the count, all gold once taken. */
@@ -161,9 +172,9 @@ final class ItemForms {
 
     private static boolean full(Json.J player, int form) { return player.get("forms").at(form).integer() >= TabNotes.FULL; }
 
-    private static void hit(Hud h, int form, float x0, float x1) {
+    private static void hit(Hud h, int form, int twin, float x0, float x1, float top) {
         final Ui ui = h.ui();
-        ui.hit(Hud.MX + x0, Hud.MY + HIT_TOP, x1 - x0, HIT_BOTTOM - HIT_TOP, () -> open(ui, form, 0));
+        ui.hit(Hud.MX + x0, Hud.MY + top, x1 - x0, HIT_BOTTOM - top, () -> open(ui, form, twin));
     }
 
     private static void open(Ui ui, int form, int twin) {
@@ -174,71 +185,48 @@ final class ItemForms {
         ui.detailScroll = 0;
     }
 
-    /** A brother's shelf: one form a line, two shown, "+" for the rest (which moves the lines left to make room). */
+    /**
+     * A brother's shelf, centred on his half: one form large with its name and pips beside it, else two columns; with more
+     * than two, a sideways arrow at his outer edge shows the next two, and round.
+     */
     static void twinShelf(Hud h, Json.J player, int twin) {
-        List<Integer> forms = TabNotes.rows(player.get("forms"));
-        boolean more = forms.size() > TWIN_SHOWN;
-        float cx = TabItems.TWIN_CX[twin], half = TWIN_ROOM / 2;
-        float right = twin == 0 ? TabItems.MID_CX - TWIN_PLUS_GAP : TabItems.PANEL_X1 + 26;
-        lines(h, player, forms, twin, more ? cx - TWIN_PLUS_ROOM / 2 : cx, more ? 2 * half - TWIN_PLUS_ROOM : 2 * half,
-                TWIN_SHELF_TOP, 1, TWIN_SHOWN, right - PLUS_W);
-    }
-
-    private static void lines(Hud h, Json.J player, List<Integer> forms, int twin, float cx, float room, float top, int perLine, int shown, float plusX) {
-        if (forms.isEmpty()) return;
-        Painter p = h.p();
         Ui ui = h.ui();
-        Json.J unlocks = GameData.unlocks(p);
+        List<Integer> forms = ordered(ui, player);
+        if (forms.isEmpty()) return;
+        float cx = TabItems.TWIN_CX[twin];
         int first = ui.shelfFirst[twin];
-        if (first >= forms.size() || first % shown != 0) first = 0;
+        if (first >= forms.size() || first % TWIN_SHOWN != 0) first = 0;
         ui.shelfFirst[twin] = first;
-        Chip[] chips = new Chip[Math.min(shown, forms.size() - first)];
-        for (int i = 0; i < chips.length; i++) chips[i] = new Chip(unlocks, player, forms.get(first + i));
-        float[] fit = fit(p, chips, perLine, room);
-        for (int a = 0; a < chips.length; a += perLine) {
-            int b = Math.min(chips.length, a + perLine);
-            float sum = 0;
-            for (int k = a; k < b; k++) sum += chips[k].width(p, fit);
-            float gap = b - a > 1 ? Math.max(MIN_GAP, Math.min(GAP, room - sum)) : 0;
-            float x = Math.round(cx - (sum + gap * (b - a - 1)) / 2), y = top + (a / perLine) * LINE_STEP;
-            for (int k = a; k < b; k++) {
-                chip(h, chips[k], fit, x, y);
-                float w = chips[k].width(p, fit);
-                final int form = chips[k].form;
-                ui.hit(Hud.MX + x - 8, Hud.MY + y - 4, w + 16, LINE_STEP - 2, () -> open(ui, form, twin));
-                x += w + gap;
+        if (forms.size() == 1) {
+            int form = forms.get(0);
+            String name = TabNotes.formName(form);
+            float size = TWIN_NAME_SIZE, nameW = TabItems.spacedWidth(h.p(), Face.SMALL, size, TRACK, name);
+            float most = TWIN_ROOM - TWIN_FIG_W - EVEN;
+            if (nameW > most) {
+                size *= most / nameW;
+                nameW = most;
             }
+            float block = TWIN_FIG_W + EVEN + Math.max(nameW, 132), x = Math.round(cx - block / 2);
+            beside(h, player, form, x, TWIN_FIG_W, 3, PAIR_BOTTOM, name, size);
+            hit(h, form, twin, x, x + block, TWIN_ONE_HIT_TOP);
+            return;
         }
-        if (forms.size() <= shown) return;
-        float py = top + PLUS_DY;
-        for (int[] b : PLUS) p.rect(plusX + b[0], py + b[1], b[2], b[3], Style.INK_3);
-        final int next = first + shown >= forms.size() ? 0 : first + shown;
-        ui.hit(Hud.MX + plusX - 8, Hud.MY + py - 24, PLUS_W + 24, PLUS_W + 48, () -> ui.shelfFirst[twin] = next);
-    }
-
-    /** The first fit in which every line of chips stays inside the room (the last if none does). */
-    static float[] fit(Painter p, Chip[] chips, int perLine, float room) {
-        for (float[] fit : FITS) {
-            boolean ok = true;
-            for (int a = 0; a < chips.length; a += perLine) {
-                float w = -MIN_GAP;
-                for (int k = a; k < Math.min(chips.length, a + perLine); k++) w += chips[k].width(p, fit) + MIN_GAP;
-                ok &= w <= room;
-            }
-            if (ok) return fit;
+        for (int k = 0; k < TWIN_SHOWN && first + k < forms.size(); k++) {   // a last page of one keeps the left column
+            int form = forms.get(first + k);
+            float col = Math.round(cx + (k - 0.5f) * TWIN_APART);
+            column(h, player, form, col, TWIN_NAME_W);
+            if (k == 0) hit(h, form, twin, col - TWIN_APART / 2 + 2, cx - ARROW_HIT_HALF, TWIN_HIT_TOP);
+            else hit(h, form, twin, cx + ARROW_HIT_HALF, col + TWIN_APART / 2 - 2, TWIN_HIT_TOP);
         }
-        return FITS[FITS.length - 1];
-    }
-
-    private static void chip(Hud h, Chip c, float[] fit, float x, float y) {
-        float size = fit[0], step = fit[1], textY = y + 12 + (FITS[0][0] - size) / 2;
-        TabItems.spaced(h, Face.SMALL, size, TRACK, size, c.name, x, textY);
-        x += TabItems.spacedWidth(h.p(), Face.SMALL, size, TRACK, c.name) + NAME_TO_ICON;
-        for (int i = 0; i < c.icons.size(); i++) h.itemCell("items", c.icons.get(i), x + i * step, y, 2, 1f);
-        if (c.count != null) {
-            x += c.icons.isEmpty() ? NAME_TO_ICON : (c.icons.size() - 1) * step + ICON_END + NAME_TO_ICON;
-            TabItems.spaced(h, Face.SMALL, size, TRACK, size, c.count, x, textY, Style.INK_3);
-        }
+        if (forms.size() <= TWIN_SHOWN) return;
+        String arrow = twin == 0 ? "side_l" : "side_r";
+        int[] s = h.p().size(arrow);
+        if (s == null) return;   // an art bundle from before T177
+        h.p().sprite(arrow, twin == 0 ? cx - SIDE_OUT - s[0] * 4 : cx + SIDE_OUT, SIDE_Y - s[1] * 2, 4, 1f);
+        final int next = first + TWIN_SHOWN >= forms.size() ? 0 : first + TWIN_SHOWN;
+        // after the columns, so it wins where their hits run under it
+        ui.hit(Hud.MX + (twin == 0 ? cx - SIDE_HIT_IN - SIDE_HIT_W : cx + SIDE_HIT_IN), Hud.MY + TWIN_HIT_TOP, SIDE_HIT_W, HIT_BOTTOM - TWIN_HIT_TOP,
+                () -> ui.shelfFirst[twin] = next);
     }
 
     /** What to look for toward a form, hiding what the player can't have seen: items the save hasn't collected or unlocked. */

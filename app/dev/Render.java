@@ -40,7 +40,7 @@ import java.util.Map;
  *   item=<id>         the Items tab with that collectible picked up (added to the run's items if missing) and selected
  *   formtap=<form>[/1]  the Items tab with that transformation tapped (its number: 0 Guppy ... 13 Stompy); /1 is Esau's
  *   moved=<n>         T154: the player's room becomes <n> after the strokes are drawn (they stay with their rooms)
- *   shelf=<n>[/1]     the first transformation on the Items tab's shelf (the "+" steps by 4; by 2 on each of the twins'); /1 is Esau's
+ *   shelf=<n>[/1]     the first transformation on the Items tab's shelf (the "+" steps by 4, a twin's side arrow by 2); /1 is Esau's
  *   twin=<0|1>        Jacob & Esau: whose item sel= and "open" mean (0 Jacob)
  *   progress=<file>   a JSON file's object as the state's `progress` (character, marks, achievements), for the Notes tab's Next goal (N2)
  *   goaltap=<0|1>     the Next goal's tapped unlock (the left or the right icon)

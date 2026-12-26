@@ -71,10 +71,10 @@ final class TabItems {
     static final float PANEL_DIVIDER_X = 650, PANEL_DIVIDER_TOP = 305, PANEL_DIVIDER_H = 611;
     static final float PANEL_X = 672, PANEL_X1 = 960, BAR_X = 950, BAR_W = 9;
     static final float ARROW_UP_Y = 236, ARROW_DOWN_Y = 872;         // the 4x arrow's 128 x 64 frame; its ink is 80 x 28, 20 down in it (so 256 to 284, 892 to 920)
-    static final float SHELF_ARROW_DOWN_Y = 684;                     // the down arrow under three rows
+    static final float SHELF_ARROW_DOWN_Y = 668;                     // the down arrow under three rows, 8 px clear of the shelf
     // the earlier layout, which Jacob and Esau (their middle and title) and Tainted Isaac's slot page keep
     static final float MID_CX = 595, OLD_TOP = 314, OLD_TITLE_TOP = 198;
-    static final float OLD_ARROW_UP_Y = 256, OLD_ARROW_DOWN_Y = 806, OLD_SHELF_ARROW_DOWN_Y = 674;
+    static final float OLD_ARROW_UP_Y = 256, OLD_ARROW_DOWN_Y = 806, OLD_SHELF_ARROW_DOWN_Y = SHELF_ARROW_DOWN_Y;   // the slot page's shelf is the same one
     static final float ARROW_DIM = 0.35f;
     static final float ICON_X = 832, ICON_Y = 196;                   // the panel's 4x item sits in the corner, clear of "My Stuff!"
     static final float NAME_TOP = 325, NAME_SIZE = 78, NAME_LEAD = 61;   // the name in the big face, wrapping to two lines

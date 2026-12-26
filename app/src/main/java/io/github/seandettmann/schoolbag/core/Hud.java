@@ -191,7 +191,8 @@ public final class Hud {
         trackActives(player);
         TabMap.trackRoom(ui, s);
         Chances.track(this, s);   // on every tab, so the Notes tab can show a change (T135)
-        if (twins == null) ItemForms.ordered(ui, player);   // on every tab too: the order transformations came in (T176)
+        // on every tab too: the order transformations came in (T176), for each brother on his own (T177)
+        for (Json.J pl : twins == null ? new Json.J[]{player} : twins) ItemForms.ordered(ui, pl);
         // the parchment first: the header, pickups and tabs overlap its edge and draw over it (T60)
         p.save();
         p.translate(MX, MY);

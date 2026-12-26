@@ -25,6 +25,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - Smelted and gulped trinkets now follow your items on My Stuff!, and tapping one shows what it does.
 - As Tainted Isaac, My Stuff! shows his 8 item slots, or 12 with Birthright.
 - Everything Jar, Flip, Mama Mega and the Necronomicon now change their picture as they do in the game.
+- Stompy and Necromancer now have their own figures on My Stuff!.
 
 #### Changed
 
@@ -36,7 +37,13 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - Rooms known only from the Compass or Blue Map are dark squares, and a room looks cleared only once it is cleared.
 - Vertical dividing lines are now a little uneven and hand-drawn, like the horizontal ones.
 - My Stuff! shows transformations as Isaac in costume with three pips, in the order you started them.
+- Jacob and Esau’s transformations are shown like Isaac’s, two each, with a sideways arrow for more, in the order you started them.
+- Transformations on My Stuff! sit a little higher, with even gaps, clear of the arrows and the timer.
 - My Stuff! spreads over the whole page, hides arrows when there is one page, and says "Nothing yet!" when empty.
+
+#### Fixed
+
+- My Stuff! now calls the Necromancer transformation by its name.
 
 ### Mod 0.7.23
 
