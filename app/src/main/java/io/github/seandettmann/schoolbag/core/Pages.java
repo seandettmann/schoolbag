@@ -10,9 +10,9 @@ import java.util.Random;
  * behind, and on it the same parchment the tabs use (Hud.sheet). On the paper, the waiting page (W1, Dec 18 2026): one
  * big drawing from the loading screens, always moving, and nothing else; Settings, Help and About are the Gamekid,
  * Magic 8 Ball and Polaroid icons in the tab column, with the draw and erase icons under them. Settings,
- * About and Language open on the same paper in the in-run Settings tab's grammar (T121: a centred heading, larger text,
- * no Back: the lit icon steps up a level, or back to the waiting page). Help and its pages (Set up, Controls,
- * Problems; T169) are in HelpPages and About and Credits (T170) in AboutPages, both drawn with Menu. The Performance page lights Help's slot. What Isaac's line, the entries and
+ * About open on the same paper (no Back: the lit icon steps up a level, or back to the waiting page). Settings (T172)
+ * is in SettingsPages, Help and its pages (Set up, Controls, Problems; T169) in HelpPages and About and Credits (T170)
+ * in AboutPages, all drawn with Menu. The Performance page lights Help's slot. What Isaac's line, the entries and
  * the hand-lettered titles were is kept below, unused.
  *
  * Positions are in sheet pixels, a quarter of a screen point, from the screen's top-left (the 3DS mock-ups'
@@ -45,9 +45,9 @@ final class Pages {
     static final int PICTURE_RIGHT = 230, PICTURE_BOTTOM = 233, PICTURE_FLOOR = 237;
     // the text pages' left edge and width (points) and the pages' title tops (sheet pixels: the paper's top edge slopes)
     // each page's text top (sheet pixels)
-    static final int SETTINGS_TOP = 89, HELP_TOP = 84, ABOUT_TOP = 88, LANGUAGE_TOP = 88;
+    static final int SETTINGS_TOP = 89, HELP_TOP = 84, ABOUT_TOP = 88;
     static final int BODY_X = 304, BODY_W = 656;
-    static final int[] TITLE_Y = {49, 47, 48, 49}; // Settings, Help, About, Language
+    static final int[] TITLE_Y = {49, 47, 48}; // Settings, Help, About
     // the picture swaps between its two frames every 167 ms, steadily, like the
     // title screen's Press Start drawing (5 of the game's 30 frames a second)
     static final long PICTURE_MS = 167;
@@ -83,7 +83,7 @@ final class Pages {
     static int rightAt(int y0, int y1) { return PAPER_RIGHT; }
 
     // the entries' and pages' titles, lettered once and the same every time
-    static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT", "LANGUAGE"};
+    static final String[] WORDS = {"SETTINGS", "HELP", "ABOUT"};
     private static Map<String, Hand.Line> words;
     private static Hand.Kit wordsKit;
 
@@ -135,8 +135,7 @@ final class Pages {
     private static void contents(Hud h, Hand.Kit k) {
         Ui ui = h.ui();
         switch (ui.settings) {
-            case "main": settings(h); break;
-            case "language": tabLanguage(h, true); break;
+            case "main": SettingsPages.between(h); break;
             case "help": HelpPages.help(h); break;
             case "setup": HelpPages.setup(h); break;
             case "controls": HelpPages.controls(h); break;
@@ -237,9 +236,8 @@ final class Pages {
     static final int[] ICON_ITEMS = {-1, 194, 327};          // The Gamekid (T114: the gamekid region, not an item), Magic 8 Ball, The Polaroid
     static final String[] ICON_PAGES = {"main", "help", "about"};
 
-    /** Which icon a page lights (Settings' Language page too), or -1 for the waiting page. */
+    /** Which icon a page lights, or -1 for the waiting page. */
     static int iconOf(String page) {
-        if ("language".equals(page)) page = "main";
         if ("setup".equals(page) || "controls".equals(page) || "problems".equals(page) || "perf".equals(page) || "details".equals(page)) page = "help";
         if ("credits".equals(page)) page = "about";
         for (int i = 0; i < ICON_PAGES.length; i++) if (ICON_PAGES[i].equals(page)) return i;
@@ -292,7 +290,6 @@ final class Pages {
         if ("perf".equals(page)) return "problems";
         if ("controls".equals(page) || "problems".equals(page)) return "help";
         if ("setup".equals(page)) return setupFrom;
-        if ("language".equals(page)) return "main";
         if ("credits".equals(page)) return "about";
         return "none";
     }
@@ -367,159 +364,6 @@ final class Pages {
 
     static void tilted(Hud h, Face f, float size, float lineHeight, String s, float x, float top) {
         stepped(h, f, size, lineHeight, s, x, top, Style.INK_1);
-    }
-
-    static final String[] LANGS = {"auto", "en", "es", "de", "fr", "ru", "ja", "ko", "zh"};
-    static final String[] LANG_NAMES = {"Automatic", "English", "Español", "Deutsch", "Français",
-            "Русский", "日本語", "한국어", "简体中文"};
-
-    static String langName(String code) {
-        for (int i = 0; i < LANGS.length; i++) if (LANGS[i].equals(code)) return LANG_NAMES[i];
-        return LANG_NAMES[0];
-    }
-
-    static final String[] MODE_NAMES = {"Pale", "Dirt", "Dynamic"};
-
-    /** The Backgrounds row's value as text between text arrows ("< Dynamic >"): the fallback when the art has no arrow. */
-    static String modeValue(String mode) {
-        String[] modes = Backdrops.MODES;
-        for (int i = 0; i < modes.length; i++) if (modes[i].equals(mode)) return "< " + MODE_NAMES[i] + " >";
-        return "< " + MODE_NAMES[modes.length - 1] + " >";
-    }
-
-    /** The Backgrounds row's value without arrows ("Dynamic"). */
-    static String modeName(String mode) {
-        String[] modes = Backdrops.MODES;
-        for (int i = 0; i < modes.length; i++) if (modes[i].equals(mode)) return MODE_NAMES[i];
-        return MODE_NAMES[modes.length - 1];
-    }
-
-
-    // T88: the in-run Settings tab (Notes' grammar, text centred on the content, x 230 to 960)
-    static final float TAB_CX = 595, TAB_LEFT = 230, TAB_W = 730;
-    static final float TAB_LABEL = 72, TAB_LABEL_TRACK = 1.6f, TAB_VALUE = 64, TAB_VALUE_TRACK = 1.3f;
-    static final float TAB_TOP = 300, TAB_STEP = 158, TAB_VALUE_DY = 72;   // the four rows' tops, the pitch, and the value under its label
-    static final float TAB_LANG_TOP = 350, TAB_LANG_STEP = 84, TAB_LANG_DX = 190, TAB_LANG_SIZE = 54;
-
-    /** The x a line of letter-spaced text starts at to be centred on cx. */
-    static float centredX(Painter p, Face f, float size, float track, String s, float cx) {
-        return cx - TabItems.spacedWidth(p, f, size, track, s) / 2f;
-    }
-
-    private static Face valueFace(String v) {
-        for (char c : v.toCharArray()) if (c > 0x2FF) return Face.SYSTEM;
-        return Face.SMALL;
-    }
-
-    /** T88: Settings as a tab of the run: a heading and the four settings as rows, centred; its language list inside (no Back). */
-    static void tabSettings(Hud h) {
-        Painter p = h.p();
-        Ui ui = h.ui();
-        if (ui.runLang) { tabLanguage(h, false); return; }
-        String head = "Settings";
-        TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, TabNotes.HEAD_SIZE, head,
-                centredX(p, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, head, TAB_CX), TabNotes.HEAD_TOP);
-        Object[][] rows = {
-                {"Hide the game’s HUD", ui.hideHud ? "On" : "Off", (Runnable) () -> ui.hideHud = !ui.hideHud},
-                {"Backgrounds", modeName(Backdrops.mode(ui)), (Runnable) () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui)), Boolean.TRUE},
-                {"Banner language", langName(ui.language), (Runnable) () -> ui.runLang = true}};
-        for (int r = 0; r < rows.length; r++) {
-            float y = TAB_TOP + r * TAB_STEP;
-            String label = (String) rows[r][0], v = (String) rows[r][1];
-            TabItems.spaced(h, Face.SMALL, TAB_LABEL, TAB_LABEL_TRACK, TAB_LABEL, label, centredX(p, Face.SMALL, TAB_LABEL, TAB_LABEL_TRACK, label, TAB_CX), y);
-            Face vf = valueFace(v);
-            float vy = y + TAB_VALUE_DY, tw = TabItems.spacedWidth(p, vf, TAB_VALUE, TAB_VALUE_TRACK, v);
-            int[] bnd = rows[r].length > 3 ? p.regionBounds("arrow_up") : null;
-            if (bnd != null) {
-                // the value's word centred, an arrow ARROW_GAP clear on each side
-                float aw = bnd[3] * ARROW_ZOOM, ah = bnd[2] * ARROW_ZOOM, mid = vy + TAB_VALUE / 2f + 4, vx = TAB_CX - tw / 2f;
-                arrow(p, bnd, -90, vx - ARROW_GAP - aw / 2f, mid, ah);
-                TabItems.spaced(h, vf, TAB_VALUE, TAB_VALUE_TRACK, TAB_VALUE, v, vx, vy, Style.INK_3);
-                arrow(p, bnd, 90, vx + tw + ARROW_GAP + aw / 2f, mid, ah);
-            } else {
-                TabItems.spaced(h, vf, TAB_VALUE, TAB_VALUE_TRACK, TAB_VALUE, v, TAB_CX - tw / 2f, vy, Style.INK_3);
-            }
-            ui.hit(Hud.MX + TAB_LEFT, Hud.MY + y - 20, TAB_W, TAB_STEP, (Runnable) rows[r][2]);
-        }
-    }
-
-    /** The language list inside the Settings tab: two columns, the chosen one underlined; the Gamekid or another tab leaves it. */
-    private static void tabLanguage(Hud h, boolean page) {
-        Painter p = h.p();
-        Ui ui = h.ui();
-        String head = "Language", sub = "For the banners the mod draws up top";
-        TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, TabNotes.HEAD_SIZE, head,
-                centredX(p, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, head, TAB_CX), TabNotes.HEAD_TOP);
-        TabItems.spaced(h, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, TabNotes.SMALL_SIZE, sub,
-                centredX(p, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, sub, TAB_CX), TabNotes.HEAD_TOP + TabNotes.HEAD_SIZE + 8, page ? Style.INK_2 : Style.INK_3);
-        for (int i = 0; i < LANGS.length; i++) {
-            float cx = TAB_CX + (i % 2 == 0 ? -TAB_LANG_DX : TAB_LANG_DX), top = TAB_LANG_TOP + (i / 2) * TAB_LANG_STEP;
-            Face f = valueFace(LANG_NAMES[i]);
-            float x = centredX(p, f, TAB_LANG_SIZE, TabNotes.NAME_TRACK, LANG_NAMES[i], cx), w = TabItems.spacedWidth(p, f, TAB_LANG_SIZE, TabNotes.NAME_TRACK, LANG_NAMES[i]);
-            TabItems.spaced(h, f, TAB_LANG_SIZE, TabNotes.NAME_TRACK, TAB_LANG_SIZE, LANG_NAMES[i], x, top);
-            if (LANGS[i].equals(ui.language)) Hud.pencil(p, x + 4, top + TAB_LANG_SIZE * f.ascent + 8, w - 8, 0, Style.INK_1);
-            final String code = LANGS[i];
-            ui.hit(Hud.MX + cx - TAB_LANG_DX + 20, Hud.MY + top - 12, 2 * TAB_LANG_DX - 40, TAB_LANG_STEP, () -> { ui.language = code; ui.languageChanged = true; if (page) ui.settings = "main"; });   // T121: on the page, choosing returns to Settings
-        }
-    }
-
-    /** Space between a list value's word and each of its arrows, in points. */
-    static final int ARROW_GAP = 14;
-    /** The arrows' zoom: 2x, 14 x 40 points once turned. */
-    static final int ARROW_ZOOM = 2;
-
-
-    /** The pause screen's up arrow turned by degrees about its drawn part, which ends up centred on cx, cy (ah tall). */
-    private static void arrow(Painter p, int[] b, float degrees, float cx, float cy, float ah) {
-        cy = Math.round(cy - ah / 2f) + ah / 2f; // keep the turned pixels on the sheet's pixel grid
-        float mx = (b[0] + b[2] / 2f) * ARROW_ZOOM, my = (b[1] + b[3] / 2f) * ARROW_ZOOM;
-        p.save();
-        p.rotate(degrees, cx, cy);
-        p.sprite("arrow_up", cx - mx, cy - my, ARROW_ZOOM, 1f);
-        p.restore();
-    }
-
-    /** The next of a list after the current one (the first for anything not in it). */
-    private static String next(String[] list, String cur) {
-        for (int i = 0; i < list.length; i++) if (list[i].equals(cur)) return list[(i + 1) % list.length];
-        return list[0];
-    }
-
-
-
-
-
-
-    // ---- T121: Settings in the in-run Settings tab's grammar (centred on TAB_CX, no Back) ----
-
-    private static void heading(Hud h, String text) {
-        Painter p = h.p();
-        TabItems.spaced(h, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, TabNotes.HEAD_SIZE, text,
-                centredX(p, Face.TITLE, TabNotes.HEAD_SIZE, TabNotes.HEAD_TRACK, text, TAB_CX), TabNotes.HEAD_TOP);
-    }
-
-    /** A line centred on TAB_CX at top y; returns its bottom. */
-    private static float centred(Hud h, Face f, float size, float track, String text, float y, int ink) {
-        TabItems.spaced(h, f, size, track, size, text, centredX(h.p(), f, size, track, text, TAB_CX), y, ink);
-        return y + size;
-    }
-
-    private static void settings(Hud h) {
-        Ui ui = h.ui();
-        heading(h, "Settings");
-        String[][] rows = {
-                {"Hide the game’s HUD", ui.hideHud ? "On" : "Off", "Schoolbag draws these instead"},
-                {"Backgrounds", modeName(Backdrops.mode(ui)), "Follows your floor and room"},
-                {"Banner language", langName(ui.language), "For the names shown up top"}};
-        Runnable[] taps = {() -> ui.hideHud = !ui.hideHud, () -> ui.bgMode = next(Backdrops.MODES, Backdrops.mode(ui)), () -> ui.settings = "language"};
-        for (int r = 0; r < rows.length; r++) {
-            float y = 280 + r * 180;
-            centred(h, Face.SMALL, TAB_LABEL, TAB_LABEL_TRACK, rows[r][0], y, Style.INK_1);
-            String v = rows[r][1];
-            centred(h, valueFace(v), TAB_VALUE, TAB_VALUE_TRACK, v, y + 70, Style.INK_1);
-            centred(h, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, rows[r][2], y + 130, Style.INK_2);
-            ui.hit(Hud.MX + TAB_LEFT, Hud.MY + y - 20, TAB_W, 180, taps[r]);
-        }
     }
 
     /** Help's three steps; the first two are done once the app has read the mod, the third is the player's own. */

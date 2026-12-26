@@ -25,6 +25,7 @@ import io.github.seandettmann.schoolbag.core.LongPress;
 import io.github.seandettmann.schoolbag.core.RunFade;
 import io.github.seandettmann.schoolbag.core.Ui;
 import io.github.seandettmann.schoolbag.core.Words;
+import io.github.seandettmann.schoolbag.core.Language;
 
 /**
  * The whole bottom screen: the HUD drawn at the mock-ups' 1240 x 1080 points,
@@ -55,6 +56,8 @@ final class HudView extends View implements Poller.Listener {
     final Ui ui = new Ui();
     final CanvasPainter painter;
     Words words;
+    Language language;
+    String wordsLanguage;   // what words are in
     OnChange onChange;
     Runnable onLive, onRunOver;   // T128: open the live readings view; the run it belongs to is over
     volatile Poller poller;
@@ -153,6 +156,12 @@ final class HudView extends View implements Poller.Listener {
         ui.readMs = readMs;
         if (s.get("perf").exists()) ui.perf = s.get("perf");   // kept until the next one: it is missing for the first 5 seconds
         if (!sig.equals(signature)) { signature = sig; redraw = true; }
+        // T172: the game's language (read by the poller) may have changed
+        if (!language.app().equals(wordsLanguage)) {
+            wordsLanguage = language.app();
+            words = App.words(getContext().getAssets(), wordsLanguage);
+            redraw = true;
+        }
         // an older mod sends no options: no curve, as before
         if (gamma.set(s.get("options").get("gamma").num(1))) { redraw = true; applyCurve(); }
 
@@ -567,7 +576,7 @@ final class HudView extends View implements Poller.Listener {
     @Override public boolean performClick() { return super.performClick(); }
 
     String settingsKey() {
-        return ui.hideHud + "," + ui.language + "," + ui.bgMode;
+        return ui.hideHud + "," + ui.bgMode;
     }
 
     /**

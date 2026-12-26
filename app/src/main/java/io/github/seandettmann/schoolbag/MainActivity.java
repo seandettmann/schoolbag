@@ -16,7 +16,10 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
+import java.util.Locale;
+
 import io.github.seandettmann.schoolbag.core.Backdrops;
+import io.github.seandettmann.schoolbag.core.Language;
 import io.github.seandettmann.schoolbag.core.LoadListener;
 import io.github.seandettmann.schoolbag.core.Ui;
 
@@ -38,6 +41,7 @@ public final class MainActivity extends Activity {
 
     private HudView view;
     private Poller poller;
+    private Language language;
     private LoadListener loading;  // T141: the mod's loading message, from the app's start to its end, visible or not
     private LiveView live;         // T128: the live readings view, while it is open
     private SharedPreferences prefs;
@@ -57,12 +61,15 @@ public final class MainActivity extends Activity {
         view.ui.appVersion = BuildConfig.VERSION_NAME;
         view.ui.hideHud = prefs.getBoolean("hideHud", true);
         loadBackgrounds(view.ui);
-        view.ui.language = prefs.getString("language", "auto");
+        prefs.edit().remove("language").apply();   // T172: the setting is gone
+        language = new Language(Locale.getDefault().getLanguage());
         // the welcome page: whether it's still the first time, and where each state's lines are dealt to
         view.ui.firstDone = prefs.getBoolean("firstDone", false);
         view.ui.loadDecks(prefs.getString("lineDecks", ""));
         view.ui.loadPictures(prefs.getString("pictureDecks", ""));
-        view.words = App.words(getAssets(), view.ui.language);
+        view.language = language;
+        view.wordsLanguage = language.app();
+        view.words = App.words(getAssets(), view.wordsLanguage);
         view.onChange = this::settingsChanged;
         view.onLive = this::openLive;
         view.onRunOver = this::closeLive;
@@ -133,18 +140,9 @@ public final class MainActivity extends Activity {
                 .putString("bgMode", view.ui.bgMode)
                 .remove("bgBase").remove("bgFloorLooks").remove("bgRoomLooks").remove("bgWallDoodles")
                 .remove("bgMapDoodles").remove("bgItemsDoodles").remove("bgRoomDoodles").remove("roomBackdrops")
-                .putString("language", view.ui.language)
                 .remove("stats")
                 .apply();
         if (poller != null) poller.keepHud = !view.ui.hideHud;
-        if (view.ui.languageChanged) {
-            view.ui.languageChanged = false;
-            view.words = App.words(getAssets(), view.ui.language);
-            if (poller != null) {
-                poller.words = view.words.all();
-                poller.resendWords();
-            }
-        }
     }
 
     @SuppressWarnings("deprecation")
@@ -279,9 +277,8 @@ public final class MainActivity extends Activity {
         if (view == null) return;
         view.ui.openedAt = System.currentTimeMillis();
         view.appeared();
-        poller = new Poller(view);
+        poller = new Poller(view, getAssets(), language);
         poller.keepHud = !view.ui.hideHud;
-        poller.words = view.words.all();
         view.poller = poller;
         poller.start();
     }

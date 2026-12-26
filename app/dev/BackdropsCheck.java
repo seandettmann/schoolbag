@@ -366,31 +366,17 @@ public final class BackdropsCheck {
         ui.firstDone = true;
         ui.settings = "main";
         Hud.draw(painter(img), null, ui, words(), 1000);
-        check(ui.hits.size() == 8, "Settings has three rows, the three icons, Draw and Erase (" + ui.hits.size() + ")");   // W1: the icons' taps come after the page's; T121: no Back
-        if (ui.hits.size() != 9) return;
-        List<Ui.Hit> hits = new ArrayList<>(ui.hits.subList(0, 4));
-        for (int i = 0; i < 3; i++) {
-            Ui.Hit r = hits.get(i), next = hits.get(i + 1);
-            check(r.y + r.h <= next.y + 0.001f, "row " + i + " ends above the next (" + (r.y + r.h) + " vs " + next.y + ")");
-            check(r.h >= 44, "row " + i + " is tall enough to tap (" + r.h + ")");
-        }
-        check(hits.get(3).y + hits.get(3).h <= 1080, "the last row is on the screen");
-        // the second row is the selector: Dynamic is the default; taps go Pale, Dirt, Dynamic and wrap; no page opens
+        check(ui.hits.size() == 10, "Settings has five choices, the three icons, Draw and Erase (" + ui.hits.size() + ")");   // the page's taps come first; no Back
+        if (ui.hits.size() != 10) return;
+        List<Ui.Hit> hits = new ArrayList<>(ui.hits.subList(0, 5));
+        for (Ui.Hit r : hits) check(r.h >= 100 && r.w >= 100, "a choice is big enough to tap (" + r.w + " x " + r.h + ")");
+        // the last three are Background's: Dynamic (the default), Dirt, Pale
         check("dynamic".equals(ui.bgMode), "Backgrounds starts at Dynamic");
-        tap(ui, hits.get(1));
-        check("pale".equals(ui.bgMode), "Backgrounds: Dynamic wraps to Pale");
-        tap(ui, hits.get(1));
-        check("dirt".equals(ui.bgMode), "Backgrounds: Pale to Dirt");
-        tap(ui, hits.get(1));
-        check("dynamic".equals(ui.bgMode), "Backgrounds: Dirt to Dynamic");
-        tap(ui, hits.get(1));
-        tap(ui, hits.get(1));
-        tap(ui, hits.get(1));
-        check("dynamic".equals(ui.bgMode) && "main".equals(ui.settings), "three more taps come back to Dynamic, on the Settings page");
-        // the row's value is written between arrows, and the other rows are untouched by it
-        is(Pages.modeValue("pale"), "< Pale >", "the value for Pale");
-        is(Pages.modeValue("dirt"), "< Dirt >", "the value for Dirt");
-        is(Pages.modeValue("dynamic"), "< Dynamic >", "the value for Dynamic");
+        String[] want = {"dynamic", "dirt", "pale"};
+        for (int i : new int[]{2, 0, 0, 1}) {
+            tap(ui, hits.get(2 + i));
+            check(want[i].equals(ui.bgMode) && "main".equals(ui.settings), "Backgrounds: tapping " + want[i] + " sets it, on the Settings page");
+        }
         BufferedImage[] shots = new BufferedImage[3];
         for (int i = 0; i < 3; i++) {
             Ui u = new Ui();
@@ -400,16 +386,16 @@ public final class BackdropsCheck {
             shots[i] = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
             Hud.draw(painter(shots[i]), null, u, words(), 1000);
         }
-        Ui.Hit row = hits.get(1);
+        Ui.Hit row = hits.get(2);
         for (int i = 1; i < 3; i++) {
             int inside = 0, outside = 0;
             for (int y = 0; y < 1080; y++)
                 for (int x = 0; x < 1240; x++)
                     if (shots[0].getRGB(x, y) != shots[i].getRGB(x, y)) {
-                        if (x >= row.x && x < row.x + row.w && y >= row.y && y < row.y + row.h) inside++; else outside++;
+                        if (y >= row.y && y < row.y + row.h) inside++; else outside++;
                     }
-            check(inside > 0, "Settings shows " + Backdrops.MODES[i] + " in the Backgrounds row");
-            check(outside == 0, "Settings' " + Backdrops.MODES[i] + " differs from Pale outside the Backgrounds row in " + outside + " px");
+            check(inside > 0, "Settings shows " + Backdrops.MODES[i] + " in the Background row");
+            check(outside == 0, "Settings' " + Backdrops.MODES[i] + " differs from Pale outside the Background row in " + outside + " px");
         }
         // no Backgrounds sub-page: the old route draws the welcome page's home, not a page of rows
         Ui gone = new Ui();

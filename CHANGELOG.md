@@ -29,6 +29,9 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 
 #### Changed
 
+- Settings now shows every choice side by side, with bigger writing.
+- The banner language setting is gone: banners now follow the game's language if Schoolbag has it, and otherwise the Thor's.
+- Japanese, Korean and Chinese players now get English banners, in place of ones with missing characters.
 - Help is now three short pages, Set up, Controls and Problems, with bigger writing and pictures.
 - Performance now opens from Help's Problems page, under Lag.
 - About is redrawn with bigger writing and pictures, and the credits have their own page.

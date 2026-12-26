@@ -121,7 +121,7 @@ public final class Hud {
         if (!rf.settled()) { transition(show, live); return; }
         if (!live) {
             ui.closeInfo();
-            if ("settings".equals(ui.tab)) { ui.tab = "map"; ui.runLang = false; }   // T88: the run's Settings tab does not outlive it
+            if ("settings".equals(ui.tab)) ui.tab = "map";   // T88: the run's Settings tab does not outlive it
             // no run: the welcome page, or Settings, Help or About on its sheet
             Pages.draw(this);
             return;
@@ -199,7 +199,7 @@ public final class Hud {
         switch (ui.tab) {
             case "map": TabMap.draw(this, s, player); break;
             case "notes": TabNotes.draw(this, s, player); break;
-            case "settings": sheet(p); Pages.tabSettings(this); break;
+            case "settings": sheet(p); SettingsPages.paused(this); break;
             default: TabItems.draw(this, s, player);
         }
         p.restore();
@@ -1206,7 +1206,6 @@ public final class Hud {
         if (pauseMenu != ui.gkShown) { ui.gkFrom = ui.gkAlpha(now); ui.gkShown = pauseMenu; ui.gkAt = now; }
         if (!pauseMenu && "settings".equals(ui.tab)) {
             String back = "settings".equals(ui.settingsFrom) ? "map" : ui.settingsFrom;
-            ui.runLang = false;
             ui.selectTab(back);
         }
         if (now - ui.gkAt < Ui.GK_MS) ui.wake(now + 16);
@@ -1234,7 +1233,6 @@ public final class Hud {
         drawGamekid(p, COL_CX, GK_CY, GK_ZOOM, alpha);
         p.restore();
         ui.hit(COL_CX - 75, GK_CY - TAB_STEP / 2f, 150, TAB_STEP, () -> {
-            if (selected && ui.runLang) { ui.runLang = false; return; }   // the Gamekid again leaves a sub-list
             if (!ui.selectTab("settings")) ui.quiet = true;
         });
     }

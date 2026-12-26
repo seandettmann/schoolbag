@@ -16,7 +16,7 @@ device can reach it.
 | Path | Answer |
 |---|---|
 | `GET /state` | The full state below, as JSON. Hides the game's HUD while the app keeps reading (below). |
-| `GET /state?hud=keep` | The same state, without hiding the game's HUD (the app's "Hide the game's HUD" setting turned off). If the HUD was hidden, it comes straight back. |
+| `GET /state?hud=keep` | The same state, without hiding the game's HUD (the app's "Game HUD" setting turned to On). If the HUD was hidden, it comes straight back. |
 | `GET /health` | `ok` (plain text). Cheap check that the mod is up. Doesn't hide the HUD. |
 | `GET /watch` | A test page for a browser on the device: reads `/state` twice a second (so the HUD stays hidden, as with the app) and shows the values worth checking, plus `problems` and `misses`. Its **Copy state** button copies a plain-text report (the summary, problems, misses and the full state) to paste into a chat or an issue. For trying the mod before the app exists. |
 | `POST /strings` | The game's words, from the app (below). Answers `ok <count>`, or `400` if the body isn't a JSON object. |
@@ -162,7 +162,10 @@ description lines, no curse strip); unset or `true` shows them. The
 `#THE_SAD_ONION_NAME`, not the words, and the words are in a game file mods
 can't open. The app has them (from `stringtable.sta`, bundled with its art), so
 it sends them: a JSON object of string keys **without the `#`** and their text,
-in the language the app uses.
+in the language the app uses, except Japanese, Korean and Chinese, where it
+sends the English words (the banner fonts lack their characters). The mod
+keeps what it was given until the game closes, so the app sends again whenever
+what it should send changes, and on its first connection.
 
 ```json
 { "THE_SAD_ONION_NAME": "The Sad Onion", "THE_SAD_ONION_DESCRIPTION": "Tears up",

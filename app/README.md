@@ -13,7 +13,7 @@ libraries.
   checking against the mock-ups:
 
       javac -d /tmp/sb src/main/java/io/github/seandettmann/schoolbag/core/*.java dev/*.java
-      java -cp /tmp/sb Render <art folder> <state.json or -> out.png [items|map|notes] [main|language|help|about]
+      java -cp /tmp/sb Render <art folder> <state.json or -> out.png [items|map|notes] [main|help|about]
 
   With no run (`-`), `welcome=<state> line=<n> pic=<picture, or dr<N>> under=<entry>
   t=<ms> shift=<x>,<y> killer=<type>.<variant>` choose what the welcome page
@@ -47,7 +47,7 @@ libraries.
   (an item's panel).
 
   `../tools/check.sh app` compiles and runs every check at once. Newer checks, all run the same way (`<art folder>` first, then a state file where one is needed; `tools/check.sh`
-  shows each command): `StyleCheck` (colours, inks, text sizes; needs no art), `SpotCheck` (the two
+  shows each command): `StyleCheck` (colours, inks, text sizes; needs no art), `LanguageCheck` (which language the app and the mod get; needs no art), `SpotCheck` (the two
   actives' 6 point tuck for four item pairs), `FloorFadeCheck` and `RunFadeCheck` (the floor-change and
   run start and end fades' timing), `NextGoalCheck`, `LookForCheck`, `NotesCheck`, `ItemsCheck`,
   `MapZoomCheck`, `GammaCheck`, `WordInkCheck`, `SwapCheck` and `InkCheck` (draw and erase: the layers, the

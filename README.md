@@ -149,7 +149,7 @@ switches page and buzzes the Thor):
 - **Switching tabs:** tap a tab or swipe sideways. Select jumps to the Map;
   otherwise the tabs stay where you put them.
 
-**Backgrounds:** one setting, **Settings > Backgrounds**, with three values (tap it to cycle):
+**Backgrounds:** one setting, **Settings > Background**, with three values:
 
 - **Pale:** the welcome page's pale wall on every floor and in every room, with dark text.
 - **Dirt:** a flat, lighter, redder brown (the New 3DS Basement's average colour), with light text.
@@ -175,9 +175,11 @@ sit on the New 3DS parchment, which has doodles of its own; the app draws no wal
 - **Between runs:** a parchment page with one of the game's loading-screen
   drawings, the pencil and eraser, and three icons: **Settings**, **Help** and
   **About**. Settings is also there while the game is paused.
-- **Settings:** **Hide the game's HUD** (on by default), **Backgrounds** and
-  **Banner language** (Automatic follows the Thor's; English, Spanish, German,
-  French, Russian, Japanese, Korean and Simplified Chinese).
+- **Settings:** **Game HUD** (Off by default, so Schoolbag draws it instead) and
+  **Background** (Dynamic, Dirt or Pale). There's no language setting:
+  Schoolbag follows the game's language if it's one it has, and otherwise the
+  Thor's. The top screen's banners show in English for Japanese, Korean and
+  Chinese, whose characters the game's banner fonts lack.
 
 **On the top screen,** while the game's HUD is hidden, the mod draws the
 banners itself: the name of a floor, item, trinket, card or pill in the
@@ -223,7 +225,7 @@ for and tested on the AYN Thor, playing through GameNative.
 - **When the game's own HUD comes back:** in co-op, since the other players only
   see the main screen; on Tainted Cain while his Bag of Crafting is full, so you
   can see what it will make; and a few seconds after the app closes. You can also
-  keep it on in **Settings > Hide the game's HUD**.
+  keep it on by setting **Settings > Game HUD** to **On**.
 
 </details>
 
@@ -277,14 +279,13 @@ and on the menus.
 The game only lets mods show or hide the whole HUD, not parts of it, so
 hiding it also hides the game's floor, item, pill and card banners and the
 boss health bar. The mod draws those itself, with the game's own art and
-the game's words sent over by the app (in the language set in **Banner
-language**; Automatic follows the Thor's). Each banner is the name in the
+the game's words sent over by the app (in the app's language, or English for
+Japanese, Korean and Chinese). Each banner is the name in the
 game's ink with the game's own line under it, as in the game: an item's,
 trinket's or card's description in white with a dark outline, and an active
 curse's name on a paper strip under the floor name (pills *used* show the
-name alone, as the game's do). **Hide the game's
-HUD** in the settings (on by default) can turn all of this off, leaving the
-game's HUD, banners and boss bar alone.
+name alone, as the game's do). Setting **Game HUD** to **On** turns all of this
+off, leaving the game's HUD, banners and boss bar alone.
 
 Co-op means two or more people, one per controller. Jacob & Esau is one
 person, so the HUD still hides. On Tainted Cain, the game only shows what
@@ -350,7 +351,7 @@ itself to the bottom one.
   screen on during a run and for 5 minutes after it. While the game is on
   its pause menu, the app reads the mod twice a second instead of ten
   times, and nothing dims.
-- **Backgrounds:** one ground per run, set by Settings > Backgrounds (Pale: the pale wall; Dirt: a flat
+- **Backgrounds:** one ground per run, set by Settings > Background (Pale: the pale wall; Dirt: a flat
   lighter, redder brown with light text; Dynamic: that brown with the floors' dark looks and the special rooms' looks on top,
   picked from the room's type and the floor's backdrop). Looks and the fade are cached per look. The design is in
   [`docs/backgrounds.md`](docs/backgrounds.md).

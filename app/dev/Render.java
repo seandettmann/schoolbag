@@ -66,7 +66,7 @@ import java.util.Map;
  *   easefrom=<n>,<ms> T97: the pocket items were only the first n of them until <ms> ago (the passive icon area's top is mid-ease)
  *   launch=<ms>       T141: the launch fade <ms> after it began (negative: the black hold); use with no run (-)
  *   pause=1           T88: the game's pause menu up (state.pauseMenu), the Settings icon shown above Map (tab "settings" is the Settings tab)
- *   runlang=1         T88: the Settings tab's language list
+ *   key=1             T172: the paused Settings tab's places with the R Key under them (ui.restartKey)
  *   change=<key>:<n>,...  T135: those stats just went up by n (down if negative), so their change shows: speed:0.1, planetarium:0.03
  *                     (Esau's own: tears/1:0.5)
  *   decals=<hex>[~]|off  T103: the floor's ground decals on, with that seed (the roll Ui.decals would make), or off (the default)
@@ -276,7 +276,7 @@ public final class Render {
             g.translate(sx, sy);
         }
         DesktopPainter p = new DesktopPainter(art, g);
-        if (state != null && opt.containsKey("runlang")) ui.runLang = !"0".equals(opt.get("runlang"));   // T88: the in-run Settings tab's language list
+        ui.restartKey = "1".equals(opt.get("key"));
         if (state != null && opt.containsKey("easefrom")) {   // T97: a frame drawn with fewer pocket items, then the real ones `ms` ago
             String[] k = opt.get("easefrom").split(",");
             java.util.List<Object> pk = (java.util.List<Object>) state.get("players").at(0).get("pockets").raw();

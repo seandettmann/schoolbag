@@ -783,7 +783,7 @@ Twelve picked stills and the decisions: art repo `tools/mockups/3dsplus/menus-fi
 - **Not drawn:** before the first numbers, no marks lit and "Measuring..." in INK_2 for the verdict; Noticeable; Drawing slowly; no battery reading (leave the line out); Details with all eleven rows.
 - **Acceptance:** the three pages match their stills (extend `Render`'s `perf=` samples to the still's numbers); `WelcomeCheck` keeps its limits and adds the bars at 0.3, 1, 6, 16.7 and 40 ms; `tools/check.sh app` passes.
 
-### T172 App: the new Settings, and banners in the game's language `ready` (Sean, Dec 26) (after T168) (builder, Sonnet medium; app, app/dev, docs)
+### T172 App: the new Settings, and banners in the game's language `built` (Dec 26), pushed (after T168) (builder, Sonnet medium; app, app/dev, docs)
 - **Evidence (Thor, Dec 26):** `options.language` reads `en`, and Repentance+ on PC has no language setting.
 - **Banner fonts (Thor, Dec 26; test.178):** Spanish and Russian banners work. Korean, Japanese and Chinese (Sean confirmed all three) drop every one of their own characters on the top screen: "IX - 은둔자" shows "IX -". The app's own screen draws them fine.
 - **Decided (Sean, Dec 26):** no language setting. The language is the game's (`options.language`) only when it is one the app has and isn't `en`; otherwise the Thor's. The app's own screen uses that language. The words sent to the mod are the same, except for `ja`, `ko` and `zh`, where the mod gets the **English** words. This replaces the older wording below where they differ.

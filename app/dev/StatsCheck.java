@@ -338,15 +338,15 @@ public final class StatsCheck {
         draw(u, s, 1000); draw(u, s, 1300);
         ok(u.tap(Hud.COL_CX, 448), "the Gamekid opens Settings");
         draw(u, s, 1400);
-        int rows = 0;
-        for (Ui.Hit h : u.hits) if (h.w == Pages.TAB_W) rows++;
-        ok(u.tab.equals("settings") && rows == 3, "the run's Settings has three rows, none for Stats: " + rows);
+        int choices = 0;
+        for (Ui.Hit h : u.hits) if (h.x < 1060 && h.h == SettingsPages.HIT_H) choices++;
+        ok(u.tab.equals("settings") && choices == 5, "the run's Settings has five choices, none for Stats: " + choices);
         Ui v = new Ui();
         v.firstDone = true;
         v.settings = "main";
         draw(v, null, 1000);
-        rows = 0;
-        for (Ui.Hit h : v.hits) if (h.w == Pages.TAB_W) rows++;
-        ok(rows == 3 && Pages.iconOf("stats") == -1, "and so has the one outside a run: " + rows);
+        choices = 0;
+        for (Ui.Hit h : v.hits) if (h.x < 1060) choices++;
+        ok(choices == 5 && Pages.iconOf("stats") == -1, "and so has the one outside a run: " + choices);
     }
 }

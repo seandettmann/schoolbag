@@ -1,5 +1,6 @@
 package io.github.seandettmann.schoolbag;
 
+import android.content.res.AssetManager;
 import android.os.Process;
 
 import java.io.InputStream;
@@ -15,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import io.github.seandettmann.schoolbag.core.Json;
+import io.github.seandettmann.schoolbag.core.Language;
 
 /**
  * Reads the mod's state on its own low-priority thread.
@@ -27,7 +29,8 @@ import io.github.seandettmann.schoolbag.core.Json;
  * kept-open connection, and tries UDP again every 30 seconds. A state too big
  * for one UDP message is read over HTTP the same way.
  *
- * When the mod says it has no words yet, it gets them with POST /strings.
+ * When the mod says it has no words yet, or the language it should have them in changes, it gets them with
+ * POST /strings.
  */
 final class Poller extends Thread {
     interface Listener {
@@ -58,13 +61,15 @@ final class Poller extends Thread {
     volatile boolean keepHud = false;
     /** Fewer HTTP reads: the game is on its pause menu. */
     volatile boolean slow = false;
-    volatile Map<String, String> words;
-    private volatile boolean sendWords = false;
+    private final AssetManager assets;
+    private final Language language;
     private volatile DatagramSocket udp;
 
-    Poller(Listener listener) {
+    Poller(Listener listener, AssetManager assets, Language language) {
         super("schoolbag-poller");
         this.listener = listener;
+        this.assets = assets;
+        this.language = language;
         setDaemon(true);
     }
 
@@ -73,9 +78,6 @@ final class Poller extends Thread {
         interrupt();
         closeUdp();
     }
-
-    /** Sends the words again (the language changed). */
-    void resendWords() { sendWords = true; }
 
     @Override public void run() {
         // the game needs the fast cores far more than this does
@@ -178,10 +180,11 @@ final class Poller extends Thread {
             listener.onForeign();
             return null;
         }
+        language.read(s);
         listener.onState(s, raw, transport, readMs);
-        if (s.get("inRun").bool() && (s.get("strings").integer(-1) == 0 || sendWords)) {
-            sendWords = false;
-            postWords();
+        if (s.get("inRun").bool() && language.due(s.get("strings").integer(-1) == 0)) {
+            String code = language.mod();
+            if (postWords(App.words(assets, code).all())) language.sent(code);
         }
         return s.get("mod").get("version").str();
     }
@@ -242,9 +245,9 @@ final class Poller extends Thread {
         }
     }
 
-    private void postWords() {
-        Map<String, String> w = words;
-        if (w == null || w.isEmpty()) return;
+    /** True if the mod took the words; otherwise they are tried again on the next read. */
+    private boolean postWords(Map<String, String> w) {
+        if (w.isEmpty()) return false;
         StringBuilder b = new StringBuilder("{");
         for (Map.Entry<String, String> e : w.entrySet()) {
             if (b.length() > 1) b.append(',');
@@ -261,11 +264,12 @@ final class Poller extends Thread {
             c.setRequestProperty("Content-Type", "application/json");
             c.setFixedLengthStreamingMode(body.length);
             try (OutputStream out = c.getOutputStream()) { out.write(body); }
-            c.getResponseCode();
+            boolean ok = c.getResponseCode() == 200;
             try (InputStream in = c.getInputStream()) { App.read(in); }
+            return ok;
         } catch (Exception ignored) {
-            // tried again on the next read that says it has none
             if (c != null) c.disconnect();
+            return false;
         }
     }
 }

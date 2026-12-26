@@ -51,7 +51,7 @@ public final class Ui {
 
     /**
      * The welcome page's page open: "none" (the page itself), "main" (Settings),
-     * "language" (Settings' banner language), "help", "setup", "controls", "problems", "about", "credits", "perf" or "details". A run
+     * "help", "setup", "controls", "problems", "about", "credits", "perf" or "details". A run
      * starting closes them.
      */
     public String settings = "none";
@@ -97,9 +97,6 @@ public final class Ui {
     // Settings > Backgrounds (docs/backgrounds-settings.md): one setting, three values
     /** The wall behind the page: "pale" (the menu wall, flat), "dirt" (flat dark brown) or "dynamic" (the dark per-floor and special-room looks; the default). */
     public String bgMode = Backdrops.DYNAMIC;
-    public String language = "auto";
-    /** Set when the language changes, so the app sends the mod the new words. */
-    public boolean languageChanged = false;
     public String appVersion = "";
     public String modVersion = "";
 
@@ -347,16 +344,16 @@ public final class Ui {
     public boolean selectTab(String key) {
         if (key.equals(tab)) return false;
         if ("settings".equals(key)) settingsFrom = tab;
-        if ("settings".equals(tab)) runLang = false;
         tabPrev = tab;
         tab = key;
         popPending = true;
         return true;
     }
 
-    /** T88: the Settings tab (a run's, shown while the game is paused): the tab it was opened from, and whether its language list is up. */
+    /** T88: the Settings tab (a run's, shown while the game is paused): the tab it was opened from. */
     public String settingsFrom = "map";
-    public boolean runLang = false;
+    /** T172: the paused Settings tab has the R Key under its rows (T173 sets it; Render's key=1 shows the places). */
+    public boolean restartKey = false;
 
     /** T88: the Gamekid icon's fade: where it was heading (shown), the opacity it left from, and when it turned. */
     boolean gkShown = false;
