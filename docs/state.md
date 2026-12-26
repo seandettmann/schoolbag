@@ -27,7 +27,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - `check_boss_layout`, SpotCheck and TuckCheck have each failed once and passed on reruns.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). On My Stuff! the curse or goal name can cover the scroll-down arrow (no ticket).
-- T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - README now describes 0.8.0 (not yet released; checked against the changelog, not the code) and has no restart line; T173 or T110 adds one. ROADMAP lists the new menus.
 ## Next
 - T175 and T176 are in no test build (test.172 is older); /prerelease makes one. Then design Jacob and Esau's shelf and Stompy and Necromancer art.
