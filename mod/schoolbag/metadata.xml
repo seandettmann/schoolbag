@@ -3,13 +3,29 @@
     <name>Schoolbag</name>
     <directory>schoolbag</directory>
     <id>3846036075</id>
-    <description>Your Isaac HUD on the second screen, laid out like the New 3DS version: the map on its parchment, with items and notes a tap away.
+    <description>[h1]Move your HUD to the second screen[/h1]
+Play Isaac with the map, items and stats below the game. Schoolbag is a free dual-screen companion for The Binding of Isaac: Repentance+ on Android handhelds like the AYN Thor. This is the mod half. It doesn't change gameplay, and it isn't an item mod.
 
-Schoolbag is a dual-screen companion for The Binding of Isaac: Repentance+ on handhelds like the AYN Thor. This is the mod half. Get the free app and setup steps at https://github.com/seandettmann/schoolbag
+[h2]Get started[/h2]
+[olist]
+[*][b]Subscribe[/b], then tick Schoolbag in GameNative's Manage Workshop.
+[*][b]Add[/b] --luadebug to Isaac's launch options.
+[*][b]Install[/b] [url=https://github.com/seandettmann/schoolbag]the free app[/url], open it on the bottom screen and start a run.
+[/olist]
 
-While the app is open, the game's HUD is hidden, so the main screen is mostly just the game. It doesn't change gameplay.
+[h2]While you play[/h2]
+[list]
+[*][b]Find[/b] what you left behind on the map
+[*][b]Tap[/b] any item to read what it does
+[*][b]Check[/b] deal chances, stats and your next completion mark
+[*][b]Draw[/b] notes on any page
+[*][b]See[/b] more of the room: the HUD moves below, while hearts, boss bars and pickup names stay up top
+[/list]
 
-Add --luadebug to your launch options. Boss health bars use Enhanced Boss Bars by wofsauge.</description>
+[h2]Need help?[/h2]
+Bottom screen not updating? Check that the mod is ticked and the launch option is set. Report bugs on [url=https://github.com/seandettmann/schoolbag]GitHub[/url].
+
+Boss health bars use Enhanced Boss Bars by wofsauge.</description>
     <version>0.7.22</version>
     <visibility>Public</visibility>
 </metadata>

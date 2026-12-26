@@ -2,7 +2,7 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.172 (df780ea) has the HUD work and the new menus.
-- Mod: 0.7.22 (T167) uploaded to the Workshop Dec 25 (public, fcbbd01).
+- Mod: 0.7.22 (T167) uploaded to the Workshop Dec 25 (public, fcbbd01). New Workshop description pushed, not uploaded; Sean adds the gallery images on Steam.
 ## Latest (Dec 25): T174
 - Hand-drawn vertical dividers (c8c9d17): Items panel, and Jacob and Esau on Items and Notes. `check.sh app` 36 passed, CI (App) passed, stills checked by eye. Not in any test build, not run on the Thor.
 ## Earlier on Dec 25: T169 to T171 built and pushed (2629f6d), in test.172, not released
