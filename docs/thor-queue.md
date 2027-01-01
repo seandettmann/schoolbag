@@ -2,9 +2,9 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.9.0 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.9.0 (released Jan 1).
+Before testing: mod 0.9.1 loaded (untick and re-tick it in GameNative's Manage Workshop) and app test build v1.0.0-test.206.
 
-## Stat change log, app side (T216, needs a test build and mod 0.9.1)
+## Stat change log, app side (T216, test.206 with mod 0.9.1)
 - [ ] Notes: tap the stats, the list opens; tap a stat, its receipt; the lit stat or the paper goes back; the Notes icon closes it. Taps on the small stat icons are easy to hit.
 - [ ] Swipe the list and a long receipt; pick something up while scrolled down (nothing jumps), and at the top (it appears).
 - [ ] Each receipt's total matches the game's stat. A Lucky Penny shows its penny.
@@ -12,7 +12,7 @@ Before testing: mod 0.9.0 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] Game in Japanese, Chinese or Korean: names show and fit (the off-device stills can't draw those letters).
 - [ ] With mod 0.9.0, a tap on the stats does nothing.
 
-## Stat change log, mod side (T215, needs mod 0.9.1 uploaded; nothing here has run in the game)
+## Stat change log, mod side (T215, mod 0.9.1, uploaded Jan 1; nothing here has run in the game)
 Read each on `/watch`'s `stat log` line, then use Copy state. It must say "adds up" (it may say OFF BY for under half a second).
 - [ ] Pick up a stat item: its own name, not `none`.
 - [ ] Book of Belial, then leave the room: one row, `over: "room"`. Repeat with The Devil card: the card is named, not the book.
