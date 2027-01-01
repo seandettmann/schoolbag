@@ -3,21 +3,13 @@
 What's coming, what's waiting and what's parked. Updated with every release;
 what already shipped is in the [changelog](CHANGELOG.md).
 
-**Now:** app 0.8.2, mod 0.8.9 · **Next:** 0.9.0, then 1.0
+**Now:** 0.9.0 · **Next:** 1.0
 
 No dates are promised. Plans can change after testing on a real Thor.
 
-## 0.9.0
-
-Built, being tested before release.
-
-- **Pocket actives** in the top right corner with your pills and cards.
-- **Stat changes** shown for a moment where the time is.
-- **A new drawing colour picker,** a crayon icon and finer lines.
-- **A tidier Greed Mode header,** without the mode's name and wave number.
-
 ## Before 1.0
 
+- **A stat change log:** tap your stats to see what changed them.
 - **A marker for Tainted Isaac** on the item that will be swapped out next.
 - **Test everything on a real Thor.** Several released features have only been
   checked on a computer.

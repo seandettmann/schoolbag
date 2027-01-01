@@ -123,18 +123,21 @@ for and tested on the AYN Thor, playing through GameNative.
 - Coins, bombs and keys in a column under the active item, in the game's own
   number font.
 - Your trinkets in the bottom left corner.
-- A pocket active, such as Yum Heart or the Bag of Crafting, above your
-  trinkets with its charge bar. The Book of Virtues or Belial sits behind your
-  active item, as in the game.
+- The Book of Virtues or Belial sits behind your active item, as in the game.
 - Your pocket item on the right, above the tab icons; a second pocket item
   tucks in beside it, and swapping them slides them to each other's place
-  (cards turn over). A Dice Bag die shows under it.
-- The run's clock at the bottom of the parchment (the wave, in Greed mode).
+  (cards turn over).
+- With a pocket active (such as Yum Heart or the Bag of Crafting) or a Dice Bag
+  die, the one you'll use next is large in the top right corner, and the rest
+  wait in a row under it.
+- The run's clock at the bottom of the parchment (not in Greed mode). When a
+  stat changes, its new total and the change show there for a few seconds.
 - Small icons for the floor's curses, map items, challenge and victory lap;
   tap one for its name.
 - **Draw and erase:** a pencil (fine, bold or grey shading) and an eraser
   (three sizes) for scribbling on any page; a two-finger tap undoes a stroke.
-  A paint scrap picks the colour of new lines, with a picker for any other.
+  While drawing, tap Rainbow Baby to pick a colour; the pencil then becomes a
+  crayon in that colour.
   Map drawings stay with their rooms and clear on each new floor. Nothing is
   saved once the run or the app ends.
 - Hearts, shields and extra lives are not down here: the mod draws them on
@@ -303,8 +306,7 @@ itself to the bottom one.
 - **Map:** drawn in the game's own minimap art, in a map area on the
   parchment that follows your room (Select switches between that and the
   whole floor). Trinkets sit in the bottom left corner and the pocket items on
-  the right: the one you'll use next is large, the next one tucked beside it
-  and tilted; they slide to each other's place when you switch. Between floors
+  the right, sliding to each other's place when you switch. Between floors
   the map stays until the next one's arrives, then fades out and in.
 - **Items:** the items you have picked up, in the order you picked them
   up, five across. Tap one to narrow the grid and see it with its name, rooms
