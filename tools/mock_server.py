@@ -182,12 +182,37 @@ def base_state():
     }
 
 
+def stat_log(player, rows):
+    """players[].statLog for these rows, with the start that makes start plus counted rows the player's stats."""
+    start = {k: int(v * 100 + 0.5) for k, v in player["stats"].items()}
+    for seq, row in enumerate(rows, 1):
+        row.update({"seq": seq, "stage": 1 if seq < 4 else 2, "stageType": 0, "at": 900 * seq})
+        if "over" not in row:
+            for k, v in row["changes"].items():
+                start[k] -= v
+    return {"start": start, "rows": rows}
+
+
+def normal_stat_log(player):
+    return stat_log(player, [
+        {"kind": "item", "id": 4, "name": NAMES[4] if 4 in NAMES else "#CRICKETS_HEAD_NAME",
+         "changes": {"damage": 50}},
+        {"kind": "penny", "times": 3, "changes": {"luck": 300}},
+        {"kind": "none", "changes": {"range": 25}},
+        {"kind": "active", "id": 34, "name": "#THE_BOOK_OF_BELIAL_NAME", "over": "room", "changes": {"damage": 200}},
+        {"kind": "item", "id": 12, "name": "#MAGIC_MUSHROOM_NAME",
+         "also": [{"kind": "form", "id": 5, "name": "#TRANSFORMATION_SPUN"}],
+         "changes": {"speed": 30, "tears": 10, "damage": 30, "range": 75, "shotSpeed": -10, "luck": -100}},
+        {"kind": "pill", "id": 7, "name": "#PILL_7", "color": 5, "horse": True, "changes": {"luck": 100}},
+    ])
+
+
 def scenario(name):
     """Return a fresh state for a scenario. Each matches a board in the mock-ups."""
     s = base_state()
     p = s["players"][0]
     if name == "normal":
-        pass
+        p["statLog"] = normal_stat_log(p)
     elif name == "notinrun":
         return {"protocol": PROTOCOL, "mod": {"name": "Schoolbag", "version": "mock"},
                 "inRun": False, "paused": False, "problems": [], "misses": []}
@@ -329,6 +354,11 @@ def scenario(name):
         e["pockets"] = [{"slot": 0, "kind": "pill", "color": 5, "horse": False, "identified": True, "effect": 5}]
         e["items"] = [item(i) for i in RUN_ITEMS[6:12]]
         s["players"].append(e)
+        p["statLog"] = normal_stat_log(p)
+        e["statLog"] = stat_log(e, [
+            {"kind": "item", "id": 4, "name": "#CRICKETS_HEAD_NAME", "changes": {"damage": 100}},
+            {"kind": "trinket", "id": 1, "name": TRINKETS[1], "lost": True, "changes": {"luck": -100}},
+        ])
     elif name == "leftovers":
         # marks on the map: what's still lying in each room (map.rooms[].left)
         s["map"] = leftovers_map()

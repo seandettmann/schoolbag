@@ -33,6 +33,6 @@ These steps assume you run The Binding of Isaac: Rebirth, with Repentance+, in G
 Schoolbag is still on the way to 1.0, and not every feature has been tested on a Thor. [url=https://github.com/seandettmann/schoolbag/issues]Report a problem on GitHub.[/url]
 
 Boss health bars use Enhanced Boss Bars by wofsauge, with sprites by Blind and Ferry.</description>
-    <version>0.9.0</version>
+    <version>0.9.1</version>
     <visibility>Public</visibility>
 </metadata>

@@ -4,6 +4,20 @@ Tests only the device can do. Remove a line when Sean reports it passed; full st
 
 Before testing: mod 0.9.0 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.9.0 (released Jan 1).
 
+## Stat change log, mod side (T215, needs mod 0.9.1 uploaded; nothing here has run in the game)
+Read each on `/watch`'s `stat log` line, then use Copy state. It must say "adds up" (it may say OFF BY for under half a second).
+- [ ] Pick up a stat item: its own name, not `none`.
+- [ ] Book of Belial, then leave the room: one row, `over: "room"`. Repeat with The Devil card: the card is named, not the book.
+- [ ] A stat pill, normal and horse: right colour.
+- [ ] A Lucky Penny, and an item that completes Spun: named.
+- [ ] D4 or D100: one row. Tainted Eden hit: `reroll`.
+- [ ] Money = Power while spending coins; Whore of Babylon at half a heart: one row each.
+- [ ] Forgotten/Soul swaps; Tainted Lazarus flips; Clicker.
+- [ ] Jacob & Esau: a speed item on Esau; Speed matches in both logs.
+- [ ] Exit and continue, once in a room with a one-room effect on: still adds up.
+- [ ] Late in a long run: `perf` update average and worst against 0.9.0, and the app's read time.
+- [ ] The released app (0.9.0) still works as before with this mod.
+
 ## App 0.9.0
 - [ ] T207, what's left (two things held passed Dec 29): as Tainted Magdalene with two waiting, the next in line is leftmost and Drop goes through them in the game's order. With no pocket active (Isaac), pills and cards look and sit as before.
 - [ ] T208 and T213, what's left (the notice itself passed Dec 29): start a run, continue one and switch character (Tainted Lazarus): no notice (note any that appears in the first second). Jacob and Esau: Jacob's only. In Greed it shows in the empty spot. Long press still works while it shows. Note any stat that changes so often the time rarely shows.

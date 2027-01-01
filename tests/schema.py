@@ -75,6 +75,67 @@ def _check_timings(t):
     return errs
 
 
+STAT_NAMES = ("speed", "tears", "damage", "range", "shotSpeed", "luck")
+STAT_KINDS = ("item", "trinket", "card", "active", "pill", "form", "penny", "character", "reroll", "none")
+
+
+def _int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _check_stat_log(log):
+    """Problems with a players[].statLog (mod 0.9.1, docs/protocol.md "The stat log")."""
+    where = "player.statLog"
+    if not isinstance(log, dict) or set(log) - {"start", "late", "rows"}:
+        return [f"{where} must be an object of start, late and rows"]
+    errs = []
+    start = log.get("start")
+    if not isinstance(start, dict) or set(start) != set(STAT_NAMES) or not all(_int(v) for v in start.values()):
+        errs.append(f"{where}.start must hold the six stats in whole hundredths: {start}")
+    if "late" in log and log["late"] is not True:
+        errs.append(f"{where}.late is only sent as true")
+    rows = log.get("rows")
+    if not _is_list(rows) or len(rows) > 60:
+        return errs + [f"{where}.rows must be a list of at most 60"]
+    seqs = set()
+    for r in rows or []:
+        if not isinstance(r, dict):
+            errs.append(f"{where}.rows[] not an object")
+            continue
+        if not _int(r.get("seq")) or r.get("seq") in seqs:
+            errs.append(f"{where}.rows[].seq must be a number of its own: {r.get('seq')}")
+        seqs.add(r.get("seq"))
+        causes = [r] + list(r.get("also") or [])
+        if "also" in r and not 1 <= len(r["also"]) <= 2:
+            errs.append(f"{where}.rows[].also holds one or two causes")
+        for c in causes:
+            if c.get("kind") not in STAT_KINDS:
+                errs.append(f"{where} kind is not known: {c.get('kind')}")
+            if "id" in c and not _int(c["id"]):
+                errs.append(f"{where} id is not a number: {c['id']}")
+            if "name" in c and not isinstance(c["name"], str):
+                errs.append(f"{where} name is not a string")
+            if "lost" in c and c["lost"] is not True:
+                errs.append(f"{where} lost is only sent as true")
+        changes = r.get("changes")
+        if (not isinstance(changes, dict) or not changes or set(changes) - set(STAT_NAMES)
+                or not all(_int(v) and v != 0 for v in changes.values())):
+            errs.append(f"{where}.rows[].changes must hold the stats that moved: {changes}")
+        if "over" in r and r["over"] not in ("room", "time"):
+            errs.append(f"{where}.rows[].over is room or time")
+        if "times" in r and not (_int(r["times"]) and r["times"] >= 2):
+            errs.append(f"{where}.rows[].times is sent from 2")
+        if "color" in r and not _int(r["color"]):
+            errs.append(f"{where}.rows[].color is not a number")
+        for k in ("horse", "xl"):
+            if k in r and r[k] is not True:
+                errs.append(f"{where}.rows[].{k} is only sent as true")
+        for k in ("stage", "stageType", "at"):
+            if not _int(r.get(k)):
+                errs.append(f"{where}.rows[].{k} must be a number")
+    return errs
+
+
 def validate(s):
     """Return a list of problems with a /state payload (empty when it's fine)."""
     errs = []
@@ -198,6 +259,8 @@ def validate(s):
         for a in p.get("actives") or []:
             if "powered" in a and a["powered"] is not True:  # optional (mod 0.7.21)
                 errs.append("player.actives[].powered is present but not true")
+        if "statLog" in p:  # optional (mod 0.9.1)
+            errs.extend(_check_stat_log(p["statLog"]))
         for k in ("smelted",):  # optional (mod 0.7.21)
             for it in p.get(k) or []:
                 need(it, "id", int, "player.smelted[]")

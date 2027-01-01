@@ -4,6 +4,16 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 1.0.0
+
+Needs the Schoolbag mod 0.9.1 (Workshop).
+
+### Mod 0.9.1
+
+#### Added
+
+- The mod now keeps track of what changed your stats during a run, ready for a stat change log in the app.
+
 ## 0.9.0
 
 Released January 1, 2027.

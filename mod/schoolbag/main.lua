@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.9.0"
+local VERSION = "0.9.1"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -187,6 +187,7 @@ local function resetRun()
   run.bagsDirty = false
   run.formBook.reset()
   run.smelted.reset()
+  if run.statLog then run.statLog.reset() end
   pcall(leftovers.reset)
 end
 
@@ -462,7 +463,10 @@ local function scanItems(i, player, from, to)
     local id = ids[k]
     local n = player:GetCollectibleNum(id, true)
     local prev = book.counts[id] or 0
-    if n ~= prev then run.formBook.change(i, player, id, n - prev) end
+    if n ~= prev then
+      run.formBook.change(i, player, id, n - prev)
+      run.statLog.item(i, id, n - prev)
+    end
     if n > prev then
       for _ = 1, n - prev do book.order[#book.order + 1] = id end
     elseif n < prev then
@@ -516,12 +520,13 @@ run.smelted = (function()
     return b
   end
 
-  local function add(p, b, id)
+  local function add(p, b, id, i)
     -- an effect an item lends for a while isn't a trinket the player has
     if b.set[id] or p:GetEffects():HasTrinketEffect(id) then return end
     b.set[id] = true
     b.order[#b.order + 1] = id
     dirty = true
+    run.statLog.smelted(i, id)
   end
 
   local function remove(b, id)
@@ -553,11 +558,11 @@ run.smelted = (function()
     local smeltedPaper = not inSlot and p:HasTrinket(PAPER) == true
     local paper = inSlot or smeltedPaper
     b.away = smeltedPaper and (b.away or 0) + 1 or 0
-    if b.away >= PAPER_WAIT then add(p, b, PAPER) end
+    if b.away >= PAPER_WAIT then add(p, b, PAPER, i) end
     -- smelted out of a slot (both at once by the Smelter): added now, in slot
     -- order, not when the scan's tenth comes round
     for _, id in ipairs(b.held or {}) do
-      if id ~= 0 and id ~= PAPER and id ~= first and id ~= second and p:HasTrinket(id) then add(p, b, id) end
+      if id ~= 0 and id ~= PAPER and id ~= first and id ~= second and p:HasTrinket(id) then add(p, b, id, i) end
     end
     b.held = { first, second }
     -- The game can say a trinket is had before a slot shows it, which lists a
@@ -571,7 +576,7 @@ run.smelted = (function()
         -- modifiers counted: with them ignored, only the two held are found
         local has = p:HasTrinket(id) == true
         if has then
-          if id ~= PAPER and not (paper and LENT[id]) then add(p, b, id) end
+          if id ~= PAPER and not (paper and LENT[id]) then add(p, b, id, i) end
         elseif b.set[id] then
           remove(b, id)
         end
@@ -857,6 +862,7 @@ local function saveRun()
   if okLeft then data.left = left end
   data.forms = run.formBook.save()
   data.smelted = run.smelted.save()
+  data.statLog = run.statLog.save()
   -- where the save was found (T123): this overwrites all the mod's data
   local found = SchoolbagCollection and SchoolbagCollection.remembered()
   if found and next(found) then data.found = found end
@@ -898,6 +904,7 @@ local function loadRun(saved)
     pcall(leftovers.loadData, data.left)
     run.formBook.load(data.forms)
     run.smelted.load(data.smelted)
+    run.statLog.load(data.statLog)
   end
 end
 
@@ -2982,6 +2989,7 @@ local function playerInfo(i, p, curses)
     forms = run.formBook.info(i),
     smelted = try(fast.smelted, i),
     slots = try(fast.slots, i, p),
+    statLog = try(run.statLog.state, i),
     bag = try(bagInfo, i, p),
   }
   -- co-op: a dead player's ghost, a co-op baby, and helpers such as Strawman's
@@ -3677,6 +3685,23 @@ function lines(s) {
     out.push("  actives: " + (p.actives || []).map(function (a) { return a.slot + ":" + a.id; }).join(" ") +
       "   items: " + (p.items || []).length + ", last " +
       (p.items || []).slice(-3).map(function (i) { return i.id; }).join(" "));
+    var sl = p.statLog;
+    if (sl) {
+      var off = [], keys = ["speed", "tears", "damage", "range", "shotSpeed", "luck"], rows = sl.rows || [];
+      keys.forEach(function (k) {
+        var sum = sl.start[k];
+        rows.forEach(function (r) { if (!r.over) sum += (r.changes || {})[k] || 0; });
+        var gap = Math.round((p.stats || {})[k] * 100) - sum;
+        if (gap) off.push(k + " " + (gap / 100).toFixed(2));
+      });
+      var last = rows[rows.length - 1];
+      out.push("  stat log: " + rows.length + " rows, " + (off.length ? "OFF BY " + off.join(", ") : "adds up") +
+        (last ? ", last: " + last.kind + (last.id != null ? " " + last.id : "") + " " +
+          Object.keys(last.changes).map(function (k) {
+            var v = last.changes[k];
+            return k + " " + (v > 0 ? "+" : "") + (v / 100).toFixed(2);
+          }).join(", ") + (last.over ? " (over: " + last.over + ")" : "") : ""));
+    }
     out.push("  pills known: " + ((p.pills || []).map(function (x) {
       return x.color + "=" + String(x.name || x.effect).replace(/^#/, "").replace(/_NAME$/, "");
     }).join(", ") || "none yet"));
@@ -4482,6 +4507,7 @@ local function watchPickups()
       end
       showBanner(title, line)
     end
+    if heldItem[i] and id ~= heldItem[i] then run.statLog.held(i, heldItem[i]) end
     heldItem[i] = id
   end
 end
@@ -4509,6 +4535,7 @@ local function watchPockets()
     if p then
       local counts, before = pocketCounts(p), pockets[i]
       if before then -- the first look at a player is what they started with
+        run.statLog.pockets(i, before, counts)
         for key, n in pairs(counts) do
           if n > (before[key] or 0) then
             reminderStepAside()
@@ -4555,6 +4582,7 @@ do
             if before and not before[f] then -- the first look is what they started with
               reminderStepAside()
               showBanner((title(stem)))
+              run.statLog.form(i, f, stem)
             end
           end
         end
@@ -6198,6 +6226,929 @@ local function drawStandIns()
   run.drawFortune() -- last: the paper goes over a card's name banner
 end
 
+-- The stat log (T215, docs/stat-log.md): what changed the run's six stats, for player 1 and, with Jacob, for Esau.
+-- Each update the stats are compared with the last update's; a move is matched with a cause seen close to it (a
+-- pickup, a use, a transformation...) and kept as a row of differences, so that a book's start plus its counted
+-- rows is always the player's stats, in whole hundredths. The hooks below are told of causes by the watchers.
+-- An error anywhere in here switches the log off until the next run. (A function of its own: no main-chunk locals.)
+run.statLog = (function()
+  local NAMES = { "speed", "tears", "damage", "range", "shotSpeed", "luck" }
+  -- per stat, its CacheFlag bit; a move's own mask is 1, 2, 4... by the stat's place in NAMES
+  local FLAGS = { 16, 2, 1, 8, 4, 1024 }
+  local ANY_FLAG = 16 | 2 | 1 | 8 | 4 | 1024
+  local WAIT, SWEEP, SETTLE, KEEP, MAX_ROWS = 12, 11, 30, 24, 60
+  local JACOB = enum(PlayerType, "PLAYER_JACOB", 19)
+  local ESAU = enum(PlayerType, "PLAYER_ESAU", 20)
+  local FORGOTTEN = enum(PlayerType, "PLAYER_THEFORGOTTEN", 16)
+  local SOUL = enum(PlayerType, "PLAYER_THESOUL", 17)
+  local LAZARUS = { [29] = true, [38] = true }
+  local SPUN = 5
+  local ITEM_TRINKET = enum(ItemType, "ITEM_TRINKET", 2)
+  local USE = { active = true, card = true, pill = true }
+  local ITEMS = { item = true, trinket = true }
+  -- items and trinkets that change their stats by themselves: { mask, items, trinkets }
+  local LIVE = {
+    { 4, { 109, 157, 373, 411, 415, 417, 493, 621, 694 }, { 40, 58, 80 } },
+    { 5, { 122, 569 } },
+    { 6, { 543, 651 } },
+    { 36, { 588 } },
+    { 2, { 368, 549, 560, 567, 589 } },
+    { 1, { 299, 497, 594 } },
+    { 3, { 695 } },
+    { 13, { 716 } },
+    { 15, { 407 } },
+    { 32, {}, { 145 } },
+    { 63, { 671, 686 }, { 100, 101 } },
+  }
+  local LIVE_SET = {}
+  for _, e in ipairs(LIVE) do
+    for _, id in ipairs(e[2]) do LIVE_SET["item" .. id] = true end
+    for _, id in ipairs(e[3] or {}) do LIVE_SET["trinket" .. id] = true end
+  end
+
+  local on, started = true, false
+  local clock = 0 -- updates this log has seen
+  local visit, roomAt = 1, -1000 -- the room visit, and the update a new room began
+  local books = {} -- by key: "0", a player index, or "0:29" for Tainted Lazarus's forms
+  local tracks = {} -- by player index: { causes, type, book, stamp }
+  local pending = {} -- moves not yet explained, oldest first
+  local newRun, lateAll, holding = false, false, false
+  local twinAt = nil
+  local got = {} -- the six stats just read
+
+  local function reset()
+    on, started, clock, visit, roomAt = true, false, 0, 1, -1000
+    books, tracks, pending = {}, {}, {}
+    newRun, lateAll, holding, twinAt = false, false, false, nil
+  end
+
+  local function range(p) return p.TearRange end
+
+  -- whole hundredths, by the same formulas as statsInfo; no tables, no closures (NaN and infinity read as 0)
+  local function read(p, speedFrom)
+    local floor = math.floor
+    local s, d, t, l = speedFrom.MoveSpeed, p.Damage, p.MaxFireDelay, p.Luck
+    local ok, r = pcall(range, p)
+    local shot = p.ShotSpeed
+    if not ok or r == nil or r - r ~= 0 then r = 260 end
+    if t == nil or t - t ~= 0 then t = 10 end
+    t = 30 / (t + 1)
+    r = r / 40
+    got[1] = s - s == 0 and floor(s * 100 + 0.5) or 0
+    got[2] = t - t == 0 and floor(t * 100 + 0.5) or 0
+    got[3] = d - d == 0 and floor(d * 100 + 0.5) or 0
+    got[4] = floor(r * 100 + 0.5)
+    got[5] = shot - shot == 0 and floor(shot * 100 + 0.5) or 0
+    got[6] = l - l == 0 and floor(l * 100 + 0.5) or 0
+  end
+
+  local function copy(a) return { a[1], a[2], a[3], a[4], a[5], a[6] } end
+
+  local function zero(d)
+    for k = 1, 6 do if d[k] ~= 0 then return false end end
+    return true
+  end
+
+  local function bits(d) -- the move's stats as a mask and as CacheFlags
+    local mask, flags = 0, 0
+    for k = 1, 6 do
+      if d[k] ~= 0 then mask, flags = mask | (1 << (k - 1)), flags | FLAGS[k] end
+    end
+    return mask, flags
+  end
+
+  local function touch(book, row)
+    if row then row.text = nil end
+    book.joined, book.sent = nil, nil
+  end
+
+  -- Causes ------------------------------------------------------------------
+
+  local function note(i, c, at)
+    local tr = tracks[i]
+    if not started or not tr then return end
+    if ITEMS[c.kind] and tr.quiet and clock + 1 <= tr.quiet then return end -- the flip swapped the inventory
+    c.at = at or clock + 1 -- the next tick is the one that sees its move
+    c.visit = visit
+    tr.causes[#tr.causes + 1] = c
+    return c
+  end
+
+  local function indexOf(player)
+    if not player then return nil end
+    local hash = GetPtrHash(player)
+    for i in pairs(tracks) do
+      local p = Isaac.GetPlayer(i)
+      if p and GetPtrHash(p) == hash then return i end
+    end
+    return nil
+  end
+
+  local function nameOf(kind, id) return configName(kind, id) end
+
+  -- the item held overhead has left the hands
+  local function held(i, key)
+    local tr = tracks[i]
+    local t, id = tostring(key):match("^(-?%d+):(%d+)$")
+    t, id = tonumber(t), tonumber(id)
+    if not tr or not id or t == ITEM_TRINKET then return end
+    for k = #tr.causes, 1, -1 do -- the scan may have seen it first
+      local c = tr.causes[k]
+      if c.kind == "item" and c.id == id and not c.lost and not c.exact and not c.row then table.remove(tr.causes, k) end
+    end
+    note(i, { kind = "item", id = id, name = nameOf("item", id), exact = true, hands = true })
+  end
+
+  -- the scan saw `d` copies more (or fewer) of an item
+  local function item(i, id, d)
+    local tr = tracks[i]
+    if not tr or not started then return end
+    if d > 0 then
+      for _, c in ipairs(tr.causes) do
+        if c.hands and c.id == id and not c.claimed then
+          c.claimed, d = true, d - 1
+          if d == 0 then return end
+        end
+      end
+    end
+    note(i, { kind = "item", id = id, name = nameOf("item", id), lost = d < 0 or nil })
+  end
+
+  -- the held trinkets and pocket items changed: before and counts are watchPockets' own
+  local function pockets(i, before, counts)
+    if not tracks[i] or not started then return end
+    local by
+    for key, n in pairs(counts) do
+      local raw = n ~= (before[key] or 0) and key:match("^trinket(%d+)$")
+      if raw then
+        by = by or {}
+        local id = tonumber(raw) & (K.GOLDEN_TRINKET - 1)
+        by[id] = (by[id] or 0) + n - (before[key] or 0)
+      end
+    end
+    for key, n in pairs(before) do
+      local raw = counts[key] == nil and key:match("^trinket(%d+)$")
+      if raw then
+        by = by or {}
+        local id = tonumber(raw) & (K.GOLDEN_TRINKET - 1)
+        by[id] = (by[id] or 0) - n
+      end
+    end
+    for id, d in pairs(by or {}) do
+      if d ~= 0 then
+        note(i, { kind = "trinket", id = id, name = nameOf("trinket", id), lost = d < 0 or nil, exact = true })
+      end
+    end
+  end
+
+  local function smelted(i, id)
+    note(i, { kind = "trinket", id = id, name = nameOf("trinket", id) })
+  end
+
+  local function active(id, player, slot)
+    local i = indexOf(player)
+    if i then note(i, { kind = "active", id = id, name = nameOf("item", id), slot = slot, exact = true }) end
+  end
+
+  local function card(id, player)
+    local i = indexOf(player)
+    if i then note(i, { kind = "card", id = id, name = nameOf("card", id), exact = true }) end
+  end
+
+  -- held: watchPockets' counts from last update, where the pill's colour still is
+  local function pill(effect, player, heldPockets)
+    local i = indexOf(player)
+    if not i then return end
+    local c = { kind = "pill", id = effect, name = nameOf("pill", effect), exact = true }
+    local pool = game:GetItemPool()
+    for key in pairs(heldPockets and heldPockets[i] or {}) do
+      local raw = tonumber(key:match("^pill(%d+)$"))
+      if raw and try(function() return pool:GetPillEffect(raw & (K.HORSE_PILL - 1), player) end) == effect then
+        c.color, c.horse = raw & (K.HORSE_PILL - 1), raw & K.HORSE_PILL ~= 0 or nil
+        break
+      end
+    end
+    note(i, c)
+  end
+
+  local function form(i, f, stem)
+    note(i, { kind = "form", id = f, name = stem and "#TRANSFORMATION_" .. stem or nil, exact = true })
+  end
+
+  local function penny(hash)
+    for i in pairs(tracks) do
+      local p = Isaac.GetPlayer(i)
+      if p and GetPtrHash(p) == hash then note(i, { kind = "penny", exact = true }) end
+    end
+  end
+
+  local function room()
+    if clock == 0 then return end -- the run being set up: no row is older than its first update
+    visit, roomAt = visit + 1, clock + 1
+  end
+
+  -- Rows --------------------------------------------------------------------
+
+  local function indexIn(list, v)
+    for k = #list, 1, -1 do if list[k] == v then return k end end
+    return nil
+  end
+
+  local function remove(book, row)
+    local k = indexIn(book.rows, row)
+    if k then table.remove(book.rows, k) end
+    touch(book)
+  end
+
+  -- add a move to a row; a row that comes to nothing goes
+  local function add(book, row, d)
+    for k = 1, 6 do row.c[k] = row.c[k] + d[k] end
+    touch(book, row)
+    if zero(row.c) then remove(book, row) return nil end
+    return row
+  end
+
+  local function sameFloor(a, b) return a.stage == b.stage and a.stageType == b.stageType and a.xl == b.xl end
+
+  local function sameCause(a, b) return a.kind == b.kind and a.id == b.id and a.lost == b.lost end
+
+  local function trim(book)
+    local rows = book.rows
+    while #rows > MAX_ROWS do
+      local old
+      for k = 1, #rows - 10 do
+        if rows[k].over then old = k break end
+      end
+      if not old then
+        old = 1
+        if not rows[1].over then
+          for k = 1, 6 do book.start[k] = book.start[k] + rows[1].c[k] end
+        end
+        book.late = true
+      end
+      table.remove(rows, old)
+      touch(book)
+    end
+  end
+
+  local function newRow(book, m, cause)
+    local row = { seq = book.nextSeq, kind = cause.kind, id = cause.id, name = cause.name, lost = cause.lost,
+      horse = cause.horse, c = { 0, 0, 0, 0, 0, 0 }, stage = m.stage, stageType = m.stageType, xl = m.xl,
+      at = m.time, visit = USE[cause.kind] and cause.visit or visit }
+    if cause.color and try(function() return game:GetItemPool():IsPillIdentified(cause.color) end) == true then
+      row.color = cause.color
+    end
+    book.nextSeq = book.nextSeq + 1
+    book.rows[#book.rows + 1] = row
+    return row
+  end
+
+  -- a move nothing explains
+  local function unknown(book, m, d)
+    local last = book.rows[#book.rows]
+    if not (last and last.kind == "none" and not last.over and sameFloor(last, m)) then
+      last = newRow(book, m, { kind = "none" })
+    end
+    add(book, last, d)
+    trim(book)
+  end
+
+  -- a move explained by `group` (the first is the main cause); `members` are the causes it came from
+  local function apply(m, group, members)
+    local book, main = m.book, group[1]
+    local row
+    for _, c in ipairs(members) do
+      local had = c[book]
+      if had and indexIn(book.rows, had) then row = had break end
+    end
+    if not row and main.forgotten then
+      for k = #book.rows, 1, -1 do
+        if book.rows[k].forgotten then row = book.rows[k] break end
+      end
+      if row then row.id, row.name = main.id, main.name end
+    end
+    if not row then
+      local last = book.rows[#book.rows]
+      if last and not last.live and not last.forgotten and not last.over and sameCause(last, main)
+        and sameFloor(last, m) and not main.forgotten then
+        row = last
+        row.times = (row.times or 1) + 1
+        row.visit = USE[main.kind] and main.visit or visit
+      else
+        row = newRow(book, m, main)
+        row.forgotten = main.forgotten
+        for k = 2, #group do
+          local c = group[k]
+          row.also = row.also or {}
+          row.also[#row.also + 1] = { kind = c.kind, id = c.id, name = c.name, lost = c.lost }
+        end
+      end
+    end
+    for _, c in ipairs(members) do c[book], c.row = row, true end
+    add(book, row, m.d)
+    trim(book)
+  end
+
+  -- two neighbouring grey rows of one cause on one floor become the newer one
+  local function fold(book, row)
+    local rows = book.rows
+    local k = indexIn(rows, row)
+    if not k then return end
+    local later, earlier = rows[k + 1], rows[k - 1]
+    if later and later.over and sameCause(later, row) and sameFloor(later, row) then
+      later.times = (later.times or 1) + (row.times or 1)
+      touch(book, later)
+      remove(book, row)
+      row, k = later, k
+    end
+    earlier = rows[indexIn(rows, row) - 1]
+    if earlier and earlier.over and sameCause(earlier, row) and sameFloor(earlier, row) then
+      row.times = (row.times or 1) + (earlier.times or 1)
+      touch(book, row)
+      remove(book, earlier)
+    end
+  end
+
+  local function grey(book, row, why)
+    row.over = why
+    touch(book, row)
+    fold(book, row)
+  end
+
+  -- d is exactly the opposite of c in every stat that d moves (all: and c has no other)
+  local function undoes(c, d, all)
+    for k = 1, 6 do
+      if d[k] ~= 0 then
+        if c[k] ~= -d[k] then return false end
+      elseif all and c[k] ~= 0 then
+        return false
+      end
+    end
+    return true
+  end
+
+  local function nearRoom(m) return math.abs(m.at - roomAt) <= WAIT end
+
+  local function exactUndo(m)
+    local book, d = m.book, m.d
+    local rows = book.rows
+    local why = nearRoom(m) and "room" or "time"
+    for k = #rows, 1, -1 do
+      local row = rows[k]
+      if USE[row.kind] and not row.over and undoes(row.c, d, false) then
+        if undoes(row.c, d, true) then
+          grey(book, row, why)
+        else -- only some of its stats ended
+          for s = 1, 6 do if d[s] ~= 0 then row.c[s] = 0 end end
+          touch(book, row)
+        end
+        return true
+      end
+    end
+    if nearRoom(m) then -- all the uses of the room just left, together
+      local sum, left = { 0, 0, 0, 0, 0, 0 }, {}
+      for _, row in ipairs(rows) do
+        if USE[row.kind] and not row.over and row.visit == visit - 1 then
+          left[#left + 1] = row
+          for s = 1, 6 do sum[s] = sum[s] + row.c[s] end
+        end
+      end
+      if #left > 1 and undoes(sum, d, true) then
+        for _, row in ipairs(left) do if indexIn(rows, row) then grey(book, row, "room") end end
+        return true
+      end
+    end
+    for k = #rows, 1, -1 do
+      local row = rows[k]
+      if row.kind == "none" and not row.over and undoes(row.c, d, true) then
+        remove(book, row)
+        return true
+      end
+    end
+    return false
+  end
+
+  -- uses of the room just left whose every stat moved back, with something else in the same move
+  local function inexactUndo(m)
+    if not nearRoom(m) then return false end
+    local book, d = m.book, m.d
+    local rest, marked, newest = copy(d), {}, 0
+    for _, row in ipairs(book.rows) do
+      if USE[row.kind] and not row.over and row.visit == visit - 1 then
+        local back = true
+        for s = 1, 6 do
+          if row.c[s] ~= 0 and d[s] * row.c[s] >= 0 then back = false end
+        end
+        if back then
+          marked[#marked + 1] = row
+          newest = math.max(newest, row.seq)
+          for s = 1, 6 do rest[s] = rest[s] + row.c[s] end
+        end
+      end
+    end
+    if #marked == 0 then return false end
+    for _, row in ipairs(marked) do
+      row.over = "room"
+      touch(book, row)
+    end
+    if not zero(rest) then
+      local into
+      for k = #book.rows, 1, -1 do
+        local row = book.rows[k]
+        if not row.over and row.seq > newest then into = row break end
+      end
+      if into then add(book, into, rest) else unknown(book, m, rest) end
+    end
+    for _, row in ipairs(marked) do fold(book, row) end
+    return true
+  end
+
+  -- a held item or trinket that changes its stats by itself
+  local function live(m, mask)
+    local p = Isaac.GetPlayer(m.i)
+    local mine = run.players[m.i + 1]
+    if not p then return false end
+    local found = {}
+    for _, e in ipairs(LIVE) do
+      if mask & ~e[1] == 0 then
+        for _, id in ipairs(e[2]) do
+          if mine and mine.counts[id] then found[#found + 1] = { kind = "item", id = id } end
+        end
+        for _, id in ipairs(e[3] or {}) do
+          if p:HasTrinket(id) then found[#found + 1] = { kind = "trinket", id = id } end
+        end
+      end
+    end
+    if #found == 0 or #found > 3 then return false end
+    local sig = ""
+    for _, c in ipairs(found) do sig = sig .. c.kind .. c.id .. " " end
+    local book = m.book
+    for k = #book.rows, 1, -1 do
+      local row = book.rows[k]
+      if row.live == sig and not row.over then
+        add(book, row, m.d)
+        return true
+      end
+    end
+    for _, c in ipairs(found) do c.name = nameOf(c.kind, c.id) end
+    local row = newRow(book, m, found[1])
+    row.live = sig
+    for k = 2, #found do
+      row.also = row.also or {}
+      row.also[#row.also + 1] = { kind = found[k].kind, id = found[k].id, name = found[k].name }
+    end
+    add(book, row, m.d)
+    trim(book)
+    return true
+  end
+
+  -- Matching ----------------------------------------------------------------
+
+  -- the item's or trinket's CacheFlags, or nil when they can't be read
+  local function cacheFlags(c)
+    if c.flags == nil then
+      local ok, v = pcall(function()
+        local config = Isaac.GetItemConfig()
+        local cfg = c.kind == "item" and config:GetCollectible(c.id) or config:GetTrinket(c.id)
+        return cfg.CacheFlags
+      end)
+      c.flags = ok and math.type(v) == "integer" and v or false
+    end
+    return c.flags or nil
+  end
+
+  -- Of the causes in reach, those that may explain a move of these stats. Exact ones: the nearest; swept ones: all
+  -- seen from the move on. Returns the cause list and the causes it came from (or nil).
+  local function gather(m, causes, exact, need)
+    local reach = {}
+    for _, c in ipairs(causes) do
+      local dist = math.abs(c.at - m.at)
+      local inReach
+      if exact then inReach = c.exact and dist <= WAIT
+      else inReach = not c.exact and c.at >= m.at and c.at - m.at <= SWEEP end
+      -- a use that already has its row isn't blamed again after the room changed
+      if inReach and not (USE[c.kind] and c[m.book] and c.visit < visit) then
+        c.dist = dist
+        reach[#reach + 1] = c
+      end
+    end
+    if #reach == 0 then return nil end
+
+    -- many items changing at once, both ways: a reroll (Tainted Eden, a dice room)
+    if not exact then
+      local gains, losses, other = 0, 0, false
+      for _, c in ipairs(reach) do
+        if not ITEMS[c.kind] then other = true
+        elseif c.lost then losses = losses + 1
+        else gains = gains + 1 end
+      end
+      if not other and gains > 0 and losses > 0 and gains + losses > 3 then
+        return { { kind = "reroll" } }, reach
+      end
+    end
+
+    local fits, plain, together = {}, {}, false
+    for _, c in ipairs(reach) do
+      local flags = ITEMS[c.kind] and cacheFlags(c)
+      if not flags or flags & need == need then
+        fits[#fits + 1] = c
+      elseif flags & ANY_FLAG == 0 and exact and c.dist <= 2 then
+        plain[#plain + 1] = c
+      end
+    end
+    if #fits == 0 then fits = plain end
+    if #fits == 0 then -- no one item covers the move, but several together do
+      local union, some = 0, {}
+      for _, c in ipairs(reach) do
+        local flags = ITEMS[c.kind] and cacheFlags(c)
+        if flags and flags & need ~= 0 then union, some[#some + 1] = union | flags, c end
+      end
+      if #some > 1 and union & need == need then fits, together = some, true end
+    end
+    if #fits == 0 then return nil end
+
+    if exact and not together then -- items that cover the move only together all stay
+      local nearest = math.huge
+      for _, c in ipairs(fits) do nearest = math.min(nearest, c.dist) end
+      for k = #fits, 1, -1 do if fits[k].dist ~= nearest then table.remove(fits, k) end end
+    end
+
+    local used, uses, thrown, character, other = false, false, false, false, false
+    for _, c in ipairs(fits) do
+      if c.kind == "card" or c.kind == "pill" then thrown = true end
+      if USE[c.kind] then uses = true end
+      if c.kind == "character" then character = true end
+      if not (c.kind == "form" and c.id ~= SPUN) then other = true end
+    end
+    local group, seen = {}, {}
+    local gains, losses, spun = {}, {}, {}
+    for _, c in ipairs(fits) do
+      local keep = true
+      if thrown and c.kind == "active" and (c.slot or 0) < 0 then keep = false end
+      if uses and not USE[c.kind] then keep = false end
+      if not uses and character and ITEMS[c.kind] then keep = false end
+      if other and c.kind == "form" and c.id ~= SPUN then keep = false end
+      local key = c.kind .. ":" .. tostring(c.id) .. ":" .. tostring(c.lost)
+      if keep and not seen[key] then
+        seen[key], used = true, true
+        local list = c.lost and losses or (c.kind == "form" and c.id == SPUN) and spun or gains
+        list[#list + 1] = c
+      end
+    end
+    if not used then return nil end
+    for _, list in ipairs({ gains, spun, losses }) do
+      for _, c in ipairs(list) do group[#group + 1] = c end
+    end
+    if #group > 3 then
+      if #gains > 0 and #losses > 0 then return { { kind = "reroll" } }, reach end
+      group = { group[1], group[2], group[3] }
+    end
+    return group, fits
+  end
+
+  -- a cause of the player's own, or for a move of Speed only his twin's (they share it)
+  local function find(m, exact, mask, need)
+    local tr = tracks[m.i]
+    local group, members = gather(m, tr.causes, exact, need)
+    if group or mask ~= 1 then return group, members end
+    for i, other in pairs(tracks) do
+      if i ~= m.i then return gather(m, other.causes, exact, need) end
+    end
+    return nil
+  end
+
+  local function hold(book, d)
+    book.carry = book.carry or { 0, 0, 0, 0, 0, 0 }
+    for k = 1, 6 do book.carry[k] = book.carry[k] + d[k] end
+  end
+
+  -- true once the move is dealt with. last: don't wait any longer
+  local function resolve(m, last)
+    local mask, need = bits(m.d)
+    local group, members = find(m, true, mask, need)
+    if group then apply(m, group, members) return true end
+    if not holding and exactUndo(m) then return true end
+    if clock - m.at < WAIT and not last then return false end
+    group, members = find(m, false, mask, need)
+    if group then apply(m, group, members) return true end
+    if holding then hold(m.book, m.d) return true end
+    if inexactUndo(m) or live(m, mask) then return true end
+    if newRun and m.at <= SETTLE then
+      for k = 1, 6 do m.book.start[k] = m.book.start[k] + m.d[k] end
+      m.book.sent = nil
+      return true
+    end
+    unknown(m.book, m, m.d)
+    return true
+  end
+
+  -- where and when a move happened
+  local function stamp(m)
+    local level = game:GetLevel()
+    m.stage, m.stageType = level:GetStage(), level:GetStageType()
+    m.xl = level:GetCurses() & K.CURSE_LABYRINTH ~= 0 or nil
+    m.time = game.TimeCounter
+    return m
+  end
+
+  -- a continued run, 30 updates in: what the stats and the saved log still differ by, as one move made on entering
+  -- a room
+  local function settleContinue()
+    for _, m in ipairs(pending) do resolve(m, true) end
+    pending = {}
+    holding = false
+    local moved = false
+    for _, book in pairs(books) do
+      if book.carry and not zero(book.carry) then moved = true end
+    end
+    if not moved then return end
+    room()
+    roomAt = clock
+    for _, book in pairs(books) do
+      local d = book.carry
+      book.carry = nil
+      if d and not zero(d) and book.i and tracks[book.i] then
+        local m = stamp({ book = book, i = book.i, at = clock, d = d })
+        local done = false
+        for k = #book.rows, 1, -1 do -- the game rolled the room back
+          local row = book.rows[k]
+          if ITEMS[row.kind] and not row.over and row.visit == visit - 1 and undoes(row.c, d, true) then
+            remove(book, row)
+            done = true
+            break
+          end
+        end
+        local mask = bits(d)
+        if not done and not exactUndo(m) and not inexactUndo(m) and not live(m, mask) then unknown(book, m, d) end
+      end
+    end
+  end
+
+  -- one logged player: read the stats and note any move
+  local function follow(i, p, t, speedFrom)
+    local tr = tracks[i]
+    if not tr then
+      tr = { causes = {} }
+      tracks[i] = tr
+    end
+    tr.stamp = clock
+    local was = tr.type
+    if was ~= t then
+      local flip = LAZARUS[was] and LAZARUS[t]
+      tr.type = t
+      tr.book = nil
+      if flip then
+        tr.causes, tr.quiet = {}, clock + WAIT
+      elseif was then
+        local swap = (was == FORGOTTEN and t == SOUL) or (was == SOUL and t == FORGOTTEN)
+        note(i, { kind = "character", id = t, name = try(function() return p:GetName() end), exact = true,
+          forgotten = swap or nil }, clock)
+      end
+    end
+    local book = tr.book
+    if not book then
+      local key = LAZARUS[t] and i .. ":" .. t or tostring(i)
+      book = books[key]
+      if not book then
+        -- on a continue (holding), a book the save didn't give, or one dropped as damaged, doesn't reach the start
+        book = { rows = {}, nextSeq = 1, late = lateAll or holding or clock > SETTLE or nil }
+        books[key] = book
+      end
+      book.i = i
+      tr.book = book
+    end
+    read(p, speedFrom)
+    local last = book.last
+    if not last then
+      if not book.start then
+        book.start, book.last = copy(got), copy(got)
+        book.sent = nil
+      else -- the continued run: the saved log says what the stats were
+        local had = copy(book.start)
+        for _, row in ipairs(book.rows) do
+          if not row.over then for k = 1, 6 do had[k] = had[k] + row.c[k] end end
+        end
+        book.last = copy(got)
+        local d = {}
+        for k = 1, 6 do d[k] = got[k] - had[k] end
+        if not zero(d) then
+          if holding then hold(book, d)
+          else pending[#pending + 1] = stamp({ book = book, i = i, at = clock, d = d }) end
+        end
+      end
+      return
+    end
+    if got[1] == last[1] and got[2] == last[2] and got[3] == last[3] and got[4] == last[4]
+      and got[5] == last[5] and got[6] == last[6] then return end
+    if p:IsCoopGhost() then return end
+    local d = {}
+    for k = 1, 6 do d[k] = got[k] - last[k] last[k] = got[k] end
+    pending[#pending + 1] = stamp({ book = book, i = i, at = clock, d = d })
+  end
+
+  local function twinOf(p)
+    local other = p:GetOtherTwin()
+    if not other then return nil end
+    local hash = GetPtrHash(other)
+    for j = 1, game:GetNumPlayers() - 1 do
+      local e = Isaac.GetPlayer(j)
+      if e and GetPtrHash(e) == hash then return j end
+    end
+    return nil
+  end
+
+  local function tick()
+    if not started then return end
+    clock = clock + 1
+    local p = Isaac.GetPlayer(0)
+    if p then
+      local t = p:GetPlayerType()
+      follow(0, p, t, p)
+      if t == JACOB then
+        local e = twinAt and Isaac.GetPlayer(twinAt)
+        local et = e and e:GetPlayerType()
+        if et ~= ESAU then
+          twinAt = twinOf(p)
+          e = twinAt and Isaac.GetPlayer(twinAt)
+          et = e and e:GetPlayerType()
+        end
+        -- Speed is Jacob's for both, as on the Notes tab
+        if et == ESAU then follow(twinAt, e, et, p) end
+      end
+    end
+    for _, tr in pairs(tracks) do
+      local causes = tr.causes
+      while causes[1] and clock - causes[1].at > KEEP do table.remove(causes, 1) end
+    end
+    if pending[1] then
+      local kept = {}
+      for _, m in ipairs(pending) do
+        if not resolve(m) then kept[#kept + 1] = m end
+      end
+      pending = kept
+    end
+    if holding and clock >= SETTLE then settleContinue() end
+  end
+
+  -- a run starts (or the mod finds one under way, which counts as continued)
+  local function start(continued)
+    started, clock = true, 0
+    newRun = not continued
+    holding = continued and next(books) ~= nil or false
+    lateAll = continued and next(books) == nil or false
+  end
+
+  -- Out ---------------------------------------------------------------------
+
+  local function named(c6)
+    local out = {}
+    for k = 1, 6 do if c6[k] ~= 0 then out[NAMES[k]] = c6[k] end end
+    return out
+  end
+
+  local function rowText(row)
+    if not row.text then
+      row.text = fast.encode({ seq = row.seq, kind = row.kind, id = row.id, name = row.name, lost = row.lost,
+        color = row.color, horse = row.horse, also = row.also, over = row.over, times = row.times,
+        stage = row.stage, stageType = row.stageType, xl = row.xl, at = row.at, changes = named(row.c) })
+    end
+    return row.text
+  end
+
+  local function joined(book)
+    if not book.joined then
+      local texts = {}
+      for k, row in ipairs(book.rows) do texts[k] = rowText(row) end
+      book.joined = "[" .. table.concat(texts, ",") .. "]"
+    end
+    return book.joined
+  end
+
+  local function startNamed(book)
+    local out = {}
+    for k = 1, 6 do out[NAMES[k]] = book.start[k] end
+    return out
+  end
+
+  local function state(i)
+    local tr = tracks[i]
+    local book = tr and tr.stamp == clock and tr.book
+    if not book or not book.start then return nil end
+    if not book.sent then
+      book.sent = fast.raw(fast.encode({ start = startNamed(book), late = book.late, rows = fast.raw(joined(book)) }))
+    end
+    return book.sent
+  end
+
+  local function save()
+    local out = {}
+    for key, book in pairs(books) do
+      if book.start then
+        local here = 0
+        for k = #book.rows, 1, -1 do
+          if book.rows[k].visit ~= visit then break end
+          here = here + 1
+        end
+        out[key] = { start = startNamed(book), late = book.late, rows = fast.raw(joined(book)), here = here }
+      end
+    end
+    if next(out) == nil then return nil end
+    return out
+  end
+
+  local KINDS = { item = true, trinket = true, card = true, active = true, pill = true, form = true, penny = true,
+    character = true, reroll = true, none = true }
+
+  local function whole(v) return type(v) == "number" and math.tointeger(v) or nil end
+
+  local function stats6(t, all)
+    if type(t) ~= "table" then return nil end
+    local out, n = {}, 0
+    for k = 1, 6 do
+      local v = t[NAMES[k]]
+      if v ~= nil then
+        n = n + 1
+        if not whole(v) then return nil end
+      elseif all then
+        return nil
+      end
+      out[k] = whole(v) or 0
+    end
+    for key in pairs(t) do
+      local known = false
+      for k = 1, 6 do known = known or NAMES[k] == key end
+      if not known then return nil end
+    end
+    return out
+  end
+
+  local function loadRow(r)
+    if type(r) ~= "table" or not KINDS[r.kind] or not whole(r.seq) then return nil end
+    local c = stats6(r.changes)
+    if not c then return nil end
+    local row = { seq = whole(r.seq), kind = r.kind, id = whole(r.id), name = type(r.name) == "string" and r.name or nil,
+      lost = r.lost == true or nil, color = whole(r.color), horse = r.horse == true or nil,
+      over = (r.over == "room" or r.over == "time") and r.over or nil, times = whole(r.times),
+      stage = whole(r.stage), stageType = whole(r.stageType), xl = r.xl == true or nil, at = whole(r.at), c = c,
+      visit = 0 }
+    local sig, allLive = "", ITEMS[row.kind] and LIVE_SET[row.kind .. tostring(row.id)] or false
+    if allLive then sig = row.kind .. row.id .. " " end
+    if type(r.also) == "table" then
+      row.also = {}
+      for _, a in ipairs(r.also) do
+        if type(a) == "table" and KINDS[a.kind] then
+          row.also[#row.also + 1] = { kind = a.kind, id = whole(a.id), name = type(a.name) == "string" and a.name or nil,
+            lost = a.lost == true or nil }
+          allLive = allLive and LIVE_SET[a.kind .. tostring(whole(a.id))] or false
+          if allLive then sig = sig .. a.kind .. whole(a.id) .. " " end
+        end
+      end
+      if not row.also[1] then row.also = nil end
+    end
+    if allLive then row.live = sig end
+    if row.kind == "character" and (row.id == FORGOTTEN or row.id == SOUL) then row.forgotten = true end
+    return row
+  end
+
+  local function load(t)
+    if type(t) ~= "table" then return end
+    for key, b in pairs(t) do
+      local start6 = type(b) == "table" and stats6(b.start, true)
+      if start6 and type(key) == "string" then
+        local book = { start = start6, late = b.late == true or nil, rows = {}, nextSeq = 1 }
+        for _, r in ipairs(type(b.rows) == "table" and b.rows or {}) do
+          local row = loadRow(r)
+          if row then
+            book.rows[#book.rows + 1] = row
+            book.nextSeq = math.max(book.nextSeq, row.seq + 1)
+          else
+            book.late = true
+          end
+        end
+        local here = whole(b.here) or 0
+        for k = #book.rows, math.max(1, #book.rows - here + 1), -1 do book.rows[k].visit = visit end
+        books[key] = book
+      end
+    end
+  end
+
+  local function guard(fn)
+    return function(...)
+      if not on then return nil end
+      local ok, v = pcall(fn, ...)
+      if ok then return v end
+      on = false
+      problem("stat log: " .. shortErr(v))
+      return nil
+    end
+  end
+
+  return { reset = reset, start = guard(start), tick = guard(tick), state = guard(state), save = guard(save),
+    load = guard(load), held = guard(held), item = guard(item), pockets = guard(pockets), smelted = guard(smelted),
+    active = guard(active), card = guard(card), pill = guard(pill), form = guard(form), penny = guard(penny),
+    room = guard(room) }
+end)()
+
 ------------------------------------------------------------------------------
 -- Callbacks
 ------------------------------------------------------------------------------
@@ -6236,6 +7187,7 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   armReminder()
   scanAllPlayers()
   run.formBook.start()
+  run.statLog.start(isContinued)
   lap("itemsMs")
   if not pcall(collection.load, saved) then collection.known, collection.status = nil, "failed reading the save" end
   lap("saveMs")
@@ -6279,6 +7231,7 @@ end)
 mod:AddCallback(enum(ModCallbacks, "MC_POST_NEW_ROOM", 19), function()
   resetBagWatch()
   run.fortuneRoom()
+  run.statLog.room()
   pcall(leftovers.newRoom)
   pcall(bossBars.newRoom)
   if run.inRun and leftovers.dirty then saveRun() end
@@ -6342,7 +7295,7 @@ end)
       if pickup.Variant ~= VARIANT or pickup.SubType ~= PENNY then return end
       -- already on "Collect": taken before this touch, or ours and already noted
       if not collider or collider.Type ~= K.ENTITY_PLAYER or collecting(pickup) then return end
-      touched[GetPtrHash(pickup)] = { penny = pickup, at = now() }
+      touched[GetPtrHash(pickup)] = { penny = pickup, at = now(), who = GetPtrHash(collider) }
     end)
     return nil
   end)
@@ -6357,6 +7310,7 @@ end)
         touched[hash] = nil
         reminderStepAside()
         showBanner(strings.LUCKY_PENNY_NAME or "Lucky Penny", strings.LUCKY_PENNY_DESCRIPTION or "Luck up")
+        run.statLog.penny(t.who)
       end
     end
   end
@@ -6371,15 +7325,22 @@ end
 -- The game also uses that spot for item, pill and card names.
 mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect, player, flags)
   run.formBook.pill(effect, player, flags)
+  run.statLog.pill(effect, player, pockets)
   reminderStepAside()
   pcall(function() showBanner(readable(Isaac.GetItemConfig():GetPillEffect(effect).Name)) end)
 end)
-mod:AddCallback(ModCallbacks.MC_USE_CARD, function(_, card)
+mod:AddCallback(ModCallbacks.MC_USE_CARD, function(_, card, player)
+  run.statLog.card(card, player)
   reminderStepAside()
   pcall(function()
     local cfg = Isaac.GetItemConfig():GetCard(card)
     showBanner(readable(cfg.Name), readable(try(function() return cfg.Description end)))
   end)
+end)
+
+-- the stat log's causes: an active used (returns nothing, so it changes nothing)
+mod:AddCallback(enum(ModCallbacks, "MC_USE_ITEM", 3), function(_, item, _, player, _, slot)
+  run.statLog.active(item, player, slot)
 end)
 
 mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
@@ -6419,6 +7380,7 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     ok, err = pcall(leftovers.scan)
     perf.note("leftovers", perf.clock() - tLeft)
     if not ok then logOnce("couldn't scan the room's leftovers: " .. shortErr(err)) end
+    run.statLog.tick() -- after the watchers, which tell it the causes
     if run.bagsDirty or run.smelted.changed() then saveRun() end -- the game could be closed before the next floor
     ok = pcall(bossBars.scan, SchoolbagHudHidden == true)
     if not ok then bossBars.clear() end
@@ -6465,6 +7427,7 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
       armReminder()
       scanAllPlayers()
       run.formBook.start()
+      run.statLog.start(true)
     end
   end
   perf.gap(run.inRun and (try(function() return game.TimeCounter end) or 0) or nil)

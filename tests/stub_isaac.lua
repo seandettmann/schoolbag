@@ -199,12 +199,13 @@ local itemConfig = {
   GetCollectible = function(_, id)
     if NAMES[id] or (id > 0 and id < 733 and id % 7 ~= 0) then
       return { Name = NAMES[id] or ("#ITEM_" .. id), MaxCharges = CHARGES[id] or 0, ChargeType = 0,
-        Tags = TAGS[id] and ItemConfig and ItemConfig["TAG_" .. TAGS[id]] or 0, Type = ACTIVE[id] and 3 or 1 }
+        Tags = TAGS[id] and ItemConfig and ItemConfig["TAG_" .. TAGS[id]] or 0, Type = ACTIVE[id] and 3 or 1,
+        CacheFlags = W.cache and W.cache[id] } -- the stat log reads it; nil = can't be read
     end
     return nil
   end,
   GetTrinkets = function() return { Size = 190 } end,
-  GetTrinket = function(_, id) return { Name = "#TRINKET_" .. id } end,
+  GetTrinket = function(_, id) return { Name = "#TRINKET_" .. id, CacheFlags = W.trinketCache and W.trinketCache[id] } end,
   GetCard = function(_, id) return { Name = id == 1 and "#THE_FOOL_NAME" or "#CARD_" .. id } end,
   GetPillEffect = function(_, id) return { Name = "#PILL_" .. id } end,
 }
@@ -367,6 +368,7 @@ function player:GetSprite()
 end
 player.hash = "player0"
 player.Variant = 0
+player.QueuedItem = {} -- W: a test sets player.QueuedItem.Item while an item is held overhead
 function player:GetOtherTwin() return W.twin0 end
 function player:GetMainTwin() return self end
 function player:IsCoopGhost() return false end

@@ -1373,7 +1373,7 @@ Decided: the page is the plain list with the row of six stats above it, `out/rou
 
 - T214 Design: what the mod records for the stat log `done` (spec: `docs/stat-log.md`; full text: docs/tickets-0.4-archive.md)
 
-### T215 Mod: record and send the stat log `open` (builder, Sonnet medium; mod, tests, docs), then the verifier (protocol and save data)
+### T215 Mod: record and send the stat log `built` (mod 0.9.1; not run in the game) (builder, Sonnet medium; mod, tests, docs), then the verifier (protocol and save data)
 - **Spec:** `docs/stat-log.md` (T214). Read it; its defaults in section 7 are Sean's picks (Jan 1) and win over this ticket where they differ.
 - Build T214's spec. Acceptance: its stub tests, `tools/check.sh mod`, the perf check no worse in a quiet room, old and new app and mod in every pair, CHANGELOG, `docs/thor-queue.md`. Don't commit or push.
 

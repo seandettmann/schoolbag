@@ -262,6 +262,7 @@ The mod never sends what the game is hiding from the player:
   stage 12 outside Greed every boss room of another shape than 1 is sent as one
   1×1 cell of itself (see `rooms[].index`). No boss room's `subtype` (its boss
   id) is sent, on any floor.
+- **The stat log:** only the totals already in `stats` and causes the player has seen happen. A pill's colour is sent only once identified, and an unknown cause is sent as `none`.
 - **Leftovers (`rooms[].left`):** only for rooms the player was in, and only
   attached to rooms the map already sends. Blind items are sent as
   `{"blind": true}` without `id` (and kept without one in the mod's save).
@@ -497,6 +498,7 @@ such as Strawman's Keeper, and similar follow, in the game's own order
 | `pills[]` | For the pill tracker, which is parked for now (the app doesn't use this yet): every pill colour the run has identified, in colour order (`PillColor` 1–13, the frames of the pills in `ui_cardspills.png`), with its `effect` (`PillEffect`) and `name` **for this player** (PHD and False PHD change some effects). Colours the game hasn't identified are left out. Gold pills are never listed, since they do something different each time. Horse pills share their colour's entry. |
 | `items[]` | Passive and active collectibles **in pickup order**, duplicates kept. Saved with the run, so continuing a run keeps the order. |
 | `forms[]` | Progress toward each transformation, indexed by `PlayerForm` number. Counted by the mod from the items, pills and Kid's Drawing it sees (mod 0.7.18), erring low: 0 to 2, and 3 means transformed. Entries 14 and up are always 0. |
+| `statLog` | Additive (mod 0.9.1; `protocol` stays 1): the run's stat changes, for player 1 and, with Jacob, for Esau; left out for everyone else and by older mods. See "The stat log" below. |
 | `poops` | Tainted ??? only. `queue` is his upcoming poop spells, next first (up to 6, the length of the game's queue), as `PoopSpellType` numbers (1 normal, 2 corny, 3 burning, 4 stone, 5 stinky, 6 black, 7 holy, 8 liquid, 9 fart, 10 bomb, 11 diarrhea; the frames of `ui_poops.anm2`). `max` is how many poops he can hold. How many he holds now is `pickups.poopMana`. |
 | `otherForm` | The Forgotten and The Soul only: `type` and `health` of the form **not** in control (`type` and `health` above are the one in control). Left out under Curse of the Unknown, like `health`. |
 | `bag` | Only while the player holds the Bag of Crafting (Tainted Cain's pocket). `items` lists what's in it, oldest first, as the game's crafting components 1–29 (the frames of `ui_crafting.anm2`: 1 red heart, 2 soul heart, 3 black heart, 4 eternal heart, 5 gold heart, 6 bone heart, 7 rotten heart, 8 penny, 9 nickel, 10 dime, 11 lucky penny, 12 key, 13 golden key, 14 charged key, 15 bomb, 16 golden bomb, 17 giga bomb, 18 micro battery, 19 lil' battery, 20 mega battery, 21 card, 22 pill, 23 rune or soul stone, 24 dice shard, 25 cracked key, 26 golden penny, 27 golden pill, 28 golden battery, 29 poop). At most 8. See "The Bag of Crafting" below. |
@@ -510,6 +512,26 @@ The game's mod API can't read the bag (only REPENTOGON can), so the mod works it
 - `sure` is false when the mod knows it may have missed something: it joined a run without knowing the bag (mod save data missing or from another run), or Tainted Cain crafted an active item while holding one (the old item turns into pickups that go into the bag unseen). It turns true again after the next craft.
 - The bag is saved with the run whenever it changes, so continuing a run keeps it.
 - No crafting result: the mod doesn't send what the bag would make (mods can't read it, and the known calculation isn't reliable on Repentance+). On Tainted Cain runs the game's own HUD comes back while the bag is full, so the game's preview stays on the main screen (see above).
+
+### The stat log
+
+`{ "start": { "speed": 100, "tears": 273, "damage": 350, "range": 650, "shotSpeed": 100, "luck": 0 }, "late": true, "rows": [ ... ] }`
+
+All stat numbers here are whole hundredths. `start` plus the `changes` of every row without `over` is the player's stats, to the hundredth; a new change can take up to 12 game updates (0.4 s) to get its row, and about a second at a run's start. Use this sum, not `stats`, as the receipt's total. `late` is `true` when `start` isn't the run's own start: the mod joined late, or old rows were added into it (at most 60 are kept). `rows` is oldest first. Rows can change, merge or disappear; `seq` identifies one.
+
+| Field | Meaning |
+|---|---|
+| `seq` | The row's number, unique in this log. |
+| `kind`, `id`, `name` | The cause: `item`, `trinket`, `card`, `active`, `pill` (`id` is the `PillEffect`), `form` (`PlayerForm`), `penny` (a Lucky Penny), `character` (the new `PlayerType`), `reroll` (many items changed at once) or `none` (not known). `id` and `name` are left out where there is none. |
+| `also` | Up to two more causes (`kind`, `id`, `name`, `lost`) that came at the same moment; the numbers can't be split between them. |
+| `lost` | `true` when the change came from losing the item or trinket. |
+| `color`, `horse` | Pills: the colour, only once the game has identified it, and whether it was a horse pill. |
+| `changes` | Only the stats that moved, by their names in `stats`. |
+| `over` | The change has ended and isn't counted: `"room"` (it lasted one room) or `"time"` (it wore off). Left out while it still applies. |
+| `times` | How many of the same change are in this row, from 2. |
+| `stage`, `stageType`, `xl`, `at` | The floor (`xl` only under Curse of the Labyrinth) and the run clock (as `run.timeFrames`). |
+
+Jacob's and Esau's logs both carry Jacob's speed. Tainted Lazarus has one log for each form; the one in control is sent.
 
 ## `chances`
 
