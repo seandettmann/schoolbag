@@ -270,6 +270,28 @@ public final class Ui {
     /** The Next goal's tap is kept across tab changes (Sean, Dec 12, N2b) and cleared when a new run starts: HudView, where it sees a new seed. */
     public void restNotes() {
         goalTap = -1;
+        closeLog();
+        logTwin = 0;
+        logType = -1;
+    }
+
+    /**
+     * T216: the stat log on the Notes tab. Open or not (kept across tab changes), the stat whose receipt shows (-1: the
+     * list), whose log (1: Esau), and the seq of each page's top row (-1: at the top).
+     */
+    boolean logOpen;
+    int logStat = -1, logTwin, logType = -1, logAnchor = -1, receiptAnchor = -1;
+    // the page the last frame drew, for swipes: its rows' seqs (null: none), the top row, the furthest, a swipe's rows
+    int[] logSeqs;
+    int logTop, logMax, logStep;
+
+    void openLog() { closeLog(); logOpen = true; goalTap = -1; }
+
+    void closeLog() {
+        logOpen = false;
+        logStat = -1;
+        logAnchor = receiptAnchor = -1;
+        logSeqs = null;
     }
 
     /** A new run: the Items tab's panels close, its pages and shelves start over, and the transformations' order is forgotten. */
@@ -295,6 +317,7 @@ public final class Ui {
      * scrolls the description; with Jacob and Esau side by side it turns the page of the brother whose side it began on.
      */
     public boolean scroll(int dir, float x) {
+        if (tab.equals("notes")) return StatLog.scroll(this, dir);
         if (!tab.equals("items")) return false;
         if (x >= TabItems.PANEL_DIVIDER_X && formOpen >= 0) return false;
         if (x >= TabItems.PANEL_DIVIDER_X && detail) return scrollDetail(dir);

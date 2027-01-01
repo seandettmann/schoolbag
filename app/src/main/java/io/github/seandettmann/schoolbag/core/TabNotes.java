@@ -69,8 +69,10 @@ final class TabNotes {
 
     static void draw(Hud h, Json.J s, Json.J player) {
         Hud.sheet(h.p());
+        if (StatLog.draw(h, s, player)) return;   // T216: the stat log takes the page
         Chances.draw(h, s);
         goal(h, s, GameData.unlocks(h.p()));
+        StatLog.wayIn(h, player);   // after the goal, whose tap to dismiss covers the sheet
     }
 
     /** Whether a line 2 fits the room at the large size (3x); otherwise it is drawn at the smaller (2x), 6 px lower. */

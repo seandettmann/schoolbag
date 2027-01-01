@@ -1,5 +1,6 @@
 import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
+import io.github.seandettmann.schoolbag.core.Painter;
 import io.github.seandettmann.schoolbag.core.Ui;
 import io.github.seandettmann.schoolbag.core.Words;
 
@@ -78,6 +79,8 @@ import java.util.Map;
  *   popupms=<ms>      T209: with popup=1, how long ago it was opened (default 1000: faded in; 100 is the page going, 200 the picker coming)
  *   strokes=ay        T187: the draw-colour mock-up's marks (red, one black; color= then applies to nothing else);
  *                     strokes=ayz adds its orange zigzag
+ *   tap=<x>,<y>[;...]  taps, a frame before each (the stat log: tap=600,560 opens it, then a stat or a head)
+ *   swipe=<n>[/<x>]   n swipes up (down if negative) after the taps, as on the Items tab and the stat log
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
 public final class Render {
@@ -390,6 +393,24 @@ public final class Render {
             long downAt = now - held - Math.max(0, up);
             if (!ui.restart.down(400, 800, 0, downAt)) throw new IllegalStateException("no R Key to hold");
             if (up >= 0) ui.restart.up(now - up);
+        }
+        if (opt.containsKey("tap") || opt.containsKey("swipe")) {
+            Painter off = new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics());
+            Hud.draw(off, state, ui, new Words(w, items), now - 2000);
+            for (String t : opt.getOrDefault("tap", "").split(";")) {
+                if (t.isEmpty()) continue;
+                String[] c = t.split(",");
+                if (!ui.tap(Float.parseFloat(c[0]), Float.parseFloat(c[1]))) throw new IllegalStateException("nothing to tap at " + t);
+                Hud.draw(off, state, ui, new Words(w, items), now - 1500);
+            }
+            if (opt.containsKey("swipe")) {
+                String[] k = opt.get("swipe").split("/");
+                int n = Integer.parseInt(k[0]);
+                for (int i = 0; i < Math.abs(n); i++) {
+                    ui.scroll(Integer.signum(n), k.length > 1 ? Float.parseFloat(k[1]) : 600);
+                    Hud.draw(off, state, ui, new Words(w, items), now - 1000);
+                }
+            }
         }
         Hud.draw(p, state, ui, new Words(w, items), now);
         g.dispose();

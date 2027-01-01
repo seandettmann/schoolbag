@@ -1377,7 +1377,7 @@ Decided: the page is the plain list with the row of six stats above it, `out/rou
 - **Spec:** `docs/stat-log.md` (T214). Read it; its defaults in section 7 are Sean's picks (Jan 1) and win over this ticket where they differ.
 - Build T214's spec. Acceptance: its stub tests, `tools/check.sh mod`, the perf check no worse in a quiet room, old and new app and mod in every pair, CHANGELOG, `docs/thor-queue.md`. Don't commit or push.
 
-### T216 App: the stat log and a single stat's receipt `open` (builder, Sonnet medium; app, dev checks, docs)
+### T216 App: the stat log and a single stat's receipt `built` (app 1.0.0; not run on a device, not committed) (builder, Sonnet medium; app, dev checks, docs)
 - **Spec:** `docs/stat-log.md` (T214). Read it; its defaults in section 7 are Sean's picks (Jan 1) and win over this ticket where they differ.
 Match the picked stills; layout numbers are in `scripts/MockLog.java` (`list` with `row` true, `receipt`, `picker`, `heads`). Write it cleanly, don't paste it.
 - **Way in:** a tap anywhere on the six stats' block of the Notes tab opens the list, newest first. The chances and the Next goal keep their own taps. In the list all six stats of the row are lit; a tap on one opens its receipt, where it stays lit, the others fade, and a tap on another switches to it. A stat with no changes opens too (start and total only).
@@ -1388,3 +1388,4 @@ Match the picked stills; layout numbers are in `scripts/MockLog.java` (`list` wi
 - **Jacob and Esau:** one brother at a time, on the list and the receipt: their heads either side of the title, the one shown lit and underlined, the other faint; a tap on the faint one switches and keeps the stat that is open. Speed is one value for both, as on the Notes tab.
 - With no changes yet, "Nothing yet!" as on My Stuff!. With an older mod that sends no log, the stats aren't tappable.
 - Acceptance: dev checks for the taps, scrolling, the longest names in every language, six changes in a row and a receipt that adds up; stills of each page (hearts left out); `tools/check.sh app`; CHANGELOG and `docs/thor-queue.md`. Don't commit or push.
+- **Built (Jan 1):** `core/StatLog.java`, `dev/StatLogCheck.java`. Ended changes are grey in the list too (T214 section 3), where still 01 drew the one-room row green. The Lucky Penny needs `penny_lucky` in the art bundle (`art/sheets/lucky_penny.png`, `art/regions.json`), **pushed to the art repo before this is pushed**; without it the crafting bag's penny shows. Repeats ("x3") show on the list, not on the receipt, which has no floor name. A name too long for two lines makes its row taller.

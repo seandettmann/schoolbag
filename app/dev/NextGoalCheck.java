@@ -425,7 +425,7 @@ public final class NextGoalCheck {
         p = draw(art, state, ui, w);
         ui.tap(834 + 40, 798 + 40);
         p = draw(art, state, ui, w);
-        ok(ui.tap(400, 600) && ui.goalTap == -1, "a tap anywhere else returns to rest");
+        ok(ui.tap(400, 300) && ui.goalTap == -1, "a tap anywhere else returns to rest");
         // N2b: the taps stay as the player left them across a tab change (icon or swipe), and clear when a new run starts (HudView calls restNotes)
         ui.goalTap = 1;
         ui.tab = "notes";
@@ -560,7 +560,7 @@ public final class NextGoalCheck {
             p = draw(art, state, ui, w);
             ui.tap(834 + 40, 798 + 40);
             p = draw(art, state, ui, w);
-            ok(ui.tap(400, 600) && ui.goalTap == -1, "and so does a tap elsewhere");
+            ok(ui.tap(400, 300) && ui.goalTap == -1, "and so does a tap elsewhere");
         }
         // the Hard Mom's Heart still
         Json.J hmh = progress(unlocks, 0, marks("momsHeart", 1), "momsHeart/2");

@@ -20,7 +20,10 @@ final class Floors {
     }
 
     private static String key(Json.J floor, boolean greed) {
-        int stage = floor.get("stage").integer(), type = floor.get("stageType").integer();
+        return key(floor.get("stage").integer(), floor.get("stageType").integer(), greed);
+    }
+
+    private static String key(int stage, int type, boolean greed) {
         if (greed) {
             if (stage >= 1 && stage <= 4) return pair(stage - 1, type);
             return stage == 5 ? "SHEOL" : stage == 6 ? "THE_SHOP" : stage == 7 ? "ULTRA_GREED" : null;
@@ -45,6 +48,15 @@ final class Floors {
         if (k != null && stage >= 1 && stage <= 8) {
             name += (floor.get("curses").integer() & 2) != 0 ? " XL" : stage % 2 == 1 ? " I" : " II";
         }
+        return name;
+    }
+
+    /** A floor as a stat log row gives it: "Depths I", "Caves XL", in Greed mode without a number; "" for no stage. */
+    static String rowName(Words w, int stage, int type, boolean xl, boolean greed) {
+        String k = key(stage, type, greed);
+        if (k == null) return "";
+        String name = w.text("#" + k + "_NAME");
+        if (!greed && stage <= 8) name += xl ? " XL" : stage % 2 == 1 ? " I" : " II";
         return name;
     }
 

@@ -429,7 +429,7 @@ final class TabItems {
     }
 
     /** A bar with rounded ends, from rectangles only (the corners cut two steps in). */
-    private static void roundBar(Painter p, float x, float y, float w, float h, int color) {
+    static void roundBar(Painter p, float x, float y, float w, float h, int color) {
         p.rect(x, y + 3, w, h - 6, color);
         p.rect(x + 1, y + 1, w - 2, h - 2, color);
         p.rect(x + 2, y, w - 4, h, color);

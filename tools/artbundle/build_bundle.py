@@ -185,6 +185,10 @@ def main():
     # of Crafting sheet (frame 25, 16 x 16)
     sheet(find(a.ui, 'ui_crafting.png'), 'ui_crafting.png')
     regions['card-78'] = ['ui_crafting.png', 16, 48, 16, 16]
+    # the Lucky Penny as it lies on the floor (the stat log's row, T216): the drawn pixels of its first frame
+    from PIL import Image
+    Image.open(find(a.pickups, 'pickup_002_lucky_penny.png')).crop((7, 19, 25, 31)).save(os.path.join(out, 'sheets', 'lucky_penny.png'))
+    regions['penny_lucky'] = ['lucky_penny.png', 0, 0, 18, 12]
     sheet(find(a.pickups, 'pickup_soulstones.png'), 'pickup_soulstones.png')
     for i in range(17):
         regions['card-%d' % (81 + i)] = ['pickup_soulstones.png', (i % 8) * 32, (i // 8) * 32, 32, 32]

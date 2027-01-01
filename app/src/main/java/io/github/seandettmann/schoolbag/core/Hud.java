@@ -1137,7 +1137,10 @@ public final class Hud {
                 p.picture("items", (Integer) t[i][2], COL_CX - b[2] * z / 2f, cy - b[3] * z / 2f, z, 1f, true);
             }
             p.restore();
-            ui.hit(COL_CX - 75, cy - TAB_STEP / 2f, 150, TAB_STEP, () -> { if (!ui.selectTab(key)) ui.quiet = true; });
+            ui.hit(COL_CX - 75, cy - TAB_STEP / 2f, 150, TAB_STEP, () -> {
+                if (ui.selectTab(key)) return;
+                if ("notes".equals(key) && ui.logOpen) ui.closeLog(); else ui.quiet = true;   // T216
+            });
         }
         settingsIcon(since);
         drawEraseIcons(p, ui, false);

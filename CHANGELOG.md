@@ -8,6 +8,12 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Needs the Schoolbag mod 0.9.1 (Workshop).
 
+### App
+
+#### Added
+
+- Tap your stats on the Notes tab to see every change this run and what caused it, or tap one stat to see it added up.
+
 ### Mod 0.9.1
 
 #### Added

@@ -79,6 +79,7 @@ public final class NotesCheck {
         List<Object> f = new ArrayList<>();
         for (int v : forms) f.add(Double.valueOf(v));
         pl.put("forms", f);
+        pl.remove("statLog");   // the stats' tap into the stat log is StatLogCheck's
         List<Object> items = new ArrayList<>();
         for (int id : ids) { Map<String, Object> it = new HashMap<>(); it.put("id", Double.valueOf(id)); it.put("name", "#X"); items.add(it); }
         pl.put("items", items);

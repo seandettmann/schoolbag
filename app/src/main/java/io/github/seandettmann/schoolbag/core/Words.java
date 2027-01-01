@@ -67,14 +67,16 @@ public final class Words {
 
     /** "MOMS_KNIFE_NAME" -> "Moms Knife". Descriptions get nothing. */
     static String fromKey(String key) {
-        if (!key.endsWith("_NAME")) return "";
-        String base = key.substring(0, key.length() - 5).toLowerCase(Locale.ROOT);
+        // a transformation's key has no _NAME: "TRANSFORMATION_FUN_GUY" -> "Fun Guy", as the mod writes it
+        boolean form = key.startsWith("TRANSFORMATION_");
+        if (!form && !key.endsWith("_NAME")) return "";
+        String base = (form ? key.substring(15) : key.substring(0, key.length() - 5)).toLowerCase(Locale.ROOT);
         StringBuilder b = new StringBuilder();
         boolean first = true;
         for (String w : base.split("_")) {
             if (w.isEmpty()) continue;
             if (b.length() > 0) b.append(' ');
-            if (first || !SMALL.contains(w)) b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+            if (form || first || !SMALL.contains(w)) b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
             else b.append(w);
             first = false;
         }
