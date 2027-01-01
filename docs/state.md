@@ -1,8 +1,8 @@
-# State (Dec 29 2026)
+# State (Jan 1 2027)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.2 is the latest public release (Dec 28, from a4244e1); main is at **0.9.0, not released** (test build `v0.9.0-test.202` from cf89335, published Dec 28; built and checked on CI; pocket actives, the stat notice and the draw icon pass on the Thor, the rest not run there); 0.8.3 (T198) ships inside it.
-- Mod: **0.8.9 on the Workshop** (public), uploaded Dec 28, about 3:15 pm, from 6cb319c: boss bars wait for the intro (T205), no Settings icon between rooms (T206). Not yet run in the game.
+- App: **0.9.0 released** (Jan 1 2027, from 261dfc2), with the stat notice as it is; README pictures redrawn and attached.
+- Mod: **0.9.0 on the Workshop** (public, Jan 1, from 261dfc2): same code as 0.8.9, number matched to the app. Not yet run in the game. "0.8.x" and "test.202" below mean the code now released.
 ## Just changed
 - T213 (app, bc2d8f4): the stat notice shows icon, new total and change, two at most, never above the time line's size, 4 s plus a 0.8 s fade. T212: the draw icon is the plain pencil until a colour is picked. `check.sh app` 40 passed (SpotCheck's timing limit failed first, passed on rerun), CI passed; no verifier. Stills in `schoolbag-art`.
 - In test.202, not run on a Thor yet: Greed name and wave removed from the header, T209/T210 (crayon draw mode, new colour picker). T207, T208/T213 and T212 passed there (see Verified).
@@ -30,7 +30,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T193 unproven: that the game finds its paper sheet from our file (words with no paper would mean it doesn't; the fallback wouldn't catch that). T192 unproven: whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
 - The Boss Rush wave count is hidden with the game's HUD (Sean, Dec 28). Boss Rush and Hush countdowns are dropped (Sean, Dec 28). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- 0.9.0: Sean to decide whether it ships with the stat notice as it is (recommended) or waits for a final design. Thor tests left on test.202: T209, T210, the Greed header and what's left of T207 and T208/T213 (`thor-queue.md`). Release docs pass: README's "Every detail" still mentions the paint scrap and the Greed wave; `cut_paint.py` still cuts art nothing draws.
+- Thor tests left over from test.202, now released: T209, T210, the Greed header and the rest of T207 and T208/T213 (`thor-queue.md`). `cut_paint.py` still cuts art nothing draws.
 - Thor test of 0.8.9; then a second boss in one session, to see whether the first-draw spike is a one-time load.
 - Sean: Continues passed (five, Dec 28); the `timings` line after a fresh launch is still welcome. App 0.8.2 was released without a test build; it runs well on the Thor so far (Dec 28). Still to confirm: banners have their words after reopening Schoolbag mid-run, and the game's HUD doesn't flash back at a run's start. If it misbehaves, app 0.8.1 with mod 0.8.5 works as a fallback on paper (tested off-device only).
 - Sean: finish T191 on the Thor (two smelted at once, duplicates). Seen Dec 27: order right, also after quit and continue; held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).

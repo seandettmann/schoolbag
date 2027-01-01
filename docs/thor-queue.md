@@ -2,9 +2,9 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.8.9 loaded (untick and re-tick it in GameNative's Manage Workshop) and app `v0.9.0-test.202` (Obtainium: "Include prereleases" on).
+Before testing: mod 0.9.0 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.9.0 (released Jan 1).
 
-## App 0.9.0 (test.202)
+## App 0.9.0
 - [ ] T207, what's left (two things held passed Dec 29): as Tainted Magdalene with two waiting, the next in line is leftmost and Drop goes through them in the game's order. With no pocket active (Isaac), pills and cards look and sit as before.
 - [ ] T208 and T213, what's left (the notice itself passed Dec 29): start a run, continue one and switch character (Tainted Lazarus): no notice (note any that appears in the first second). Jacob and Esau: Jacob's only. In Greed it shows in the empty spot. Long press still works while it shows. Note any stat that changes so often the time rarely shows.
 - [ ] T209 and T210, picker: in draw mode tap Rainbow Baby: the page fades out and the picker fades in; tap him again and it reverses. Drag the hue strip (stays open), lift off the square, tap the colour bar or tap a crayon (picks and closes), tap outside (closes, no mark). Are the five crayons and the strip easy to hit? Try the Map and the waiting page, and with a large active held (it should not be covered).
