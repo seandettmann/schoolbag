@@ -274,7 +274,9 @@ final class Pages {
             float light = from + (to - from) * Pop.progress(since);
             p.save();
             p.brightness(light >= 1f ? Hud.STATIC : light);
-            if (ICON_ITEMS[i] < 0) Hud.drawGamekid(p, Hud.COL_CX, cy, z, 1f);
+            if (i == 0 && "stats".equals(ui.settings) && Hud.drawPhd(p, Hud.COL_CX, cy, 1f)) {
+                // T219: the Stats page's PHD stands where the Gamekid did
+            } else if (ICON_ITEMS[i] < 0) Hud.drawGamekid(p, Hud.COL_CX, cy, z, 1f);
             else {
                 int item = ICON_ITEMS[i];
                 int[] b = p.pictureBounds("items", item);

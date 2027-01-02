@@ -20,6 +20,7 @@ Needs the Schoolbag mod 0.9.1 (Workshop).
 
 - Settings is set out afresh with even spacing, and without the R Key its three background choices now sit on one line.
 - The Bethanys and Tainted ??? show fewer stats when holding trinkets: four with one and three with two.
+- While a stats page is open, its icon in the right column turns into the PHD, so you can see where you are.
 
 ### Mod 0.9.1
 

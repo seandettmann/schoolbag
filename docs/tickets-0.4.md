@@ -1421,7 +1421,7 @@ Older, removed version for reference only: T124 in the archive (on-list in prefe
 
 **Acceptance:** a stub test covers both wrap rules, a swap record, non-21 characters (nothing sent) and continue; `tools/check.sh mod` passes (allow about 10 minutes or more); `docs/thor-queue.md` gets the steps (Game HUD on in Schoolbag's Settings to see the real square; taps, a long hold, fewer than 8 items, a swap, two swaps in a row, Birthright, pause, quit and continue, a rerolled or removed item). Commit locally. Don't push or upload. Report whether the mod version needs raising for the upload.
 
-### T219 App: PHD takes the Gamekid's or Necronomicon's place on the stats screens `todo` (Sean, Jan 2; builder, Sonnet medium; app, dev checks, docs)
+### T219 App: PHD takes the Gamekid's or Necronomicon's place on the stats screens `built` (Sean, Jan 2; builder, Sonnet medium; app, dev checks, docs)
 **Goal:** while a stats page is open, the icon that stands for it becomes the game's PHD (collectible 75), so the column shows where you are.
 
 **Decided (Sean, Jan 2):** the game's own PHD sprite (already in the art bundle: no art change, no redraw), at **6x**, centred in the slot by its drawn pixels. Mock-ups: `schoolbag-art`, `tools/mockups/3dsplus/stats-icon-2027-01-02/` (`out/phd-sizes.png`, middle; `scripts/mock.diff` is a throwaway, not the implementation).

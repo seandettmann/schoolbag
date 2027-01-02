@@ -16,6 +16,9 @@ Before testing: mod 0.9.2 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] Jacob & Esau: Jacob's value over Esau's, each change on its own line.
 - [ ] R Key still holds to restart; Settings taps land where aimed.
 
+## PHD on the stats screens (T219, needs a new test build)
+- [ ] Settings, STATS (paused and outside a run) and the stat log from Notes: the PHD takes the Gamekid's or Necronomicon's place at a good size, tapping it does what that icon did, and the usual icon is back on leaving.
+
 ## Stat change log, app side (T216, test.206 with mod 0.9.1)
 - [ ] Notes: tap the stats, the list opens; tap a stat, its receipt; the lit stat or the paper goes back; the Notes icon closes it. Taps on the small stat icons are easy to hit.
 - [ ] Swipe the list and a long receipt; pick something up while scrolled down (nothing jumps), and at the top (it appears).

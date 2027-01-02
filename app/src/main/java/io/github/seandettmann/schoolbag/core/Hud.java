@@ -1143,7 +1143,10 @@ public final class Hud {
             // T71: centred by the drawn pixels, not the 32 x 32 frame, as the mock-up does
             p.save();
             p.brightness(light >= 1f ? STATIC : light);
-            if (t[i][1] == null) {
+            boolean stats = selected && "notes".equals(key) && ui.logOpen && player.get("statLog").exists();   // T219
+            if (stats && drawPhd(p, COL_CX, cy, 1f)) {
+                // the stat log's PHD stands where the Necronomicon did
+            } else if (t[i][1] == null) {
                 int[] b = p.regionBounds("map_treasure3ds");
                 if (b == null) b = new int[]{0, 0, 32, 32};
                 p.spritePart("map_treasure3ds", b[0], b[1], b[2], b[3], COL_CX - b[2] * z / 2f, cy - b[3] * z / 2f, z, 1f);
@@ -1196,6 +1199,17 @@ public final class Hud {
         p.sprite(GK_REGION, cx - s[0] * zoom / 2f, cy - s[1] * zoom / 2f, zoom, alpha);
     }
 
+    // T219: while a stats page is open, the PHD has the place of the icon that stands for it
+    static final int PHD = 75, PHD_ZOOM = 6;
+
+    /** The PHD's drawn pixels centred on cx, cy; false from a bundle without its picture (the usual icon stays). */
+    static boolean drawPhd(Painter p, float cx, float cy, float alpha) {
+        int[] b = p.pictureBounds("items", PHD);
+        if (b == null) return false;
+        p.picture("items", PHD, cx - b[2] * PHD_ZOOM / 2f, cy - b[3] * PHD_ZOOM / 2f, PHD_ZOOM, alpha, true);
+        return true;
+    }
+
     private void settingsIcon(long since) {
         float alpha = ui.gkAlpha(now);
         if (alpha <= 0f || Palette.shows(ui, true)) return;   // T210: Rainbow Baby has its place while drawing
@@ -1203,7 +1217,7 @@ public final class Hud {
         float light = selected ? Pop.lighting(TAB_DIM, since) : leaving ? Pop.dimming(TAB_DIM, since) : TAB_DIM;
         p.save();
         p.brightness(light >= 1f ? STATIC : light);
-        drawGamekid(p, COL_CX, GK_CY, GK_ZOOM, alpha);
+        if (!(selected && ui.statsPage && drawPhd(p, COL_CX, GK_CY, alpha))) drawGamekid(p, COL_CX, GK_CY, GK_ZOOM, alpha);
         p.restore();
         ui.hit(COL_CX - 75, GK_CY - TAB_STEP / 2f, 150, TAB_STEP, () -> {
             if (ui.selectTab("settings")) return;

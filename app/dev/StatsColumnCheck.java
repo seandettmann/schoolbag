@@ -36,6 +36,7 @@ public final class StatsColumnCheck {
         private final Map<String, int[]> bounds = new HashMap<>();
         final List<float[]> text = new ArrayList<>();           // LuaMini glyphs: x, y top, y bottom, alpha, tint
         final Map<String, float[]> sprites = new HashMap<>();   // region -> x, y, zoom, alpha (the last drawn)
+        final Map<String, float[]> pictures = new HashMap<>();  // kind + id -> x, y, zoom, alpha
         private final BitmapFont mini;
 
         Rec() throws Exception {
@@ -99,6 +100,10 @@ public final class StatsColumnCheck {
             }
             return y >= 0 && y < m.length && x >= 0 && x < m[y].length && m[y][x];
         }
+        @Override public boolean picture(String kind, int id, float x, float y, float zoom, float alpha, boolean trim) {
+            pictures.put(kind + id, new float[]{x, y, zoom, alpha});
+            return true;
+        }
         @Override public void sprite(String region, float x, float y, float zoom, float alpha) { sprites.put(region, new float[]{x, y, zoom, alpha}); }
         @Override public void spritePart(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha) {
             if (region.equals("luamini")) text.add(new float[]{x, y, y + sh * zoom, alpha, -1});
@@ -107,7 +112,18 @@ public final class StatsColumnCheck {
             if (region.equals("luamini")) text.add(new float[]{x, y, y + sh * zoom, alpha, rgb});
         }
 
-        void clear() { text.clear(); sprites.clear(); }
+        void clear() { text.clear(); sprites.clear(); pictures.clear(); }
+
+        /** T219: the PHD drawn at 6x, its drawn pixels centred on the slot at cy, and the Gamekid not drawn there. */
+        boolean phd(float cy) {
+            float[] s = pictures.get("items75");
+            if (s == null || s[2] != 6 || s[3] != 1f) return false;
+            int[] b = pictureBounds("items", 75);
+            return Math.abs(s[0] + b[2] * 3f - Hud.COL_CX) < 0.01f && Math.abs(s[1] + b[3] * 3f - cy) < 0.01f;
+        }
+
+        /** The usual Gamekid, and no PHD. */
+        boolean gamekid() { return sprites.containsKey("gamekid") && !pictures.containsKey("items75"); }
 
         /** How many change glyphs of a colour the last frame drew. */
         int tinted(int rgb) {
@@ -422,7 +438,9 @@ public final class StatsColumnCheck {
         draw(p, null, ui, 1000);
         draw(p, null, ui, 2000);
         ok(p.sprites.containsKey("mw_stats") && clear(ui), "outside a run: Settings has Stats, no tap areas overlap");
+        ok(p.gamekid(), "outside a run: the Gamekid before the Stats page");
         tap(p, ui, null, 3000, "mw_stats");
+        ok(p.phd(Hud.TAB_Y0) && !p.sprites.containsKey("gamekid"), "the Stats page: the PHD at 6x has the Gamekid's place");
         ok(ui.settings.equals("stats") && Pages.iconOf(ui.settings) == 0 && Pages.parentOf(ui.settings, "help").equals("main"), "it opens the Stats page, a sub-page of Settings");
         ok(p.sprites.get("stat_speed")[3] == StatsPage.OFF_ALPHA && p.sprites.get("stat_devil")[3] == 1f, "off is faded, on is solid");
         tap(p, ui, null, 3100, "stat_speed");
@@ -435,6 +453,12 @@ public final class StatsColumnCheck {
         ok(!ui.statOn("speed"), "a tap switches one off");
         ui.tap(Hud.COL_CX, Hud.TAB_Y0);
         ok(ui.settings.equals("main"), "the Settings icon returns to Settings");
+        draw(p, null, ui, 3500);
+        ok(p.gamekid(), "and the Gamekid is back");
+        tap(p, ui, null, 3600, "mw_stats");
+        ui.tap(Hud.COL_CX, Hud.TAB_Y0 + Hud.TAB_STEP);
+        draw(p, null, ui, 3700);
+        ok(ui.settings.equals("help") && p.gamekid(), "another page's icon leaves it, Gamekid back");
 
         // in a paused run
         for (boolean can : new boolean[]{false, true}) {
@@ -447,22 +471,25 @@ public final class StatsColumnCheck {
             draw(p, s, ui, 2000);
             ok(p.sprites.containsKey("mw_stats") && (ui.restart.area != null) == can && clear(ui), "paused" + (can ? " with the R Key" : "") + ": Settings has Stats, no tap areas overlap");
             ok(p.sprites.get("mw_hud")[2] == (can ? 4 : 5) && p.sprites.get("mw_dyn")[2] == 4, "its lettering's size");
+            ok(p.gamekid(), "paused: the Gamekid before the Stats page");
             tap(p, ui, s, 2100, "mw_stats");
+            ok(p.phd(Hud.GK_CY) && !p.sprites.containsKey("gamekid"), "paused: the PHD at 6x has the Gamekid's place above Map");
             ok(ui.statsPage && p.sprites.containsKey("stat_luck") && ui.restart.area == null, "the Stats page in the tab, with no R Key");
             ui.tap(Hud.COL_CX, Hud.GK_CY);
             draw(p, s, ui, 2200);
             ok(!ui.statsPage && ui.tab.equals("settings") && p.sprites.containsKey("mw_stats"), "the Settings icon returns to Settings");
+            ok(p.gamekid(), "and the Gamekid is back");
             tap(p, ui, s, 2300, "mw_stats");
             ui.tap(Hud.COL_CX, Hud.TAB_Y0);
             draw(p, s, ui, 2400);
-            ok(!ui.statsPage && ui.tab.equals("map"), "another tab leaves it");
+            ok(!ui.statsPage && ui.tab.equals("map") && p.gamekid(), "another tab leaves it, Gamekid back");
             ui.tap(Hud.COL_CX, Hud.GK_CY);
             draw(p, s, ui, 2500);
             tap(p, ui, s, 2600, "mw_stats");
             raw(s).put("pauseMenu", false);
             draw(p, s, ui, 2700);
             draw(p, s, ui, 3700);
-            ok(!ui.statsPage && !ui.tab.equals("settings"), "resuming leaves it");
+            ok(!ui.statsPage && !ui.tab.equals("settings") && !p.pictures.containsKey("items75"), "resuming leaves it, no PHD");
         }
     }
 }

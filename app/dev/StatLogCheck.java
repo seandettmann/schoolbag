@@ -68,7 +68,22 @@ public final class StatLogCheck {
 
     private static final class Rec extends LineCheck.Sizes {
         final StringBuilder all = new StringBuilder();
+        final Map<String, float[]> pictures = new HashMap<>();   // kind + id -> x, y, zoom
         Rec(File art) throws Exception { super(art); }
+        @Override public int[] pictureBounds(String kind, int id) {
+            try {
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new File(art, kind + "/" + id + ".png"));
+                int l = 99, t = 99, r = -1, b = -1;
+                for (int y = 0; y < img.getHeight(); y++)
+                    for (int x = 0; x < img.getWidth(); x++)
+                        if (img.getRGB(x, y) >>> 24 != 0) { l = Math.min(l, x); t = Math.min(t, y); r = Math.max(r, x); b = Math.max(b, y); }
+                return new int[]{l, t, r - l + 1, b - t + 1};
+            } catch (Exception e) { return null; }
+        }
+        @Override public boolean picture(String kind, int id, float x, float y, float zoom, float alpha, boolean trim) {
+            pictures.put(kind + id, new float[]{x, y, zoom});
+            return true;
+        }
         @Override public void text(Face face, float size, String s, float x, float baseline, int argb) { all.append(s); }
     }
 
@@ -94,6 +109,7 @@ public final class StatLogCheck {
         final Json.J state;
         long now = 100_000;
         String text;
+        Rec last;
 
         Screen(File art, Words w, Json.J state) throws Exception {
             this.art = art;
@@ -104,7 +120,7 @@ public final class StatLogCheck {
         }
 
         String draw() throws Exception {
-            Rec p = new Rec(art);
+            Rec p = last = new Rec(art);
             Hud.draw(p, state, ui, w, now += 1000);
             return text = p.all.toString();
         }
@@ -114,6 +130,16 @@ public final class StatLogCheck {
             draw();
             return hit;
         }
+
+        /** T219: the PHD at 6x centred in the Notes slot, the Necronomicon not drawn. */
+        boolean phd() {
+            float[] at = last.pictures.get("items75");
+            if (at == null || at[2] != 6 || last.pictures.containsKey("items35")) return false;
+            int[] b = last.pictureBounds("items", 75);
+            return Math.abs(at[0] + b[2] * 3f - Hud.COL_CX) < 0.01f && Math.abs(at[1] + b[3] * 3f - (Hud.TAB_Y0 + 2 * Hud.TAB_STEP)) < 0.01f;
+        }
+
+        boolean necronomicon() { return last.pictures.containsKey("items35") && !last.pictures.containsKey("items75"); }
 
         boolean open() { return text.contains(StatLog.TITLE); }
 
@@ -135,28 +161,33 @@ public final class StatLogCheck {
         Screen s = new Screen(art, w, read(new File(stateFile)));
         float damage = StatLog.pickX(2), luck = StatLog.pickX(5);
 
-        ok(!s.open(), "the Notes page first");
+        ok(!s.open() && s.necronomicon(), "the Notes page first, with the Necronomicon");
         s.tap(StatLog.CX, 300);
         ok(!s.open(), "a tap on the chances opens nothing");
         ok(s.tap(BLOCK_X, BLOCK_Y) && s.open() && s.ui.logStat == -1, "a tap on the stats opens the list");
+        ok(s.phd(), "the list: the PHD at 6x has the Necronomicon's place");
         ok(s.tap(damage, StatLog.PICK_Y) && s.ui.logStat == 2 && s.text.contains("Damage now"), "a stat's icon opens its receipt");
+        ok(s.phd(), "a receipt keeps the PHD");
         ok(s.tap(luck, StatLog.PICK_Y) && s.ui.logStat == 5 && s.text.contains("Luck now"), "another stat switches to it");
         ok(s.tap(luck, StatLog.PICK_Y) && s.ui.logStat == -1 && s.open(), "the lit stat goes back to the list");
         s.tap(damage, StatLog.PICK_Y);
         ok(s.tap(PAPER_X, PAPER_Y) && s.ui.logStat == -1 && s.open(), "the paper: receipt to list");
         ok(s.tap(PAPER_X, PAPER_Y) && !s.open() && s.text.contains("Next goal"), "the paper: list to the Notes page");
+        ok(s.necronomicon(), "and the Necronomicon is back");
         s.tap(BLOCK_X, BLOCK_Y);
         s.tap(damage, StatLog.PICK_Y);
         s.tap(ICON_X, Hud.TAB_Y0);
-        ok(s.ui.tab.equals("map"), "the Map icon leaves");
+        ok(s.ui.tab.equals("map") && s.necronomicon(), "the Map icon leaves, Necronomicon back");
         s.tap(ICON_X, Hud.TAB_Y0 + 2 * Hud.TAB_STEP);
         ok(s.ui.tab.equals("notes") && s.open() && s.ui.logStat == 2, "coming back keeps it as it was");
+        ok(s.phd(), "with the PHD again");
         ok(s.tap(ICON_X, Hud.TAB_Y0 + 2 * Hud.TAB_STEP) && !s.open(), "the Notes icon again closes it");
+        ok(s.necronomicon(), "and the Necronomicon is back");
         ok(!s.tap(ICON_X, Hud.TAB_Y0 + 2 * Hud.TAB_STEP), "and then does nothing");
         s.tap(BLOCK_X, BLOCK_Y);
         s.ui.restNotes();
         s.draw();
-        ok(!s.open(), "a new run closes it");
+        ok(!s.open() && s.necronomicon(), "a new run closes it, Necronomicon back");
 
         // an older mod, and an empty log
         Screen old = new Screen(art, w, read(new File(stateFile)));
@@ -236,9 +267,11 @@ public final class StatLogCheck {
         Screen j = new Screen(art, w, both);
         j.tap(BLOCK_X, BLOCK_Y);
         ok(j.open() && !j.text.contains("Only Esau"), "Jacob's log first");
+        ok(j.phd(), "Jacob and Esau: the PHD too");
         j.tap(damage, StatLog.PICK_Y);
         ok(j.tap(StatLog.HEAD_ESAU, StatLog.HEAD_Y) && j.ui.logTwin == 1 && j.ui.logStat == 2 && j.text.contains("Only Esau") && j.text.contains("4.00"),
                 "Esau's head switches and keeps the stat");
+        ok(j.phd(), "and with Esau's log");
         ok(j.tap(StatLog.HEAD_JACOB, StatLog.HEAD_Y) && !j.text.contains("Only Esau"), "and back");
     }
 
