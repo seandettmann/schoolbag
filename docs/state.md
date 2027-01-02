@@ -1,15 +1,15 @@
 # State (Jan 1 2027)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: **0.9.0 released** (Jan 1, from 261dfc2). `main` is at **1.0.0**, not released; test build **v1.0.0-test.206** (c8350b3) has the stat log screen.
+- App: **0.9.0 released** (Jan 1, from 261dfc2). `main` is at **1.0.0**, not released; test build **v1.0.0-test.208** (819eb57) has the stats column (T217) and the stat log screen.
 - Mod: **0.9.1 on the Workshop** (public, Jan 1, from c8350b3; stat log data; not yet run in the game). "0.8.x" and "test.202" below mean code now released in 0.9.0.
 ## Just changed
-- Jan 1: T217 (`built`, app only): up to five stats in the lower left, none on until switched on; new Settings > Stats page; Settings re-spaced. Needs a test build (test.206 doesn't have it); Thor lines in `thor-queue.md`. Stills in `schoolbag-art`, `stats-return-2027-01-01`. No verifier.
+- Jan 1: T217 (`built`, app only): up to five stats in the lower left, none on until switched on; new Settings > Stats page; Settings re-spaced. In test.208; Thor lines in `thor-queue.md`. Stills in `schoolbag-art`, `stats-return-2027-01-01`. No verifier.
 - Jan 1: app and mod 0.9.0 released. Not yet run on a Thor: Greed header, T209/T210; T207, T208/T213 and T212 passed as test.202.
 - Uploaded but not run in the game (`check.sh mod` passed): T205/T206 (mod 0.8.9: boss bars wait for the intro; no Settings icon between rooms), T198 and the rest of T197 (Curse of the Unknown on twins, Lucky Penny banner; no verifier). T199 to T202 (mod 0.8.8, performance) passed a verifier bar one late fix.
 - T215/T216 pushed Jan 1: the stat log (mod 0.9.1 records it; tap the stats on the Notes tab). Spec `docs/stat-log.md`. Never run in the game.
 ## Verified
-- Jan 1: T217: `check.sh app` 42 passed with the art, off-device; CI App (with the APK build) passed on d239532.
+- Jan 1: T217: `check.sh app` 42 passed with the art, off-device; CI App (with the APK build) and Mod passed on d239532; test.208 built with its APK attached (`/prerelease`).
 - Jan 1 (`/prerelease`, `/modupload`): test.206 built with its APK attached; `check.sh mod` 31 passed and the Workshop upload step passed. Neither run on a device.
 - Jan 1: T216: `check.sh app` 41 passed with the art, CI App and Mod passed. No verifier, not run on a device. T215: `check.sh mod` 31 passed, CI App and Mod passed on 4bc34dd. A verifier passed the mod code; its four fixes afterwards were checked but not re-verified. 0.9.0 before release: `check.sh all` 70 passed with the art.
 - On the Thor (Sean, Dec 29), test.202: T207 as Tainted Magdalene, swapping Yum Heart with a pill and with a card: the large one is what the use button (RB) fires, every time; only two things held. T208/T213: the stat notice works as designed (no details on Greed, the twins or character switches). T212: the draw icon is the plain pencil until a colour is picked, black included, then the crayon; its thicker tip outline is the original art, not a bug. Mod: the eternal heart shows with only soul hearts (T197).
@@ -31,7 +31,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T193 unproven: that the game finds its paper sheet from our file (words with no paper would mean it doesn't; the fallback wouldn't catch that). T192 unproven: whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
 - The Boss Rush wave count is hidden with the game's HUD (Sean, Dec 28). Boss Rush and Hush countdowns are dropped (Sean, Dec 28). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- Stat log on the Thor: re-tick the mod, install test.206, then the two stat change log blocks in `thor-queue.md`.
+- Stat log on the Thor: re-tick the mod, install test.208, then the T217 block and the two stat change log blocks in `thor-queue.md`.
 - Thor tests left over from test.202, now released: T209, T210, the Greed header and the rest of T207 and T208/T213 (`thor-queue.md`). `cut_paint.py` still cuts art nothing draws. Thor test of 0.8.9; then a second boss in one session, to see whether the first-draw spike is a one-time load.
 - Sean: Continues passed (five, Dec 28); the `timings` line after a fresh launch is still welcome. App 0.8.2 was released without a test build; it runs well on the Thor so far (Dec 28). Still to confirm: banners have their words after reopening Schoolbag mid-run, and the game's HUD doesn't flash back at a run's start. If it misbehaves, app 0.8.1 with mod 0.8.5 works as a fallback on paper (tested off-device only). Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
 - Sean: finish T191 on the Thor (two smelted at once, duplicates). Seen Dec 27: order right, also after quit and continue; held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).

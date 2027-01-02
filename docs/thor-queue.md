@@ -2,9 +2,9 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.9.1 loaded (untick and re-tick it in GameNative's Manage Workshop) and app test build v1.0.0-test.206.
+Before testing: mod 0.9.1 loaded (untick and re-tick it in GameNative's Manage Workshop) and app test build v1.0.0-test.208.
 
-## Stats in the left column (T217, needs a test build with it; off-device only so far)
+## Stats in the left column (T217, test.208; off-device only so far)
 - [ ] Settings, STATS (paused and outside a run): tap stats on and off; a sixth does nothing; the Settings icon returns; resuming or another tab leaves.
 - [ ] After updating, nothing shows in the lower left and the Stats page says "0 of 5 on." Close and reopen: your stats are still on.
 - [ ] Faded numbers and icons are readable on each background, and the smallest size (two trinkets, as Bethany) too.
