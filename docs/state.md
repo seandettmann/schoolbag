@@ -2,8 +2,9 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: **0.9.0 released** (Jan 1, from 261dfc2). `main` is at **1.0.0**, not released; test build **v1.0.0-test.208** (819eb57) has the stats column (T217) and the stat log screen.
-- Mod: **0.9.1 on the Workshop** (public, Jan 1, from c8350b3; stat log data; not yet run in the game). "0.8.x" and "test.202" below mean code now released in 0.9.0.
+- Mod: **0.9.2 on the Workshop** (public, Jan 1, from 26035be; stat log data and the T218 probe; not yet run in the game). "0.8.x" and "test.202" below mean code now released in 0.9.0.
 ## Just changed
+- Jan 1: T218, a temporary probe for Tainted Isaac's "swapped next" marker (`/watch` line `swap probe`), in mod 0.9.2; Sean wants the marker before 1.0. Steps in `thor-queue.md`. Our slot order may be wrong after a swap; the probe's test shows it. `check.sh mod` 32 passed.
 - Jan 1: T217 (`built`, app only): up to five stats in the lower left, none on until switched on; new Settings > Stats page; Settings re-spaced. In test.208; Thor lines in `thor-queue.md`. Stills in `schoolbag-art`, `stats-return-2027-01-01`. No verifier.
 - Jan 1: app and mod 0.9.0 released. Not yet run on a Thor: Greed header, T209/T210; T207, T208/T213 and T212 passed as test.202.
 - Uploaded but not run in the game (`check.sh mod` passed): T205/T206 (mod 0.8.9: boss bars wait for the intro; no Settings icon between rooms), T198 and the rest of T197 (Curse of the Unknown on twins, Lucky Penny banner; no verifier). T199 to T202 (mod 0.8.8, performance) passed a verifier bar one late fix.

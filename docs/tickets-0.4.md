@@ -1410,7 +1410,7 @@ Older, removed version for reference only: T124 in the archive (on-list in prefe
 
 **Out of scope:** the mod, the protocol, `Trinkets`.
 
-### T218 Mod: Tainted Isaac "swapped next" probe `ready` (Sean, Jan 1; builder, Sonnet medium; mod, tests, docs)
+### T218 Mod: Tainted Isaac "swapped next" probe `built` (pushed, mod 0.9.2 uploaded Jan 1; Thor test open) (Sean, Jan 1; builder, Sonnet medium; mod, tests, docs)
 **Goal:** find out on the Thor whether the mod can track which of Tainted Isaac's (type 21) slots the next pickup replaces, by counting Drop presses. No API returns it. Before 1.0 (Sean). Nothing shown to players, no app change.
 
 **Known:** the game marks one slot with a white square; Drop moves it; a pickup at capacity replaces the marked item (wiki). The slots are sent by `fast.slots` from `playerBook(i).order`. The Bag of Crafting already mirrors Drop with `Input.IsActionTriggered(ACTION_DROP, p.ControllerIndex)`.
