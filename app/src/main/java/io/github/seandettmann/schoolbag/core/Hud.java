@@ -122,7 +122,7 @@ public final class Hud {
         Json.J show = live ? s : rf.held();   // the run on screen: the live one, or the one fading out
         g = Style.onGround(Backdrops.dark(show, ui), Backdrops.DIRT.equals(Backdrops.mode(ui))); // what Backdrops.key draws behind it
         if (background) Backdrops.draw(p, Backdrops.key(show, ui), 0, 0, W, H);
-        if (!live) ui.statsOf = null;   // T124: the next run's first read flashes no change
+        if (!live) { ui.statsOf = ui.columnOf = null; ui.statsPage = false; }   // T124: the next run's first read flashes no change
         if (live) ui.floorFade.track(s, now); else ui.floorFade.reset();   // F1 (the app has done this before the floor; the checks come through here)
         if (live) { ui.ink.mirrored = s.get("map").get("mirrored").bool(); ui.ink.floor(s); }   // T154
         if (!rf.settled()) { transition(show, live); return; }
@@ -198,12 +198,14 @@ public final class Hud {
         Json.J player = s.get("players").at(0);
         twins = twins(s);
         trackSettingsTab(pauseScreen(s));
+        if (!"settings".equals(ui.tab)) ui.statsPage = false;   // T217: resuming, or another tab, leaves the Stats page
         int challenge = s.get("run").get("challenge").integer();
         infoUp = ChallengeInfo.update(this, s, challenge);
         TabMap.trackPocket(this, player);
         trackActives(player);
         TabMap.trackRoom(ui, s);
         Chances.track(this, s);   // on every tab, so the Notes tab can show a change (T135)
+        StatColumn.track(this, s);
         // on every tab too: the order transformations came in (T176), for each brother on his own (T177)
         for (Json.J pl : twins == null ? new Json.J[]{player} : twins) ItemForms.ordered(ui, pl);
         float onPage = pickerStep(true);
@@ -229,8 +231,7 @@ public final class Hud {
         }
         activeBars.clear();
         if (twins != null) headerTwins(s); else header(s, player);
-        pickups(player);
-        trinkets(player);
+        trinkets(s, player, pickups(player));
         passiveIcons(s, player);
         for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); // T79: the actives' bars, fading when the actives move
         if (faded) p.group(onPage);
@@ -774,12 +775,13 @@ public final class Hud {
 
     // ---- trinkets (T63) ----
 
-    /** The trinkets in the left column (the twins' are in their header rows, or on the top screen). */
-    private void trinkets(Json.J player) {
+    /** The trinkets in the left column (the twins' are in their header rows, or on the top screen), and the stats over them. */
+    private void trinkets(Json.J s, Json.J player, float pickupsBottom) {
         java.util.List<Integer> ids = new ArrayList<>();
         if (twins == null) for (Json.J t : player.get("trinkets").items()) ids.add(t.get("id").integer());
         Trinkets.Layout l = Trinkets.layout(p, ids);
         Trinkets.draw(p, l);
+        StatColumn.draw(this, s, player, pickupsBottom, l.top, ids.size());
     }
 
     // ---- pickups (T62) ----
@@ -815,8 +817,20 @@ public final class Hud {
         return ui.pickupFont;
     }
 
-    /** Draws the counters. */
-    private void pickups(Json.J player) {
+    /** The stats' font, LuaMini, from the bundle, read once; null if the bundle has none (an old one). */
+    BitmapFont statFont() {
+        if (!ui.statFontTried) {
+            ui.statFontTried = true;
+            ui.statFont = BitmapFont.parse(p.bytes("data/luamini.fnt"), "luamini");
+        }
+        return ui.statFont;
+    }
+
+    /** From a pickup row's middle, and from the poop queue's top, to where the stats' room starts. */
+    static final float UNDER_ROW = 32, UNDER_QUEUE = 56;
+
+    /** Draws the counters; returns where what it drew ends. */
+    private float pickups(Json.J player) {
         Json.J pk = player.get("pickups");
         int type = player.get("type").integer();
         List<Object[]> rows = new ArrayList<>(); // {sprite, text, zoom}
@@ -852,7 +866,9 @@ public final class Hud {
                 int k = q.at(i).integer();
                 if (k > 0 && k < names.length) p.sprite("pb-" + names[k], qx + 48 + (i - 1) * 32, qy + 8, 2, i + 1 > have ? 0.4f : 1f);
             }
+            return qy + UNDER_QUEUE;
         }
+        return last + UNDER_ROW;
     }
 
     // ---- the right column (T64): pocket items, tab icons, draw and erase icons ----
@@ -1190,7 +1206,8 @@ public final class Hud {
         drawGamekid(p, COL_CX, GK_CY, GK_ZOOM, alpha);
         p.restore();
         ui.hit(COL_CX - 75, GK_CY - TAB_STEP / 2f, 150, TAB_STEP, () -> {
-            if (!ui.selectTab("settings")) ui.quiet = true;
+            if (ui.selectTab("settings")) return;
+            if (ui.statsPage) ui.statsPage = false; else ui.quiet = true;   // T217: from the Stats page, back to Settings
         });
     }
 

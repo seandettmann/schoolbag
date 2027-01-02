@@ -50,6 +50,10 @@ import java.util.Map;
  *   detailscroll=<px> how far the open panel's description is scrolled
  *   roomtype=<n>      the room's type (room.type), for the backdrop: 2 shop, 3 error, 7 and 8 secret, 9 arcade, 10 curse,
  *                     12 library, 13 sacrifice, 14 devil, 15 angel, 18 isaac, 19 barren, 21 dice, 24 planetarium; others the default
+ *   stats=<keys>      T217: the stats on in the left column, comma separated (speed,tears,damage,range,shotSpeed,luck,devil,angel,
+ *                     planetarium; empty or left out: none, the default)
+ *                     The Stats page: out of a run, the 5th argument "stats"; in a run, pause=1 tab settings and a tap= on STATS.
+ *                     change= shows a change beside a stat that is on
  *   hidehud=0|1       Settings' "Hide the game's HUD" (ui.hideHud; default 1, On)
  *   bg=pale|dirt|dynamic   Settings > Backgrounds (default dynamic); backdrop=0 is the old name for pale
  *   stage=<n>         the floor (floor.stage), for the floor's look (1 Basement ... 12 Void, 13 Home)
@@ -225,6 +229,7 @@ public final class Render {
             if (ms >= 0) ui.launch.tap(now - ms);
         }
         // Settings > Backgrounds: bg=pale|dirt|dynamic (the default); backdrop=0 is the old name for pale
+        if (opt.containsKey("stats")) ui.loadStats(opt.get("stats"));
         if (opt.containsKey("hidehud")) ui.hideHud = !"0".equals(opt.get("hidehud"));
         ui.bgMode = "0".equals(opt.get("backdrop")) ? "pale" : opt.getOrDefault("bg", "dynamic");
         if (opt.containsKey("decals") && !"off".equals(opt.get("decals"))) {

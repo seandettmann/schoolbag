@@ -1378,3 +1378,34 @@ Decided: the page is the plain list with the row of six stats above it, `out/rou
 - Build T214's spec. Acceptance: its stub tests, `tools/check.sh mod`, the perf check no worse in a quiet room, old and new app and mod in every pair, CHANGELOG, `docs/thor-queue.md`. Don't commit or push.
 
 - T216 App: the stat log and a single stat's receipt `built` (waits for the Thor; full text: docs/tickets-0.4-archive.md)
+
+### T217 App: pick up to five stats for the left column, a Stats page, Settings re-spaced `built` (builder, Sonnet medium; app, art bundle, dev checks, docs)
+Sean, Jan 1 2027: optional stats back in the lower left, each On or Off, at most 5. Every look below is picked and mocked.
+Mock-ups: `../schoolbag-art/tools/mockups/3dsplus/stats-return-2027-01-01/` (README). `scripts/MockStats_page.java` holds the drawing that made the pictures (`draw`, `page`, `even`, `way`). It is a prototype: write clean code, no system properties, and where it differs from this ticket, the ticket wins. Targets: `out/A-limit.png` (column), `out/stats-grid.png` left panel B1 (Stats page), `out/stats-way-a.png` (both Settings pages).
+Older, removed version for reference only: T124 in the archive (on-list in preferences, sub-page handling, change amounts).
+
+**Art first (push `schoolbag-art` before any app change):**
+- The game's Found HUD font, LuaMini Outlined: a `tools/artbundle/cut_luamini.py` like `cut_clockfont.py`, source `schoolbag-art/extraction/font/luaminioutlined.fnt` and `_0.png`, giving `sheets/luamini.png`, `data/luamini.fnt`, region `luamini`; hooked into `build_bundle.py`.
+- The menu-lettering word `mw_stats`: `'stats': (BIG, 'STATS', 5)` in `cut_menuwords.py` `WORDS`; re-run it on `schoolbag-art/art` (ui source `schoolbag-art/extraction/gfx/ui`). No other region's pixels may change.
+
+**Left column** (all run tabs, wherever trinkets are drawn; regardless of Game HUD):
+- Nine stats in this order: speed, tears, damage, range, shot speed, luck (`stats`, two decimals, `Locale.ROOT`), devil, angel, planetarium (`chances`, **one** decimal and `%`). Missing value: `-`. Icons `stat_speed` `stat_tears` `stat_damage` `stat_range` `stat_shotspeed` `stat_luck` `stat_devil` `stat_angel` `stat-planet`. Duality (498): devil and angel are one row with `stat_duality`, as `Chances` does, shown if either is on.
+- Default: none on; the player turns them on (Sean, Jan 1). At most 5 on. All off: nothing drawn.
+- As the game's Found HUD: LuaMini font, white at alpha 0.5; icon at alpha 0.5.
+- Layout: see `MockStats.draw`. Room runs from under the last pickup row (560; Bethany 18 and Tainted Bethany 36: 637; Tainted ??? 25: 640, under the poop queue; take these from what `pickups()` draws) to the top of the highest trinket less 14 (none: less 10). Stack rests on the bottom. Zoom z = 4 if room >= rows x 48, else 3 if >= rows x 36, else 2; row pitch min(12z, room/rows). Icon at x 14, value at x 14+16z.
+- Characters 18, 36 and 25 only: 5 rows with no trinket, 4 with one, 3 with two, keeping the first ones switched on in the order above. Nothing may overlap for any trinket or pair.
+- Change amount beside the value (gap 2z), green `00FF00` up or red `FF0000` down, alpha 0.5, 2 s then 0.5 s fade. Nothing on the first read of a run, on a character change, or when a stat is switched on (no stale difference from while it was off). The Notes tab and the time-line notice stay unchanged.
+- Jacob & Esau: speed, devil, angel, planetarium shared (one value). Tears, damage, range, shot speed, luck show Jacob's value above Esau's in the same row, same size and alpha, each with its own change. Pick sizes so 5 rows never overlap.
+
+**Settings pages** (`SettingsPages`; see `MockStats.even` and the target):
+- The rule above the R Key goes. New item `mw_stats` under Background opens the Stats page; its tap area must not overlap the choices or the R Key.
+- Blocks between the title's ink (y 232) and the bottom (paused: above the Time line, 946; outside a run: the paper, 1012), with equal gaps above, between and below: [Game HUD name + On/Off], [Background name + three choices on one line], [Stats], [R Key when offered]. Names sit 16 px (paused with R Key) or 20 px above their choices.
+- Paused with R Key: names, Stats and choices at 4x. Without the R Key (outside a run, or paused with a mod that can't restart): Game HUD, Background, Stats names and On/Off at 5x, the three background choices at 4x. Pointer and faded choices as today. Keep today's generous tap areas and the R Key hold behaviour.
+
+**Stats page** (B1; header "Stats" as the mock): 3x3 grid, cell centre x 606 + (col-1)*240, top y 296 + row*184; icon 6x; name under it at +102 (`Menu.BIG`). On: solid, `INK_1`. Off: icon alpha 0.22, name `INK_3`. No check marks. Footer at y 862: "N of 5 on." and at five "5 of 5 on. Turn one off to add another." A tap on a cell flips it; a tap on an off stat at five does nothing. It is a sub-page of Settings: in a run and outside one, leave it the way other sub-pages are left (`Pages.parentOf`, `iconOf`, no Back button); the Settings icon returns to Settings, resuming or another tab leaves it. Names: Speed, Tears, Damage, Range, Shot speed, Luck, Devil, Angel, Planetarium.
+
+**Saved** with the other settings (`HudView.settingsKey`, `MainActivity` load and save) as the list of keys that are on. Never saved, or saved empty: none. Unknown keys ignored; more than five: the first five.
+
+**Acceptance:** a new `app/dev/StatsColumnCheck.java` listed in `tools/check.sh` (every trinket single and pair, each four-row character, five stats: inside the room, rows no tighter than the ink; the 5/4/3 limit; default, empty, unknown-key and over-five loading; toggling and the cap; change amounts; taps and leaving on Settings and Stats pages in and out of a run). `Render` can show the stats, the Stats page and a change. `tools/check.sh app` passes with the art. Stills (hearts left out) of the three targets' states plus twins and Duality, saved to the art repo folder under `out/built/`. CHANGELOG under `## 1.0.0` / App / Added and Changed in player words; `docs/thor-queue.md` lines. Don't commit or push the public repo.
+
+**Out of scope:** the mod, the protocol, `Trinkets`.

@@ -210,15 +210,15 @@ public final class WelcomeCheck {
         long t = 9_000_000;
         float x = Hud.COL_CX, y0 = Hud.TAB_Y0, y1 = y0 + Hud.TAB_STEP, y2 = y0 + 2 * Hud.TAB_STEP;
         // taps on every page: the icons (3), Draw and Erase (2), and only the page's own: no Back
-        String[] pages = {"main", "help", "setup", "controls", "problems", "about", "credits", "perf", "details"};
-        int[] own = {5, 3, 0, 0, 2, 1, 0, 1, 0};   // Settings' five choices; Help's three links; Problems' two; About's link to Credits; Performance's link to Details
+        String[] pages = {"main", "help", "setup", "controls", "problems", "about", "credits", "perf", "details", "stats"};
+        int[] own = {6, 3, 0, 0, 2, 1, 0, 1, 0, 9};   // Settings' five choices and Stats; the nine stats; Help's three links; Problems' two; About's link to Credits; Performance's link to Details
         for (int i = 0; i < pages.length; i++) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pages[i];
             Hud.draw(p, null, ui, w, t += 2000);
             expect("pages: " + pages[i] + " has its icons and its own taps only (no Back)", ui.hits.size(), 5 + own[i]);
         }
         // the slot-2 icon is the Polaroid on every page (T169: the Stop Watch no longer replaces it)
-        for (String pg : new String[]{"none", "main", "help", "setup", "controls", "problems", "about", "credits", "perf", "details"}) {
+        for (String pg : new String[]{"none", "main", "stats", "help", "setup", "controls", "problems", "about", "credits", "perf", "details"}) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = pg;
             pics.clear();
             Hud.draw(p, null, ui, w, t += 2000);
@@ -227,8 +227,8 @@ public final class WelcomeCheck {
             expect("pages: " + pg + ": the third icon is the Polaroid", slot2, 327);
         }
         // the lit icon's tap: a sub-page steps up one level, a top-level page returns to the waiting page
-        String[][] up = {{"details", "perf"}, {"perf", "problems"}, {"controls", "help"}, {"problems", "help"}, {"setup", "help"}, {"credits", "about"}, {"about", "none"}, {"main", "none"}, {"help", "none"}};
-        float[] ys = {y1, y1, y1, y1, y1, y2, y2, y0, y1};
+        String[][] up = {{"details", "perf"}, {"perf", "problems"}, {"controls", "help"}, {"problems", "help"}, {"setup", "help"}, {"credits", "about"}, {"about", "none"}, {"main", "none"}, {"help", "none"}, {"stats", "main"}};
+        float[] ys = {y1, y1, y1, y1, y1, y2, y2, y0, y1, y0};
         for (int i = 0; i < up.length; i++) {
             Ui ui = new Ui(); ui.everAnswered = true; ui.settings = up[i][0];
             Hud.draw(p, null, ui, w, t += 2000);

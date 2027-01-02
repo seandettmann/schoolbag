@@ -120,7 +120,7 @@ def main():
         ap.add_argument('--' + k, required=True)
     ap.add_argument('--characters', help="the game's gfx/characters folder: adds Jacob's and Esau's heads (cut_twins.py) and the transformation figures (cut_forms.py)")
     ap.add_argument('--ui3ds', help="the art repo's extraction/3ds/gfx/ui folder: adds the 3DS parchment (cut_paper3ds.py)")
-    ap.add_argument('--font', help="the art repo's extraction/font folder (with --ui3ds): adds the pickup font and the 3DS pickup icons (cut_pickups3ds.py)")
+    ap.add_argument('--font', help="the art repo's extraction/font folder (with --ui3ds): adds the pickup font and the 3DS pickup icons (cut_pickups3ds.py); also the stats' LuaMini font (cut_luamini.py)")
     ap.add_argument('--clockfont', help="the art repo's tools/mockups/3dsplus/data/font folder (needs --pcx2png): adds the Time line's Team Meat 12 font (cut_clockfont.py)")
     ap.add_argument('--pcx2png', help="the art repo's tools/pcx32_to_png.py (with --clockfont)")
     ap.add_argument('--marks', help="the art repo's tables/marks.csv: adds data/unlocks.json (cut_unlocks.py)")
@@ -326,6 +326,9 @@ def main():
         assert a.pcx2png, '--clockfont needs --pcx2png'
         import cut_clockfont
         cut_clockfont.add(a.clockfont, a.pcx2png, out)
+    if a.font:
+        import cut_luamini
+        cut_luamini.add(a.font, out)
     regions = json.load(open(os.path.join(out, 'regions.json')))
     print(len(regions), 'regions,', len(data['collectibles']), 'items,', len(data['trinkets']), 'trinkets,',
           {c: len(w) for c, w in words.items()}, 'words')

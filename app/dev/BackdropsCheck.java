@@ -366,8 +366,8 @@ public final class BackdropsCheck {
         ui.firstDone = true;
         ui.settings = "main";
         Hud.draw(painter(img), null, ui, words(), 1000);
-        check(ui.hits.size() == 10, "Settings has five choices, the three icons, Draw and Erase (" + ui.hits.size() + ")");   // the page's taps come first; no Back
-        if (ui.hits.size() != 10) return;
+        check(ui.hits.size() == 11, "Settings has five choices, Stats, the three icons, Draw and Erase (" + ui.hits.size() + ")");   // the page's taps come first; no Back
+        if (ui.hits.size() != 11) return;
         List<Ui.Hit> hits = new ArrayList<>(ui.hits.subList(0, 5));
         for (Ui.Hit r : hits) check(r.h >= 80 && r.w >= 100, "a choice is big enough to tap (" + r.w + " x " + r.h + ")");
         // the last three are Background's: Dynamic (the default), Dirt, Pale
@@ -386,7 +386,7 @@ public final class BackdropsCheck {
             shots[i] = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
             Hud.draw(painter(shots[i]), null, u, words(), 1000);
         }
-        Ui.Hit row = hits.get(2), last = hits.get(4);   // the stacked choices, top and bottom
+        Ui.Hit row = hits.get(2), last = hits.get(4);   // the first and last of the choices (one line)
         for (int i = 1; i < 3; i++) {
             int inside = 0, outside = 0;
             for (int y = 0; y < 1080; y++)

@@ -4,12 +4,14 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - App: **0.9.0 released** (Jan 1, from 261dfc2). `main` is at **1.0.0**, not released; test build **v1.0.0-test.206** (c8350b3) has the stat log screen.
 - Mod: **0.9.1 on the Workshop** (public, Jan 1, from c8350b3; stat log data; not yet run in the game). "0.8.x" and "test.202" below mean code now released in 0.9.0.
 ## Just changed
-- Jan 1: app and mod 0.9.0 released; CHANGELOG (unreleased 0.8.3 folded into 0.9.0), README and ROADMAP updated. Not yet run on a Thor: Greed header, T209/T210 (crayon draw mode, colour picker). T207, T208/T213 and T212 passed there as test.202.
+- Jan 1: T217 (`built`, app only): up to five stats in the lower left, none on until switched on; new Settings > Stats page; Settings re-spaced. Needs a test build (test.206 doesn't have it); Thor lines in `thor-queue.md`. Stills in `schoolbag-art`, `stats-return-2027-01-01`. No verifier.
+- Jan 1: app and mod 0.9.0 released. Not yet run on a Thor: Greed header, T209/T210; T207, T208/T213 and T212 passed as test.202.
 - Uploaded but not run in the game (`check.sh mod` passed): T205/T206 (mod 0.8.9: boss bars wait for the intro; no Settings icon between rooms), T198 and the rest of T197 (Curse of the Unknown on twins, Lucky Penny banner; no verifier). T199 to T202 (mod 0.8.8, performance) passed a verifier bar one late fix.
 - T215 pushed Jan 1 (4bc34dd): the mod records what changed each stat and sends `players[].statLog`. Spec `docs/stat-log.md`. Never run in the game.
 - T198/T197 (released in 0.9.0): heart guesses still unchecked: black hearts act like soul; with a bone heart behind soul hearts the eternal heart stays on the bone.
 - T216 pushed Jan 1 (b77186b): tap the stats on the Notes tab for the stat log; tap one stat for its receipt. Needs mod 0.9.1 for data. Stills in `schoolbag-art`, `stat-log-t216-2027-01-01`.
 ## Verified
+- Jan 1: T217: `check.sh app` 42 passed with the art, off-device only.
 - Jan 1 (`/prerelease`, `/modupload`): test.206 built with its APK attached; `check.sh mod` 31 passed and the Workshop upload step passed. Neither run on a device.
 - Jan 1: T216: `check.sh app` 41 passed with the art, CI App and Mod passed. No verifier, not run on a device. T215: `check.sh mod` 31 passed, CI App and Mod passed on 4bc34dd. A verifier passed the mod code; its four fixes afterwards were checked but not re-verified. 0.9.0 before release: `check.sh all` 70 passed with the art.
 - On the Thor (Sean, Dec 29), test.202: T207 as Tainted Magdalene, swapping Yum Heart with a pill and with a card: the large one is what the use button (RB) fires, every time; only two things held. T208/T213: the stat notice works as designed (no details on Greed, the twins or character switches). T212: the draw icon is the plain pencil until a colour is picked, black included, then the crayon; its thicker tip outline is the original art, not a bug. Mod: the eternal heart shows with only soul hearts (T197).

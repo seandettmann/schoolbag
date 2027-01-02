@@ -62,6 +62,7 @@ public final class MainActivity extends Activity {
         view = new HudView(this);
         view.ui.appVersion = BuildConfig.VERSION_NAME;
         view.ui.hideHud = prefs.getBoolean("hideHud", true);
+        view.ui.loadStats(prefs.getString("columnStats", null));
         loadBackgrounds(view.ui);
         prefs.edit().remove("language").apply();   // T172: the setting is gone
         language = new Language(Locale.getDefault().getLanguage());
@@ -141,6 +142,7 @@ public final class MainActivity extends Activity {
         prefs.edit()
                 .putBoolean("hideHud", view.ui.hideHud)
                 .putString("bgMode", view.ui.bgMode)
+                .putString("columnStats", view.ui.saveStats())
                 .remove("bgBase").remove("bgFloorLooks").remove("bgRoomLooks").remove("bgWallDoodles")
                 .remove("bgMapDoodles").remove("bgItemsDoodles").remove("bgRoomDoodles").remove("roomBackdrops")
                 .remove("stats")

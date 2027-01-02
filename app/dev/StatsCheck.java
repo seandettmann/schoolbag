@@ -331,7 +331,7 @@ public final class StatsCheck {
         ok(rec.changeText().equals("+0.20 +0.20") && near(c.get(0).x, 300) && near(c.get(1).x, 676) && rec.frames.size() == 20, "a speed change shows in both brothers' slots: " + rec.changeText());
     }
 
-    /** Nothing of the stats is drawn on the other tabs. */
+    /** Nothing of the Notes stats is drawn on the other tabs (the left column, T217, is off by default). */
     private static void elsewhere() throws Exception {
         for (String tab : new String[]{"map", "items"}) {
             draw(ui(tab), with(mock(), CH), 1000);
@@ -490,14 +490,14 @@ public final class StatsCheck {
         ok(u.tap(Hud.COL_CX, 448), "the Gamekid opens Settings");
         draw(u, s, 1400);
         int choices = 0;
-        for (Ui.Hit h : u.hits) if (h.x >= Menu.LEFT && h.x + h.w <= Menu.RIGHT && h.y >= 300 && h.y < 920) choices++;
-        ok(u.tab.equals("settings") && choices == 5, "the run's Settings has five choices, none for Stats: " + choices);
+        for (Ui.Hit h : u.hits) if (h.x >= Menu.LEFT && h.x + h.w <= Menu.RIGHT && h.y >= 240 && h.y < 920) choices++;
+        ok(u.tab.equals("settings") && choices == 6, "the run's Settings has five choices and Stats: " + choices);
         Ui v = new Ui();
         v.firstDone = true;
         v.settings = "main";
         draw(v, null, 1000);
         choices = 0;
         for (Ui.Hit h : v.hits) if (h.x < 1060) choices++;
-        ok(choices == 5 && Pages.iconOf("stats") == -1, "and so has the one outside a run: " + choices);
+        ok(choices >= 6 && Pages.iconOf("stats") == 0, "and so has the one outside a run, its Stats page under the Settings icon: " + choices);
     }
 }

@@ -142,6 +142,7 @@ final class Pages {
         Ui ui = h.ui();
         switch (ui.settings) {
             case "main": SettingsPages.between(h); break;
+            case "stats": StatsPage.draw(h); break;
             case "help": HelpPages.help(h); break;
             case "setup": HelpPages.setup(h); break;
             case "controls": HelpPages.controls(h); break;
@@ -245,6 +246,7 @@ final class Pages {
     static int iconOf(String page) {
         if ("setup".equals(page) || "controls".equals(page) || "problems".equals(page) || "perf".equals(page) || "details".equals(page)) page = "help";
         if ("credits".equals(page)) page = "about";
+        if ("stats".equals(page)) page = "main";
         for (int i = 0; i < ICON_PAGES.length; i++) if (ICON_PAGES[i].equals(page)) return i;
         return -1;
     }
@@ -291,6 +293,7 @@ final class Pages {
 
     /** T121: where the lit icon's tap goes from a page: up one level from a sub-page, to the waiting page from a top-level one. */
     static String parentOf(String page, String setupFrom) {
+        if ("stats".equals(page)) return "main";
         if ("details".equals(page)) return "perf";
         if ("perf".equals(page)) return "problems";
         if ("controls".equals(page) || "problems".equals(page)) return "help";

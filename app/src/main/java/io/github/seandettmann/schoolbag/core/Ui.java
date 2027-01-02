@@ -2,6 +2,8 @@ package io.github.seandettmann.schoolbag.core;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -51,7 +53,7 @@ public final class Ui {
 
     /**
      * The welcome page's page open: "none" (the page itself), "main" (Settings),
-     * "help", "setup", "controls", "problems", "about", "credits", "perf" or "details". A run
+     * "stats", "help", "setup", "controls", "problems", "about", "credits", "perf" or "details". A run
      * starting closes them.
      */
     public String settings = "none";
@@ -73,6 +75,46 @@ public final class Ui {
     }
 
     public boolean hideHud = true;
+
+    // ---- T217: the stats in the left column ----
+
+    public static final int MOST_STATS = 5;
+    /** The keys (Chances.STATS) of the stats that are on. */
+    private final Set<String> statsOn = new LinkedHashSet<>();
+    /** In a paused run: the Settings tab is on its Stats page. */
+    boolean statsPage;
+
+    /** The saved list: null (never saved) and "" are none, the default; unknown keys are ignored, and any past five. */
+    public void loadStats(String saved) {
+        statsOn.clear();
+        if (saved == null) return;
+        for (String key : saved.split(","))
+            for (String[] s : Chances.STATS)
+                if (s[1].equals(key) && statsOn.size() < MOST_STATS) statsOn.add(key);
+    }
+
+    /** The keys that are on, to keep across restarts. */
+    public String saveStats() { return String.join(",", statsOn); }
+
+    boolean statOn(String key) { return statsOn.contains(key); }
+
+    int statCount() { return statsOn.size(); }
+
+    /** Switches a stat off or on; false when it is off and five are already on. */
+    boolean toggleStat(String key) {
+        if (statsOn.remove(key)) return true;
+        if (statsOn.size() >= MOST_STATS) return false;
+        statsOn.add(key);
+        return true;
+    }
+
+    // the column's last values of the stats that are on, and when each changed
+    final Map<String, Long> columnLast = new HashMap<>();
+    final Map<String, double[]> columnChanges = new HashMap<>(); // id -> {difference, at ms}
+    String columnOf;
+    /** The stats' font, LuaMini (read once from the bundle; null if there is none). */
+    BitmapFont statFont;
+    boolean statFontTried;
     /** F1: the Map tab's floor-change fade (and the curse block's crossfade). */
     public final FloorFade floorFade = new FloorFade();
     /** T103: whether this floor's ground has decals, and their seed. */

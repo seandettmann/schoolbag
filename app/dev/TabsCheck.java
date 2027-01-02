@@ -174,16 +174,16 @@ public final class TabsCheck {
             ui.tap(GX, GY);
             draw(art, state, ui, items, 1400);
             int left = 0;
-            for (Ui.Hit h : ui.hits) if (h.x < 1060) { left++; if (h.x < 230 || h.x + h.w > 982 || h.y < 280 || h.h < (key ? 100 : 80) || h.w < 100) bad += fail("a tap target out of place: " + h.x + "," + h.y + " " + h.w + "x" + h.h); }
-            if (left != 5) bad += fail("Settings has " + left + " tap targets on the page, want its 5 choices (no Back)");
-            // with the R Key the choices are side by side; without it (T179) Background's are stacked
-            float hud = key ? 406 : 437;
-            ui.tap(key ? 490 : 459, hud);
+            for (Ui.Hit h : ui.hits) if (h.x < 1060) { left++; if (h.x < 230 || h.x + h.w > 982 || h.y < 232 || h.h < (key ? 90 : 100) || h.w < 100) bad += fail("a tap target out of place: " + h.x + "," + h.y + " " + h.w + "x" + h.h); }
+            if (left != 6) bad += fail("Settings has " + left + " tap targets on the page, want its 5 choices and Stats (no Back)");
+            // T217: both settings' choices are in a line under their names, higher with the R Key below
+            float hud = key ? 349 : 404, bg = key ? 525 : 646;
+            ui.tap(420, hud);
             if (ui.hideHud) bad += fail("On did not show the game's HUD");
-            ui.tap(key ? 700 : 751, hud);
+            ui.tap(780, hud);
             if (!ui.hideHud) bad += fail("Off did not hide the game's HUD");
-            float[] xs = key ? new float[]{680, 895, 385} : new float[]{606, 606, 606};
-            float[] ys = key ? new float[]{612, 612, 612} : new float[]{780, 869, 694};
+            float[] xs = {680, 884, 400};
+            float[] ys = {bg, bg, bg};
             String[] modes = {"dirt", "pale", "dynamic"};
             for (int i = 0; i < 3; i++) {
                 ui.tap(xs[i], ys[i]);

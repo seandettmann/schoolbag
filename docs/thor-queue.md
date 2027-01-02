@@ -4,6 +4,15 @@ Tests only the device can do. Remove a line when Sean reports it passed; full st
 
 Before testing: mod 0.9.1 loaded (untick and re-tick it in GameNative's Manage Workshop) and app test build v1.0.0-test.206.
 
+## Stats in the left column (T217, needs a test build with it; off-device only so far)
+- [ ] Settings, STATS (paused and outside a run): tap stats on and off; a sixth does nothing; the Settings icon returns; resuming or another tab leaves.
+- [ ] After updating, nothing shows in the lower left and the Stats page says "0 of 5 on." Close and reopen: your stats are still on.
+- [ ] Faded numbers and icons are readable on each background, and the smallest size (two trinkets, as Bethany) too.
+- [ ] Pick up a stat item: green or red amount beside the value for about 2 s; none when a run starts or a stat is switched on.
+- [ ] One and two trinkets, Bethany and Tainted ???: 4 and 3 rows, nothing overlapping. Duality: one deal row.
+- [ ] Jacob & Esau: Jacob's value over Esau's, each change on its own line.
+- [ ] R Key still holds to restart; Settings taps land where aimed.
+
 ## Stat change log, app side (T216, test.206 with mod 0.9.1)
 - [ ] Notes: tap the stats, the list opens; tap a stat, its receipt; the lit stat or the paper goes back; the Notes icon closes it. Taps on the small stat icons are easy to hit.
 - [ ] Swipe the list and a long receipt; pick something up while scrolled down (nothing jumps), and at the top (it appears).

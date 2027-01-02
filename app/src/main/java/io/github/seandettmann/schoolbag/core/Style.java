@@ -156,4 +156,7 @@ public final class Style {
     public static int fade(int argb, int alpha) {
         return (argb & 0xFFFFFF) | (alpha << 24);
     }
+
+    /** T217: the left column's change numbers, as the game's Found HUD tints them (over its white font, drawn at half). */
+    public static final int STAT_UP = 0x00FF00, STAT_DOWN = 0xFF0000;
 }

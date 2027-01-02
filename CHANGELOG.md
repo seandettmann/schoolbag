@@ -13,6 +13,13 @@ Needs the Schoolbag mod 0.9.1 (Workshop).
 #### Added
 
 - Tap your stats on the Notes tab to see every change this run and what caused it, or tap one stat to see it added up.
+- Up to five stats can show in the lower left, under your coins, bombs and keys, with each change shown briefly in green or red.
+- A new Stats page in Settings picks which of nine stats show; none show until you turn them on.
+
+#### Changed
+
+- Settings is set out afresh with even spacing, and without the R Key its three background choices now sit on one line.
+- The Bethanys and Tainted ??? show fewer stats when holding trinkets: four with one and three with two.
 
 ### Mod 0.9.1
 

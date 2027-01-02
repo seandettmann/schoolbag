@@ -610,7 +610,7 @@ final class HudView extends View implements Poller.Listener {
     @Override public boolean performClick() { return super.performClick(); }
 
     String settingsKey() {
-        return ui.hideHud + "," + ui.bgMode;
+        return ui.hideHud + "," + ui.bgMode + "," + ui.saveStats();
     }
 
     /**

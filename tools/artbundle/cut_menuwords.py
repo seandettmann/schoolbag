@@ -52,6 +52,7 @@ WORDS = {
     'stuck': (BIG, 'STUcK BUTTONS', 7), 'oldmod': (BIG, 'OLD MOD', 7), 'lag': (BIG, 'LAG', 5),
     'bag': (BIG, '$cHOOLBAG', 5), 'credits': (BIG, 'cREDITS', 5), 'thegame': (BIG, 'THE GAME', 7),
     'inspired': (BIG, 'INSPIRED BY', 7), 'bossbars': (BIG, 'BOSS BARS', 7), 'ai': (BIG, 'MADE WITH AI', 7),
+    'stats': (BIG, 'STATS', 5),
     'themod': (BIG, 'THE MOD', 7), 'theapp': (BIG, 'THE APP', 7), 'details': (BIG, 'DETAILS', 5),
 }
 
