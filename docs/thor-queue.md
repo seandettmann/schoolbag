@@ -182,3 +182,14 @@ Read each on `/watch`'s `stat log` line, then use Copy state. It must say "adds 
 ## HOHOHO update (needs mod 0.7.24 uploaded and a new test build)
 - [ ] T181: start a run with the seed H0H0 H0H0: Christmas Love, Stocking, Eggnog, Naughty List, Candy Cane and North Pole show their Christmas pictures and names (My Stuff!, Map leftovers, pickup banner with the HUD hidden), and the no-achievements trophy shows.
 - [ ] T182: in that run, a room with a present and one with the tree shows the game's icon on the Map, and the present's mark goes once it's gone.
+
+## Tainted Isaac "swapped next" probe (T218, needs the mod uploaded)
+On `http://127.0.0.1:8089/watch` the player has a "swap probe" line. Turn Game HUD on in Schoolbag's Settings to see the game's white square. After each step, compare the square with both guesses, and tap Copy state if neither matches.
+- [ ] With fewer than 8 items: tap Drop several times, past the last item. Does the square wrap at the last item or go on over empty slots?
+- [ ] Hold Drop for a few seconds once: does the square move (on press, on release or not at all)?
+- [ ] With a full set, move the square off the first slot and pick up an item: which slot is replaced, what does "last swap" say, and does the new item take that slot or go to the end? Compare the order with the Items the app shows.
+- [ ] Swap twice in a row without pressing Drop: where is the square after each?
+- [ ] With Birthright (12 slots): tap past the 8th and the 12th.
+- [ ] Press Drop while paused, and during a pickup animation or room transition: did the square move?
+- [ ] Quit and continue: where is the square? (The line starts again and says "reset by continue".)
+- [ ] Lose or reroll an item another way (a reroll item, a sacrifice): where do the square and the order end up?

@@ -2939,24 +2939,135 @@ end
 -- Tainted Isaac's item slots (HUD gaps 6): his items in pickup order without
 -- actives, quest items, Birthright and Damocles; 8 of them, 12 with Birthright.
 -- Which one goes next isn't sent: no call gives it.
-function fast.slots(i, p)
-  if p:GetPlayerType() ~= 21 then return nil end
+function fast.slotIds(i)
   local config = Isaac.GetItemConfig()
   local quest = try(function() return ItemConfig.TAG_QUEST end) or 0
   local active = enum(ItemType, "ITEM_ACTIVE", 3)
-  local max = p:HasCollectible(619) and 12 or 8 -- Birthright
-  local list = {}
+  local ids = {}
   for _, id in ipairs(playerBook(i).order) do
     if id ~= 619 and id ~= 656 then
       local cfg = config:GetCollectible(id)
-      if cfg and cfg.Type ~= active and (cfg.Tags or 0) & quest == 0 then
-        list[#list + 1] = { id = id, name = configName("item", id) }
-      end
+      if cfg and cfg.Type ~= active and (cfg.Tags or 0) & quest == 0 then ids[#ids + 1] = id end
     end
   end
-  while #list > max do table.remove(list, 1) end
+  return ids
+end
+
+function fast.slots(i, p)
+  if p:GetPlayerType() ~= 21 then return nil end
+  local max = p:HasCollectible(619) and 12 or 8 -- Birthright
+  local ids = fast.slotIds(i)
+  local list = {}
+  for n = math.max(1, #ids - max + 1), #ids do
+    list[#list + 1] = { id = ids[n], name = configName("item", ids[n]) }
+  end
   return { max = max, items = list }
 end
+
+-- T218, temporary: can the slot the next pickup replaces be followed by counting Drop
+-- presses? Two guesses (the square wraps over the filled slots, or over all of them), for
+-- /watch only. Nothing is saved: a continue starts again.
+run.slotProbe = (function()
+  local DROP = enum(ButtonAction, "ACTION_DROP", 11)
+  local books, continued = {}, false -- books: per player index
+  local on = false -- a Tainted Isaac is playing: looked for now and then, so others cost next to nothing
+
+  local function itemName(id)
+    if not id then return "empty" end
+    return (tostring(configName("item", id) or id):gsub("^#", ""):gsub("_NAME$", ""))
+  end
+
+  -- `max` and `ids`: every item that takes a slot, oldest first (more than max for a moment)
+  local function slotsNow(i, p, b)
+    local key = table.concat(playerBook(i).order, ",")
+    local max = p:HasCollectible(619) and 12 or 8
+    if key == b.key and max == b.max then return end
+    local ids = fast.slotIds(i)
+    -- an item that left a full set, with both guesses as they were
+    if b.ids and #b.ids >= b.max then
+      local left = {}
+      for _, id in ipairs(ids) do left[id] = (left[id] or 0) + 1 end
+      local gone, first = 0, nil
+      for n, id in ipairs(b.ids) do -- a lost copy is the later one, as in the pickup order
+        if (left[id] or 0) > 0 then
+          left[id] = left[id] - 1
+        else
+          gone, first = gone + 1, first or n
+        end
+      end
+      if first then
+        b.swap = "slot " .. first .. " (" .. itemName(b.ids[first]) .. ") left"
+          .. (gone > 1 and " and " .. (gone - 1) .. " more" or "")
+          .. " when the guesses were filled " .. b.filled .. ", max " .. b.all
+      end
+    end
+    b.key, b.max, b.ids = key, max, ids
+  end
+
+  local function watch(i, p)
+    if p:GetPlayerType() ~= 21 then
+      books[i] = nil
+      return
+    end
+    local b = books[i]
+    if not b then
+      b = { filled = 1, all = 1, presses = 0, ignored = 0, max = 8 }
+      books[i] = b
+    end
+    slotsNow(i, p, b)
+    local count = math.min(#b.ids, b.max)
+    b.filled = (b.filled - 1) % math.max(count, 1) + 1
+    b.all = (b.all - 1) % b.max + 1
+    local down = Input.IsActionPressed(DROP, p.ControllerIndex) == true
+    local now = Isaac.GetFrameCount()
+    if down and not b.since then
+      b.since = now
+      -- paused or frozen: counted apart, to see on the device whether the square moved
+      if game:IsPaused() or p.ControlsEnabled == false or (p.ControlsCooldown or 0) ~= 0 then
+        b.ignored = b.ignored + 1
+      else
+        b.presses = b.presses + 1
+        b.filled = b.filled % math.max(count, 1) + 1
+        b.all = b.all % b.max + 1
+      end
+    elseif not down and b.since then
+      b.hold, b.since = now - b.since, nil
+    end
+  end
+
+  local function line(i, p)
+    local b = books[i]
+    if not b or not b.ids or p:GetPlayerType() ~= 21 then return nil end
+    local count = math.min(#b.ids, b.max)
+    local function at(n) return n <= count and b.ids[#b.ids - count + n] or nil end
+    return (continued and "reset by continue; " or "")
+      .. "wrap over filled: slot " .. b.filled .. " (" .. itemName(at(b.filled)) .. ")"
+      .. "; wrap over max: slot " .. b.all .. " (" .. itemName(at(b.all)) .. ")"
+      .. "; filled " .. count .. "/" .. b.max
+      .. "; presses " .. b.presses .. " (+" .. b.ignored .. " while paused or frozen)"
+      .. "; last hold " .. (b.hold and b.hold .. " frames (60 a second)" or "none")
+      .. "; last swap: " .. (b.swap or "none")
+  end
+
+  return {
+    reset = function(isContinued) books, continued, on = {}, isContinued == true, false end,
+    look = function()
+      on = false
+      for i = 0, game:GetNumPlayers() - 1 do
+        local p = Isaac.GetPlayer(i)
+        if p and p:GetPlayerType() == 21 then on = true end
+      end
+    end,
+    tick = function()
+      if not on then return end
+      for i = 0, game:GetNumPlayers() - 1 do
+        local p = Isaac.GetPlayer(i)
+        if p then watch(i, p) end
+      end
+    end,
+    line = line,
+  }
+end)()
 
 local function playerInfo(i, p, curses)
   local healthHidden = curses & K.CURSE_UNKNOWN ~= 0
@@ -2989,6 +3100,7 @@ local function playerInfo(i, p, curses)
     forms = run.formBook.info(i),
     smelted = try(fast.smelted, i),
     slots = try(fast.slots, i, p),
+    slotProbe = try(run.slotProbe.line, i, p), -- T218, temporary
     statLog = try(run.statLog.state, i),
     bag = try(bagInfo, i, p),
   }
@@ -3685,6 +3797,7 @@ function lines(s) {
     out.push("  actives: " + (p.actives || []).map(function (a) { return a.slot + ":" + a.id; }).join(" ") +
       "   items: " + (p.items || []).length + ", last " +
       (p.items || []).slice(-3).map(function (i) { return i.id; }).join(" "));
+    if (p.slotProbe) out.push("  swap probe: " + p.slotProbe);
     var sl = p.statLog;
     if (sl) {
       var off = [], keys = ["speed", "tears", "damage", "range", "shotSpeed", "luck"], rows = sl.rows || [];
@@ -7166,6 +7279,7 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   sawLifecycle = true
   signals.loading = nil
   resetRun()
+  run.slotProbe.reset(isContinued)
   signals.hudDecision.frame = nil
   pcall(twins.reset)
   pcall(bossBars.reset)
@@ -7381,6 +7495,7 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     perf.note("leftovers", perf.clock() - tLeft)
     if not ok then logOnce("couldn't scan the room's leftovers: " .. shortErr(err)) end
     run.statLog.tick() -- after the watchers, which tell it the causes
+    if game:GetFrameCount() % SCAN_EVERY == 0 then pcall(run.slotProbe.look) end
     if run.bagsDirty or run.smelted.changed() then saveRun() end -- the game could be closed before the next floor
     ok = pcall(bossBars.scan, SchoolbagHudHidden == true)
     if not ok then bossBars.clear() end
@@ -7436,6 +7551,10 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
   pcall(signals.runRestart) -- from render: the update callback doesn't run while the pause menu is open
   serve()
   if run.inRun and not game:IsPaused() then pcall(watchBagCycle) end
+  if run.inRun then -- T218: paused too, so a button held across a pause isn't a new press
+    local ok, err = pcall(run.slotProbe.tick)
+    if not ok then logOnce("couldn't probe Tainted Isaac's slots: " .. shortErr(err)) end
+  end
   updateGameHud()
   if SchoolbagHudHidden and run.inRun then
     local tDraw = perf.clock()
