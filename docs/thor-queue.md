@@ -4,6 +4,9 @@ Tests only the device can do. Remove a line when Sean reports it passed; full st
 
 Before testing: mod 0.9.2 loaded (untick and re-tick it in GameNative's Manage Workshop) and app test build v1.0.0-test.208.
 
+## Before 1.0, first
+- [ ] With mod 0.9.2 and the released app 0.9.0, before installing the test build: start a run; Schoolbag connects and draws as before.
+
 ## Stats in the left column (T217, test.208; off-device only so far)
 - [ ] Settings, STATS (paused and outside a run): tap stats on and off; a sixth does nothing; the Settings icon returns; resuming or another tab leaves.
 - [ ] After updating, nothing shows in the lower left and the Stats page says "0 of 5 on." Close and reopen: your stats are still on.
