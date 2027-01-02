@@ -1420,3 +1420,19 @@ Older, removed version for reference only: T124 in the archive (on-list in prefe
 **Build:** for type 21 only, keep two guesses (wrap over filled, wrap over max), the Drop press count and how long the last press was held. When an item leaves a full set, record which position left beside both guesses at that moment. Show it as one line on `/watch` (and so in Copy state), in player-independent plain text: guess slot and item name for each rule, presses, last hold in frames, last swap. Any protocol field is additive and documented as a temporary probe; the app must be unaffected. No persistence: a continue resets and the line says so. Errors go to `problems`, never to the game. Mind the `main.lua` local limit.
 
 **Acceptance:** a stub test covers both wrap rules, a swap record, non-21 characters (nothing sent) and continue; `tools/check.sh mod` passes (allow about 10 minutes or more); `docs/thor-queue.md` gets the steps (Game HUD on in Schoolbag's Settings to see the real square; taps, a long hold, fewer than 8 items, a swap, two swaps in a row, Birthright, pause, quit and continue, a rerolled or removed item). Commit locally. Don't push or upload. Report whether the mod version needs raising for the upload.
+
+### T219 App: PHD takes the Gamekid's or Necronomicon's place on the stats screens `todo` (Sean, Jan 2; builder, Sonnet medium; app, dev checks, docs)
+**Goal:** while a stats page is open, the icon that stands for it becomes the game's PHD (collectible 75), so the column shows where you are.
+
+**Decided (Sean, Jan 2):** the game's own PHD sprite (already in the art bundle: no art change, no redraw), at **6x**, centred in the slot by its drawn pixels. Mock-ups: `schoolbag-art`, `tools/mockups/3dsplus/stats-icon-2027-01-02/` (`out/phd-sizes.png`, middle; `scripts/mock.diff` is a throwaway, not the implementation).
+
+**Where (all three):**
+- Settings > Stats outside a run: the Gamekid's slot (`Pages.icons`, `ui.settings` is `stats`).
+- Settings > Stats paused in a run: the Gamekid above Map (`Hud.settingsIcon`, `ui.statsPage`), with its fade.
+- The stat log from Notes, including a single stat's receipt and Jacob & Esau: the Necronomicon's slot (`Hud.rightColumn`, `ui.logOpen`).
+
+**Behaviour unchanged:** tapping the PHD does what tapping that icon does there today (up to Settings, back to Settings, close the log). Same lit and dim levels, no size animation. The usual icon returns as soon as the page is left, by any route (tab change, Select, resuming, run start or end). The PHD item in My Stuff! is untouched.
+
+**Acceptance:** a dev check (extend `StatsColumnCheck` and `StatLogCheck`) shows, for each of the three places, PHD drawn at 6x while open, the usual icon before and after, and the tap still leaving. `tools/check.sh app` passes with the art. `Render` stills of the three (hearts left out) looked at and saved to the same art-repo folder under `out/built/`. CHANGELOG under `## 1.0.0` / App / Changed; one line in `docs/thor-queue.md`.
+
+**Out of scope:** the mod, the protocol, other icons.
